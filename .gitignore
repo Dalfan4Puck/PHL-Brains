@@ -12,6 +12,6 @@ local/
 *.jsonl.gz
 *.sqlite*
 *.log
-*.brain.json
+*.json
 !examples/*.brain.json
 !phl_brains/starters/*.brain.json

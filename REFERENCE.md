@@ -100,6 +100,11 @@ Submit one UTF-8 JSON object up to 65,536 bytes, with a short label, at most 32 
 python -m phl_brains check my.brain.json
 python -m phl_brains try my.brain.json
 python -m phl_brains replay my.brain.json --log one-shift.jsonl
+python -m phl_brains compare my.brain.json --against played.brain.json --log one-shift.jsonl
 ```
 
-The last command takes an optional local debugging log supplied by the operator, with one full observation per line and up to 900 lines. It shows what your brain would request on those observations. Changing an action would change future observations in a real game, so the log cannot tell you if a new version would win.
+When a host offers **Download my inputs**, each private log contains one shift of up to 900 observations, one JSON object per line. A shift starts at time zero. Each line advances the clock by 1/30 of a second. The file contains the observations your skater was allowed to see, including its base controls. Keep these files private.
+
+`replay` prints one line per decision with the tick, controls, rule numbers and assigned axes. `compare` takes your draft and the file for the version you played. It shows how many ticks differ, counts by control and the first eight differences. The same tick can change several controls. A free wrist is labelled `host` because its unassigned axis follows the base player's finer movements. A held angle can change that movement even if it matches the first sample.
+
+For the entire comparison, call `phl_brains.review.compare(played, draft, stream)` with two compiled brains and a log opened in binary mode. The result includes `ticks`, `changed`, `counts` and a list of `events`. Each event contains the tick, previous and proposed rule numbers, the changed controls as pairs of old and new values, and a few measurements of the situation. Unassigned wrists use Python `None`. Both versions use the recorded observations. Neither method simulates the consequences of changing the inputs.

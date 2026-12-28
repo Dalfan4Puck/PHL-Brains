@@ -5,8 +5,9 @@ from pathlib import Path
 import json
 import sys
 
-from . import BrainError, CONTROLS, LIMIT, MEMORY, compile_brain, parse_json
+from . import BrainError, CONTROLS, LIMIT, MEMORY, compile_brain
 from .practice import samples
+from .review import observations, compare
 
 
 def load(path):
@@ -33,12 +34,15 @@ def main(argv=None):
     p.add_argument("path", type=Path, nargs="?", default=Path("my.brain.json"))
     p.add_argument("--starter", choices=["edge", "outlet", "rush"], default="edge")
     for name, help_text in (("check", "Validate a file"), ("try", "Print decisions on five examples"),
-                            ("pack", "Write a compact upload"), ("replay", "Inspect a private observation log")):
+                            ("pack", "Write a compact upload"), ("replay", "Inspect a private observation log"),
+                            ("compare", "Compare a draft with a previous version on one shift")):
         p = commands.add_parser(name, help=help_text)
         p.add_argument("path", type=Path, nargs="?", default=Path("my.brain.json"))
         if name == "pack":
             p.add_argument("-o", "--out", type=Path, default=Path("upload.brain.json"))
-        if name == "replay":
+        if name == "compare":
+            p.add_argument("--against", type=Path, required=True, help="Previous version file")
+        if name in ("replay", "compare"):
             p.add_argument("--log", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
@@ -46,7 +50,7 @@ def main(argv=None):
             write(args.path, starter(args.starter))
             return 0
         brain = load(args.path)
-        if args.cmd != "replay":
+        if args.cmd not in ("replay", "compare"):
             print(f"{brain.name}  |  {len(brain.rules)} rules  |  {len(brain.canonical)} bytes")
             print("SHA-256", brain.digest)
         if args.cmd == "pack":
@@ -60,18 +64,24 @@ def main(argv=None):
         elif args.cmd == "replay":
             memory = (0.,) * MEMORY
             with args.log.open("rb") as stream:
-                for tick in range(900):
-                    line = stream.readline(LIMIT + 1)
-                    if not line:
-                        break
-                    observation = parse_json(line)
-                    if type(observation) is not dict:
-                        raise BrainError("A replay line must be an observation object.")
+                for tick, observation in enumerate(observations(stream)):
                     result = brain.step(observation, memory)
                     memory = result.memory
-                    print(json.dumps(dict(tick=tick, actions=result.controls, rules=result.fired)))
-                if stream.read(1):
-                    raise BrainError("Use one leg of at most 900 observations.")
+                    print(json.dumps(dict(tick=tick, actions=result.controls, rules=result.fired,
+                                          assigned=sorted(result.assigned))))
+        elif args.cmd == "compare":
+            previous = load(args.against)
+            with args.log.open("rb") as stream:
+                review = compare(previous, brain, stream)
+            print(f"{previous.name} -> {brain.name} | {review['changed']} of {review['ticks']} decisions differ")
+            print(" ".join(f"{k}={v}" for k, v in review["counts"].items() if v) or "Same requests")
+            def value(x):
+                return "host" if x is None else f"{x:g}"
+            for e in review["events"][:8]:
+                changes = " ".join(f"{k} {value(a)}->{value(b)}" for k, (a, b) in e["controls"].items())
+                print(f"{e['tick']/30:6.3f}s  {changes}  |  stamina {e['stamina']:.0%}, "
+                      f"wall {e['wall']:.2f}m, blade gap {e['gap']:.2f}m")
+            print("Review uses recorded observations only. It cannot predict a different score.")
         return 0
     except (OSError, BrainError) as error:
         print(error, file=sys.stderr)

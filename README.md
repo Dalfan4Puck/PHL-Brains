@@ -61,6 +61,18 @@ The training example is an introduction to exporting weights. Its little set of 
 
 The hosted player acts 30 times per second. The rink takes 100 physics steps per second. You get a local view of your skater, puck, teammates, opponents, both goalies and boards. Read the [field list and programming guide](REFERENCE.md) for timing, units, memory and network limits.
 
+## Review the play before resubmitting
+
+If the operator enables private input logs, open one of **your** recorded matches. Select a shift. Edit the draft in **My skater**, return to the shift and select **Compare my draft**. The replay can jump to the exact decisions that would change. You can filter by a control, such as braking. The comparison also shows stamina, skating speed, board clearance, blade distance and pressure.
+
+To work offline, use **Download my inputs** on the shift and **File** beside the version that actually played. Save those locally as `shift.jsonl` and `played.brain.json`. Keep your draft in `my.brain.json`.
+
+```sh
+python -m phl_brains compare my.brain.json --against played.brain.json --log shift.jsonl
+```
+
+Both versions get the same recorded situations with their own memory. A difference identifies an edit worth trying. It cannot tell you how the puck would bounce after that edit. Save and activate your draft to test it in a future round.
+
 ## Check changes to the kit
 
 ```sh
