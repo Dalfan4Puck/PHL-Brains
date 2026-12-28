@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "phl-brains"
+version = "0.1.0"
+description = "Build a custom skater for the PHL Brains league"
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+phl-brains = "phl_brains.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["phl_brains*"]
+
+[tool.setuptools.package-data]
+phl_brains = ["starters/*.brain.json"]

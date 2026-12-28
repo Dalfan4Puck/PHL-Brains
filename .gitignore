@@ -1,0 +1,17 @@
+__pycache__/
+.venv/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+local/
+.env
+.env.*
+*.jsonl
+*.jsonl.gz
+*.sqlite*
+*.log
+*.brain.json
+!examples/*.brain.json
+!phl_brains/starters/*.brain.json
