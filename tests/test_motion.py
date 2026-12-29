@@ -18,6 +18,12 @@ class Reels(unittest.TestCase):
         src = Path(__file__).resolve().parents[1] / "docs" / "motion" / "reels.js"
         corpus = json.loads(src.read_text().strip().removeprefix("window.PHL_MOTION=").removesuffix(";"))
         self.assertEqual(corpus["phl"]["data"]["fast"]["n"], 5949)
+        for key in ("phl", "filmT", "film", "mixed"):
+            examples = corpus[key]["data"]["reels"]
+            power = examples["power"]["metric"]
+            self.assertTrue(power["target"])
+            self.assertGreaterEqual(power["flight"], examples["aim"]["metric"]["flight"])
+        self.assertEqual(corpus["filmT"]["data"]["reels"]["power"]["metric"]["key"], "T10.20")
         for name, s in corpus.items():
             data = s["data"]
             self.assertLessEqual(data["fast"]["back"], data["fast"]["across"])

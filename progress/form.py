@@ -210,7 +210,7 @@ def shot_rows(key, p, b, roles, ids):
 
 
 def choices(rows, shots, *, solo=False):
-    """Select a near-median carry, the clearest transfer, and two shot outcomes."""
+    """Select a near-median carry, the clearest transfer and shot examples."""
     fast = [m for m in rows if open_ice(m)]
     if fast:
         middle = summary(fast)
@@ -233,6 +233,8 @@ def choices(rows, shots, *, solo=False):
         selected = [m for m in shots if m["start"] >= 24 and m["target"] == on]
         if selected:
             yield label, min(selected, key=lambda m: (not m["placed"], abs(m["depth"] - 12), -m["flight"]))
+            if on:
+                yield "power", max(selected, key=lambda m: m["flight"])
 
 
 def review(stream, *, solo=False):
@@ -300,7 +302,7 @@ def embed(result, *, solo=False):
     html = (WEB / "index.html").read_text(encoding="utf8")
     css = (WEB / "motion.css").read_text(encoding="utf8")
     js = (WEB / "motion.js").read_text(encoding="utf8")
-    html = html.replace('href="../"', 'href="https://dalfan4puck.github.io/PHL-Brains/"')
+    html = html.replace('href="../', 'href="https://dalfan4puck.github.io/PHL-Brains/')
     # The site can change each cache version independently of offline export.
     html, styles = re.subn(
         r'<link rel="stylesheet" href="motion\.css(?:\?v=[\w.-]+)?">',

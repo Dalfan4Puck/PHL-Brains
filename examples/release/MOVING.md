@@ -89,3 +89,34 @@ The trainer prints a comparison on the same G85–89 starts. Use your own arrays
 Training uses G59–84 plus synthetic training rows. Film uses the first 704 shooting and 256 carrying poses before the split, Mixed uses the full bank. Their training counts including synthetic starts are 1,831 and 3,084. Shuffle only the fit rows. The player estimates rotation from the current and previous heading. The model has no access to later steering or future puck positions.
 
 For a larger experiment, report new games separately. In a local check on 93 shot sequences from G115–120 we tried 219 overlapping starts at three lead times. Gather had 52 fast shots on frame, Film 95 and Mixed 100. Placed shots were 38, 41 and 37 respectively. Those numbers include an active wrist controller and the initial skating request held constant for a short interval. A whole game can play out very differently.
+
+## 5. Compare the frozen player in 36 real shifts
+
+[Watch both skaters from the same starts](https://dalfan4puck.github.io/PHL-Brains/compare/film.html) · [Fastest on target beside a human](https://dalfan4puck.github.io/PHL-Brains/motion/?run=filmT&clip=power&view=ice) · [Watch the approach at T10](https://dalfan4puck.github.io/PHL-Brains/release/film.html?shift=20&time=24.2)
+
+The [practice result](runs/film-test.json) and [positional recording](runs/film-test.json.gz) cover all T01–18 starts in both colors, up to 30 seconds per shift. Both skaters faced Gather and the same house goalies on B1692 with CTU S5. The 100 Hz and 30 Hz checks reproduced the results from the tapes. This experiment changes both the carry and the release. You cannot attribute the difference to either one alone.
+
+| Measure | Cradle | Film |
+|---|---:|---:|
+| Goals for and against | 1–2 | 1–2 |
+| Starts ahead on time in control, colors combined | 16/18 | 16/18 |
+| Share of controlled time, 100 Hz | 70.9% | 67.6% |
+| Share of all time with the puck, 30 Hz | 34.4% | 30.2% |
+| Loose time, 30 Hz | 49.7% | 54.3% |
+| Kept moves per minute | 10.22 | 19.98 |
+| Kept moves / moves | 178/241 | 357/464 |
+| Shots on frame / attempts | 8/22 | 6/10 |
+| Placed / on frame | 3/8 | 2/6 |
+| On frame at ≥32 m/s | 1 | 2 |
+| Median shot speed | 25.33 m/s | 22.04 m/s |
+
+Film made more exchanges and gave up puck time and shot volume. Across 32,157 decisions we found seven neural swing starts. Three tracked shots followed within 200 ms. One reached the target. In T10 blue the 100 Hz scorer recorded a **39.26 m/s save**. The 30 Hz replay samples it at 38.36 m/s. The [only goal](https://dalfan4puck.github.io/PHL-Brains/release/film.html?shift=4&time=27.4) came from a 15.23 m/s close finish outside the neural swing. [T11 red](https://dalfan4puck.github.io/PHL-Brains/release/film.html?shift=21&time=18.5) shows a 35.07 m/s miss. Goals and hard releases are both sparse. These shifts give us a baseline, with no change to the league player.
+
+Standard Python reads the checked-in results. Use the second command only with your [local Puck and CTU setup](../../SANDBOX.md) to replay the frozen player. Keep development on D starts.
+
+```sh
+python -m examples.release.duels --details
+python -m examples.release.duels --play local/film-test
+```
+
+Use `--resume` with the same path after an interruption. To compare your own completed 1v1 series on the identical public schedule, use `python -m examples.release.duels --candidate path/to/run --details`. The comparison rejects different opponents, opening positions, settings or runtimes.

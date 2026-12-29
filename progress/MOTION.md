@@ -2,6 +2,8 @@
 
 [**Play the PHL and bot recordings together**](https://dalfan4puck.github.io/PHL-Brains/motion/). The ice view shows the route and shot. The hands view keeps the body facing up. The orange dot is the puck. Look for a catch after a transfer, then check whether the play went anywhere.
 
+[Watch the 36 shifts from the same starts](https://dalfan4puck.github.io/PHL-Brains/compare/film.html). Film uses Cradle's skater, Tempo's carry and a neural shot selector. [Watch a full exchange and catch](https://dalfan4puck.github.io/PHL-Brains/motion/?run=filmT&clip=across&view=hands), then switch to Typical carry. In fast open ice the puck and blade cross at least once in 34 of 115 seconds for Film, compared with 6 of 151 for Cradle. Median blade travel for Film is close to the PHL sample. It still changes lateral direction just once per second at the median and gains about half as much ground as the humans. [Check possession, handling and shooting together](../examples/release/MOVING.md).
+
 Watch [Tempo in a straight wrist drill](https://dalfan4puck.github.io/PHL-Brains/motion/?run=tempoDrill&clip=across&view=hands) and [the same brain against Gather](https://dalfan4puck.github.io/PHL-Brains/motion/?run=tempo22&clip=across&view=hands). Hollow turquoise marks the blade more than 18 cm above the ice. [Reproduce the training and compare all 128 trials](../examples/hands/README.md).
 
 Try [a full return in traffic-free ice](https://dalfan4puck.github.io/PHL-Brains/motion/?run=route&clip=across&view=hands), [a typical carry](https://dalfan4puck.github.io/PHL-Brains/motion/?run=route&clip=usual&view=hands) and [a missed opportunity](https://dalfan4puck.github.io/PHL-Brains/motion/?run=route&clip=wide&view=ice). Switch to ¼× or use the arrow keys with focus outside the controls.
@@ -22,6 +24,9 @@ One full second under clear control, averaging 6–8.2 m/s with at least 3 m on 
 | [Advance vs Gather, development 1v1](https://dalfan4puck.github.io/PHL-Brains/motion/?run=advance&clip=usual&view=hands) | 4 | 2 | 2.25 m | +5.72 m | 0 | 0 |
 | [Cradle vs Gather, development 1v1](https://dalfan4puck.github.io/PHL-Brains/motion/?run=cradle&clip=usual&view=hands) | 41 | 6 | 0.35 m | +6.22 m | 3 | 0 |
 | [Cradle vs Gather, public 1v1](https://dalfan4puck.github.io/PHL-Brains/motion/?run=cradleT&clip=usual&view=hands) | 151 | 17 | 0.34 m | +5.44 m | 6 | 0 |
+| [Film vs Gather, public 1v1](https://dalfan4puck.github.io/PHL-Brains/motion/?run=filmT&clip=usual&view=hands) | 115 | 17 | 2.95 m | +2.96 m | 34 | 5 |
+| [Film vs Gather, development 1v1](https://dalfan4puck.github.io/PHL-Brains/motion/?run=film&clip=across&view=hands) | 19 | 3 | 2.73 m | +0.05 m | 5 | 1 |
+| [Mixed vs Gather, development 1v1](https://dalfan4puck.github.io/PHL-Brains/motion/?run=mixed&clip=wide&view=ice) | 17 | 4 | 2.80 m | +0.21 m | 3 | 0 |
 | [Patient vs Gather, development 1v1](https://dalfan4puck.github.io/PHL-Brains/motion/?run=patient&clip=usual&view=hands) | 10 | 3 | 1.91 m | +6.37 m | 2 | 0 |
 
 [Tempo on 18 public starts](compare/tempo-test.md) retained 212 of 317 handling moves. Its retained moves per minute rose from 7.89 to 12.17 over the baseline. The fraction kept changed little, from 67.30% to 66.88%. Tempo took eight shots to its opponent’s 18. All three of Tempo’s on-target shots were high or near an edge. Goals finished 1–1. The 30 Hz viewer estimates two on target. The result uses the 100 Hz contact recording. A good second of fast skating does not represent an entire shift.

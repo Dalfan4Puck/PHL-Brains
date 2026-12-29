@@ -66,7 +66,7 @@ Codex gave us the exact conditions under which its shooter may start. One decisi
 - **What is missing most often** with a rival near is the angle between the puck and the net. It is too small in 48% of the decisions of bots and 52% of those of people. Next comes the blade, which is not behind the puck in 50% and 43%.
 - **For bots it is mostly the feet.** If distance and angle were always right, 69% of the entries with a rival near would have a chance, and not 39%. If only the hands were always right it would stay at 39%. That is 36 entries, so take it as a direction.
 
-**Chances are rare.** This table counts every chance of our own forward, also after a pickup near the net. These are the starts D01 to D04 of each series:
+**Chances are rare.** In [36 real shifts](../../examples/release/MOVING.md) the shooter started seven swings in 18 minutes. That is the rate we count here on recordings, 16 in 42 minutes. This table counts every chance of our own forward, also after a pickup near the net. These are the starts D01 to D04 of each series:
 
 | Recorded series | Minutes | Chances | With 5 degrees of net | The shooter would shoot |
 |:--|--:|--:|--:|--:|

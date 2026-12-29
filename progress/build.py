@@ -509,6 +509,10 @@ def build(check):
     )
     data = json.dumps(payload, sort_keys=True, ensure_ascii=True, separators=(",", ":"), allow_nan=False)
     emit(SITE / "results.js", ("window.PHL_RESULTS=" + data.replace("<", "\\u003c") + ";\n").encode("utf8"))
+    from examples.release import duels    # it reads this module too
+
+    for name, content in duels.pages():
+        emit(SITE / name, content)
     pages = {p for name in ("film", "study", "compare") for p in (SITE / name).glob("*.html")}
     extra = sorted(p.relative_to(SITE).as_posix() for p in pages - made)
     problems = []
