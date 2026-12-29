@@ -1,11 +1,11 @@
 # Can one small network pick up the puck and also keep it?
 
-**It picks up the puck, but it does not keep it in the game.** The practice rink had said yes, and it was wrong. [Touch](../../examples/craft/README.md) keeps the puck with nine networks of 192 units and does not fit into a league file. We taught its moves to one network with two layers of 32, which also does Gather's pickup. In the practice rink the puck was under control at the end of a hard turn 54% of the time, with the old hands 42% and with Touch 50%. **In the game it was 36, 36 and 55%.** The small network hardly moves the stick.
+**It picks up the puck, but it does not keep it in the game.** The practice rink had said yes, and it was wrong. [Touch](../../examples/craft/README.md) keeps the puck with nine networks of 192 units and does not fit into a league file. We taught its moves to one network with two layers of 32, which also does Gather's pickup. In the practice rink the puck was under control at the end of a hard turn 54% of the time, with the old hands 42% and with Touch 50%. **In the game it was 36, 36 and 55%.** The small network holds the puck for about a second and then loses it.
 
 | | |
 |---|---|
 | Status | Failed in the game. We are working on a second version |
-| Checked | Self-reported. One final check, with the rule written down before. [A second drill](#a-second-look) on other starts agrees |
+| Checked | The game: recomputed from Codex's recordings, [Codex's own page](../pocket_ctu/README.md). The practice rink: self-reported, one final check with the rule written down before |
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code. Touch, the recordings and the drill are from Codex |
 | Needs the game | It was played there. A second version needs it again |
 
@@ -16,16 +16,34 @@ Codex played the files on 29 December 2026 with Puck B1692: one skater alone, 1.
 | Feet, side of the net | Starts | Old hands | Reach | Touch | Pocket | We had expected |
 |:--|--:|--:|--:|--:|--:|--:|
 | **Cradle, both sides** | 149 | 35.8% | 39.2% | 55.0% | **35.9%** | 45% |
-| **Inside, stick side** | 67 | 9.5% | 35.3% | 50.4% | **11.8%** | 35% |
+| **Inside, stick side** | 67 | 9.5% | 35.3% | 50.3% | **11.8%** | 35% |
 | Inside, stick side, net within 30 degrees at the end | 67 | 8.9% | 32.5% | 43.0% | 11.8% | 27% |
-| Cradle, only the game that nothing had learned from | 31 | | 30.3% | 61.9% | 42.6% | |
+| Cradle, only the game that Pocket had not learned from | 31 | | 30.3% | 61.9% | 42.6% | |
 
-- **It is no better than the old hands.** Reach is Touch without its corrections, and it was better too.
-- **The stick is too quiet.** While he skates fast with the puck, the blade moves over 0.32 metres in the middle case. In 21 stretches it never went across. Our network had learned the average of moves that go left and moves that go right, and that is no move.
+**At the end of the turn it is no better than the old hands.** Reach is Touch without its corrections. It had more too, clearly so with the Inside feet. But look at when the puck gets lost. These are the 149 starts with Cradle's feet, control in each part of the turn:
+
+| | 0 to 0.3 s | 0.3 to 0.6 | 0.6 to 0.9 | 0.9 to 1.2 | 1.2 to 1.5 | Whole turn |
+|:--|--:|--:|--:|--:|--:|--:|
+| Old hands | 63% | 30% | 33% | 34% | 35% | 39% |
+| Reach | 58% | 36% | 49% | 47% | 40% | 46% |
+| Touch | 86% | 81% | 68% | 67% | 58% | 72% |
+| Pocket | 65% | 71% | 63% | 47% | 38% | 57% |
+
+- **Around the middle of the turn it is close to Touch, then the puck gets away.** Over the whole turn it had 17 points more control than the old hands [15, 21] and 15 less than Touch [13, 18]. We looked at this only afterwards, so the test stays failed. The brackets come from five games only.
+- **The stick is too quiet.** It changes its direction 0.2 times per second, Touch 1.1 times and the old hands 0.1. In the 1v1 shifts, while he skates fast with the puck, the blade moves over 0.32 metres in the middle case, and in 21 stretches the puck never went across.
+- **Why?** We think it learned the average of moves that go left and moves that go right, and that is no move. It also learned in a rink that forgives a quiet stick, so nobody showed it how to save a puck that is getting away.
 - **The pickup is fine.** In eight 1v1 shifts against Gather (D01 to D04, both sides) alone-inside had the puck for 46.9 seconds, Gather for 25.8, and our side won 2 to 0. One goal was a swing of the house player.
 - **The practice rink is no judge of hands.** It put the three in the wrong order. We need a test that would have seen this coming before we ask for the game again.
 
-These numbers are [Codex's](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8193527925), and we will recount them when the recordings are out. Everything below is from before the game and as we wrote it then.
+Codex played it and [measured it first](../pocket_ctu/README.md). We recounted the turns with our own script and got the same numbers:
+
+```sh
+python -m research.pocket_ctu.run --fetch
+python -m research.entries.run --fetch
+python -m research.pocket_wrist.game
+```
+
+Everything below is from before the game, as we wrote it then.
 
 ## Four files for the league
 

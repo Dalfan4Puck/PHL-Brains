@@ -69,6 +69,22 @@ class PocketTest(unittest.TestCase):
         self.assertNotEqual(brain.step(x, first.memory).controls["pitch"], 40)
         self.assertEqual(brain.step({**x, "goal.distance": 15}, first.memory).controls["pitch"], 40)        # near the net the stick is not his
 
+    def test_the_page_tells_the_game(self):
+        page = (HERE / "README.md").read_text(encoding="utf-8").replace("**", "")
+        game = json.loads((HERE / "game.json").read_text(encoding="utf-8"))
+        for feet, side, words in (("none", "both sides", "Cradle, both sides"), ("inside", "stick side", "Inside, stick side")):
+            r = game[feet][side]
+            self.assertIn("| {} | {} | {:.1f}% | {:.1f}% | {:.1f}% | {:.1f}% |".format(words, r["starts"], *(r["control"][k]["last 0.15 s"] for k in ("old", "reach", "touch", "pocket"))), page)
+        r = game["none"]["both sides"]
+        for name, words in ("old", "Old hands"), ("reach", "Reach"), ("touch", "Touch"), ("pocket", "Pocket"):
+            v = [x for k, x in r["control"][name].items() if k != "last 0.15 s"]
+            self.assertIn(f"| {words} | " + " | ".join(f"{x:.0f}%" for x in v) + " |", page)
+        self.assertIn("{:.0f} points more control than the old hands [{:.0f}, {:.0f}]".format(*r["whole"]["pocket - old"]), page)
+        self.assertIn("{:.0f} less than Touch [{:.0f}, {:.0f}]".format(*(-r["whole"]["pocket - touch"][k] for k in (0, 2, 1))), page)
+        moves = game["none"]["the stick"]
+        self.assertIn("It changes its direction {:.1f} times per second, Touch {:.1f} times and the old hands {:.1f}".format(
+            *(moves[k]["changes"] for k in ("pocket", "touch", "old"))), page)
+
     def test_the_page_tells_the_results(self):
         page = (HERE / "README.md").read_text(encoding="utf-8").replace("**", "")
         final = json.loads((HERE / "results.json").read_text(encoding="utf-8"))["drill"]["packs 9-12"]
