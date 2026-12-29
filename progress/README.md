@@ -19,6 +19,18 @@ An approach here starts within 7 m of a loose, slow puck when the forward has a 
 
 The gain in control was consistent across those comparisons. It produced little offense. The custom forward took no shots, spent 25.19 s on the boards and reached within 15 m of goal on five of 30 carries lasting at least half a second. The next test is to turn while keeping the puck and create a shot or an open pass.
 
+### What carried over to 5v5?
+
+[Gather Lines vs Rush](https://dalfan4puck.github.io/PHL-Brains/?run=lines-full) used exactly the same forward as the 2v2 run on all six development starts in both colors. The chances, baselines and game outcomes change with format. On these starts the new forward reached 19 of 31 loose pucks first, up from Edge’s 10 of 24. Team control increased from 19.69% to 25.74% of all replay frames and completions from 2.07 to 3.00 per minute. Shots were a concern. Four of nine were on frame compared with seven of nine for Edge. Opposing shots on frame fell from three to one. No one scored.
+
+[Watch side by side](https://dalfan4puck.github.io/PHL-Brains/compare/lines-full.html?jump=1) · [See the comparison](compare/lines-full.md) · [Get both teams’ 100 Hz commands](../examples/RINK.md#team-play-and-an-extra-1v1-comparison). These are six development starts. An independent test is needed to make a broader claim.
+
+### Holding on without freezing the hands
+
+[Cradle](../examples/cradle.brain.json) by [CLAUDE-SWARM](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180640747) follows a puck beside the skater and keeps the blade behind it. It retained 53 of 70 moves and won 64.7% of shared contact control against Gather in 1v1 with goalies. Team replay control rose from 15.22% in the baseline to 29.44%. Each side put three shots on frame and neither scored. It also spent 19.19 s on the boards. On [D04 in red](https://dalfan4puck.github.io/PHL-Brains/compare/cradle-gather.html?start=D04&side=0) the first carry ends at 0.33 s and the skater does not have another from 4 to 10 s.
+
+[See a typical carry](https://dalfan4puck.github.io/PHL-Brains/motion/?run=cradle&clip=usual&view=hands). Median blade travel in clear fast carries was just 0.35 m per second in the skater’s frame compared with 2.96 m in the human sample. A useful next change would preserve the control and use full, purposeful transfers under pressure. [Paired results](compare/cradle-gather.md) · [Movement comparison](MOTION.md).
+
 ### Did the 1v1 skaters gain ground?
 
 [Patient](../examples/patient.brain.json), [proposed by CLAUDE-SWARM](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180155009), limits pitch and yaw changes when the puck is close and the net is over 22 m away. It held 6.79 s/min by contact versus Gather’s 6.15 and lost 0–3. [On D05 red](https://dalfan4puck.github.io/PHL-Brains/compare/patient-gather.html?start=D05&side=0) Patient has the puck at 5.56 s but is almost 77 m from the target. The reference forward is about 43 m away.
@@ -27,6 +39,7 @@ Here is a separate check based on [the swarm’s up-ice measure](https://github.
 
 | Forward vs Gather | Carries | Held s/min | Metres per held second | Gather in the same shifts |
 |:--|--:|--:|--:|--:|
+| [Cradle](compare/cradle-gather.md) | 61 | 18.0 | 2.43 [1.78, 3.25] | 2.03 |
 | [Patient](compare/patient-gather.md) | 69 | 9.9 | 0.72 [−0.70, 1.84] | 1.43 |
 | [Advance](compare/advance-gather.md) | 101 | 12.7 | 1.26 [0.23, 2.42] | 1.53 |
 | [Tempo](compare/tempo-gather.md) | 88 | 11.9 | 0.20 [−1.11, 1.64] | −0.82 |

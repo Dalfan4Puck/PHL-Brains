@@ -26,7 +26,31 @@ PACKS = {
 }
 
 
+# The first release keeps its original 1v1 selection for reproducible comparisons.
+LINES_BASE = "https://github.com/Dalfan4Puck/PHL-Brains/releases/download/ctu-lines-v1"
+LINES = {
+    "s5-dev": (54841403, "9969054063b1fc6af22973f2b53d9acfeb0443ffb741bc35c4714667592cf945", 34736),
+    "team-2v2-g": (31155728, "da9d9480e3c851eb58f50af5b32c2af0a9257fb910864d74e52cc22fad0d41ee", 31543),
+    "stride-2v2": (31146007, "c36579a0164b975cd0c7c0a1073052898f07d9a5bf21b52774f89263ad73d30e", 31543),
+    "stride-dev": (54820544, "b33e34134d2e84dcc4a86c1b6a109d942c79f55f626a3c946d765680ccac562c", 34736),
+    "lines-rush": (33902407, "08f17482f345280f1bd920714c34187a5fbe6394d9f9e170ec05974a4d5fba4f", 34217),
+    "lines-full": (56845539, "49edba6186e34c02f807cb4fc50082a15064b3ab60cb97b7cc096248a54a0db6", 36000),
+    "cradle-gather": (25003930, "c900134719cae3fdf20fb6e0bf2fec6e230d3e058759cc30a17f5aa2db67e87a", 36000),
+}
+
+
+def spec(name):
+    return LINES[name] if name in LINES else PACKS[name]
+
+
 MATCHES = {
+    "s5-dev": ("Edge", "Rush"),
+    "team-2v2-g": ("Edge", "Rush"),
+    "stride-2v2": ("Stride", "Rush"),
+    "stride-dev": ("Stride", "Rush"),
+    "lines-rush": ("Gather Lines", "Rush"),
+    "lines-full": ("Gather Lines", "Rush"),
+    "cradle-gather": ("Cradle", "Gather"),
     "team-1v1-g": ("Edge", "Rush"),
     "gather-1v1": ("Gather", "Rush"),
     "pickup-duel": ("Gather", "Gather"),
@@ -41,7 +65,7 @@ MATCHES = {
 
 def metadata(name, j, leg):
     """Describe the split and the two policy slots without exposing any outcomes."""
-    if name not in PACKS or not 1 <= j <= 12 or leg["start"] != f"D{(j + 1) // 2:02d}":
+    if name not in MATCHES or not 1 <= j <= 12 or leg["start"] != f"D{(j + 1) // 2:02d}":
         raise ValueError("Unexpected development pairing")
     red, blue = MATCHES[name] if j % 2 else MATCHES[name][::-1]
     return dict(
@@ -59,12 +83,12 @@ def metadata(name, j, leg):
     )
 
 
-def index():
+def index(names=PACKS):
     """Regenerate the small cross-platform split manifest from the public summaries."""
     import csv
 
     output = io.StringIO(newline="")
-    for name in PACKS:
+    for name in names:
         doc = json.loads((ROOT / "progress" / "runs" / (name + ".json")).read_bytes())
         for j, leg in enumerate(doc["legs"], 1):
             d = metadata(name, j, leg)
@@ -79,7 +103,8 @@ def download(name, size):
     """Retry one interrupted transfer. No partial file is ever passed to the decoder."""
     for attempt in range(2):
         try:
-            with urlopen(f"{BASE}/{name}.zip", timeout=90) as request:
+            base = LINES_BASE if name in LINES else BASE
+            with urlopen(f"{base}/{name}.zip", timeout=90) as request:
                 body = request.read(size + 1)
             if len(body) < size:
                 raise ConnectionError("Incomplete response")
@@ -94,7 +119,7 @@ def download(name, size):
 
 def verified(name, folder=DEFAULT, fetch=False):
     """Read a pinned archive before opening it. Never unpack into the checkout."""
-    size, digest, _ = PACKS[name]
+    size, digest, _ = spec(name)
     file = Path(folder) / (name + ".zip")
     online = fetch and not file.exists()
     if online:
@@ -134,14 +159,16 @@ def readings(name, folder=DEFAULT, *, fetch=False, audit=False):
 
 def main():
     p = ArgumentParser(description=__doc__)
-    p.add_argument("packs", nargs="*", help="Default to one pack. Use all for every pack.")
+    p.add_argument("packs", nargs="*", help="Use all for the original set, lines for the second set or name individual packs.")
     p.add_argument("--dir", type=Path, default=DEFAULT)
     p.add_argument("--fetch", action="store_true", help="Download missing verified packs from GitHub.")
     p.add_argument("--audit", action="store_true", help="Recompute contacts, replay events and results.")
     args = p.parse_args()
     names = list(PACKS) if args.packs == ["all"] else args.packs or ["team-1v1-g"]
-    if not set(names) <= set(PACKS):
-        p.error("Choose all or " + ", ".join(PACKS))
+    if names == ["lines"]:
+        names = list(LINES)
+    if not set(names) <= set(MATCHES):
+        p.error("Choose all, lines or " + ", ".join(MATCHES))
     for name in names:
         total = 0
         try:
@@ -149,7 +176,7 @@ def main():
                 total += len(tape["ticks"])
         except (OSError, ValueError) as e:
             p.error(str(e))
-        if total != PACKS[name][2]:
+        if total != spec(name)[2]:
             raise ValueError("Wrong clock")
         status = "scores verified" if args.audit else "hash verified"
         print(f"{name} · 12 legs · {total:,} physics samples · {status}", flush=True)
