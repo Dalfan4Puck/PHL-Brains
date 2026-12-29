@@ -7,7 +7,7 @@
 <meta name="description" content="Compare Puck bot performance to human PHL games. Review possession, passing, handling and shots from solo drills to full-line CTU shifts.">
 <title>PHL Brains · Hockey benchmarks</title>
 <link rel="stylesheet" href="bench.css">
-<script src="results.js" defer></script>
+<script src="results.js?v=skills-1" defer></script>
 <script src="bench.js" defer></script>
 </head>
 <body>
@@ -60,6 +60,7 @@
     <details><summary>How should I read these numbers?</summary><p>The replay method uses identical motion estimates on humans and bots. Uncontrolled time includes contested and airborne pucks. Loose time sets aside flights of completed passes and shots tracked on frame. A handle requires the puck to move with the blade and stay under control.</p>
     <p>The scorecard uses replay estimates for time in control, retained handles and completions. Shot counts come from the physics view, which uses actual contact signals at 100 Hz. On-target totals include projected saves. A goal from a shove still counts even if the puck never separates enough to count as a shot. The methods have different thresholds and can disagree.</p>
     <p>Each brain takes both sides of a start, or its own turn in a solo drill. These selected shifts end at a goal or the time limit. No drill scores are pooled into 5v5. A dash means there was no opportunity. The pale green areas on the shot map are the outer sixth on either side and the upper third.</p>
+    <p>The first archive uses the original CTU S5 reference. A correction to the fallen-player flag removed 152 frames of estimated human possession and two inferred completions across 120 games. It leaves the published B1692 medians unchanged at their displayed precision. The updated reference and repeat runs are in review.</p>
     <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/HOCKEY.md">See exact definitions ↗</a></details>
   </section>
   <section class="card cases" id="cases">

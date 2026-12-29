@@ -2,7 +2,6 @@
 
 [**Explore the scoreboard and replays**](https://dalfan4puck.github.io/PHL-Brains/) · [Results by team](results.csv) · [Human observations](human.csv) · [Catalog](experiments.csv)
 
-
 [Current discussion](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [Run the same experiment](../BENCHMARK.md) · [Participants](../participants/README.md) · [Pickup v1 results](../benchmarks/v1/README.md)
 
 ## Edge vs Rush · CTU S5
@@ -31,7 +30,18 @@ The chart uses 30 Hz for both humans and bots. On [D06 with Edge in blue](https:
 
 The ladder is a short survey with a 12 s cap. Keep these 24 attempts separate from development and public test results. In solo drills the two players take turns against the same setup.
 
+### Six solo starts on the same ice
+
+| Set | Goals | Contact control | Retained moves | On target | Edge or high |
+|:--|--:|--:|--:|--:|--:|
+| [Empty net](https://dalfan4puck.github.io/PHL-Brains/?run=skills-1v0) | 2 / 1 | 1.90 s / 2.24 s | 1 / 1 | 2 of 5 / 1 of 5 | 1 / 0 |
+| [One keeper](https://dalfan4puck.github.io/PHL-Brains/?run=skills-1v0-g) | 0 / 0 | 5.60 s / 5.12 s | 7 / 6 | 2 of 3 / 1 of 2 | 0 / 0 |
+
+These are 100 Hz counts for Edge / Rush. Each skater gets the same six situations in both formats. Edge released wide at 1.14 s on the [empty-net carry](https://dalfan4puck.github.io/PHL-Brains/film/skills-1v0.html?shift=1). Against [the keeper](https://dalfan4puck.github.io/PHL-Brains/film/skills-1v0-g.html?shift=1), Edge kept four moves before shooting at 3.89 s. Check whether improvements persist on the wings, in a recovery, and along the wall. A faster goal also cuts the attempt short.
+
 ## Human hockey reference
+
+> The first archive uses the original CTU S5 reference. A correction to the fallen-player flag removed 152 frames of estimated human possession and two inferred completions across 120 games. It leaves the published B1692 medians below unchanged at their displayed precision. The updated reference and repeat runs are in review.
 
 These are [measured ranges](../phl_brains/ctu/humans.json) over **120 full-length training games**. We kept 3,484,735 full-strength frames and grouped them by game build. Values are per game, pooled across both teams. Brackets contain the middle half of games. The other 30 games are reserved for development and public testing.
 
