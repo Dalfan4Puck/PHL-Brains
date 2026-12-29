@@ -9,6 +9,8 @@ feet (all keys as one choice), yaw, pitch and roll of the stick. An empty place 
     controls, tokens, logp, value, memory = brain.act(obs, roles, memory)          # obs B,4,152   roles B,4
     logp, entropy, value = brain.evaluate(obs, roles, memory, tokens, fresh=None)  # obs T,B,4,152 roles T,B,4 or B,4
 
+tokens and logp have one number for each of the four choices (..., 4, 4), value and entropy one for each skater (..., 4).
+
 Everything outside of this file speaks in the eight controls of the contract. research/brain/README.md has the shapes.
 """
 
@@ -132,10 +134,10 @@ class Block(nn.Module):
 
 
 class Brain(nn.Module):
-    def __init__(self, d=192, layers=3, heads=6, wide=3, keep=256, clock=False, style=2 * LUCK + 1):
+    def __init__(self, d=128, layers=3, heads=4, wide=2, cells=160, clock=False, style=2 * LUCK + 1):
         super().__init__()
-        self.config = dict(d=d, layers=layers, heads=heads, wide=wide, keep=keep, clock=clock, style=style)
-        self.keep, self.M, self.clock = keep, keep + 4, clock
+        self.config = dict(d=d, layers=layers, heads=heads, wide=wide, cells=cells, clock=clock, style=style)
+        self.cells, self.M, self.clock = cells, cells + 4, clock
         self.style = style                                               # what act and evaluate use when nobody asks for another one
         self.me, self.one = nn.Linear(ABOUT + 1, d), nn.Linear(ONE, d)
         self.role, self.kind = nn.Embedding(4, d), nn.Embedding(4, d)
@@ -144,7 +146,7 @@ class Brain(nn.Module):
         self.team, self.plan = Block(d, heads, wide), Block(d, heads, wide)
         self.last = nn.Linear(SPELL + 1, d)                              # my last order
         self.norm = nn.LayerNorm(d)
-        self.gru, self.recall = nn.GRU(d, keep), nn.Linear(keep, d)
+        self.gru, self.recall = nn.GRU(d, cells), nn.Linear(cells, d)
         self.after = nn.ModuleList(nn.Linear(p.stop - p.start, d) for p in PART[:3])        # what I just chose
         self.pick = nn.ModuleList(nn.Sequential(nn.LayerNorm(d), nn.Linear(d, d), nn.GELU(), nn.Linear(d, n)) for n in SIZES)
         self.good = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, d), nn.GELU(), nn.Linear(d, 1))
@@ -188,7 +190,7 @@ class Brain(nn.Module):
         full[there.reshape(-1)] = x[:, 0]
         crew = there.reshape(T * B, 4)
         full = self.team(full.view(T * B, 4, -1), crew) * crew[..., None]
-        kept, memory = self._remember(self.norm(full).view(T, B * 4, -1), memory.reshape(B * 4, -1)[:, :self.keep], fresh)
+        kept, memory = self._remember(self.norm(full).view(T, B * 4, -1), memory.reshape(B * 4, -1)[:, :self.cells], fresh)
         full = self.plan(full + self.recall(kept).view(T * B, 4, -1).to(full), crew) * crew[..., None]
         return full.view(T, B, 4, -1), memory.view(B, 4, -1)
 
@@ -221,16 +223,17 @@ class Brain(nn.Module):
         return self.good(z).float()[..., 0]
 
     @torch.no_grad()
-    def act(self, obs, roles, memory, style=None, heat=1.0, generator=None, hide=False, fine=False):
+    def act(self, obs, roles, memory, style=None, heat=1.0, generator=None, keep=None, hide=False, fine=False):
         """One decision of B teams. heat: the temperature, one number or four (feet, yaw, pitch, roll). 0 takes the best.
-        logp always belongs to heat 1. fine: angles between the steps, the mean of the choices next to the picked one."""
+        logp always belongs to heat 1. keep: (which, tokens), both B, 4, 4. Those tokens are given and not drawn.
+        fine: angles between the steps, the mean of the choices next to the picked one. hide: do not look at the last order."""
         there = roles > 0
         shut = there[None] if hide else None
-        z, h = self(obs[None], roles[None], memory, memory[None, ..., self.keep:].round().long(), None, style, shut)
+        z, h = self(obs[None], roles[None], memory, memory[None, ..., self.cells:].round().long(), None, style, shut)
         z = z[0]
         value, warm = self.value(z), heat if isinstance(heat, (tuple, list)) else (heat,) * 4
         tokens = torch.zeros(*roles.shape, 4, dtype=torch.long, device=obs.device)
-        logp, soft = 0, {}
+        logp, soft = [], {}
         for j in range(4):
             p = F.log_softmax(self.pick[j](z).float(), -1)
             if warm[j] > 0:
@@ -238,8 +241,10 @@ class Brain(nn.Module):
                 choice = (p / warm[j] - torch.log(-torch.log(u.clamp(1e-9, 1 - 1e-7)))).argmax(-1)
             else:
                 choice = p.argmax(-1)
+            if keep is not None:
+                choice = torch.where(keep[0][..., j], keep[1][..., j], choice)
             tokens[..., j] = choice
-            logp = logp + p.gather(-1, choice[..., None])[..., 0]
+            logp.append(p.gather(-1, choice[..., None])[..., 0])
             if fine and j in (1, 2):
                 near = torch.arange(SIZES[j], device=p.device) - choice[..., None]
                 q = p.exp() * (near.abs() <= 3)
@@ -251,11 +256,11 @@ class Brain(nn.Module):
             controls[..., 7] = (controls[..., 7] + soft[1]).clamp(-92.5, 92.5)
             controls[..., 6] = (controls[..., 6] + soft[2]).clamp(-25, 80)
         memory = torch.cat((h, (tokens + 1).to(h)), -1) * there[..., None]
-        return controls * there[..., None], tokens * there[..., None], logp * there, value * there, memory
+        return controls * there[..., None], tokens * there[..., None], torch.stack(logp, -1) * there[..., None], value * there, memory
 
     def before(self, memory, tokens, fresh=None):
         """The order before each decision of evaluate, plus one. Zero where the shift begins."""
-        last = torch.cat((memory[None, ..., self.keep:].round().long(), tokens[:-1] + 1))
+        last = torch.cat((memory[None, ..., self.cells:].round().long(), tokens[:-1] + 1))
         return last if fresh is None else last * ~fresh[..., None, None]
 
     def evaluate(self, obs, roles, memory, tokens, fresh=None, style=None, full=False, hide=False):
@@ -263,7 +268,7 @@ class Brain(nn.Module):
         there = roles.expand(*obs.shape[:3]) > 0
         z, _ = self(obs, roles, memory, self.before(memory, tokens, fresh), fresh, style, there if hide else None)
         tables = self.scores(z, tokens)
-        logp = sum(p.gather(-1, tokens[..., j:j + 1])[..., 0] for j, p in enumerate(tables)) * there
+        logp = torch.cat([p.gather(-1, tokens[..., j:j + 1]) for j, p in enumerate(tables)], -1) * there[..., None]
         entropy = -sum((p.exp() * p).sum(-1) for p in tables) * there
         out = logp, entropy, self.value(z) * there
         return (*out, tables) if full else out

@@ -1,0 +1,75 @@
+"""The brain in the game: one object for a whole line, through the hook in research/teamplay.
+
+    from research.brain.player import factory
+    from research.teamplay.play import play
+    play("local/first", factory("local/brain-1/brain.npz"), mode="2v1-g", starts=("D01",), seconds=30)
+
+Without a file it is a brain that has learned nothing, for a test of the wires. The same seed gives the same shift.
+PyTorch on the processor, one thread. python -m research.brain.player [brain.npz] measures the time of a decision.
+"""
+
+import sys
+import time
+
+import numpy as np
+import torch
+
+from . import net
+
+
+class Player:
+    def __init__(self, path=None, *, seed=0, style=None, heat=(1., .5, .5, .5), hide=False, fine=True):
+        """style: whose way to play, a number of net.WHO, plus 16 * luck. Nothing means the one stored in the file.
+        heat: how freely it picks feet, yaw, pitch and roll. 1 as learned, 0 always the likeliest.
+        hide: it does not look at its last order. fine: stick angles between the steps."""
+        if isinstance(path, net.Brain):
+            self.brain = path
+        elif path is None:
+            with torch.random.fork_rng(devices=[]):
+                torch.manual_seed(0)
+                self.brain = net.Brain().eval()
+        else:
+            self.brain = net.load(path)
+        self.seed, self.style, self.heat, self.hide, self.fine = seed, style, heat, hide, fine
+        self.shifts = 0
+        self.reset()
+
+    def reset(self):
+        """A new shift: nothing remembered, the dice from the start."""
+        self.memory = self.brain.start(1)
+        self.dice = torch.Generator().manual_seed(self.seed + 1000 * self.shifts)
+        self.shifts += 1
+
+    def step(self, obs, roles):
+        """obs 4, 152 and roles 4 of one side. Returns the eight controls of each skater, 4, 8."""
+        with torch.inference_mode():
+            seen = torch.from_numpy(np.asarray(obs, "f4"))[None]
+            who = torch.from_numpy(np.asarray(roles, "i8"))[None]
+            c, _, _, value, self.memory = self.brain.act(seen, who, self.memory, self.style, self.heat, self.dice, hide=self.hide, fine=self.fine)
+        self.good = value[0].numpy()                   # how good the moment is, for films
+        out = c[0].numpy()
+        out[~np.isfinite(out)] = 0
+        return np.where(np.asarray(roles)[:, None] > 0, out, 0).astype("f4")
+
+
+def factory(path=None, **options):
+    """For play(): a fresh object for each shift. The file is read once."""
+    brain = Player(path).brain
+    return lambda: Player(brain, **options)
+
+
+def main():
+    torch.set_num_threads(1)
+    line = Player(sys.argv[1] if len(sys.argv) > 1 else None)
+    rng, spent = np.random.default_rng(0), []
+    for k in range(200):
+        obs = rng.normal(size=(4, 152)).astype("f4")
+        begin = time.perf_counter()
+        line.step(obs, np.ones(4, "i4"))
+        spent.append(1000 * (time.perf_counter() - begin))
+    print(f"{sum(p.numel() for p in line.brain.parameters()):,} weights, one decision for four skaters: "
+          f"{np.median(spent):.1f} ms in the middle, {np.quantile(spent, .95):.1f} ms in the slowest twentieth")
+
+
+if __name__ == "__main__":
+    main()
