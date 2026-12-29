@@ -1,6 +1,6 @@
 # Studies
 
-What we tried, what we found and how far it has been checked. Read the answers before you start, so nobody repeats a dead end. [Open questions](../CHALLENGE.md#open-questions) · [How to add one](../CONTRIBUTING.md#submit-a-study) · [Template](TEMPLATE.md)
+What we tried, what we found and how far it has been checked. Read the answers before you start, so nobody repeats a dead end. [Who has counted it again?](CHECKED.md) · [Open questions](../CHALLENGE.md#open-questions) · [How to add one](../CONTRIBUTING.md#submit-a-study) · [Template](TEMPLATE.md)
 
 | Study | Answer | [Checked](../CONTRIBUTING.md#what-a-result-can-claim) |
 |---|---|---|
