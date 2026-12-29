@@ -1,3 +1,4 @@
+import json
 import unittest
 from pathlib import Path
 
@@ -7,6 +8,20 @@ except ImportError:
     np = None
 else:
     from examples.release import film, web
+
+
+class TestPracticeMatch(unittest.TestCase):
+    def test_linked_shots(self):
+        page = Path(__file__).resolve().parents[1] / "docs" / "release" / "duel.html"
+        data = page.read_text(encoding="utf-8").split('<script type="application/json" id="data">')[1]
+        match = json.loads(data.split("</script>")[0])
+        self.assertEqual(len(match["movies"]), 8)
+        self.assertEqual([leg["start"] for leg in match["legs"]], [f"D{i:02d}" for i in range(1, 5) for _ in range(2)])
+        for shift, expected, speed in [(2, "keeper", 32.8), (6, "iron", 18.9), (8, "plane", 31.9)]:
+            leg = match["legs"][shift - 1]
+            shot, = (e for e in leg["events"] if e["event"] == "shot" and e["actor"] == 5)
+            self.assertEqual((shot["result"], round(shot["speed"], 1)), (expected, speed))
+            self.assertLess(shot["tick"] * 0.3, len(match["movies"][shift - 1]))
 
 
 @unittest.skipUnless(np is not None, "NumPy for the shot recordings")
