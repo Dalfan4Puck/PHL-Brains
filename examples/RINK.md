@@ -73,4 +73,4 @@ All arrays are float32 numeric values. Distances are metres, time is seconds, li
 - Per actor, columns 0–3 are team, hand, keeper, fallen. 4–16 are the body rigid pose and velocities. 17–21 report stamina, movement speed, sprint, slide and brake. 22–34 are stick pose and velocities. 35–37 are roll and movement axes. 42–45 are keeper pad controls and states. 46–47 are stick entry and exit counters. 48–49 are the measured aim (pitch and yaw in degrees). 50–57 are blade touch, impulse, wall, net, back face, fore face, body and pad. 58–59 are face alignment and laterality.
 - The engine, game content, server configuration, logs and private league submissions are excluded. Use these derived practice trajectories to train and test Puck bots. Credit the [project](../CREDITS.md) and identify the pack and split you used.
 
-[Public room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [Stick calibration](stick/README.md) · [Run exact matches](../SANDBOX.md)
+[Public room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [Stick calibration](stick/README.md) · [Test a shot decision](STRIKES.md) · [Run exact matches](../SANDBOX.md)
