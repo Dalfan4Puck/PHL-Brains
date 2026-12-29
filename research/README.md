@@ -4,6 +4,10 @@ What we tried, what we found and how far it has been checked. Read the answers b
 
 | Study | Answer | [Checked](../CONTRIBUTING.md#what-a-result-can-claim) |
 |---|---|---|
+| [One brain for every situation](brain/README.md) | One network that plays every line-up from 1v1 to full lines. It learns from people's games, then against itself in a fast rink. Nothing has been played yet | Running |
+| [Can a strong solo skater help a full line?](teamplay/link/README.md) | Link won control time on all ten paired duel starts. Its 5v5 team completed 9 transfers to Outlet’s 26. Recheck 96 shifts or train the network | Local run |
+| [How good was the original house team?](teamplay/STOCK.md) | Outlet completed 12 transfers in 5v5. It lost the control comparison to Gather on all six paired 1v1 starts. Watch both or check any of ten lineups | Local run |
+| [Can one network control a whole line?](teamplay/README.md) | Yes. We checked the team interface on 34 lineups and replayed 480 decisions in eight local CTU trials. This checks the wiring. Playing strength is open | Local run |
 | [Does copying more human skating win more pucks?](race_line/README.md) | No. The body got closer to the human route and the blade got farther from the puck | Recomputed |
 | [Does a match play out the same way twice?](one_repeat/README.md) | Nearly always. 36 of 38 repeated shifts match to the centimetre, and two split after 18 and 22 seconds | Recomputed |
 | [Can we trust the pass and shot counts?](labels/README.md) | 83% of counted passes are real. More than half of all transfers are missed | Recomputed |
@@ -29,9 +33,9 @@ What we tried, what we found and how far it has been checked. Read the answers b
 | [Can a small wrist keep the puck through a turn?](pocket_ctu/README.md) | Pocket had 35.9% control at the end of 149 turns. One of two goals in eight shifts came on a house swing | Self-reported |
 | [Can a forward keep the puck through a turn?](turns/README.md) | A neural wrist held 71% and 60% at the end of sharp turns under pressure, up from 49% and 30%. It lost ground on a gentle turn | Self-reported |
 | [Can one small network pick up the puck and also keep it?](pocket_wrist/README.md) | Not yet. It fits into a league file and won in the practice rink. In the game it kept the puck for about a second and then lost it: 36% control at the end of a hard turn, like the old hands, and 55% for the big networks | Recomputed |
-| [Can we foresee the game's answer, and does that make better hands?](pocket_two/README.md) | Yes to the first, we think yes to the second. A forecast with the contact model and the game's own rule for control would have seen the first Pocket fail. Trained against it, Pocket 2 keeps the puck to the end of a hard turn 66% of the time, Touch 40%. The game has not answered yet | Self-reported |
+| [Can we foresee the game's answer, and does that make better hands?](pocket_two/README.md) | Yes to both, with one doubt. We bet that a small wrist, trained against a better forecast, would have the puck at the end of 64% and 48% of the hard turns. In the game it was 66% and 63%, and 52% and 47% for the big hands. He won 12 shifts 2–1 with fewer shots. On the one game that was new to him he was about level with the big hands | Turns recomputed, shifts and our own check self-reported |
 | [He sees the net. What keeps him from shooting?](looks/README.md) | The puck is in the wrong place, and half of the time too far from his body or too near. He was ready in 6 of 21 looks at the net, and people in half of theirs. When he swings, he often drags the puck wide, because he learned from a look at it that comes too early | Recomputed |
-| [What gets past the goalie?](goalie/README.md) | Shots from close, right after the puck has moved across. Our house goalie let in 12 of 22 from under 7 m and 4 of 106 from farther. People score with 61% from under 5 m after a big turn and with 16% after a small one | Self-reported |
+| [What gets past the goalie?](goalie/README.md) | Shots from close and wide of his body. Our house goalie let in 12 of 22 from under 7 m and 4 of 106 from farther. From under 5 m people score with 70% after a big turn and with 15% after a small one | Recomputed in part |
 | [What decides a shift against Gather?](shift_ledger/README.md) | Running. First count: 110 seconds with the puck in 12 shifts, 6 of them in front of the net | Self-reported |
 
 A "no" is as welcome as a "yes". Newest rows go at the bottom.
