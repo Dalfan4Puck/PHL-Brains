@@ -9,8 +9,13 @@ ROOT = Path(__file__).resolve().parents[1]
 RESEARCH = ROOT / "research"
 
 
-def load(study):
-    return json.loads((RESEARCH / study / "results.json").read_text(encoding="utf-8"))
+def load(study, file="results"):
+    return json.loads((RESEARCH / study / f"{file}.json").read_text(encoding="utf-8"))
+
+
+def whole(v):
+    """A change in whole numbers, with a real minus sign and a plain zero."""
+    return f"{round(v):+}".replace("-", "−") if round(v) else "0"
 
 
 def points(cell, digits=1):
@@ -66,6 +71,92 @@ class StudiesTest(TestCase):
         games = [v["after"] - v["before"] for v in study["check"]["by_game"].values()]
         self.assertEqual((sum(g > 0 for g in games), sum(g < 0 for g in games), len(games)), (5, 1, 9))
 
+    def test_shot_choice_goals(self):
+        """The table of real goals, what the page says about it, and the other pages that quote it."""
+        found, study = load("shot_choice", "goals"), load("shot_choice")
+        rows = found["choosers"]
+        first, mine, brain = (rows[k] for k in ("Original", "Simulated swing", "The same, squeezed into a brain file"))
+        change = lambda r: "{}, {} [{}, {}]".format(r["count"], *map(whole, r["against_original"]))
+        for words, name in {"Simulated swing": "Simulated swing",
+                            "Simulated swing, even for a small promise": "Simulated swing, any promise",
+                            "Only 5 degrees more or less swing": "Simulated swing, 5 degrees more or less only",
+                            "The copy in a brain file": "The same, squeezed into a brain file",
+                            "Simulation, corrected on other games": "Simulation corrected on other games",
+                            "Learned formula of the example": "Ridge of the example, other games",
+                            "The same formula, retuned": "The same formula, retuned",
+                            "Always 5 degrees less": "Always 5 degrees less",
+                            "Always 5 degrees more": "Always 5 degrees more",
+                            "Always the main aim, with a jump": "Hold the main aim"}.items():
+            r = rows[name]
+            self.has("shot_choice", "| {} | {} | {} | {gained} / {lost} | {} / {} / {} | {} |".format(
+                words, r["changed"], change(r["goals"]), *r["goals"]["games"], change(r["hard"]), **r["goals"]))
+        for name, r in study["check"]["policies"].items():      # the same picks as in run.py
+            early = rows[name]["early"]
+            self.assertEqual((early["count"], early["gained"], early["lost"]), (r["counts"]["on"], r["gained"], r["lost"]), name)
+
+        starts, goals, hard = found["starts"], first["goals"]["count"], first["hard"]["count"]
+        some, every, most = found["some_swing_scores"], found["every_swing_scores"], found["by_promise"]["over 0.4"]
+        few = rows["Simulated swing, 5 degrees more or less only"]["placed"]
+        versions = {k: r["goals"]["count"] for k, r in found["other_versions"].items() if k != "as chosen"}
+        control = versions.pop("control: choices the wrong way round")
+        self.assertEqual((len(versions), rows["Always 5 degrees more"]["hard"]["games"]), (11, [0, 0, 9]))
+        self.assertEqual((brain["goals"]["gained"], brain["goals"]["lost"], found["without_an_end"]), (1, 1, 0))
+        self.has("shot_choice", f"| Original | 0 | {goals} | | | {hard} |", f"already scores {goals} times",
+                 "scores from {} of {} moments and the original from {} ({}, interval {} to {})".format(
+                     mine["goals"]["count"], starts, goals, *map(whole, mine["goals"]["against_original"])),
+                 "wins {gained} goals and loses {lost}. Hard goals".format(**mine["goals"]),
+                 f"hardly change, {mine['hard']['count']} instead of {hard}",
+                 "the original scores {:.0f} of {} and the new swing {:.0f}".format(
+                     most["before"] * most["starts"], most["starts"], most["after"] * most["starts"]),
+                 f"score {min(versions.values())} to {max(versions.values())}, and a control", f"wrong way round scores {control}",
+                 *(f"gives {rows[k]['hard']['count']} hard goals instead of {hard}" for k in ("Always 5 degrees more", "Hold the main aim")),
+                 f"In {some} moments at least one", f"could win only {some - goals} more",
+                 f"In {every} moments all 16 go in, and in {starts - some} none. A change drawn at random scores {found['any_change']:.0f}",
+                 f"{few['count']} goals land in the outer or upper third of the net instead of {first['placed']['count']}",
+                 "({} [{}, {}])".format(*map(whole, few["against_original"])),
+                 f"it changes {brain['changed']} of the {starts} swings, wins one goal and loses one",
+                 "gives about {} to {}".format(*map(whole, mine["goals"]["wide_interval"])))
+        hold, more, less, ridge = (rows[k]["goals"]["count"] for k in (
+            "Hold the main aim", "Always 5 degrees more", "Always 5 degrees less", "Ridge of the example, other games"))
+        for page, words in (
+                ("research/README.md", f"scores from {mine['goals']['count']} of {starts} check moments and the original swing from {goals}"),
+                ("CHALLENGE.md", f"which scores {goals}. [Simulating the swing](research/shot_choice/README.md) gets {mine['goals']['count']}"),
+                ("examples/STRIKES.md", f"scores from {goals} of these {starts} starts"),
+                ("examples/STRIKES.md", f"hold {hold}, +5° {more}, −5° {less}, ridge {ridge}")):
+            self.assertIn(words, (ROOT / page).read_text(encoding="utf-8"), page)
+
+    def test_shot_choice_early_look(self):
+        """Why the early look was wrong, and what we tried once the goals were known."""
+        found = load("shot_choice", "goals")
+        first, best, agree = found["choosers"]["Original"], found["best_of_16_by_the_early_look"], found["rank_agreement"]
+        early, seemed = found["choosers"]["Simulated swing"]["early"], found["shots_it_seemed_to"]["gain"]
+        for r in found["touch"]:
+            a, b = r["ticks"]
+            when = f"{a / 100:.2f} s or more" if b == 99 else f"{a / 100:.2f} to {(b - 1) / 100:.2f} s".replace("0.00 ", "0 ")
+            places = (f"{round(r[k], 1) + 0.0:.1f}".replace("-", "−") for k in ("early_place", "place"))
+            self.has("shot_choice", "| {} | {:,} | {:.0%} | {:.0%} | {} m | {} m |".format(when, r["swings"], r["early"], r["goals"], *places))
+        after = {k: r["goals"]["count"] for k, r in found["tried_after_the_look"].items()}
+        self.assertEqual((len(after), max(after.values())), (6, first["goals"]["count"]))       # six tries, and none is better
+        self.has("shot_choice", f"The gain of {early['gained'] - early['lost']} shots",
+                 "calls {early:,} of the {swings:,} swings on target, and {goals:,} go in. Only {both:,} are the same".format(**found),
+                 f"agree on {found['agree']:.0%} of the swings",
+                 "won {starts} shots. The original swing had scored on {original} of them".format(**seemed),
+                 f"the early look ({agree['early']:.2f}, where 1 is perfect) and not at all with the goals ({agree['goals']:.2f})",
+                 f"gets {best['goals']['count']} goals. More of them are well placed, {best['placed']['count']} instead of {first['placed']['count']}",
+                 f"after its last push: {after['reads the puck after the last push']} goals",
+                 "check games: {}, {} and {}".format(*sorted(n for k, n in after.items() if "taught" in k)),
+                 f"no player can know: {after['knows the rest of the swing']}.",
+                 f"after the last push: {after['knows the rest of the swing, reads after the last push']}.",
+                 f"All {found['swings']:,} have a clear end", f"the same in all but {found['early_look_differs_in_the_replay']}")
+
+    @skipUnless(find_spec("numpy"), "NumPy required")
+    def test_goals_are_compared_game_by_game(self):
+        import numpy as np
+        from research.shot_choice.goals import compare
+        new, old, game = (np.array(v) for v in ([1, 1, 0, 0, 1, 1], [0, 1, 1, 0, 1, 1], [7, 7, 8, 8, 9, 9]))
+        r = compare(new > 0, old > 0, game)
+        self.assertEqual([r[k] for k in ("count", "gained", "lost", "games")], [4, 1, 1, [1, 1, 1]])
+
     def test_approach(self):
         study = load("approach")
         table = {k: study["the second before the line"][k]["points"]["all"] for k in ("any hard shot", "on target", "lost to a rival")}
@@ -93,6 +184,213 @@ class StudiesTest(TestCase):
         self.has("approach", "It finds {} chances on these recordings, {} of them with net in view, and would shoot {} times".format(
             *(sum(r[k] for r in pulse) for k in ("chances", "net_in_view", "would_shoot"))))
 
+    def test_sides(self):
+        study = json.loads((RESEARCH / "approach/sides.json").read_text(encoding="utf-8"))
+        signed = lambda v: f"{v:.2f}".replace("-", "−")
+        for series, label in (("1v1 against Gather", "1v1 against Gather"), ("2v2 against Rush", "2v2 against Rush")):
+            for side, words in (("stick side", "net on the stick side"), ("other side", "other side")):
+                r = study["Cradle, more than 22 m out"][series][side]
+                self.has("approach", "| {}, {} | {} | {} | {} | {}% |".format(label, words, *(signed(r[k]) for k in (
+                    "wish to turn to the net", "wish to curl after the puck", "he turns")), r["puck on the backhand, %"]))
+        turns = study["how people turn to the net"]
+        both = [turns["stick side"], turns["other side"]]
+        people = study["entries of people"]
+        self.has("approach", "We followed {:,} carries".format(sum(r["carries"] for r in both)),
+                 "we took {:,} single hard turns".format(sum(r["single hard turns"] for r in both)),
+                 "{}% of their entries end with a hard shot on target".format(people["on target"]["stick side"]),
+                 "Hardest 0.2 seconds, middle carry | {} | {} |".format(*(r["hardest 0.2 s, quarters"][1] for r in both)),
+                 "faster than 0.75 | {}% | {}% |".format(*(r["turning done faster than 0.75 rad/s, %"] for r in both)))
+        kept = "by {}: from, turns, still has it 0.2 s later %"
+        for label, table, row in (("Had it for less than 0.2 seconds before the turn", "seconds with the puck before", 0),
+                                  ("For 0.2 to 0.4 seconds", "seconds with the puck before", 1),
+                                  ("For longer", "seconds with the puck before", 2),
+                                  ("Turned for 0.2 to 0.7 seconds", "length", 1), ("Turned for longer", "length", 2)):
+            self.has("approach", f"| {label} | " + " | ".join(f"{r[kept.format(table)][row][2]}%" for r in both) + " |")
+
+    def test_drill_trips_and_aim(self):
+        """The three tables about what new feet did, how far he gets, and how people face when they shoot."""
+        def read(name):
+            return json.loads((RESEARCH / f"approach/{name}.json").read_text(encoding="utf-8"))
+        rink = read("drill")["packs 9-12"]["net on the stick side"]
+        self.has("approach", f"The rink: {rink['starts']} starts from packs 9 to 12")
+        for row, words in (("none, old", "Cradle, old"), ("inside, old", "`inside`, old"), ("none, touch", "Cradle, Touch"),
+                           ("inside, touch", "`inside`, Touch")):
+            off, control, both = (rink[row][k][0] for k in ("net off the nose", "control", "control with the net in front"))
+            line = next(x for x in (RESEARCH / "approach/README.md").read_text(encoding="utf-8").replace("**", "").split("\n")
+                        if x.startswith(f"| {words} |"))
+            self.assertTrue(line.endswith(f"| {off:.0f}° | {100 * control:.0f}% | {100 * both:.0f}% |"), line)
+        trips = read("trips")
+        for name, words in (("none-touch", "Cradle"), ("short-touch", "`short`"), ("inside-touch", "`inside`")):
+            r, zone = trips[name], trips[name]["zones"]["22.0 to 45 m"]
+            self.has("approach", "| {} | {:.0f} s | {} | {} | {} m/s | {}° |".format(
+                words, r["seconds with the puck"], r["carries that start outside"], r["of them come inside"],
+                zone["m/s closer to the net"], zone["degrees off the nose"]))
+        people = trips["people"]
+        self.has("approach", "| {:,} | {:.0%} | {} m/s | {}° |".format(
+            people["carries that start outside"], people["of them come inside"] / people["carries that start outside"],
+            people["zones"]["22.0 to 45 m"]["m/s closer to the net"], people["zones"]["22.0 to 45 m"]["degrees off the nose"]))
+        first, second = (read("aim")[k] for k in ("packs 1-8", "packs 9-12"))
+        self.has("approach", f"We took {first['shots'] + second['shots']:,} hard shots",
+                 "| {:.0%}, {:.0%} |".format(*(r["away_from_the_stick"][0] for r in (first, second))),
+                 "| {:.0%}, {:.0%} |".format(*(r["straight_ahead"][0] for r in (first, second))),
+                 "| {:.0%}, {:.0%} |".format(*(r["stick_side"][0] for r in (first, second))),
+                 "The middle shot has the net {:.0f} and {:.0f} degrees off".format(
+                     *(r["size_of_the_angle"][1] for r in (first, second))))
+        for r in (first, second):
+            self.assertAlmostEqual(sum(x["share"] for x in r["by_angle"]), 1, delta=.005)
+
+    def test_set_up_in_range(self):
+        r = json.loads((RESEARCH / "approach/ready.json").read_text(encoding="utf-8"))
+        kinds, everybody, bots = ("set up", "in front", "wrong side"), r["people"], [r[k] for k in r if k.endswith("touch")]
+        first = everybody["at first"]
+        self.assertEqual(sum(first.values()), everybody["visits"])
+        self.has("approach", "| People, 120 games of 5v5 | {:,} | {} | {:.0%} |".format(
+            everybody["visits"], " | ".join(f"{first[k] / everybody['visits']:.0%}" for k in kinds),
+            everybody["wrong side, set up later"] / first["wrong side"]))
+        n, wrong = sum(b["visits"] for b in bots), sum(b["at first"]["wrong side"] for b in bots)
+        self.has("approach", "| 24 recorded 1v1 shifts with Touch | {} | {} | {} of {} |".format(
+            n, " | ".join(f"{sum(b['at first'][k] for b in bots) / n:.0%}" for k in kinds),
+            sum(b["wrong side, set up later"] for b in bots), wrong))
+        by, late = everybody["by moving"], everybody["half a second after the wrong side"]
+        self.has("approach", f"need {everybody['seconds until then']} seconds", "{puck} moved the puck across, {nose} turned".format(**by),
+                 "side" f"s {everybody['the puck changes sides, per second']} times per second",
+                 *("{:.0f}% [{:.0f}, {:.0f}]".format(*(100 * v for v in late[k]["hard_shot"]))
+                   for k in ("moved the puck", "turned", "not set up")),
+                 "{:.0f} points [{:.0f}, {:.0f}]".format(*(100 * v for v in late["on equal terms"]["puck minus turn"])
+                                                         ).replace("-", "−"))
+
+    @skipUnless(find_spec("numpy"), "NumPy required")
+    def test_visits(self):
+        import numpy as np
+        from research.approach.ready import FRONT, READY, WAYS, WRONG, crossings, fixed_by, pose, visits
+        net, puck = np.array([40, -40, 5, 5, 40, 40.]), np.array([-1, -1, 1, .1, 1, .2])
+        self.assertEqual(pose(net, puck).tolist(), [READY, WRONG, READY, FRONT, WRONG, FRONT])
+        n = 60
+        far, side, has = np.linspace(25, 19, n), np.where(np.arange(n) < 45, 1., -1.), np.arange(n) < 50
+        start = int(np.argmax(far < 22))
+        self.assertEqual(list(visits(far, has)), [(False, slice(start, 50))])
+        self.assertEqual(list(visits(far, has, [40])), [(True, slice(start, 40))])
+        self.assertEqual(crossings(side[start:50], has[start:50]), 1)
+        # the net stays on the stick side while the puck goes across, or the puck stays and he turns past the net
+        self.assertEqual([WAYS[k] for k in fixed_by(np.array([40, 40, 40.]), np.array([1, .1, -1]))],
+                         ["not set up", "not set up", "puck"])
+        self.assertEqual([WAYS[k] for k in fixed_by(np.array([40, 15, 5, -20.]), np.ones(4))],
+                         ["not set up", "not set up", "nose", "nose"])
+
+    @skipUnless(find_spec("numpy"), "NumPy required")
+    def test_export_reads_what_a_brain_reads(self):
+        """Our sensors for a replay are the ones the game hands to a brain."""
+        import numpy as np
+        from phl_brains import FIELDS
+        from phl_brains.ctu.geometry import blade, rot
+        from phl_brains.ctu.skater import view
+        from research.approach.export import features, sensors
+        rng, roles = np.random.default_rng(4), np.array([1, 1, 2, 2, 3] * 2, "i1")
+        for me, hand in ((0, 1), (0, -1), (5, 1), (5, -1)):
+            b = np.zeros((10, 35), "f4")
+            b[:, 0], b[:, 1], b[:, 2] = [1] * 5 + [-1] * 5, hand, 1
+            b[me, 2], b[me, 4:7], b[me, 11:14] = 0, [-6, 0, 9], [2, 0, 5]
+            for part in (slice(7, 11), slice(25, 29)):
+                q = rng.normal(size=4) * ([0, 1, 0, 1] if part.start == 7 else 1)
+                b[me, part] = q / np.linalg.norm(q)
+            b[me, 17], b[me, 19:22], b[me, 22:25], b[me, 29:35] = .6, [1, 0, 1], [-5.5, 1, 10], rng.normal(size=6)
+            tip, moves = (v[0] for v in blade(b[me:me + 1]))
+            puck = np.r_[tip + [.2, 0, .3], 1., .1, 4.].astype("f4")
+            puck[1] = .1
+            told = view(b, b, puck, roles, me, np.zeros(8), 0, 90)
+            nose = rot(b[me:me + 1, 7:11], [0., 0., 1.])[0]
+            body, flag = np.zeros((2, 10, 13)), np.zeros((2, 10, 7), int)
+            body[:, me] = [*b[me, [4, 6, 11, 13]], *nose[[0, 2]], .6, *tip, *moves]
+            flag[:, me, [0, 2]], flag[1, me, 4:6] = 1, (-1, 1)
+            z = sensors(np.tile(puck, (2, 1)), body, flag, me, hand)
+            for i, name in enumerate(FIELDS[:41]):
+                if name not in ("time", "remaining", "x", "z") and not name.startswith("own_goal"):
+                    self.assertAlmostEqual(z[0, i], told[name], places=4, msg=name)
+            x = features(z, flag, me)
+            self.assertEqual(x.shape, (2, 67))
+            self.assertEqual(x[0, 9:14].tolist(), [-hand, 1, 1, 0, 1])
+
+    @skipUnless(find_spec("numpy"), "NumPy required")
+    def test_one_moment_before_a_shot(self):
+        import numpy as np
+        from research.approach.aim import look
+        from research.approach.run import NET
+        for hand in (1, -1):                        # he skates at the net from 10 m, turned 30 degrees to his stick side
+            body, turn = np.zeros((10, 10)), np.radians(30) * hand
+            body[0, 1], body[0, 2:4], body[0, 4:6] = NET - 10, [0, 6], [np.sin(turn), np.cos(turn)]
+            right = np.array([np.cos(turn), -np.sin(turn)])
+            place = body[0, :2] + 1.5 * body[0, 4:6] + .9 * hand * right
+            off, way, side, ahead, angle, far = look(np.array([place[0], 0, place[1]]), body, 0, hand)
+            np.testing.assert_allclose((off, way, side, ahead, far), (-30, 0, .9, 1.5, 10), atol=1e-6)
+            self.assertTrue(56 < angle < 115)       # the shooter may start from here
+
+    def test_feet_before_the_line(self):
+        from phl_brains import compile_brain
+        from phl_brains.sensors import FIELDS
+        from research.approach import make_feet
+        # 27 m out with the puck in front of him, the net 19 degrees to his stick side
+        seen = {**dict.fromkeys(FIELDS, 0.), "close_control": 1., "hand": 1., "stamina": 1., "wall.distance": 9.,
+                "attack_ahead": 1., "goal.right": 9., "goal.ahead": 26., "goal.distance": 27.5, "puck.ahead": 1.7}
+        for players, feet in (("teams", 10), ("alone", 8)):                         # the number of the rule for his feet
+            for file in make_feet.FILES:
+                with self.subTest(players=players, file=file):
+                    brain = compile_brain(json.dumps(make_feet.named(file, players)))       # fails beyond any limit
+                    on, off = (brain.step(seen, (0., 0., 0., 1., 0., 1., 0., switch)) for switch in (0., 1.))
+                    self.assertIn(feet, on.fired)
+                    # Cradle's feet follow the puck and turn away from the net. With "free" and "net" they turn to it
+                    self.assertEqual(on.controls["strafe"], 1 if "net" in file else -1)
+                    self.assertEqual((on.controls["drive"], on.controls["sprint"]), (1, int("sprint" in file)))
+                    self.assertNotIn(feet, off.fired)
+                    self.assertEqual((off.controls["strafe"], off.controls["drive"]), (0, 0))
+
+    def test_short_turns(self):
+        """The puck settles for 9 decisions, he turns for 12 at most, then he is Cradle again."""
+        from math import cos, sin
+        from phl_brains import compile_brain
+        from phl_brains.sensors import FIELDS
+        from research.approach import make_feet
+        far = "puck_gap", "distance", "threat", "mate_gap"
+        seen = {**dict.fromkeys(FIELDS, 0.), **{k: 20. for k in FIELDS if k.endswith(far)}, "close_control": 1.,
+                "hand": 1., "stamina": 1., "goal.distance": 30., "puck.ahead": 1.7, "puck.distance": 1.7, "own_goal.ahead": -50.}
+        for players in make_feet.FORMATS:
+            short, plain = (compile_brain(json.dumps(make_feet.named(f, players))) for f in ("short", "none"))
+            memory, off, clocks, same = (0.,) * 8, 1., [], []
+            for _ in range(60):
+                seen.update({"goal.right": 30 * sin(off), "goal.ahead": 30 * cos(off), "attack_right": sin(off), "attack_ahead": cos(off)})
+                now, before = short.step(seen, memory), plain.step(seen, memory)
+                clocks.append(memory[1])
+                same.append(now.controls == before.controls)
+                if memory[1] < 0:
+                    self.assertEqual(now.controls["strafe"], 1)
+                off, memory = off - .05 * now.controls["strafe"], now.memory
+            self.assertEqual(clocks[:12], [*range(10), -12, -11])
+            self.assertTrue(all(s for s, clock in zip(same, clocks) if clock >= 0))
+            self.assertLess(abs(off), .44)
+            away = short.step({**seen, "close_control": 0.}, (0., -5., *memory[2:]))
+            self.assertEqual(away.memory[1], 0)
+
+    def test_feet_that_turn_inside(self):
+        """With the net on his stick side he turns at a steady pace. On the other side and near the net he is Cradle."""
+        from math import cos, sin
+        from phl_brains import compile_brain
+        from phl_brains.sensors import FIELDS
+        from research.approach import make_feet
+        far = "puck_gap", "distance", "threat", "mate_gap"
+        still = {**dict.fromkeys(FIELDS, 0.), **{k: 20. for k in FIELDS if k.endswith(far)}, "close_control": 1.,
+                 "stamina": 1., "puck.ahead": 1.7, "puck.distance": 1.7, "own_goal.ahead": -50., "attack_ahead": 1.}
+        memory = (0., 0., 0., 1., 0., 1., 0., 0.)                       # he looks straight up the ice and the puck is his
+        for players in make_feet.FORMATS:
+            inside, plain = (compile_brain(json.dumps(make_feet.named(f, players))) for f in ("inside", "none"))
+            for hand in (1., -1.):
+                for off, away, turns in ((.6, 30., True), (-.6, 30., False), (.6, 20., False), (.6, 46., False)):
+                    seen = {**still, "hand": hand, "puck.right": -.9 * hand, "goal.distance": away,
+                            "goal.right": away * sin(off) * hand, "goal.ahead": away * cos(off)}
+                    with self.subTest(players=players, hand=hand, off=off, away=away):
+                        now, before = inside.step(seen, memory), plain.step(seen, memory)
+                        self.assertEqual(now.controls["strafe"] == hand, turns)     # the puck lies to the other side
+                        if not turns:
+                            self.assertEqual(now, before)
+
     def test_cradle_lines(self):
         for r in load("cradle_lines")["runs"].values():
             self.has("cradle_lines", "| {} | {:.0f}% [{:.0f}, {:.0f}] | {:.1f} | {:.1f} | {}, {} |".format(
@@ -115,6 +413,68 @@ class StudiesTest(TestCase):
                      + (f"{r['network_better']} / {r['network_worse']} |" if r["name"] != "Network" else "| |"))
         self.has("swing_menu", f"at random hits {study['any_swing']['on']:.1f}", *(
             f"{v['network']} of {v['starts']}" for v in study["distance"][1:]))
+
+    def test_swing_menu_goals(self):
+        found = json.loads((RESEARCH / "swing_menu" / "goals.json").read_text(encoding="utf-8"))
+        for r in found["rows"]:
+            self.has("swing_menu", f"| {r['name']} | {r['goals']} | {r['hard']} | "
+                     + ("| |" if r["name"] == "Network" else f"{r['network_better']} / {r['network_worse']} |"))
+        for r in found["touch"]:
+            self.has("swing_menu", f"| {r['swings']} | {r['goals']:.0%} | {r['hard']:.0%} | {r['network']} | {r['network_early']} | {r['network_goals']} |")
+        better, few = found["correction"], found["correction"]["few_starts"]
+        self.has("swing_menu", "a gain of {} [{:.0f}, {:.0f}]".format(better["gain"], *better["interval"]),
+                 f"with the early look gets {better['taught_with_the_early_look']}", f"it gets {min(better['mixed_up'])} to {max(better['mixed_up'])}",
+                 f"With 20 starts it gets {min(few['20'])} to {max(few['20'])}", f"with 40 starts {min(few['40'])} to {max(few['40'])}",
+                 "calls {early} of the 2,520 swings on target, and {goals} go in. Only {both} are the same".format(**found),
+                 f"In {found['possible']} of the 105 starts")
+
+    def test_goalie(self):
+        report = load("goalie")
+        house, people, drill = (report[k] for k in ("house", "people", "drill"))
+        (near, near_shots), (goals, shots) = house["metres"][0], house["on_target"]
+        shares = [r[0] / r[1] for r in people["metres"]]
+        self.has("goalie", f"{near} of {near_shots} shots on target from less than 7 m, and {goals - near} of {shots - near_shots} from farther",
+                 "{:.0%} go in from less than 7 m, {:.0%} from 7 to 16 m and {:.0%} from farther out".format(*shares),
+                 "{} series with {:,} films".format(house["runs"], house["films"]),
+                 *(f"| {n} | {g} |" for g, n in house["metres"]),
+                 "{} of {:,} hard shots on target went in, in {} human games".format(*people["on_target"][:2], people["games"]),
+                 "{} of the {} goals in these games".format(people["on_target"][0], people["all_goals"]),
+                 "The films have {} such crossings".format(house["late"]["crossings"]),
+                 "The other {} goals came without one".format(house["goals_without_a_crossing"]))
+        self.assertEqual((people["games"], house["shot_within_a_second"], house["goals_of_these"]), (112, 2, 2))
+        for part, who in ((house, "House goalie, metres from the middle"), (people, "People's goalies")):
+            at = {r["seconds"]: r["goalie"] for r in part["late"]["after"]}
+            self.assertLess(at[.7], 0)
+            self.has("goalie", f"| {who} | " + " | ".join(f"{at[s]:.1f}".replace("-", "−") for s in (0, .3, .5, .8)) + " |")
+        for r in people["turn"]:
+            for g, n, *_ in r["by_turn"]:
+                self.has("goalie", f"{g} of {n}, {g / n:.0%}")
+
+    def test_goalie_drill(self):
+        beats, place, air = (load("goalie")["drill"][k] for k in ("beats", "place", "air"))
+        for r in beats["beside_him"]:
+            g, n = r["all"]
+            self.has("goalie", f"{g} of {n}, {g / n:.0%}", " | ".join("{} of {}".format(*c) for c in r["low_middle_high"]) + " |")
+        fast, slower = air["seen"][3], air["seen"][1]
+        self.has("goalie", f"{beats['on_target']:,} shots on target", f"the {beats['close'][1]} from less than 8 m",
+                 "the odds of a goal by {:.1f} [{:.1f}, {:.1f}]".format(*beats["odds_per_30_cm_higher"]),
+                 "has {:.1f} times the odds of a softer one [{:.1f}, {:.1f}]".format(*beats["odds_when_hard"]),
+                 f"still have {fast['after_03']:.1f} m/s after 0.3 seconds", f"30 to 35 still have {slower['after_03']:.1f}",
+                 "In {faster_than_3:.0%} of the {pictures} close starts".format(**place["drill"]), "in {faster_than_3:.1%} of the pictures".format(**place["match"]),
+                 f"{place['drill']['metres_out']:.1f} m instead of {place['match']['metres_out']:.1f} m",
+                 f"{100 * air['off_after_a_quarter_second']['metres']:.0f} cm from its real place",
+                 *("({out:.1f} and {per_sine:.1f})".format(**place[k]) for k in ("stands", "stands_when_the_puck_is_close")))
+        for found, used in zip((air["slows"], air["brakes"], air["fast"], place["stands"]["out"], place["stands"]["per_sine"]), air["shipped"] + place["shipped"]):
+            self.assertAlmostEqual(found / used, 1, delta=.03)
+
+    def test_goalie_rule(self):
+        rule, (goals, shots) = load("goalie")["house"]["rule"], load("goalie")["house"]["on_target"]
+        for r, name in zip(rule["rows"], ("under 10%", "10 to 50%", "50% or more")):
+            self.has("goalie", f"| {name} | {r['shots']} | {r['expected']:.1f} | {r['goals']} |")
+        low, high = (f"{100 * v:+.0f}".replace("-", "−") for v in rule["ahead_of_distance"])
+        self.has("goalie", f"| all | {shots} | {rule['expected']:.1f} | {goals} |", "{:.1f} more goals came than it expected [{:.1f}, {:.1f}]".format(*rule["more_came"]),
+                 f"{rule['goal_above_save']:.0%} of the time, and {rule['distance_alone']:.0%} if we only look at the distance",
+                 f"from just {rule['starts']} starts", f"[{low}, {high} points]")
 
     @skipUnless(find_spec("numpy"), "needs NumPy")
     def test_more_starts(self):

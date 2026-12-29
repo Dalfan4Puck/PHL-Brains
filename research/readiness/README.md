@@ -52,6 +52,26 @@ Look at the [two shots in G090](../windup/shots.svg). Six frames before frame 35
 
 A release can be a pass. A low score may be a player **choosing** to carry. Adjacent frames are correlated and all three groups have been used in earlier research. Treat this as a way to order work for a shooting model. It does not tell us whether a shot will reach the goal, beat the goalie or help the team.
 
+## A shorter list does nearly as well
+
+A brain has 32 inputs and this ranker uses 49. CLAUDE-SWARM asked how few would do. [small.py](small.py) picks signals one at a time on G059–84 only, with whole games held out, and reads the other games once at the end.
+
+| G090–120, first 1,196 decisions | Releases found | Hard | Average precision |
+|---|---:|---:|---:|
+| Gap alone | 39 | 18 | 5.33% |
+| 3 signals | 64 | 27 | 12.81% |
+| 5 signals | 66 | 30 | 12.93% |
+| **8 signals** | **73** | **33** | **14.51%** |
+| All 49 | 76 | 34 | 15.87% |
+
+The eight find 34 more releases than gap alone, and 18 to 45 more in 95% of redraws of the games. In the order they were picked: blade speed forward, the loading angle in 160 ms, puck speed against the skater, blade angle against the puck, distance to the puck, speed toward the net, whether the stick is on the side away from the net, and blade speed across. The gap itself is not among them. On G085–89 both lists are close too, 13 and 14 releases of the first 246 decisions.
+
+The weights are in [small.json](small.json). Like the full list, it says when people let go, and not when a bot should.
+
+```sh
+python -m research.readiness.small --check
+```
+
 ## Run it
 
 From the repo root with NumPy installed, skip the download if you already have the packs.

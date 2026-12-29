@@ -24,6 +24,7 @@ local/
 .ruff_cache/
 *.npz
 !benchmarks/v2/starts.npz
+!examples/**/*.npz
 *.pt
 *.pth
 *.onnx

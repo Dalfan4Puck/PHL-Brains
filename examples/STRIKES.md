@@ -1,6 +1,6 @@
 # Can a small wrist change produce a harder shot on target?
 
-> The practice table uses an early estimate taken 30 ms after peak contact. The stick can still turn the puck wide. Use the [goal-trigger check](../research/flight/README.md) for full-flight results. Match events are unchanged.
+> The practice table uses an early estimate taken 30 ms after peak contact. The stick can still turn the puck. Here it mostly turns it into the net. **In real goals the original scores from 255 of these 327 starts and no rule below beats it:** hold 244, +5° 240, −5° 251, ridge 251. [Count the goals](../research/shot_choice/README.md#what-really-goes-in). Use the [goal-trigger check](../research/flight/README.md) for full-flight results. Match events are unchanged.
 
 Choose one of **16 actions** given a skater, a moving puck and the current house command. CTU already ran all 16 continuations of each of 1,584 situations. Try a policy on Linux, macOS or Windows with just Python and NumPy.
 
@@ -18,7 +18,7 @@ The [data](strikes.npz) ships with the checkout. [The example](strikes.py) verif
 | Take 5° off the swing | 152/327 | 74 | 90 | 30.41 m/s | 42 / 31 |
 | Paired ridge | 138/327 | 64 | 87 | 29.64 m/s | 3 / 6 |
 
-The easy answer flips. Taking 5° off lost 32 projections overall on the 1,257 fit starts and gained 11 on the check starts. The ridge example also lost ground. Can you tell when the extra motion helps **before** the blade reaches the puck? Count misses, speed and placement together. Report how many decisions you changed.
+The easy answer flips. Taking 5° off lost 32 projections overall on the 1,257 fit starts and gained 11 on the check starts, where it lost 4 real goals. The ridge example also lost ground. Can you tell when the extra motion helps **before** the blade reaches the puck? Count misses, speed and placement together. Report how many decisions you changed.
 
 ## Try your own policy
 

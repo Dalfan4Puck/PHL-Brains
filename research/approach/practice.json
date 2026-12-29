@@ -1,0 +1,2077 @@
+{
+ "2v2-g": {
+  "against": "rush",
+  "seeds": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "starts": 120,
+  "files": {
+   "none": {
+    "runs": 480,
+    "entries": 186,
+    "guard": {
+     "value": 0.468
+    },
+    "lost to a rival": {
+     "value": 0.194
+    },
+    "loose": {
+     "value": 0.253
+    },
+    "goalie": {
+     "value": 0.022
+    },
+    "main measure": {
+     "value": 0.183
+    },
+    "chance with a rival near": {
+     "value": 0.075
+    },
+    "chance with net in view": {
+     "value": 0.118
+    },
+    "on target": {
+     "value": 0.134
+    },
+    "speed toward the net": {
+     "value": 5.367
+    },
+    "path off the net": {
+     "value": 38.659
+    },
+    "body off the net": {
+     "value": 40.674
+    },
+    "puck lost, all shifts": {
+     "value": 0.573
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.046
+    },
+    "on target, all shifts": {
+     "value": 0.052
+    }
+   },
+   "sprint": {
+    "runs": 480,
+    "entries": 194,
+    "guard": {
+     "value": 0.49,
+     "change": [
+      0.022,
+      -0.05,
+      0.099
+     ]
+    },
+    "lost to a rival": {
+     "value": 0.196,
+     "change": [
+      0.002,
+      -0.048,
+      0.056
+     ]
+    },
+    "loose": {
+     "value": 0.268,
+     "change": [
+      0.015,
+      -0.078,
+      0.101
+     ]
+    },
+    "goalie": {
+     "value": 0.026,
+     "change": [
+      0.004,
+      -0.014,
+      0.022
+     ]
+    },
+    "main measure": {
+     "value": 0.175,
+     "change": [
+      -0.008,
+      -0.034,
+      0.02
+     ]
+    },
+    "chance with a rival near": {
+     "value": 0.072,
+     "change": [
+      -0.003,
+      -0.039,
+      0.037
+     ]
+    },
+    "chance with net in view": {
+     "value": 0.119,
+     "change": [
+      0.0,
+      -0.031,
+      0.035
+     ]
+    },
+    "on target": {
+     "value": 0.144,
+     "change": [
+      0.01,
+      -0.036,
+      0.055
+     ]
+    },
+    "speed toward the net": {
+     "value": 5.523,
+     "change": [
+      0.156,
+      -0.049,
+      0.372
+     ]
+    },
+    "path off the net": {
+     "value": 39.27,
+     "change": [
+      0.611,
+      -1.177,
+      2.608
+     ]
+    },
+    "body off the net": {
+     "value": 40.442,
+     "change": [
+      -0.232,
+      -2.803,
+      2.215
+     ]
+    },
+    "puck lost, all shifts": {
+     "value": 0.577,
+     "change": [
+      0.004,
+      -0.04,
+      0.048
+     ]
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.048,
+     "change": [
+      0.002,
+      -0.011,
+      0.016
+     ]
+    },
+    "on target, all shifts": {
+     "value": 0.058,
+     "change": [
+      0.006,
+      -0.011,
+      0.024
+     ]
+    }
+   },
+   "free+net+early": {
+    "runs": 480,
+    "entries": 193,
+    "guard": {
+     "value": 0.43,
+     "change": [
+      -0.038,
+      -0.161,
+      0.08
+     ]
+    },
+    "lost to a rival": {
+     "value": 0.244,
+     "change": [
+      0.05,
+      -0.052,
+      0.157
+     ]
+    },
+    "loose": {
+     "value": 0.176,
+     "change": [
+      -0.077,
+      -0.178,
+      0.017
+     ]
+    },
+    "goalie": {
+     "value": 0.01,
+     "change": [
+      -0.011,
+      -0.04,
+      0.018
+     ]
+    },
+    "main measure": {
+     "value": 0.104,
+     "change": [
+      -0.079,
+      -0.161,
+      -0.0
+     ]
+    },
+    "chance with a rival near": {
+     "value": 0.016,
+     "change": [
+      -0.06,
+      -0.12,
+      -0.008
+     ]
+    },
+    "chance with net in view": {
+     "value": 0.171,
+     "change": [
+      0.053,
+      -0.022,
+      0.133
+     ]
+    },
+    "on target": {
+     "value": 0.135,
+     "change": [
+      0.0,
+      -0.072,
+      0.075
+     ]
+    },
+    "speed toward the net": {
+     "value": 5.533,
+     "change": [
+      0.166,
+      -0.225,
+      0.584
+     ]
+    },
+    "path off the net": {
+     "value": 34.327,
+     "change": [
+      -4.332,
+      -8.634,
+      -0.187
+     ]
+    },
+    "body off the net": {
+     "value": 35.234,
+     "change": [
+      -5.439,
+      -10.18,
+      -0.964
+     ]
+    },
+    "puck lost, all shifts": {
+     "value": 0.542,
+     "change": [
+      -0.031,
+      -0.091,
+      0.027
+     ]
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.069,
+     "change": [
+      0.023,
+      -0.007,
+      0.058
+     ]
+    },
+    "on target, all shifts": {
+     "value": 0.054,
+     "change": [
+      0.002,
+      -0.029,
+      0.033
+     ]
+    }
+   },
+   "free+net+sprint": {
+    "runs": 480,
+    "entries": 176,
+    "guard": {
+     "value": 0.517,
+     "change": [
+      0.049,
+      -0.07,
+      0.173
+     ]
+    },
+    "lost to a rival": {
+     "value": 0.21,
+     "change": [
+      0.017,
+      -0.066,
+      0.112
+     ]
+    },
+    "loose": {
+     "value": 0.284,
+     "change": [
+      0.031,
+      -0.074,
+      0.136
+     ]
+    },
+    "goalie": {
+     "value": 0.023,
+     "change": [
+      0.001,
+      -0.036,
+      0.039
+     ]
+    },
+    "main measure": {
+     "value": 0.08,
+     "change": [
+      -0.103,
+      -0.183,
+      -0.027
+     ]
+    },
+    "chance with a rival near": {
+     "value": 0.023,
+     "change": [
+      -0.053,
+      -0.108,
+      -0.007
+     ]
+    },
+    "chance with net in view": {
+     "value": 0.182,
+     "change": [
+      0.064,
+      -0.004,
+      0.142
+     ]
+    },
+    "on target": {
+     "value": 0.102,
+     "change": [
+      -0.032,
+      -0.118,
+      0.055
+     ]
+    },
+    "speed toward the net": {
+     "value": 6.141,
+     "change": [
+      0.774,
+      0.338,
+      1.267
+     ]
+    },
+    "path off the net": {
+     "value": 30.209,
+     "change": [
+      -8.45,
+      -12.802,
+      -4.336
+     ]
+    },
+    "body off the net": {
+     "value": 30.935,
+     "change": [
+      -9.738,
+      -14.63,
+      -5.107
+     ]
+    },
+    "puck lost, all shifts": {
+     "value": 0.602,
+     "change": [
+      0.029,
+      -0.035,
+      0.097
+     ]
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.067,
+     "change": [
+      0.021,
+      -0.004,
+      0.052
+     ]
+    },
+    "on target, all shifts": {
+     "value": 0.037,
+     "change": [
+      -0.015,
+      -0.05,
+      0.02
+     ]
+    }
+   }
+  }
+ },
+ "1v1-g": {
+  "against": "gather",
+  "seeds": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "starts": 120,
+  "files": {
+   "none": {
+    "runs": 480,
+    "entries": 202,
+    "guard": {
+     "value": 0.455
+    },
+    "lost to a rival": {
+     "value": 0.173
+    },
+    "loose": {
+     "value": 0.248
+    },
+    "goalie": {
+     "value": 0.035
+    },
+    "main measure": {
+     "value": 0.277
+    },
+    "chance with a rival near": {
+     "value": 0.079
+    },
+    "chance with net in view": {
+     "value": 0.183
+    },
+    "on target": {
+     "value": 0.223
+    },
+    "speed toward the net": {
+     "value": 5.467
+    },
+    "path off the net": {
+     "value": 38.102
+    },
+    "body off the net": {
+     "value": 38.959
+    },
+    "puck lost, all shifts": {
+     "value": 0.592
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.077
+    },
+    "on target, all shifts": {
+     "value": 0.094
+    }
+   },
+   "sprint": {
+    "runs": 480,
+    "entries": 206,
+    "guard": {
+     "value": 0.471,
+     "change": [
+      0.015,
+      -0.067,
+      0.101
+     ]
+    },
+    "lost to a rival": {
+     "value": 0.141,
+     "change": [
+      -0.032,
+      -0.085,
+      0.02
+     ]
+    },
+    "loose": {
+     "value": 0.282,
+     "change": [
+      0.034,
+      -0.027,
+      0.102
+     ]
+    },
+    "goalie": {
+     "value": 0.049,
+     "change": [
+      0.014,
+      -0.024,
+      0.07
+     ]
+    },
+    "main measure": {
+     "value": 0.267,
+     "change": [
+      -0.01,
+      -0.053,
+      0.031
+     ]
+    },
+    "chance with a rival near": {
+     "value": 0.083,
+     "change": [
+      0.003,
+      -0.013,
+      0.022
+     ]
+    },
+    "chance with net in view": {
+     "value": 0.16,
+     "change": [
+      -0.023,
+      -0.081,
+      0.042
+     ]
+    },
+    "on target": {
+     "value": 0.194,
+     "change": [
+      -0.029,
+      -0.099,
+      0.031
+     ]
+    },
+    "speed toward the net": {
+     "value": 5.636,
+     "change": [
+      0.17,
+      -0.055,
+      0.337
+     ]
+    },
+    "path off the net": {
+     "value": 38.034,
+     "change": [
+      -0.068,
+      -1.349,
+      1.309
+     ]
+    },
+    "body off the net": {
+     "value": 39.171,
+     "change": [
+      0.212,
+      -1.294,
+      2.225
+     ]
+    },
+    "puck lost, all shifts": {
+     "value": 0.602,
+     "change": [
+      0.01,
+      -0.037,
+      0.061
+     ]
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.069,
+     "change": [
+      -0.008,
+      -0.034,
+      0.019
+     ]
+    },
+    "on target, all shifts": {
+     "value": 0.083,
+     "change": [
+      -0.01,
+      -0.04,
+      0.013
+     ]
+    }
+   },
+   "free+net+early": {
+    "runs": 480,
+    "entries": 179,
+    "guard": {
+     "value": 0.525,
+     "change": [
+      0.07,
+      -0.034,
+      0.179
+     ]
+    },
+    "lost to a rival": {
+     "value": 0.307,
+     "change": [
+      0.134,
+      0.034,
+      0.236
+     ]
+    },
+    "loose": {
+     "value": 0.19,
+     "change": [
+      -0.058,
+      -0.15,
+      0.027
+     ]
+    },
+    "goalie": {
+     "value": 0.028,
+     "change": [
+      -0.007,
+      -0.042,
+      0.025
+     ]
+    },
+    "main measure": {
+     "value": 0.246,
+     "change": [
+      -0.031,
+      -0.127,
+      0.071
+     ]
+    },
+    "chance with a rival near": {
+     "value": 0.078,
+     "change": [
+      -0.001,
+      -0.083,
+      0.075
+     ]
+    },
+    "chance with net in view": {
+     "value": 0.229,
+     "change": [
+      0.046,
+      -0.049,
+      0.132
+     ]
+    },
+    "on target": {
+     "value": 0.168,
+     "change": [
+      -0.055,
+      -0.141,
+      0.033
+     ]
+    },
+    "speed toward the net": {
+     "value": 6.129,
+     "change": [
+      0.662,
+      0.154,
+      1.16
+     ]
+    },
+    "path off the net": {
+     "value": 29.486,
+     "change": [
+      -8.615,
+      -13.732,
+      -3.552
+     ]
+    },
+    "body off the net": {
+     "value": 29.653,
+     "change": [
+      -9.306,
+      -14.9,
+      -3.753
+     ]
+    },
+    "puck lost, all shifts": {
+     "value": 0.635,
+     "change": [
+      0.044,
+      -0.019,
+      0.104
+     ]
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.085,
+     "change": [
+      0.008,
+      -0.031,
+      0.048
+     ]
+    },
+    "on target, all shifts": {
+     "value": 0.062,
+     "change": [
+      -0.031,
+      -0.07,
+      0.006
+     ]
+    }
+   },
+   "free+net+sprint": {
+    "runs": 480,
+    "entries": 178,
+    "guard": {
+     "value": 0.506,
+     "change": [
+      0.05,
+      -0.083,
+      0.181
+     ]
+    },
+    "lost to a rival": {
+     "value": 0.275,
+     "change": [
+      0.102,
+      0.005,
+      0.205
+     ]
+    },
+    "loose": {
+     "value": 0.202,
+     "change": [
+      -0.045,
+      -0.143,
+      0.049
+     ]
+    },
+    "goalie": {
+     "value": 0.028,
+     "change": [
+      -0.007,
+      -0.036,
+      0.022
+     ]
+    },
+    "main measure": {
+     "value": 0.264,
+     "change": [
+      -0.013,
+      -0.11,
+      0.09
+     ]
+    },
+    "chance with a rival near": {
+     "value": 0.09,
+     "change": [
+      0.011,
+      -0.062,
+      0.082
+     ]
+    },
+    "chance with net in view": {
+     "value": 0.213,
+     "change": [
+      0.03,
+      -0.063,
+      0.126
+     ]
+    },
+    "on target": {
+     "value": 0.18,
+     "change": [
+      -0.043,
+      -0.133,
+      0.05
+     ]
+    },
+    "speed toward the net": {
+     "value": 6.487,
+     "change": [
+      1.021,
+      0.564,
+      1.511
+     ]
+    },
+    "path off the net": {
+     "value": 27.379,
+     "change": [
+      -10.723,
+      -15.378,
+      -6.69
+     ]
+    },
+    "body off the net": {
+     "value": 28.668,
+     "change": [
+      -10.291,
+      -16.006,
+      -5.109
+     ]
+    },
+    "puck lost, all shifts": {
+     "value": 0.644,
+     "change": [
+      0.052,
+      -0.011,
+      0.119
+     ]
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.079,
+     "change": [
+      0.002,
+      -0.037,
+      0.043
+     ]
+    },
+    "on target, all shifts": {
+     "value": 0.067,
+     "change": [
+      -0.027,
+      -0.066,
+      0.011
+     ]
+    }
+   }
+  }
+ },
+ "one seed only": {
+  "what": "Seed 0 of the same starts. Tried once and not taken further. In 1v1-g only two of them were played. make_feet.py no longer builds quiet, angle and middle.",
+  "pieces": {
+   "quiet": "steers only when the turning is well off, so the strafe key flips less",
+   "angle": "aims 0.4 radians past the net, so that the net lies on the other side than the puck",
+   "middle": "from 40 to 25 metres he heads for a point in front of the net, then for the net"
+  },
+  "2v2-g": {
+   "none": {
+    "runs": 120,
+    "entries": 47,
+    "guard": {
+     "value": 0.532
+    },
+    "main measure": {
+     "value": 0.17
+    }
+   },
+   "net": {
+    "runs": 120,
+    "entries": 47,
+    "guard": {
+     "value": 0.447,
+     "change": [
+      -0.085,
+      -0.225,
+      0.058
+     ]
+    },
+    "main measure": {
+     "value": 0.17,
+     "change": [
+      0.0,
+      -0.083,
+      0.09
+     ]
+    }
+   },
+   "free": {
+    "runs": 120,
+    "entries": 45,
+    "guard": {
+     "value": 0.556,
+     "change": [
+      0.024,
+      -0.136,
+      0.181
+     ]
+    },
+    "main measure": {
+     "value": 0.133,
+     "change": [
+      -0.037,
+      -0.132,
+      0.067
+     ]
+    }
+   },
+   "free+net": {
+    "runs": 120,
+    "entries": 44,
+    "guard": {
+     "value": 0.523,
+     "change": [
+      -0.009,
+      -0.199,
+      0.176
+     ]
+    },
+    "main measure": {
+     "value": 0.136,
+     "change": [
+      -0.034,
+      -0.148,
+      0.089
+     ]
+    }
+   },
+   "free+net+sprint+early": {
+    "runs": 120,
+    "entries": 48,
+    "guard": {
+     "value": 0.5,
+     "change": [
+      -0.032,
+      -0.221,
+      0.149
+     ]
+    },
+    "main measure": {
+     "value": 0.083,
+     "change": [
+      -0.087,
+      -0.202,
+      0.041
+     ]
+    }
+   },
+   "sprint+net": {
+    "runs": 120,
+    "entries": 51,
+    "guard": {
+     "value": 0.392,
+     "change": [
+      -0.14,
+      -0.301,
+      0.012
+     ]
+    },
+    "main measure": {
+     "value": 0.176,
+     "change": [
+      0.006,
+      -0.097,
+      0.115
+     ]
+    }
+   },
+   "quiet": {
+    "runs": 120,
+    "entries": 49,
+    "guard": {
+     "value": 0.49,
+     "change": [
+      -0.042,
+      -0.186,
+      0.103
+     ]
+    },
+    "main measure": {
+     "value": 0.102,
+     "change": [
+      -0.068,
+      -0.135,
+      -0.004
+     ]
+    }
+   },
+   "angle": {
+    "runs": 120,
+    "entries": 48,
+    "guard": {
+     "value": 0.5,
+     "change": [
+      -0.032,
+      -0.199,
+      0.153
+     ]
+    },
+    "main measure": {
+     "value": 0.146,
+     "change": [
+      -0.024,
+      -0.111,
+      0.074
+     ]
+    }
+   },
+   "middle": {
+    "runs": 120,
+    "entries": 48,
+    "guard": {
+     "value": 0.479,
+     "change": [
+      -0.053,
+      -0.183,
+      0.076
+     ]
+    },
+    "main measure": {
+     "value": 0.104,
+     "change": [
+      -0.066,
+      -0.156,
+      0.016
+     ]
+    }
+   },
+   "middle+sprint": {
+    "runs": 120,
+    "entries": 48,
+    "guard": {
+     "value": 0.521,
+     "change": [
+      -0.011,
+      -0.195,
+      0.152
+     ]
+    },
+    "main measure": {
+     "value": 0.167,
+     "change": [
+      -0.004,
+      -0.096,
+      0.088
+     ]
+    }
+   }
+  },
+  "1v1-g": {
+   "none": {
+    "runs": 120,
+    "entries": 51,
+    "guard": {
+     "value": 0.451
+    },
+    "main measure": {
+     "value": 0.235
+    }
+   },
+   "free+net": {
+    "runs": 120,
+    "entries": 47,
+    "guard": {
+     "value": 0.468,
+     "change": [
+      0.017,
+      -0.154,
+      0.181
+     ]
+    },
+    "main measure": {
+     "value": 0.319,
+     "change": [
+      0.084,
+      -0.059,
+      0.245
+     ]
+    }
+   },
+   "free+net+sprint+early": {
+    "runs": 120,
+    "entries": 53,
+    "guard": {
+     "value": 0.509,
+     "change": [
+      0.058,
+      -0.105,
+      0.225
+     ]
+    },
+    "main measure": {
+     "value": 0.208,
+     "change": [
+      -0.028,
+      -0.153,
+      0.103
+     ]
+    }
+   }
+  }
+ },
+ "2v2-g, packs 9-12": {
+  "against": "rush",
+  "seeds": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "starts": 120,
+  "files": {
+   "none": {
+    "runs": 480,
+    "entries": 178,
+    "guard": {
+     "value": 0.511
+    },
+    "lost to a rival": {
+     "value": 0.213
+    },
+    "loose": {
+     "value": 0.27
+    },
+    "goalie": {
+     "value": 0.028
+    },
+    "main measure": {
+     "value": 0.169
+    },
+    "chance with a rival near": {
+     "value": 0.045
+    },
+    "chance with net in view": {
+     "value": 0.191
+    },
+    "on target": {
+     "value": 0.129
+    },
+    "speed toward the net": {
+     "value": 5.883
+    },
+    "path off the net": {
+     "value": 33.162
+    },
+    "body off the net": {
+     "value": 33.182
+    },
+    "puck lost, all shifts": {
+     "value": 0.567
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.071
+    },
+    "on target, all shifts": {
+     "value": 0.048
+    }
+   },
+   "onesided": {
+    "runs": 480,
+    "entries": 177,
+    "guard": {
+     "value": 0.463,
+     "change": [
+      -0.048,
+      -0.119,
+      0.016
+     ]
+    },
+    "lost to a rival": {
+     "value": 0.181,
+     "change": [
+      -0.033,
+      -0.127,
+      0.08
+     ]
+    },
+    "loose": {
+     "value": 0.254,
+     "change": [
+      -0.015,
+      -0.113,
+      0.069
+     ]
+    },
+    "goalie": {
+     "value": 0.028,
+     "change": [
+      0.0,
+      -0.016,
+      0.017
+     ]
+    },
+    "main measure": {
+     "value": 0.158,
+     "change": [
+      -0.01,
+      -0.063,
+      0.046
+     ]
+    },
+    "chance with a rival near": {
+     "value": 0.028,
+     "change": [
+      -0.017,
+      -0.047,
+      0.009
+     ]
+    },
+    "chance with net in view": {
+     "value": 0.203,
+     "change": [
+      0.012,
+      -0.071,
+      0.095
+     ]
+    },
+    "on target": {
+     "value": 0.107,
+     "change": [
+      -0.022,
+      -0.08,
+      0.038
+     ]
+    },
+    "speed toward the net": {
+     "value": 5.811,
+     "change": [
+      -0.072,
+      -0.353,
+      0.273
+     ]
+    },
+    "path off the net": {
+     "value": 32.402,
+     "change": [
+      -0.76,
+      -4.402,
+      2.522
+     ]
+    },
+    "body off the net": {
+     "value": 33.255,
+     "change": [
+      0.073,
+      -3.736,
+      3.578
+     ]
+    },
+    "puck lost, all shifts": {
+     "value": 0.546,
+     "change": [
+      -0.021,
+      -0.067,
+      0.027
+     ]
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.075,
+     "change": [
+      0.004,
+      -0.029,
+      0.037
+     ]
+    },
+    "on target, all shifts": {
+     "value": 0.04,
+     "change": [
+      -0.008,
+      -0.031,
+      0.013
+     ]
+    }
+   }
+  },
+  "net on the stick side": {
+   "none": {
+    "runs": 280,
+    "entries": 86,
+    "guard": {
+     "value": 0.523
+    },
+    "lost to a rival": {
+     "value": 0.256
+    },
+    "loose": {
+     "value": 0.256
+    },
+    "goalie": {
+     "value": 0.012
+    },
+    "main measure": {
+     "value": 0.093
+    },
+    "chance with a rival near": {
+     "value": 0.023
+    },
+    "chance with net in view": {
+     "value": 0.209
+    },
+    "on target": {
+     "value": 0.081
+    },
+    "speed toward the net": {
+     "value": 5.961
+    },
+    "path off the net": {
+     "value": 31.786
+    },
+    "body off the net": {
+     "value": 31.724
+    },
+    "puck lost, all shifts": {
+     "value": 0.607
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.064
+    },
+    "on target, all shifts": {
+     "value": 0.025
+    }
+   },
+   "onesided": {
+    "runs": 280,
+    "entries": 86,
+    "guard": {
+     "value": 0.43,
+     "change": [
+      -0.093,
+      -0.248,
+      0.03
+     ]
+    },
+    "lost to a rival": {
+     "value": 0.221,
+     "change": [
+      -0.035,
+      -0.203,
+      0.145
+     ]
+    },
+    "loose": {
+     "value": 0.198,
+     "change": [
+      -0.058,
+      -0.231,
+      0.086
+     ]
+    },
+    "goalie": {
+     "value": 0.012,
+     "change": [
+      0.0,
+      -0.033,
+      0.037
+     ]
+    },
+    "main measure": {
+     "value": 0.07,
+     "change": [
+      -0.023,
+      -0.12,
+      0.07
+     ]
+    },
+    "chance with a rival near": {
+     "value": 0.012,
+     "change": [
+      -0.012,
+      -0.053,
+      0.028
+     ]
+    },
+    "chance with net in view": {
+     "value": 0.233,
+     "change": [
+      0.023,
+      -0.143,
+      0.2
+     ]
+    },
+    "on target": {
+     "value": 0.093,
+     "change": [
+      0.012,
+      -0.074,
+      0.097
+     ]
+    },
+    "speed toward the net": {
+     "value": 5.715,
+     "change": [
+      -0.246,
+      -0.766,
+      0.406
+     ]
+    },
+    "path off the net": {
+     "value": 31.414,
+     "change": [
+      -0.372,
+      -6.991,
+      5.918
+     ]
+    },
+    "body off the net": {
+     "value": 33.093,
+     "change": [
+      1.369,
+      -5.414,
+      8.481
+     ]
+    },
+    "puck lost, all shifts": {
+     "value": 0.568,
+     "change": [
+      -0.039,
+      -0.117,
+      0.035
+     ]
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.071,
+     "change": [
+      0.007,
+      -0.049,
+      0.064
+     ]
+    },
+    "on target, all shifts": {
+     "value": 0.029,
+     "change": [
+      0.004,
+      -0.022,
+      0.029
+     ]
+    }
+   }
+  },
+  "net on the other side": {
+   "none": {
+    "runs": 200,
+    "entries": 92,
+    "guard": {
+     "value": 0.5
+    },
+    "lost to a rival": {
+     "value": 0.174
+    },
+    "loose": {
+     "value": 0.283
+    },
+    "goalie": {
+     "value": 0.043
+    },
+    "main measure": {
+     "value": 0.239
+    },
+    "chance with a rival near": {
+     "value": 0.065
+    },
+    "chance with net in view": {
+     "value": 0.174
+    },
+    "on target": {
+     "value": 0.174
+    },
+    "speed toward the net": {
+     "value": 5.81
+    },
+    "path off the net": {
+     "value": 34.449
+    },
+    "body off the net": {
+     "value": 34.545
+    },
+    "puck lost, all shifts": {
+     "value": 0.51
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.08
+    },
+    "on target, all shifts": {
+     "value": 0.08
+    }
+   },
+   "onesided": {
+    "runs": 200,
+    "entries": 91,
+    "guard": {
+     "value": 0.495,
+     "change": [
+      -0.005,
+      -0.067,
+      0.061
+     ]
+    },
+    "lost to a rival": {
+     "value": 0.143,
+     "change": [
+      -0.031,
+      -0.133,
+      0.096
+     ]
+    },
+    "loose": {
+     "value": 0.308,
+     "change": [
+      0.025,
+      -0.055,
+      0.102
+     ]
+    },
+    "goalie": {
+     "value": 0.044,
+     "change": [
+      0.0,
+      -0.002,
+      0.004
+     ]
+    },
+    "main measure": {
+     "value": 0.242,
+     "change": [
+      0.003,
+      -0.074,
+      0.078
+     ]
+    },
+    "chance with a rival near": {
+     "value": 0.044,
+     "change": [
+      -0.021,
+      -0.073,
+      0.004
+     ]
+    },
+    "chance with net in view": {
+     "value": 0.176,
+     "change": [
+      0.002,
+      -0.055,
+      0.061
+     ]
+    },
+    "on target": {
+     "value": 0.121,
+     "change": [
+      -0.053,
+      -0.13,
+      0.01
+     ]
+    },
+    "speed toward the net": {
+     "value": 5.901,
+     "change": [
+      0.091,
+      -0.119,
+      0.306
+     ]
+    },
+    "path off the net": {
+     "value": 33.335,
+     "change": [
+      -1.114,
+      -3.518,
+      1.242
+     ]
+    },
+    "body off the net": {
+     "value": 33.408,
+     "change": [
+      -1.137,
+      -3.554,
+      1.23
+     ]
+    },
+    "puck lost, all shifts": {
+     "value": 0.515,
+     "change": [
+      0.005,
+      -0.037,
+      0.043
+     ]
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.08,
+     "change": [
+      0.0,
+      -0.031,
+      0.029
+     ]
+    },
+    "on target, all shifts": {
+     "value": 0.055,
+     "change": [
+      -0.025,
+      -0.06,
+      0.005
+     ]
+    }
+   }
+  }
+ },
+ "1v1-g, packs 9-12": {
+  "against": "gather",
+  "seeds": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "starts": 120,
+  "files": {
+   "none": {
+    "runs": 480,
+    "entries": 204,
+    "guard": {
+     "value": 0.471
+    },
+    "lost to a rival": {
+     "value": 0.206
+    },
+    "loose": {
+     "value": 0.235
+    },
+    "goalie": {
+     "value": 0.029
+    },
+    "main measure": {
+     "value": 0.137
+    },
+    "chance with a rival near": {
+     "value": 0.025
+    },
+    "chance with net in view": {
+     "value": 0.328
+    },
+    "on target": {
+     "value": 0.167
+    },
+    "speed toward the net": {
+     "value": 6.05
+    },
+    "path off the net": {
+     "value": 32.639
+    },
+    "body off the net": {
+     "value": 32.683
+    },
+    "puck lost, all shifts": {
+     "value": 0.602
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.14
+    },
+    "on target, all shifts": {
+     "value": 0.071
+    }
+   },
+   "onesided": {
+    "runs": 480,
+    "entries": 188,
+    "guard": {
+     "value": 0.516,
+     "change": [
+      0.045,
+      -0.05,
+      0.141
+     ]
+    },
+    "lost to a rival": {
+     "value": 0.245,
+     "change": [
+      0.039,
+      -0.052,
+      0.129
+     ]
+    },
+    "loose": {
+     "value": 0.229,
+     "change": [
+      -0.007,
+      -0.086,
+      0.07
+     ]
+    },
+    "goalie": {
+     "value": 0.043,
+     "change": [
+      0.013,
+      -0.007,
+      0.035
+     ]
+    },
+    "main measure": {
+     "value": 0.144,
+     "change": [
+      0.006,
+      -0.034,
+      0.044
+     ]
+    },
+    "chance with a rival near": {
+     "value": 0.037,
+     "change": [
+      0.013,
+      -0.008,
+      0.033
+     ]
+    },
+    "chance with net in view": {
+     "value": 0.218,
+     "change": [
+      -0.11,
+      -0.193,
+      -0.027
+     ]
+    },
+    "on target": {
+     "value": 0.176,
+     "change": [
+      0.009,
+      -0.063,
+      0.079
+     ]
+    },
+    "speed toward the net": {
+     "value": 6.109,
+     "change": [
+      0.059,
+      -0.155,
+      0.256
+     ]
+    },
+    "path off the net": {
+     "value": 30.964,
+     "change": [
+      -1.675,
+      -3.908,
+      0.686
+     ]
+    },
+    "body off the net": {
+     "value": 31.601,
+     "change": [
+      -1.083,
+      -3.87,
+      1.808
+     ]
+    },
+    "puck lost, all shifts": {
+     "value": 0.635,
+     "change": [
+      0.033,
+      -0.015,
+      0.083
+     ]
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.085,
+     "change": [
+      -0.054,
+      -0.09,
+      -0.021
+     ]
+    },
+    "on target, all shifts": {
+     "value": 0.069,
+     "change": [
+      -0.002,
+      -0.035,
+      0.027
+     ]
+    }
+   }
+  },
+  "net on the stick side": {
+   "none": {
+    "runs": 280,
+    "entries": 89,
+    "guard": {
+     "value": 0.596
+    },
+    "lost to a rival": {
+     "value": 0.27
+    },
+    "loose": {
+     "value": 0.303
+    },
+    "goalie": {
+     "value": 0.022
+    },
+    "main measure": {
+     "value": 0.079
+    },
+    "chance with a rival near": {
+     "value": 0.011
+    },
+    "chance with net in view": {
+     "value": 0.281
+    },
+    "on target": {
+     "value": 0.09
+    },
+    "speed toward the net": {
+     "value": 6.306
+    },
+    "path off the net": {
+     "value": 30.51
+    },
+    "body off the net": {
+     "value": 30.594
+    },
+    "puck lost, all shifts": {
+     "value": 0.661
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.089
+    },
+    "on target, all shifts": {
+     "value": 0.029
+    }
+   },
+   "onesided": {
+    "runs": 280,
+    "entries": 79,
+    "guard": {
+     "value": 0.696,
+     "change": [
+      0.101,
+      -0.064,
+      0.258
+     ]
+    },
+    "lost to a rival": {
+     "value": 0.38,
+     "change": [
+      0.11,
+      -0.041,
+      0.266
+     ]
+    },
+    "loose": {
+     "value": 0.266,
+     "change": [
+      -0.038,
+      -0.214,
+      0.134
+     ]
+    },
+    "goalie": {
+     "value": 0.051,
+     "change": [
+      0.028,
+      -0.017,
+      0.076
+     ]
+    },
+    "main measure": {
+     "value": 0.063,
+     "change": [
+      -0.015,
+      -0.104,
+      0.074
+     ]
+    },
+    "chance with a rival near": {
+     "value": 0.025,
+     "change": [
+      0.014,
+      -0.026,
+      0.057
+     ]
+    },
+    "chance with net in view": {
+     "value": 0.089,
+     "change": [
+      -0.192,
+      -0.307,
+      -0.086
+     ]
+    },
+    "on target": {
+     "value": 0.127,
+     "change": [
+      0.037,
+      -0.068,
+      0.149
+     ]
+    },
+    "speed toward the net": {
+     "value": 6.286,
+     "change": [
+      -0.02,
+      -0.474,
+      0.385
+     ]
+    },
+    "path off the net": {
+     "value": 28.604,
+     "change": [
+      -1.906,
+      -6.62,
+      3.179
+     ]
+    },
+    "body off the net": {
+     "value": 30.088,
+     "change": [
+      -0.505,
+      -6.241,
+      6.088
+     ]
+    },
+    "puck lost, all shifts": {
+     "value": 0.707,
+     "change": [
+      0.046,
+      -0.024,
+      0.121
+     ]
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.025,
+     "change": [
+      -0.064,
+      -0.103,
+      -0.029
+     ]
+    },
+    "on target, all shifts": {
+     "value": 0.036,
+     "change": [
+      0.007,
+      -0.025,
+      0.038
+     ]
+    }
+   }
+  },
+  "net on the other side": {
+   "none": {
+    "runs": 200,
+    "entries": 115,
+    "guard": {
+     "value": 0.374
+    },
+    "lost to a rival": {
+     "value": 0.157
+    },
+    "loose": {
+     "value": 0.183
+    },
+    "goalie": {
+     "value": 0.035
+    },
+    "main measure": {
+     "value": 0.183
+    },
+    "chance with a rival near": {
+     "value": 0.035
+    },
+    "chance with net in view": {
+     "value": 0.365
+    },
+    "on target": {
+     "value": 0.226
+    },
+    "speed toward the net": {
+     "value": 5.852
+    },
+    "path off the net": {
+     "value": 34.286
+    },
+    "body off the net": {
+     "value": 34.3
+    },
+    "puck lost, all shifts": {
+     "value": 0.52
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.21
+    },
+    "on target, all shifts": {
+     "value": 0.13
+    }
+   },
+   "onesided": {
+    "runs": 200,
+    "entries": 109,
+    "guard": {
+     "value": 0.385,
+     "change": [
+      0.011,
+      -0.098,
+      0.098
+     ]
+    },
+    "lost to a rival": {
+     "value": 0.147,
+     "change": [
+      -0.01,
+      -0.095,
+      0.054
+     ]
+    },
+    "loose": {
+     "value": 0.202,
+     "change": [
+      0.019,
+      -0.042,
+      0.085
+     ]
+    },
+    "goalie": {
+     "value": 0.037,
+     "change": [
+      0.002,
+      -0.0,
+      0.006
+     ]
+    },
+    "main measure": {
+     "value": 0.202,
+     "change": [
+      0.019,
+      -0.002,
+      0.055
+     ]
+    },
+    "chance with a rival near": {
+     "value": 0.046,
+     "change": [
+      0.011,
+      -0.0,
+      0.033
+     ]
+    },
+    "chance with net in view": {
+     "value": 0.312,
+     "change": [
+      -0.053,
+      -0.152,
+      0.037
+     ]
+    },
+    "on target": {
+     "value": 0.211,
+     "change": [
+      -0.015,
+      -0.123,
+      0.088
+     ]
+    },
+    "speed toward the net": {
+     "value": 5.98,
+     "change": [
+      0.129,
+      -0.03,
+      0.345
+     ]
+    },
+    "path off the net": {
+     "value": 32.674,
+     "change": [
+      -1.612,
+      -3.493,
+      -0.06
+     ]
+    },
+    "body off the net": {
+     "value": 32.697,
+     "change": [
+      -1.604,
+      -3.488,
+      -0.043
+     ]
+    },
+    "puck lost, all shifts": {
+     "value": 0.535,
+     "change": [
+      0.015,
+      -0.045,
+      0.069
+     ]
+    },
+    "chance with net in view, all shifts": {
+     "value": 0.17,
+     "change": [
+      -0.04,
+      -0.107,
+      0.015
+     ]
+    },
+    "on target, all shifts": {
+     "value": 0.115,
+     "change": [
+      -0.015,
+      -0.078,
+      0.045
+     ]
+    }
+   }
+  }
+ },
+ "test of onesided": {
+  "rule": "Written before the first run. The puck lost over all shifts: in 2v2-g the upper limit of the change must be below 0, in 1v1-g the change at most 0. The split by side decides nothing.",
+  "passed": {
+   "2v2-g": false,
+   "1v1-g": false
+  }
+ }
+}

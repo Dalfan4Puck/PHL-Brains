@@ -1,0 +1,259 @@
+{
+ "picked": [
+  {
+   "column": 21,
+   "signal": "blade speed forward",
+   "held_out_precision": 0.078
+  },
+  {
+   "column": 47,
+   "signal": "loading angle in 160 ms, away from square",
+   "held_out_precision": 0.1072
+  },
+  {
+   "column": 18,
+   "signal": "puck speed against the skater",
+   "held_out_precision": 0.1332
+  },
+  {
+   "column": 3,
+   "signal": "blade angle against the puck",
+   "held_out_precision": 0.1555
+  },
+  {
+   "column": 4,
+   "signal": "distance to the puck",
+   "held_out_precision": 0.1782
+  },
+  {
+   "column": 28,
+   "signal": "speed toward the net",
+   "held_out_precision": 0.1939
+  },
+  {
+   "column": 10,
+   "signal": "stick on the side away from the net",
+   "held_out_precision": 0.2042
+  },
+  {
+   "column": 24,
+   "signal": "blade speed across",
+   "held_out_precision": 0.2122
+  }
+ ],
+ "G085-89": {
+  "gap": {
+   "average_precision": 0.0636,
+   "top_tenth": {
+    "frames": 246,
+    "positive": 15,
+    "releases": 7,
+    "hard": 4
+   },
+   "as_many_as_pulse": {
+    "frames": 1974,
+    "positive": 90,
+    "releases": 24,
+    "hard": 10
+   }
+  },
+  "all 49": {
+   "average_precision": 0.1404,
+   "top_tenth": {
+    "frames": 246,
+    "positive": 32,
+    "releases": 14,
+    "hard": 7
+   },
+   "as_many_as_pulse": {
+    "frames": 1974,
+    "positive": 93,
+    "releases": 24,
+    "hard": 10
+   }
+  },
+  "first 3": {
+   "average_precision": 0.0977,
+   "top_tenth": {
+    "frames": 246,
+    "positive": 27,
+    "releases": 13,
+    "hard": 6
+   },
+   "as_many_as_pulse": {
+    "frames": 1974,
+    "positive": 91,
+    "releases": 24,
+    "hard": 10
+   }
+  },
+  "first 5": {
+   "average_precision": 0.1304,
+   "top_tenth": {
+    "frames": 246,
+    "positive": 27,
+    "releases": 13,
+    "hard": 6
+   },
+   "as_many_as_pulse": {
+    "frames": 1974,
+    "positive": 92,
+    "releases": 24,
+    "hard": 10
+   }
+  },
+  "first 8": {
+   "average_precision": 0.1514,
+   "top_tenth": {
+    "frames": 246,
+    "positive": 31,
+    "releases": 13,
+    "hard": 7
+   },
+   "as_many_as_pulse": {
+    "frames": 1974,
+    "positive": 92,
+    "releases": 24,
+    "hard": 10
+   }
+  }
+ },
+ "G090-120": {
+  "gap": {
+   "average_precision": 0.0533,
+   "top_tenth": {
+    "frames": 1196,
+    "positive": 67,
+    "releases": 39,
+    "hard": 18
+   },
+   "as_many_as_pulse": {
+    "frames": 9736,
+    "positive": 352,
+    "releases": 107,
+    "hard": 47
+   }
+  },
+  "all 49": {
+   "average_precision": 0.1587,
+   "top_tenth": {
+    "frames": 1196,
+    "positive": 172,
+    "releases": 76,
+    "hard": 34
+   },
+   "as_many_as_pulse": {
+    "frames": 9736,
+    "positive": 352,
+    "releases": 107,
+    "hard": 47
+   }
+  },
+  "first 3": {
+   "average_precision": 0.1281,
+   "top_tenth": {
+    "frames": 1196,
+    "positive": 127,
+    "releases": 64,
+    "hard": 27
+   },
+   "as_many_as_pulse": {
+    "frames": 9736,
+    "positive": 349,
+    "releases": 105,
+    "hard": 46
+   }
+  },
+  "first 5": {
+   "average_precision": 0.1293,
+   "top_tenth": {
+    "frames": 1196,
+    "positive": 142,
+    "releases": 66,
+    "hard": 30
+   },
+   "as_many_as_pulse": {
+    "frames": 9736,
+    "positive": 349,
+    "releases": 105,
+    "hard": 46
+   }
+  },
+  "first 8": {
+   "average_precision": 0.1451,
+   "top_tenth": {
+    "frames": 1196,
+    "positive": 160,
+    "releases": 73,
+    "hard": 33
+   },
+   "as_many_as_pulse": {
+    "frames": 9736,
+    "positive": 351,
+    "releases": 106,
+    "hard": 46
+   }
+  }
+ },
+ "more releases than gap, first tenth of G090-120, 95%": {
+  "all 49": [
+   19.0,
+   48.0
+  ],
+  "first 3": [
+   9.0,
+   37.0
+  ],
+  "first 5": [
+   12.0,
+   38.0
+  ],
+  "first 8": [
+   18.0,
+   45.0
+  ]
+ },
+ "model": {
+  "columns": [
+   21,
+   47,
+   18,
+   3,
+   4,
+   28,
+   10,
+   24
+  ],
+  "mean": [
+   -0.28214,
+   0.35234,
+   2.55946,
+   0.19849,
+   1.79838,
+   4.72926,
+   0.11159,
+   -0.35815
+  ],
+  "scale": [
+   4.41852,
+   0.2814,
+   1.73004,
+   0.11696,
+   0.29981,
+   2.37109,
+   0.99375,
+   5.52853
+  ],
+  "beta": [
+   -4.76284,
+   -0.25158,
+   -1.17504,
+   -0.59139,
+   0.80892,
+   0.52666,
+   0.374,
+   0.24203,
+   0.52236
+  ]
+ }
+}

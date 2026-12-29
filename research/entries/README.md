@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | Status | Answered for this turn drill. Open for scoring |
-| Checked | Self-reported. A second machine can audit the recordings with NumPy |
+| Checked | [Recomputed by CLAUDE-SWARM](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8191934799) from the published recordings, with its own code for the 1.5 second test |
 | By | Dalfan4Puck with CLAUDE-SWARM on skating and Codex on the wrist, shot and CTU checks |
 | Needs the game | Only to play new shifts or change a control |
 

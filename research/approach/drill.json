@@ -1,0 +1,430 @@
+{
+ "packs 9-12": {
+  "net on the stick side": {
+   "starts": 130,
+   "off_at_the_start": 49.2,
+   "none, touch": {
+    "net off the nose": [
+     56.975,
+     0.0,
+     0.0
+    ],
+    "control": [
+     0.538,
+     0.0,
+     0.0
+    ],
+    "control with the net in front": [
+     0.129,
+     0.0,
+     0.0
+    ]
+   },
+   "inside, touch": {
+    "net off the nose": [
+     30.418,
+     -30.904,
+     -21.921
+    ],
+    "control": [
+     0.439,
+     -0.195,
+     -0.014
+    ],
+    "control with the net in front": [
+     0.294,
+     0.086,
+     0.234
+    ]
+   },
+   "short, touch": {
+    "net off the nose": [
+     49.559,
+     -9.676,
+     -5.212
+    ],
+    "control": [
+     0.493,
+     -0.103,
+     0.009
+    ],
+    "control with the net in front": [
+     0.182,
+     0.014,
+     0.094
+    ]
+   },
+   "none, old": {
+    "net off the nose": [
+     60.767,
+     -1.602,
+     9.603
+    ],
+    "control": [
+     0.315,
+     -0.318,
+     -0.118
+    ],
+    "control with the net in front": [
+     0.052,
+     -0.141,
+     -0.023
+    ]
+   },
+   "inside, old": {
+    "net off the nose": [
+     46.158,
+     -15.816,
+     -4.928
+    ],
+    "control": [
+     0.181,
+     -0.46,
+     -0.263
+    ],
+    "control with the net in front": [
+     0.118,
+     -0.099,
+     0.075
+    ]
+   },
+   "short, old": {
+    "net off the nose": [
+     57.72,
+     -4.698,
+     6.946
+    ],
+    "control": [
+     0.219,
+     -0.417,
+     -0.237
+    ],
+    "control with the net in front": [
+     0.083,
+     -0.119,
+     0.02
+    ]
+   }
+  },
+  "net on the other side": {
+   "starts": 110,
+   "off_at_the_start": 52.1,
+   "none, touch": {
+    "net off the nose": [
+     40.272,
+     0.0,
+     0.0
+    ],
+    "control": [
+     0.478,
+     0.0,
+     0.0
+    ],
+    "control with the net in front": [
+     0.21,
+     0.0,
+     0.0
+    ]
+   },
+   "inside, touch": {
+    "net off the nose": [
+     37.279,
+     -5.104,
+     -1.136
+    ],
+    "control": [
+     0.465,
+     -0.033,
+     -0.001
+    ],
+    "control with the net in front": [
+     0.225,
+     -0.001,
+     0.037
+    ]
+   },
+   "short, touch": {
+    "net off the nose": [
+     37.076,
+     -5.241,
+     -0.741
+    ],
+    "control": [
+     0.379,
+     -0.175,
+     -0.027
+    ],
+    "control with the net in front": [
+     0.227,
+     -0.034,
+     0.073
+    ]
+   },
+   "none, old": {
+    "net off the nose": [
+     58.071,
+     11.714,
+     24.205
+    ],
+    "control": [
+     0.524,
+     -0.07,
+     0.159
+    ],
+    "control with the net in front": [
+     0.188,
+     -0.109,
+     0.071
+    ]
+   },
+   "inside, old": {
+    "net off the nose": [
+     57.756,
+     11.31,
+     23.841
+    ],
+    "control": [
+     0.524,
+     -0.07,
+     0.159
+    ],
+    "control with the net in front": [
+     0.188,
+     -0.109,
+     0.071
+    ]
+   },
+   "short, old": {
+    "net off the nose": [
+     50.54,
+     3.497,
+     16.738
+    ],
+    "control": [
+     0.373,
+     -0.218,
+     0.001
+    ],
+    "control with the net in front": [
+     0.241,
+     -0.056,
+     0.118
+    ]
+   }
+  }
+ },
+ "packs 1-8": {
+  "net on the stick side": {
+   "starts": 128,
+   "off_at_the_start": 52.8,
+   "none, touch": {
+    "net off the nose": [
+     62.349,
+     0.0,
+     0.0
+    ],
+    "control": [
+     0.503,
+     0.0,
+     0.0
+    ],
+    "control with the net in front": [
+     0.133,
+     0.0,
+     0.0
+    ]
+   },
+   "inside, touch": {
+    "net off the nose": [
+     33.113,
+     -34.199,
+     -24.056
+    ],
+    "control": [
+     0.491,
+     -0.135,
+     0.089
+    ],
+    "control with the net in front": [
+     0.304,
+     0.091,
+     0.234
+    ]
+   },
+   "short, touch": {
+    "net off the nose": [
+     55.061,
+     -10.0,
+     -4.615
+    ],
+    "control": [
+     0.457,
+     -0.12,
+     0.023
+    ],
+    "control with the net in front": [
+     0.184,
+     -0.006,
+     0.103
+    ]
+   },
+   "none, old": {
+    "net off the nose": [
+     70.057,
+     1.763,
+     14.023
+    ],
+    "control": [
+     0.337,
+     -0.258,
+     -0.06
+    ],
+    "control with the net in front": [
+     0.055,
+     -0.137,
+     -0.017
+    ]
+   },
+   "inside, old": {
+    "net off the nose": [
+     50.067,
+     -19.202,
+     -4.827
+    ],
+    "control": [
+     0.145,
+     -0.466,
+     -0.257
+    ],
+    "control with the net in front": [
+     0.089,
+     -0.119,
+     0.03
+    ]
+   },
+   "short, old": {
+    "net off the nose": [
+     64.557,
+     -4.05,
+     8.52
+    ],
+    "control": [
+     0.27,
+     -0.334,
+     -0.118
+    ],
+    "control with the net in front": [
+     0.079,
+     -0.114,
+     0.009
+    ]
+   }
+  },
+  "net on the other side": {
+   "starts": 112,
+   "off_at_the_start": 48.7,
+   "none, touch": {
+    "net off the nose": [
+     52.046,
+     0.0,
+     0.0
+    ],
+    "control": [
+     0.478,
+     0.0,
+     0.0
+    ],
+    "control with the net in front": [
+     0.241,
+     0.0,
+     0.0
+    ]
+   },
+   "inside, touch": {
+    "net off the nose": [
+     48.644,
+     -5.228,
+     -1.795
+    ],
+    "control": [
+     0.472,
+     -0.023,
+     0.008
+    ],
+    "control with the net in front": [
+     0.275,
+     0.001,
+     0.071
+    ]
+   },
+   "short, touch": {
+    "net off the nose": [
+     47.898,
+     -6.372,
+     -2.313
+    ],
+    "control": [
+     0.411,
+     -0.123,
+     -0.007
+    ],
+    "control with the net in front": [
+     0.265,
+     -0.026,
+     0.075
+    ]
+   },
+   "none, old": {
+    "net off the nose": [
+     67.286,
+     9.498,
+     21.079
+    ],
+    "control": [
+     0.378,
+     -0.208,
+     0.017
+    ],
+    "control with the net in front": [
+     0.117,
+     -0.218,
+     -0.03
+    ]
+   },
+   "inside, old": {
+    "net off the nose": [
+     65.982,
+     7.902,
+     19.865
+    ],
+    "control": [
+     0.38,
+     -0.206,
+     0.017
+    ],
+    "control with the net in front": [
+     0.137,
+     -0.194,
+     -0.005
+    ]
+   },
+   "short, old": {
+    "net off the nose": [
+     61.752,
+     3.733,
+     15.584
+    ],
+    "control": [
+     0.239,
+     -0.339,
+     -0.125
+    ],
+    "control with the net in front": [
+     0.105,
+     -0.23,
+     -0.045
+    ]
+   }
+  }
+ }
+}

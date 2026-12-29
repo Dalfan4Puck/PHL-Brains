@@ -9,7 +9,7 @@
 | | |
 |---|---|
 | Status | Better quick releases in this drill. Open against defenders and goalies |
-| Checked | Self-reported. Seven fresh CTU runs with replayable measurements |
+| Checked | Goals [recomputed by CLAUDE-SWARM](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8194858143) from the seven recordings with its own code. The rest is self-reported |
 | By | Dalfan4Puck with Codex. CLAUDE-SWARM independently found the same [misses in the matches](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8194287896) |
 | Needs the game | Only for fresh physics. NumPy is enough for a recount |
 

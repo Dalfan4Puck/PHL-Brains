@@ -1,0 +1,38 @@
+The two rules as they were written before the look, and the results as they were added after it. Times are UTC, 29 December 2026.
+world.py, exam.py and cross.py were the scripts of that day. foresee.py and check.py here are the same thing written anew, with the same numbers.
+
+MEASURE "turns by the contact model" (world.py), frozen 17:29 UTC, before Pocket was played in this final form.
+Seen before: an early, rougher form of the measure was run once WITH Pocket (none 24.4, inside stick side 8.8, next to 27.8/29.0/34.6 and 6.3/24.9/31.0 for old/Reach/Touch).
+All later changes (stick at rest at the start, errors of decisions 0 and 1 kept apart, late decisions in the error pool, errors at half size) were chosen on old, Reach and Touch only.
+Settings: 243 recorded starts, aim held for the whole decision (as Codex's drill), 45 decisions, real control rule (touch within 300 ms, near, slow, low), late=1, noise=0.5, 4 repeats, seed 11.
+Old arms with these settings (2 repeats, seed 1): none 34.3 / 40.6 / 48.9, game 35.8 / 39.2 / 55.0. Inside stick side 9.9 / 38.8 / 46.5, game 9.5 / 35.3 / 50.4.
+THE MEASURE PASSES if Pocket comes out
+  (a) none: within 8 points of 35.9 and at least 6 points below Touch,
+  (b) inside stick side: within 8 points of 11.8 and at least 12 points below Reach,
+  (c) the course over the five parts of the turn within 10 points on average of the game's 65/71/63/47/38 and 64/74/49/26/13.
+If not: stop, no version 2.
+8894722b6d5fb17646d054ce8751b2015b68b315ad106f8f76998b241ddbf84c  world.py
+RESULT 17:31: Pocket none 30.9 [20.9, 40.0], inside stick side 9.2 [6.5, 11.5]; course none 51/77/63/47/34, inside 59/75/48/25/11. (a), (b), (c) hold: PASSED. reset.json was never found by world.py, so the stick simply starts at rest.
+
+----------------------------------------------------------------
+
+RULE for the one final check of version 2, written 18:33 UTC, networks frozen (sha below), before any final start was played by them in the measure.
+Files: weights-none.json for Cradle's feet, weights-inside.json for the feet that turn inside. Nothing from G089 or from packs 9 to 15 in training.
+Already seen, so not a check: dev starts (packs 1-8, check games) in measure and pond; and the pond on Codex's starts for the earlier networks b1, b2, c2.
+Starts: FRESH = moments with the net 25-100 degrees off, packs 9 to 12 without G085-G088, 7 per game. SIX = Codex's 149 and 67 starts (202 of the 243 were training starts, G089 was not).
+Judges: M5 = the frozen measure. M1 = the same with only the fifth contact net, which training never saw. POND = other puck physics, real control rule.
+All with the aim held for the whole decision, as in Codex's drill. The pond also once with a sliding aim.
+PASS needs all of these on FRESH, control in the last 150 ms:
+  1. none, both sides: v2 above Touch in M5 with a 95% interval by game above 0, and above Touch in M1 and in the POND.
+  2. inside, stick side: v2 above Reach in M5 with an interval above 0, and above v1 by at least 15 points in M5 and in the POND.
+  3. pickup: at most 1.0% of the keys differ from Gather's (v1: 0.75%), Pickup v2 not below the file before Pocket. Arm limits never broken. Four files compile, at most 512 nodes.
+Game prediction = the measure on SIX, shrunk toward Touch if the pond is less sure. It is written after this check, before any game.
+9e54fd714cf11ecb64af5fe39b7110fad42f32a921d676e864cf0b010fbc3e2a  weights-inside.json
+551bff9852e2a85d09f17c106e03a05a2a124a60442f95b878bf6d04ce26b941  weights-none.json
+d632a195a4c57e72bcb2abc78a924ea26caaca78a5d00600908453b58e9a030e  world.py
+37b76a3027584a7bb7d13b2973c182a6ee94613dc9a5eac46da4378a3df777d5  exam.py
+e93d731cb9bc41bb1ef19bab3bcbabdc8d42d4d31240d982fddbb67c48df53ef  cross.py
+RESULT 18:37: 1 yes (M5 +26.2 [19.4, 33.0], M1 +23.5, POND +17.4). 2 yes (M5 over Reach +23.2 [16.2, 30.2]; over v1 +43.1 in M5, +26.4 in the POND). 3 yes (0.79%; +7.2 and +9.1 points; limits 1/11.5/17; 404-472 nodes). PASSED.
+
+CORRECTION, added later: "Nothing from packs 9 to 15 in training" is not exact. G085 to G088 are in pack 9, and Codex's drill starts from those
+four games are in the training. That is why the line on FRESH leaves them out.

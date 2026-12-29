@@ -19,6 +19,8 @@ Training starts come from G059–084 and G090–100. **All 16 options are forced
 
 A stricter comparison keeps the entire start only if the goalie begins within 5 m of goal center, all 16 skater resets are stable and the goalie never touches the puck before the decision. The training set keeps all 198. The second set keeps 267 and Drive scores 19 direct goals there. The masks are for analysis only. There are 3 timeouts in the close set and 11 in the second set. Compare both choices on common resolved rows. The same 287 decisions without a keeper yielded 121 goals on Drive’s choices. With the keeper, 25 triggered a goal, of which 21 were first shots. The other four still count on the scoreboard.
 
+A first answer is [Finish](../../examples/finish/README.md): the choice of swing gains little, but it knows which moments are worth a shot.
+
 ## Run the benchmark with NumPy
 
 Run these commands from the repository root. The first download checks sizes and SHA-256. Omit `--fetch` to work offline. No game installation, account or GPU is needed for this part.
