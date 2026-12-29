@@ -104,7 +104,9 @@ The games command prints both rows for the bots. Add `--human path/to/replays` t
 
 ## Same path, different wrists
 
-We used 72 starts to compare variants, then ran six controllers on the next 288 starts in G085–089. These are development games. A human's five movement commands drive the skater. Each wrist tracks the resulting puck and body in a new CTU run. Carry commands are interpolated over the 3, 4, 3 physics ticks of successive decisions. Four starts differed by at least 0.0001 across the initial 41 inputs and one ended early. The table uses the remaining 283 starts for every wrist.
+The 72 starts used to compare variants and the following 288 starts came from the same five development games, G085–089. In game order the first set used 10, 16, 11, 16 and 19 starts. The six-controller comparison used 79, 46, 49, 59 and 55. The rows are distinct, but the games repeat.
+
+A human's five movement commands drive the skater. Each wrist tracks the resulting puck and body in a new CTU run. Carry commands are interpolated over the 3, 4, 3 physics ticks of successive decisions. Four starts differed by at least 0.0001 across the initial 41 inputs and one ended early. The table uses the remaining 283 starts for every wrist.
 
 | Wrist | Control | Final 150 ms | Both contact faces | Reversals | Blade speed |
 |---|---:|---:|---:|---:|---:|

@@ -49,6 +49,8 @@ The [split manifest](rink.csv) identifies the start, the candidate’s color, bo
 
 ## Team play and an extra 1v1 comparison
 
+Use the [house decision table](BENCH.md) to see who called for a pass, which teammate was open and whether either entry changed its wrist in the next 12 commands. You can also reconstruct the bench on a recorded shift with CPU PyTorch.
+
 The [second release](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/ctu-lines-v1) adds **108 shifts** across nine packs. Use it to see what happens to the same opening with a different forward, including skating and shooting by house teammates. [Split by start](lines.csv). As above, use only D01–D04 to fit. D05 and D06 go together with their color swaps in the check set. The extra recordings use the same six starts.
 
 ```sh
