@@ -1,12 +1,13 @@
 """Tonight: one line teaches the first brain and plays it in the real game.
 
     python -m research.brain.tonight                      # Windows, the game as in SANDBOX.md, a CUDA card. About three hours
-    python -m research.brain.tonight --smoke --no-game    # everything in small on a processor, without the game. Two minutes
+    python -m research.brain.tonight --smoke              # everything in small, also without a card and without the game. Two minutes
 
 Eight parts, one after another. Each leaves one small file in local/tonight, and a part whose file says "done" is skipped.
 So after a stop, type the same line again. A part that fails is reported, and the later ones still run if they can.
-At the end there are SUMMARY.md and two zips: tonight-1.zip with everything we need, less than 100 MB, and tonight-1-tapes.zip
-with the raw tapes, about 200 MB. Only files that our own code has written go into them.
+At the end there are SUMMARY.md and three files to send back: tonight-1-brain.npz, the brain alone, so that somebody can foretell
+its shifts before anybody looks at them, tonight-1.zip with everything we need, less than 100 MB, and tonight-1-tapes.zip with the
+raw tapes, about 200 MB. Only files that our own code has written go into them.
 
 This first process needs nothing but Python. Every part runs in a process of its own, so a crash or a hang costs only that part.
 """
@@ -38,17 +39,25 @@ def say(text):
     print(f"{time.strftime('%H:%M')} {text}", flush=True)
 
 
-def write(path, data):
-    """Whole or not at all. Windows may hold a file for a moment, so try again."""
-    part = path.with_name(path.name + ".part")
-    part.write_text(data if isinstance(data, str) else json.dumps(data, indent=1) + "\n", encoding="utf-8")
+def part(path):
+    return path.with_name(path.name + ".part")
+
+
+def finish(path):
+    """The unfinished file gets its name. Windows may hold a file for a moment, so try again."""
     for k in range(40):
         try:
-            return os.replace(part, path)
+            return os.replace(part(path), path)
         except PermissionError:
             if k == 39:
                 raise
             time.sleep(0.25)
+
+
+def write(path, data):
+    """Whole or not at all."""
+    part(path).write_text(data if isinstance(data, str) else json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    finish(path)
 
 
 def read(path):
@@ -274,7 +283,7 @@ def find_rink(a):
     card = device == "cuda"
     if card:
         torch.cuda.set_per_process_memory_fraction(min(1.0, a.memory_gb / (torch.cuda.get_device_properties(0).total_memory / 2 ** 30)))
-    out, brain = dict(device=device, rows=[]), net.Brain().to(device).eval()
+    out, brain = dict(device=device, rows=[]), net.Brain(**net.SHAPES["middle" if card else "small"]).to(device).eval()
     for n in (1024, 4096, 16384) if card and not a.smoke else (64,):
         try:
             b = Toy(None, device).batch(n, 1)
@@ -330,11 +339,16 @@ def secrets():
     return sorted(out.items(), key=lambda x: -len(x[0]))
 
 
+# Any other folder of a Windows machine, with one or two strokes between the names, also with blanks in them
+WORD = r"""[^\s\\/"'<>|:*?]+"""
+PLACE = re.compile(rf"(?<![A-Za-z0-9])[A-Za-z]:(?:\\\\|[\\/])(?:{WORD}(?: {WORD})*(?:\\\\|[\\/]))*(?:{WORD})?")
+
+
 def clean(text, names):
     """A name only where it stands alone, so that somebody called Sam does not change the word same."""
     for old, new in names:
         text = re.sub(rf"(?<![A-Za-z0-9]){re.escape(old)}(?![A-Za-z0-9])", new, text, flags=re.IGNORECASE)
-    return text
+    return PLACE.sub("PLACE", text)
 
 
 def small(path):
@@ -437,11 +451,8 @@ def find_pack(a):
     told, target, left = summary(a, names), a.folder / "tonight-1.zip", []
     marks = [(m, a.folder / "exam" / read(m).get("folder", "?")) for m in sorted((a.folder / "exam").glob("*-D*-*.json"))]
     texts = [a.folder / f"{k}-{name}.json" for k, name in enumerate(PARTS, 1) if name != "pack"] + [a.folder / "brain" / "learn.json"]
-    texts += sorted((a.folder / "logs").glob("[1-7]-*.txt"))
+    texts += [p for p in sorted((a.folder / "logs").glob("[1-7]-*.txt")) if "setup" not in p.name]      # that one talks about the game's folders
     plain = [m for m, _ in marks] + [where / "score.json" for _, where in marks]      # only numbers and names of shifts
-
-    def part(path):
-        return path.with_name(path.name + ".part")
 
     with zipfile.ZipFile(part(target), "w", zipfile.ZIP_LZMA) as z:
         for path in texts:
@@ -465,11 +476,13 @@ def find_pack(a):
         for path in [*plain, *(where / "tape.npz" for _, where in marks)]:
             if path.exists():
                 z.write(path, path.relative_to(a.folder).as_posix())
-    back = []
-    for path in (target, tapes):
-        os.replace(part(path), path)
+    back, alone = [], a.folder / "tonight-1-brain.npz"
+    if newest(a):
+        shutil.copyfile(newest(a), part(alone))
+    for path in (*([alone] if newest(a) else []), target, tapes):
+        finish(path)
         back.append(dict(file=f"{a.shown}/{path.name}", bytes=path.stat().st_size, sha256=name_of(path)))
-    told.append("SUMMARY send back " + " and ".join(f"{clean(f['file'], names)} ({f['bytes'] / 1e6:.1f} MB, SHA-256 {f['sha256'][:16]})" for f in back)
+    told.append("SUMMARY send back " + ", ".join(f"{clean(f['file'], names)} ({f['bytes'] / 1e6:.1f} MB, SHA-256 {f['sha256'][:16]})" for f in back)
                 + (f". States that did not fit into the first: {len(left)}" if left else ""))
     write(a.folder / "SUMMARY.md", "\n".join(told) + "\n")
     write(a.folder / "found-pack.json", dict(files=back, left_out=left))
@@ -551,6 +564,10 @@ def main():
         if name == "check":
             a.found = out
             a.minutes = a.minutes or (0.4 if a.smoke else 60 if "card" in out else 10)
+            a.no_game = a.no_game or a.smoke and "game" not in out
+            if "torch" not in out:
+                say("This Python has no PyTorch or no NumPy, so nothing can run. Type the line with the Python that trains, see examples/craft/TRAIN.md")
+                raise SystemExit(1)
     for line in tail(a.folder / "SUMMARY.md", 40, "SUMMARY") or [f"SUMMARY could not be written, look into {a.shown}"]:
         print(line, flush=True)
     held.close()
