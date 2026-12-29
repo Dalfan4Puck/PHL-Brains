@@ -1,8 +1,9 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const data = window.DRIVE_GAMES;
-  if (!data || data.clips.length !== 5) {
+  const flow = Boolean(window.FLOW_GAMES);
+  const data = flow ? window.FLOW_GAMES : window.DRIVE_GAMES;
+  if (!data || data.clips.length !== (flow?20:5)) {
     $("loading").textContent = "Could not load the recordings. Reload this page.";
     return;
   }
@@ -12,7 +13,22 @@
   const url = new URL(location.href);
   const colors = ["#1973d2","#dd3949"];
   const fmt = v => v.toFixed(1)+" m/s";
-  const opts = [
+  function labelShot(q) {
+    if (!q) return "No shot";
+    if (q.result==="keeper") return q.onTarget ? "Saved" : "Goalie touch";
+    return ({goal:"Goal",iron:"Post",blocked:"Blocked",wide:"Wide",plane:"No trigger",timeout:"Unresolved"})[q.result] || "Other";
+  }
+  function lines(q) {
+    if (!q) return "The swing ended without a directed shot in the next half second.";
+    const path=q.xy? (q.result==="goal" ? "The puck crossed at " : "Projected height was ")+q.xy[1].toFixed(2)+" m. " : "";
+    return labelShot(q)+". "+path+"Released "+q.depth.toFixed(1)+" m from the goal line.";
+  }
+  // Keep each measured attempt, including misses. Open on the goal.
+  const opts = flow ? [5,2,15,4,6,0,1,3,7,8,9,10,11,12,13,14,16,17,18,19].map(i=>{
+    const clip=data.clips[i];
+    const name=clip.style==="active"?"Active":"Smooth";
+    return [i,name+" · "+labelShot(clip.shot),labelShot(clip.shot)];
+  }) : [
     [4,"High finish","Goal"],
     [3,"Above the bar","Off target"],
     [2,"In traffic","No shot"],
@@ -30,7 +46,7 @@
     const q=plays[index];
     for (const [tag,value] of [
       ["span",q.start+"  /  "+(q.swing/100).toFixed(2)+" s"],
-      ["b",name],["small",outcome+(q.shot ? " · "+fmt(q.shot.speed) : "")]]) {
+      ["b",name],["small",flow?(q.shot ? fmt(q.shot.speed)+" · "+q.shot.depth.toFixed(1)+" m":"No release"):outcome+(q.shot ? " · "+fmt(q.shot.speed) : "")]]) {
       const label=document.createElement(tag);
       label.textContent=value;
       button.append(label);
@@ -164,7 +180,7 @@
           c.save();c.translate(foot[0],foot[1]);c.rotate(a);
           path(c,[[size*.86,-size*.32],[size*1.35,0],[size*.86,size*.32]],"#fff",2.4,"#fff");c.restore();
         }
-        label(c,foot[0],foot[1],["D","G","GK"][j],Math.round(size*(keeper ? .76:1)),"#fff");
+        label(c,foot[0],foot[1],[flow?"F":"D","G","GK"][j],Math.round(size*(keeper ? .76:1)),"#fff");
       }
     }
     if (stick && blade) {
@@ -235,7 +251,7 @@
       const p=[px(sign*r.xy[0]),py(r.xy[1])];
       const color=r.result==="goal" ? "#66e4cd" : "#ffae60";
       disk(goal,p,17,color,"#071e2f",6);disk(goal,p,6,"#132839");
-    } else label(goal,304,178,"No shot recorded",24,"#cbe2f3");
+    } else label(goal,304,178,r?"No projection":"No shot recorded",24,"#cbe2f3");
     label(goal,304,311,r ? r.result==="goal" ? "GOAL LINE" : "PROJECTED AT NET" : "SHOT MAP",20,"#bfd7e7");
   }
   function render(t) {
@@ -244,11 +260,11 @@
     const shot=play.shot;
     $("phase").textContent = (shot && stamp>=shot.end) ? opts[active][2] :
       stamp<play.swing ? "Approach" : shot && stamp>=shot.tick ? "Released" : stamp<=play.swing+43 ? "Swing" : "Recovery";
-    $("time").textContent = (stamp/100).toFixed(2)+" s";
+    $("time").textContent = ((stamp+1)/100).toFixed(2)+" s";
     $("power").textContent = fmt(Math.hypot(q[3],q[5]));
     $("gap").textContent = Math.hypot(q[14]-q[0],q[15]-q[1],q[16]-q[2]).toFixed(2)+" m";
     $("bar").value=String(t);
-    $("bar").setAttribute("aria-valuetext", (stamp/100).toFixed(2)+" seconds");
+    $("bar").setAttribute("aria-valuetext", ((stamp+1)/100).toFixed(2)+" seconds");
     rink(project);traces(t,project);
     for(const j of [2,1,0]) person(q,j,project);
     const puck=project(...point(q,0)), shadow=project(q[0],0,q[2]);
@@ -280,13 +296,11 @@
     $("name").textContent=play.start+" · "+name;
     $("bar").max=String(last);
     $("onset").style.left=(100*(play.swing-first)/last)+"%";
-    $("match").href="games.html?shift="+play.shift+"&time="+Math.max(0,first/100);
+    $("match").href=(flow?"flow-"+play.style+".html":"games.html")+"?shift="+play.shift+"&time="+Math.max(0,first/100);
     const shot=play.shot;
     $("speed").textContent=shot ? fmt(shot.speed) : "—";
-    $("verdict").textContent=shot ? (shot.result==="goal" ? "Goal, "+shot.xy[1].toFixed(2)+" m high." :
-      shot.onTarget ? "Saved. Projected "+shot.xy[1].toFixed(2)+" m high." : "Keeper contact. Projected above the net.")+
-      " Released "+shot.depth.toFixed(1)+" m from the goal line." : "The puck rose in traffic. The tracker recorded no shot.";
-    $("delay").textContent=shot ? (10*(shot.tick-play.swing))+" ms" : "—";
+    $("verdict").textContent=lines(shot);
+    $("delay").textContent=shot ? (10*(shot.tick+1-play.swing))+" ms" : "—";
     buttons.forEach((b,n)=>b.setAttribute("aria-pressed",String(n===i)));
     target();link();now=0;wait=0;previous=0;render(0);
   }
@@ -337,7 +351,7 @@
   document.addEventListener("visibilitychange",()=>{if(document.hidden)pause();});
   const query=Number(url.searchParams.get("shot"));
   $("loading").hidden=true;$("stage").hidden=false;
-  choose(query>=1&&query<=5&&Number.isInteger(query)?query-1:0);angle(view);
+  choose(query>=1&&query<=opts.length&&Number.isInteger(query)?query-1:0);angle(view);
   if(!matchMedia("(prefers-reduced-motion: reduce)").matches)toggle();
   else seek(play.swing-first);
 })();

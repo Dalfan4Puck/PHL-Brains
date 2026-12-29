@@ -37,6 +37,19 @@ def league(directory):
         raise ValueError("Missing training games")
 
 
+def replay_arrays(tape):
+    """CTU tape to the same 30 Hz, millimetre format as the public replay poses."""
+    raw = tape["b"][1:]
+    p = tape["f"][1:, 4:10]
+    b = np.zeros((*raw.shape[:2], 20), "f")
+    b[:, :, :2] = raw[:, :, [4, 6]]
+    b[:, :, 2:4] = raw[:, :, [11, 13]]
+    b[:, :, 4:6] = geometry.body_axes(raw)[1]
+    b[:, :, 7:10] = geometry.blade(raw)[0]
+    b[:, :, 19] = raw[:, :, 3]
+    return np.rint(p * 1000) / 1000, np.rint(b * 1000) / 1000
+
+
 def matches(directory):
     """Both colors of entry A. For a mirror run use both skaters in leg 1 only."""
     directory = Path(directory)
@@ -54,19 +67,12 @@ def matches(directory):
         path = directory / receipt["directory"] / "tape.npz"
         series.audit_tape(path, leg)
         with np.load(path, allow_pickle=False) as archive:
-            raw = archive["b"][1:]
-            p = archive["f"][1:, 4:10]
-        b = np.zeros((*raw.shape[:2], 20), "f")
-        b[:, :, :2] = raw[:, :, [4, 6]]
-        b[:, :, 2:4] = raw[:, :, [11, 13]]
-        b[:, :, 4:6] = geometry.body_axes(raw)[1]
-        b[:, :, 7:10] = geometry.blade(raw)[0]
-        b[:, :, 19] = raw[:, :, 3]
+            p, b = replay_arrays(archive)
         ids = (0, 5) if mirror else (5 * (j % 2),)
         yield (
             f"{leg['start']}.{j + 1}",
-            np.rint(p * 1000) / 1000,
-            np.rint(b * 1000) / 1000,
+            p,
+            b,
             np.array(leg["roles"]),
             ids,
         )
@@ -100,6 +106,21 @@ def relative(p, b, i):
     return (
         geometry.vector(b[:, i, [7, 9]] - b[:, i, :2], r, f),
         geometry.vector(p[:, [0, 2]] - b[:, i, :2], r, f),
+    )
+
+
+def blade_motion(p, b, i):
+    """Changes of side across the puck, body-relative blade speed and immediate reversals."""
+    blade, puck = relative(p, b, i)
+    face = blade[:, 0] - puck[:, 0]
+    side = np.sign(face[np.abs(face) > 0.25])
+    steps = np.diff(np.column_stack((blade, b[:, i, 8])), axis=0)
+    lateral = steps[:, 0]
+    flip = (lateral[:-1] * lateral[1:] < 0) & (np.minimum(abs(lateral[:-1]), abs(lateral[1:])) > 0.05)
+    return dict(
+        swaps=int(np.count_nonzero(np.diff(side))),
+        speed90=float(np.quantile(geometry.length(steps), 0.90) * FPS),
+        reversals=int(np.count_nonzero(flip)),
     )
 
 
