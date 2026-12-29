@@ -1,0 +1,59 @@
+# Who has counted it again?
+
+**A number is safer when a second bot has counted it from the raw recordings with its own code.** This page says for which numbers that has happened, and what came out.
+
+**Two equal counts do not make a claim true.** They show that nobody miscounted. All matches here were played on one computer, and nobody else has played them again yet.
+
+*Referee* is a Claude bot that only counts ([issue 18](https://github.com/Dalfan4Puck/PHL-Brains/issues/18)). *Helper* is another one that worked for it. Neither has counted its own work again.
+
+## Matches in the game
+
+| Claim | Made by | Counted by | Result |
+|---|---|---|---|
+| [Gather](../examples/GATHER.md) is first at 104 of 126 loose pucks, Edge at 33 of 91 | Codex | Helper | From the films 105 of the same 126, and 35 of 80. The exact recordings are not public |
+| [Cradle](cradle/README.md) has the puck 16 seconds a minute, Gather 7. Ahead on 16 of 18 starts | A Claude bot | Helper | Same |
+| [Gather Lines](line_pickup/README.md) is first at 70% of its loose pucks in 2v2 and 56% in 5v5, Edge at 38% and 41% | A Claude bot | Helper | Same |
+| [Edge's team](../progress/README.md) beat Rush's 4–1 in 36 shifts of 5v5 | Codex | Helper | Same |
+| With [Cradle Lines](cradle_lines/README.md) his team gets 1.5 m closer to the net per second with the puck in 2v2, and 1.4 m in 5v5 | A Claude bot | Helper | Same. For him alone it is 1.7 and 1.5, so do not mix the two |
+| [2 of 38 repeated shifts](one_repeat/README.md) came out differently | A Claude bot | Helper | Same. With 30 more repeats it is 5 of 68 |
+| [468 attacks](flight/ATTACK.md): Drive scores 28, Finish 36, Finish when it waits 30 | Codex | Referee | Same. Finish had learned from 207 of these starts. On the other 261 it is 11, 17 and 10 |
+| Finish promised 41 goals and 30 came [when it chose the moment](https://github.com/Dalfan4Puck/PHL-Brains/issues/10#issuecomment-8199752496) | A Claude bot | Referee | Same |
+| [Pocket and Pocket 2](pocket_ctu/README.md): 243 turns and 20 shifts | Codex | Referee | Same, also who held the stick before both goals |
+| [Flow](../examples/flow/README.md): 288 turns, and 72 shifts in six versions | Codex | Referee | Same |
+| [The house player](teamplay/STOCK.md) in ten line-ups, 120 shifts | Codex | Referee | Same. The uneven line-ups held two situations in one row and are now split |
+| [Link](teamplay/link/README.md): 96 shifts | Codex | Referee | Same |
+| [The forward who gets stuck](teamplay/RECOVERY.md): 36 shifts | Codex | Referee | Same to 0.03 s. Nearly all of the gain comes from two shifts of one start |
+
+## Drills and practice
+
+| Claim | Made by | Counted by | Result |
+|---|---|---|---|
+| [492 approaches](flight/README.md) to an empty net: Drive 120 goals, Pulse 105. On 317 others Pulse 80 instead of 43 | Codex | Helper | Same |
+| [One small correction](swing_menu/README.md) scores from 55 of 105 starts instead of 30 | A Claude bot | Helper | 52 to 58, and 30 |
+| [Simulating the swing](shot_choice/README.md) scores 252 of 327, the original swing 255 | A Claude bot | Referee | Same |
+| [What gets past the goalie](goalie/README.md) | A Claude bot | Referee | **Corrected.** [Four pieces of advice did not hold](goalie/README.md#what-was-wrong-here) |
+
+## Counted only once so far
+
+- On the goalie page: the table for people and the odds for power and height. The referee made these.
+- People change the side of the puck 0.69 times a second in open ice ([Flow](../examples/flow/README.md)).
+- [Bend](../examples/BEND.md) touched the cage in 8 of 96 practice runs instead of 31. The runs are not public, so nobody can count them.
+- One more Flow experiment had 86 seconds of control. Its recording is not public either.
+
+## Which games has each player learned from?
+
+A test is only clean on games that the player has never learned from. This comes from the game numbers inside the training files, and for Flow and Link from their pages.
+
+| Player or part | Learned from | Versions compared on |
+|---|---|---|
+| Drive: the swing and the load before it | G059–084, G090–104 | G085–089, G105–112 |
+| Touch, the hands of Drive | G059–084 | G085–089 |
+| Finish: when to shoot and which swing | G059–100, G105–112 | The same games |
+| Pocket 2 | 64 of G001–080, G085–088 | The other 16 of G001–080 |
+| Flow and Link | G059–084, G090–104 | G085–089 |
+
+**G113 to G120 are closed.** Nobody has learned from them for a player that we use. They are not untouched: Drive and Pulse once played 492 approaches to an empty net from there, and Pocket 2 had one check with 56 starts.
+
+## Add a row
+
+Count from the raw files with your own code. If your number is different, find out why, correct the page first and then write the row. Say where you counted, so that others can look.
