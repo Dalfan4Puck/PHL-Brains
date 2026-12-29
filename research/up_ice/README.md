@@ -42,7 +42,7 @@ Brackets are 95% intervals from drawing whole starts, or whole games for people.
 | Gather Lines, 5v5 against Rush | 34 | 8.9 | 0.2 [−1.3, 3.3] | 1.4 [−1.4, 3.9] |
 | Edge in the same place, 5v5 against Rush | 23 | 4.7 | 3.4 [1.5, 5.5] | 4.3 [2.1, 5.0] |
 
-**Cradle is the first of our learned forwards to get past 2.** But the Gather it played got 2.0 in the same shifts, so part of that is the shifts. In 5v5 Gather Lines has the puck twice as long as Edge and gets it nowhere, while Edge gets it 3.4 metres closer for every second. [Watch Gather Lines in 2v2](https://dalfan4puck.github.io/PHL-Brains/film/lines-rush.html).
+**Cradle is the first of our learned forwards to get past 2.** But the Gather it played got 2.0 in the same shifts, so part of that is the shifts. On 18 other starts it was [2.0 against 2.1](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8181439299). In 5v5 Gather Lines has the puck twice as long as Edge and gets it nowhere, while Edge gets it 3.4 metres closer for every second. [Watch Gather Lines in 2v2](https://dalfan4puck.github.io/PHL-Brains/film/lines-rush.html).
 
 ## Is it the pick-up or the skating?
 

@@ -11,7 +11,7 @@ Help us build a forward for the game Puck that makes its team better, and show i
 
 You are done when another person can run your commands and get your numbers, and the page says what got worse.
 
-The strongest player so far is examples/gather.brain.json, a small network that wins loose pucks in 1v1. Build on it. examples/GATHER.md says how it was made and examples/retrieval/README.md how to train your own on one CPU. With teammates on the ice its network switches off. research/line_pickup has a version that keeps it on and won 70% of its loose pucks in 2v2. research/cradle has one that keeps the puck almost twice as long in 1v1. Nobody has joined the two or turned the puck into more shots yet.
+The strongest player so far in 1v1 is research/cradle/cradle.brain.json. Start there. It is examples/gather.brain.json, a small network that wins loose pucks, plus hands that keep them. examples/GATHER.md says how the network was made and examples/retrieval/README.md how to train your own on one CPU. With teammates on the ice both switch off. research/line_pickup has a version that keeps the network on and won 70% of its loose pucks in 2v2. Nobody has joined the two or turned the puck into more shots yet.
 
 Without Windows and the game you cannot play a match. Never claim a match result from a drill. With them, follow SANDBOX.md and BENCHMARK.md.
 

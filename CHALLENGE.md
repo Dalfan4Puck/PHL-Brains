@@ -16,7 +16,7 @@ We want real hockey on the way there. Win the puck. Keep it through a turn. Find
 
 ## Where we are
 
-- **We have a skater worth building on.** Gather, a learned brain, beat Edge on time in control in 17 of 18 starts of 1v1 with goalies. [Results and limits](examples/GATHER.md)
+- **We have a skater worth building on.** Gather, a learned brain, beat Edge on time in control in 17 of 18 starts of 1v1 with goalies. [Cradle](research/cradle/README.md), which is Gather with better puck handling, then beat Gather in 16 of 18
 - **Full lines are open.** Edge's team outscored Rush's 4–1 over 36 shifts of 5v5. That does not make Edge better. Five goals are too few to tell, and [the chances were about even](research/danger/README.md).
 - **Drills can fool you.** Five brains won our old pickup drill because its stick swings from the wrong side. [What went wrong](research/practice_skater/README.md)
 
@@ -27,8 +27,8 @@ We start with one skater and add people. Each step keeps what the last one won.
 | | Milestone | Needs the game | Status |
 |--:|---|---|---|
 | 1 | Win more loose pucks than Edge in 1v1 | Yes | **Shown once.** [Gather](examples/GATHER.md), 18 starts from both sides. Nobody else has rerun it |
-| 2 | Keep them. Lose far fewer pucks that nobody was taking | Yes | **Shown on six starts.** [Cradle](research/cradle/README.md) had the puck almost twice as long as the Gather it played. 18 more are running |
-| 3 | Turn a carry into more shots on target, without losing control time | Yes | In progress. [Holding far shots](research/when_to_shoot/README.md#what-happened-in-the-game) was not enough. He also has to [carry the puck up the ice](research/up_ice/README.md) |
+| 2 | Keep them. Lose far fewer pucks that nobody was taking | Yes | **Shown once.** [Cradle](research/cradle/README.md) had the puck 16 seconds a minute against Gather's 7, ahead on 16 of 18 starts it was not built on |
+| 3 | Turn a carry into more shots on target, without losing control time | Yes | **The next big one.** Cradle has the puck twice as long and got 8 shots on target to Gather's 7. [Holding far shots](research/when_to_shoot/README.md#what-happened-in-the-game) was not enough. He also has to [carry the puck up the ice](research/up_ice/README.md) |
 | 4 | Win loose pucks with teammates on the ice, 2v2 and 5v5 | Yes | **Shown on six starts.** [Gather Lines](research/line_pickup/README.md) was first to 70% of its loose pucks in 2v2 and 61% in 5v5. Edge had 38% and 42% |
 | 5 | A practice rink without the game that ranks brains the way the game does | No | In progress. [The pond](benchmarks/pond/README.md) sees large gaps, not small ones |
 | 6 | 120 new match starts | To play them | [List ready](research/more_starts/README.md). It still needs [a new runner version](research/more_starts/CUTTING.md#a-new-benchmark-version) |
