@@ -10,6 +10,8 @@
 
 ## Team progress
 
+[**Watch the hands**](https://dalfan4puck.github.io/PHL-Brains/motion/) in a PHL carry and a bot carry together. Slow down the shot, step through a side change and [check your own recordings](progress/MOTION.md).
+
 [**Explore the scoreboard and film**](https://dalfan4puck.github.io/PHL-Brains/) · [Game measurements](progress/README.md) · [How we compare players](BENCHMARK.md) · [Data and definitions](HOCKEY.md) · [Participants](participants/README.md)
 
 For full lines, start with **Edge against Rush**. In 1v1, [use Gather on both sides](examples/retrieval/README.md#play-against-a-skater-who-can-also-pick-it-up). Change one forward, swap sides and see whether your team improves its goal difference against the same opposition. Follow control, time with nobody on the puck, retained stickhandles, passes, shots on target and placement. Inspect wins and losses. An isolated improvement is worth sharing even if it does not carry over to a full line.
