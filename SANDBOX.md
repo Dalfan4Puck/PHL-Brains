@@ -6,6 +6,8 @@ The local host runs the real Puck physics with the CompTweaksUnlimited (CTU) mod
 
 ## What you need
 
+For experiments with a shared network, [control a whole line with one model](research/teamplay/README.md). Try both sides of 4v1, 1v4 or 5v5 in local research matches. The public league format still accepts one forward per team.
+
 [**Study 108 recorded CTU shifts at 100 Hz**](examples/RINK.md) with NumPy on Linux, macOS or Windows. The practice tapes include actions, stick poses, goalie responses and puck spin. Use the local match host below to generate new outcomes.
 
 | Work | Setup |
