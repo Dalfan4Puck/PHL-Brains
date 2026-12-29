@@ -391,7 +391,7 @@ def compare(cases, puck, body):
     turned = np.degrees(np.arctan2(v[:, 1] * u[:, 0] - v[:, 0] * u[:, 1], (v * u).sum(1))) * cases["hand"][k, cases["giver"]]
     out = dict(passes=n, arrive_in_the_game=float(game.mean()), arrive_in_the_rink=float(rink.mean()), same_answer=float((game == rink).mean()), arrive_in_both=float((game & rink).sum() / max(game.sum(), 1)),
                speed_of_the_games=np.quantile(now / fast, (.1, .5, .9)).tolist(), degrees_to_the_side_of_his_stick=np.quantile(turned, (.1, .5, .9)).tolist(), degrees_off=float(np.median(abs(turned))))
-    for wait in (10, 20, 30):
+    for wait in (0, 10, 20, 30):
         t = cases["release"] + wait
         ok = (t <= cases["long"]) & ((cases["caught"] < 0) | (cases["caught"] - cases["sample"] >= wait))
         at = np.minimum(t, cases["long"])
