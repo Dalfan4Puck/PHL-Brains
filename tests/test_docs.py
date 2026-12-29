@@ -6,6 +6,7 @@ the page. If one fails, a result changed or somebody edited a number by hand.
 from pathlib import Path
 from unittest import TestCase, main
 import json
+import re
 
 from phl_brains import evidence
 
@@ -28,6 +29,30 @@ def starts_won(base, trial):
     """On how many starts the first forward has the puck longer in the trial, both colors together."""
     before, after = ({p["start"]: p["controlTicks"][0] for p in run["summary"]["pairs"]} for run in (base, trial))
     return sum(after[start] > before[start] for start in before)
+
+
+def cells(name, first):
+    """The numbers of one table row, found by its first cell."""
+    row = next(x for x in (ROOT / name).read_text(encoding="utf-8").splitlines() if x.startswith(f"| {first} |"))
+    return [int(x.replace(",", "")) for x in row.split("|")[2:-1]]
+
+
+def against_gather(*films):
+    """All shifts in some film pages: how many, seconds with the puck a minute, shots and goals, our forward first."""
+    n = frames = 0
+    puck, shots, goals = [0, 0], [0, 0], [0, 0]
+    for name in films:
+        text = (ROOT / "docs" / name).read_text(encoding="utf-8")
+        legs = json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>', text, re.S)[1])["legs"]
+        for i, leg in enumerate(legs):
+            n, frames = n + 1, frames + leg["frames"]
+            blue = i % 2 == 0
+            for side, slot in enumerate((0, 5) if blue else (5, 0)):
+                puck[side] += leg["metrics"][slot]["controlTicks"] / 100
+                shots[side] += leg["metrics"][slot]["shots"]
+            if leg["goal"]:
+                goals[(leg["goal"] > 0) != blue] += 1
+    return n, [round(60 * x / (frames / 30)) for x in puck], shots, goals
 
 
 class DocsTest(TestCase):
@@ -70,9 +95,35 @@ class DocsTest(TestCase):
                 races.setdefault(cells[1].strip(), (cells[7].strip(), cells[5].strip()))
         mine, theirs = (races[run["spec"]["brains"][0][:10]] for run in (gather, edge))
         self.has("BENCHMARK.md", "| First to the puck, by approach | {} of {} | {} of {} |".format(*theirs, *mine))
-        self.has("README.md", "{} of {} approaches".format(*mine), "{} of {} from the same 18 starts".format(*theirs))
+        self.has("README.md", *("{:.0%} of the time ({} of {})".format(int(a) / int(b), a, b) for a, b in (mine, theirs)))
         self.has("CHALLENGE.md", "in {} of 18 starts of 1v1".format(starts_won(edge, gather)))
         self.has("BENCHMARK.md", "is positive in {} of 18 starts".format(starts_won(edge, gather)))
+
+    def test_players(self):
+        """The front page compares the best players. Every number in the table comes from the recorded shifts."""
+        flow = [f"drive/flow-{x}.html" for x in ("smooth", "active", "snap")]
+        rows = [re.sub(r"\]\([^)]*\)|[*\[]", "", x) for x in (ROOT / "README.md").read_text(encoding="utf-8").splitlines()]
+        for name, films in {"Flow, three versions": flow, "Drive": ["drive/games.html"],
+                            "Pocket 2": ["entries/pocket-two.html"],
+                            "Cradle": ["film/cradle-gather.html", "film/cradle-test.html"]}.items():
+            n, *pairs = against_gather(*films)
+            row = " | ".join([f"| {name}", str(n), *("{} – {}".format(*x) for x in pairs)]) + " |"
+            with self.subTest(player=name):
+                self.assertIn(row, rows)
+        n, puck, shots, goals = against_gather(*flow)
+        self.has("README.md", f"In {n} short matches", "{} seconds of every minute (Gather {})".format(*puck),
+                 "took {} shots (Gather {})".format(*shots), "scored {} goals (Gather {})".format(*goals))
+
+    def test_attacks(self):
+        text = (ROOT / "docs/flight/runs.js").read_text(encoding="utf-8")
+        attacks = json.loads(text[text.index("["):text.rindex("]") + 1])
+        drive, same, wait = (sum(x["arms"][i]["goal"] >= 0 for x in attacks) for i in range(3))
+        lost = cells("research/flight/ATTACK.md", "No swing or goal, ended before 3 s")[2]
+        moments, _, _, _, _, chosen, open_ = cells("research/flight/GOALIE.md", "Drive decisions")
+        self.has("README.md", f"Over {len(attacks)} attacks it did not: {wait} goals instead of {same}",
+                 f"{len(attacks)} attacks each", f"Drive scored {drive} times", f"{same} times",
+                 f"in {len(attacks)} attacks. In {lost} it lost the puck first",
+                 f"In {open_} of {moments} moments, one of 16 shots beat the goalie. Our bot chose it {chosen} times")
 
     def test_sample_sizes(self):
         study = load("research/sample_size/results.json")
