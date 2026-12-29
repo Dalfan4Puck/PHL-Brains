@@ -102,6 +102,11 @@ class HouseTest(unittest.TestCase):
             leg.mkdir(parents=True)
             np.savez(leg / "tape.npz", **self.tape)
             (leg / "score.json").write_text(json.dumps(self.facts), encoding="utf-8")
+            broken = Path(d) / "4v1" / "leg-02"                 # a shift that broke off: a tape and no score
+            broken.mkdir()
+            (broken / "tape.npz").write_bytes(b"half")
+            (Path(d) / "series.zip").write_bytes(b"half")
+            (Path(d) / "series.json").write_text('{"legs": [{}]}', encoding="utf-8")
             (name, facts, get), = house.tapes(d)
             self.assertEqual((name, facts["start"]), ("4v1-leg-01", "D01"))
             np.testing.assert_array_equal(get()["b"], self.tape["b"])

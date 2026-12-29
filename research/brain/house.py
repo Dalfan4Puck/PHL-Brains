@@ -38,7 +38,7 @@ import io
 import json
 import os
 import time
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
 import numpy as np
 
@@ -49,6 +49,7 @@ from research.more_starts.rebuild import quaternion
 PAST = 34
 SEATS = [[0, 1, 2, 3], [5, 6, 7, 8]]
 FIRST = ["4v1-g", "3v1-g"]                          # with a time limit these line-ups are answered first
+CLEAN = "D01", "D02"                                # the starts of all exams. His answers there never become lessons
 FOLLOW = 5.                                         # degrees between the stick and his own last order: more, and he is not sure in a swing
 SIDE = np.where(np.arange(10) < 5, 1., -1.)
 UP = np.array([0, 1., 0])
@@ -309,18 +310,32 @@ def tapes(folder):
         with np.load(f, allow_pickle=False) as z:
             return dict(z)
 
+    def told(f):
+        """The facts, or nothing: a shift that broke off has a tape but no score."""
+        try:
+            facts = json.loads(f.read_text(encoding="utf-8"))
+            return facts if isinstance(facts, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
     for path in sorted(folder.rglob("tape.npz")):
-        facts = json.loads((path.parent / "score.json").read_text(encoding="utf-8"))
+        facts = told(path.parent / "score.json")
         name = "-".join(path.parent.relative_to(folder).parts) or path.parent.name
+        if "roles" not in facts:
+            print(f"SUMMARY {name} has no score.json, so it is left out", flush=True)
+            continue
         heard = path.with_name("house.npz")
         yield name, facts, lambda path=path, heard=heard: read(path) | (read(heard) if heard.is_file() else {})
     for path in sorted(folder.rglob("*.zip")):
-        facts = path.with_suffix(".json")
-        if not facts.is_file():
+        facts = told(path.with_suffix(".json"))
+        if not facts.get("legs"):
             continue
-        facts = json.loads(facts.read_text(encoding="utf-8"))
-        with ZipFile(path) as z:
-            legs = [n for n in z.namelist() if n.startswith("leg-") and n.endswith(".npz")]
+        try:
+            with ZipFile(path) as z:
+                legs = [n for n in z.namelist() if n.startswith("leg-") and n.endswith(".npz")]
+        except (OSError, BadZipFile):
+            print(f"SUMMARY {path.name} cannot be read, so it is left out", flush=True)
+            continue
         for item, leg in zip(facts.get("legs", ()), legs):
             def get(path=path, leg=leg):
                 with ZipFile(path) as z:
@@ -336,6 +351,7 @@ def main():
     ask.add_argument("--only", default="", help="Only shifts whose name has this in it")
     ask.add_argument("--minutes", "--limit-minutes", dest="minutes", type=float, default=1e9, help="Start no new shift after this time. The same line goes on later")
     ask.add_argument("--weights", type=Path)
+    ask.add_argument("--all", action="store_true", help=f"Also shifts from {' and '.join(CLEAN)}. Never learn from those")
     ask.add_argument("--smoke", action="store_true", help="Answer two seconds of a shift that lies in the checkout")
     args = ask.parse_args()
     cli.numerics()
@@ -354,7 +370,10 @@ def main():
     if args.smoke or args.tapes is None:
         work = [("smoke", *bundled(60))]
     else:
-        work = sorted((w for w in tapes(args.tapes) if args.only in w[0]), key=lambda w: FIRST.index(w[1].get("mode")) if w[1].get("mode") in FIRST else 9)
+        found = [w for w in tapes(args.tapes) if args.only in w[0]]
+        work = sorted((w for w in found if args.all or w[1].get("start") not in CLEAN), key=lambda w: FIRST.index(w[1].get("mode")) if w[1].get("mode") in FIRST else 9)
+        if len(work) < len(found):
+            print(f"SUMMARY {len(found) - len(work)} shifts begin at {' or '.join(CLEAN)} and are left out, these starts stay clean for the exams", flush=True)
     args.out.mkdir(parents=True, exist_ok=True)
     print(f"SUMMARY house answers: {len(work)} shifts", flush=True)
     for name, facts, get in work:
