@@ -1,0 +1,281 @@
+"""The school book tells the truth: states, orders and mirrors against a small made-up game. No download."""
+
+import os
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+try:
+    import numpy as np
+    import torch
+    from research.brain import corpus
+    from research.replays import Game
+except ImportError:
+    torch = None
+
+
+
+def made_up(rng, lengths=(200, 40, 330)):
+    """Ten players and a puck who wander over the rink, in the shapes and with the rounding of a recorded game.
+    The blades are where a known aim would put them (REFERENCE.md), and that aim comes back as a second result."""
+    n = sum(lengths)
+    walk = lambda size, step, limit: np.clip(np.cumsum(rng.normal(0, step, (n, *size)), 0) + rng.uniform(-.8, .8, size) * limit, -limit, limit)
+    body, flag = np.zeros((n, 10, 13)), np.zeros((n, 10, 7), "i4")
+    body[..., 0:2] = walk((10, 2), .15, np.array([20, 44]))
+    body[..., 2:4] = walk((10, 2), .5, 9)
+    turn = np.cumsum(rng.normal(0, .1, (n, 10)), 0) + rng.uniform(-3, 3, 10)
+    body[..., 4], body[..., 5] = np.sin(turn), np.cos(turn)
+    body[..., 6] = rng.random((n, 10))
+    hand = rng.choice([-1, 1], (len(lengths), 10))
+    side = np.repeat(hand, lengths, 0)
+    aim = np.stack((55 + walk((10,), 1, 15), walk((10,), 3, 80)), -1)
+    pitch, yaw = np.radians(aim[..., 0]), np.radians(aim[..., 1])
+    r, f = 2.5 * np.cos(pitch) * np.sin(yaw) - .5 * side, 2.5 * np.cos(pitch) * np.cos(yaw) + .3
+    body[..., 7] = body[..., 0] + r * body[..., 5] + f * body[..., 4]
+    body[..., 9] = body[..., 1] - r * body[..., 4] + f * body[..., 5]
+    body[..., 8] = .03
+    body[..., 10:13] = walk((10, 3), 2, 40)
+    flag[..., :4] = rng.random((n, 10, 4)) < (.2, .1, .1, .03)
+    flag[..., 4:6], flag[..., 6] = rng.integers(-1, 2, (n, 10, 2)), rng.integers(-4, 5, (n, 10))
+    puck = np.concatenate((walk((3,), .3, 1) * [20, .5, 44] + [0, .5, 0], walk((3,), 1, 30)), -1)
+    mm = lambda a: (np.rint(a * 1000) / 1000).astype("f4")
+    start = np.cumsum([0, *lengths])
+    offset = np.concatenate([np.arange(k) + 7 for k in lengths])
+    return Game("G001", "1572", mm(puck), mm(body), flag, np.zeros((n, 10, 2)), np.repeat(np.arange(len(lengths)), lengths), offset,
+                np.ones(n), start, hand, np.ones(len(lengths), bool)), aim
+
+
+def rehearsed():
+    """A play by the book: slot 0 has the puck until tick 30 and passes, slot 1 has it from 60 to 100, shoots and scores."""
+    n = 132
+    body, flag, puck = np.zeros((n, 10, 13), "f4"), np.zeros((n, 10, 7), "i4"), np.zeros((n, 6), "f4")
+    place = [(0, 0), (0, 12), (-9, -9), (9, -9), (0, -39), (-12, 20), (12, 20), (-12, 5), (12, 5), (3, 39)]
+    body[..., :2], body[:, :5, 5], body[:, 5:, 5] = place, 1, -1
+    body[..., 7:10] = body[..., [0, 0, 1]] * [1, 0, 1] + np.where(np.arange(10) < 5, 1, -1)[:, None] * [.3, 0, 1] + [0, .03, 0]
+    speed = np.zeros(n)
+    speed[31:61], speed[101:] = 12, 27
+    puck[:, 5], puck[:, 0], puck[:, 1] = speed, .4, .05
+    puck[:, 2] = 1.1 + np.cumsum(speed) / 30
+    return Game("G002", "1692", puck, body, flag, np.zeros((n, 10, 2)), np.zeros(n, int), np.arange(n), np.ones(n), np.array([0, n]),
+                np.ones((1, 10), int), np.ones(1, bool))
+
+
+@unittest.skipUnless(torch, "PyTorch is not installed")
+class CorpusTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.game, cls.aim = made_up(np.random.default_rng(1))
+        cls.box = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.box.cleanup)
+        with mock.patch("research.replays.load", lambda name, folder: cls.game), mock.patch.object(corpus, "wrists", lambda: None):
+            for name in ("G001", "G085"):
+                corpus.save(Path(cls.box.name) / f"{name}.npz", corpus.person(name, "elite", None))
+        cls.lessons = corpus.Corpus(cls.box.name, seed=3)
+
+    def source(self, b, T):
+        """The ticks of the recording that a batch says it shows."""
+        g, cut = self.game, corpus.END
+        kept = np.concatenate([np.arange(a, z - cut) for a, z in zip(g.start, g.start[1:])])
+        first = kept[b.tick.numpy()]
+        ticks = first[:, None] + np.arange(-corpus.LAG, T)
+        stretch = np.searchsorted(g.start, ticks, side="right") - 1
+        self.assertTrue((stretch == stretch[:, :1]).all(), "A window crosses a gap")
+        self.assertTrue((stretch[:, 0] == np.searchsorted(g.start, first + T, side="right") - 1).all(), "No order for the last tick")
+        return ticks, stretch[:, 0]
+
+    def test_states_and_orders(self):
+        g, T = self.game, 16
+        b = self.lessons.batch(300, T, mirror=0)
+        ticks, stretch = self.source(b, T)
+        now, old = ticks[:, 3:], ticks[:, :-3]
+        for got, want in ((b.puck, g.puck[now]), (b.body, g.body[now]), (b.body3, g.body[old])):
+            self.assertLess(np.abs(got.numpy() - want).max(), .0013)
+        self.assertLess(np.abs(b.body.numpy() - g.body[now])[..., [0, 2, 3, 7, 8]].max(), 1e-5, "These are exact to the millimetre")
+        self.assertTrue((b.flag.numpy() == g.flag[now]).all() and (b.flag3.numpy() == g.flag[old]).all())
+        self.assertTrue((b.hand[:, 0].numpy() == g.hand[stretch]).all())
+        # The order at tick t is the one the recording shows at t + 1. Never the one it shows at t.
+        keys = g.flag[now + 1][:, :, corpus.SKATERS][..., [4, 5, 0, 1, 2, 6]]
+        self.assertTrue((b.controls[..., :6].flatten(2, 3).numpy() == keys).all())
+        keys = g.flag[now[:, 0]][:, corpus.SKATERS][..., [4, 5, 0, 1, 2, 6]]
+        self.assertTrue((b.before[..., :6].flatten(1, 2).numpy() == keys).all())
+        fallen = (g.flag[now][..., 3] + g.flag[now + 1][..., 3])[:, :, corpus.SKATERS] > 0
+        self.assertTrue((b.mask.flatten(2).numpy() == ~fallen).all())
+
+    def test_stick_angles(self):
+        """The stand-in is the aim that puts the stick where the blade is two ticks later. wrists.py takes its place."""
+        T = 8
+        b = self.lessons.batch(200, T, mirror=0)
+        ticks, _ = self.source(b, T)
+        want = self.aim[ticks[:, 3:] + 2][:, :, corpus.SKATERS]
+        self.assertLess(np.abs(b.controls[..., 6:].flatten(2, 3).numpy() - want).max(), .3)
+
+    def test_better_angles_take_over(self):
+        """With wrists.py its angles and its doubts go into the lessons, and older files are made again."""
+        class Part:
+            __file__ = __file__
+            infer = staticmethod(lambda body, flag, hand, roles: (np.full((*body.shape[:2], 2), 12.34), body[..., 6] > .5, None))
+        with tempfile.TemporaryDirectory() as box, mock.patch("research.replays.load", lambda name, folder: self.game):
+            path = Path(box) / "G001.npz"
+            with mock.patch.object(corpus, "wrists", lambda: None):
+                corpus.save(path, corpus.person("G001", "elite", None))
+                self.assertTrue(corpus.done(path))
+            with mock.patch.object(corpus, "wrists", lambda: Part):
+                self.assertFalse(corpus.done(path))
+                corpus.save(path, corpus.person("G001", "elite", None))
+                self.assertTrue(corpus.done(path))
+            b = corpus.Corpus(box).batch(50, 4, mirror=0)
+        self.assertTrue(torch.allclose(b.controls[..., 6:], torch.tensor(12.34)))
+        full = b.body[:, :, corpus.SKATERS, 6].view(b.mask.shape) > .5
+        self.assertTrue(torch.equal(b.sure, b.mask & full) and 0 < b.sure.float().mean() < b.mask.float().mean())
+
+    def test_mirror(self):
+        """What a skater sees in the mirror: left and right change places, nothing else changes."""
+        from phl_brains import FIELDS
+        torch.manual_seed(0)
+        n, T = 60, 6
+        at, s, w = self.lessons.draw(n, T)
+        flip = torch.ones(n, dtype=bool)
+        plain, turned = (self.lessons.window(at, s, w, T, f) for f in (~flip, flip))
+        turned.time, turned.remaining = plain.time, plain.remaining
+        sideways = [f.split(".")[-1] in ("right", "vr", "stick_right", "hand", "x", "attack_right") or f == "vr" for f in FIELDS[:-8]]
+        sign = torch.where(torch.tensor(sideways), -1., 1.)
+        self.assertLess((plain.look() * sign - turned.look()).abs().max(), 2e-4)
+        sign = torch.tensor([-1., 1, 1, 1, 1, -1, 1, -1])
+        self.assertTrue(torch.equal(plain.controls * sign, turned.controls) and torch.equal(plain.mask, turned.mask))
+
+    def test_drawing(self):
+        """Rare moments come more often, and the weight takes it back."""
+        b = self.lessons.batch(20000, 8)
+        self.assertAlmostEqual(float(b.weight.mean()), 1, delta=.05)
+        self.assertGreater(float(b.weight.max() / b.weight.min()), 1.5)
+        again = corpus.Corpus(self.box.name, seed=3)
+        first, second = again.batch(5, 8), corpus.Corpus(self.box.name, seed=3).batch(5, 8)
+        self.assertTrue(torch.equal(first.puck, second.puck) and torch.equal(first.controls, second.controls))
+        self.assertEqual(self.lessons.names, ["G001"])
+        self.assertEqual(corpus.Corpus(self.box.name, games="check").names, ["G085"])
+
+    def test_what_came_after(self):
+        with tempfile.TemporaryDirectory() as box, mock.patch("research.replays.load", lambda name, folder: rehearsed()):
+            corpus.save(Path(box) / "G002.npz", corpus.person("G002", "ranked", None))
+            lessons = corpus.Corpus(box)
+        at = torch.tensor([3, 20, 40, 65, 95])
+        n = len(at)
+        b = lessons.window(at, torch.zeros(n, dtype=torch.long), torch.ones(n), 6, torch.zeros(n, dtype=torch.bool))
+        t = at[:, None] + torch.arange(6)
+        stop = 132 - corpus.END
+        self.assertEqual(b.owner[:, 0].tolist(), [0, 0, -1, 1, 1])
+        self.assertEqual(b.held[:, 0].tolist(), [0, 0, 0, 1, 1])
+        self.assertEqual(b.later[:, 0].tolist(), [1, 1, 1, 1, -2])
+        self.assertTrue((b.goal == 1).all() and torch.allclose(b.goal_in, (stop - t) / 30))
+        leaves, shoots = 30, 100                                        # the last tick on the stick
+        self.assertEqual(b.passer[:, 0].tolist(), [0, 0, -1, -1, -1])
+        self.assertEqual(b.receiver[:, 0].tolist(), [1, 1, -1, -1, -1])
+        self.assertTrue(torch.allclose(b.pass_in[:2], (leaves - t[:2]) / 30, atol=.04) and (b.pass_in[2:] == 99).all())
+        self.assertTrue((b.shot[:, 0] == 1).all() and torch.allclose(b.shot_in, (shoots - t) / 30, atol=.04))
+
+    def test_roles(self):
+        b = self.lessons.batch(4, 8)
+        self.assertTrue((b.roles[:, 0].sort(-1).values == torch.tensor([1, 1, 1, 1, 2, 2, 2, 2, 3, 3])).all())
+        self.assertTrue((b.roles[:, :, [4, 9]] == 3).all())
+
+    def test_build_goes_on(self):
+        """A pack that never arrives, a stop by the clock and a broken file: the rest is built, the same call again goes on."""
+        def fetch(number, folder):
+            asked.append(number)
+            if number == 8:
+                raise ValueError("The download is incomplete")
+        asked, wanted = [], [f"G{i:03d}" for i in range(71, 91)]
+        with tempfile.TemporaryDirectory() as box, mock.patch("research.replays.load", lambda name, folder: self.game), \
+                mock.patch("phl_brains.challenge.archive.fetch", fetch), mock.patch.object(corpus.time, "sleep"), \
+                mock.patch("research.replays.ARRAYS", Path(box) / "none"), mock.patch("builtins.print"):
+            out = Path(box) / "lessons"
+            count, missing = corpus.build(out, box, only=wanted[:12] + ["G113", "G131"])
+            self.assertEqual((count, len(missing), asked), (2, 10, [9, 8, 8, 8]))
+            self.assertEqual(sorted(f.name for f in out.iterdir()), ["G081.npz", "G082.npz"], "Closed games or halves of files")
+            (out / "G081.npz").write_bytes(b"half a file")
+            before = (out / "G082.npz").stat().st_mtime_ns
+            count, missing = corpus.build(out, box, only=wanted[10:])
+            self.assertEqual((count, missing), (10, []))
+            self.assertEqual(before, (out / "G082.npz").stat().st_mtime_ns, "A finished game was made again")
+            count, missing = corpus.build(Path(box) / "late", box, limit=1e-9, only=wanted[10:])
+            self.assertEqual((count, missing), (0, wanted[10:]))
+
+    def test_holes_in_the_folder(self):
+        """No check game, and files that no loader can read: learning goes on with what is good."""
+        with tempfile.TemporaryDirectory() as box, mock.patch("builtins.print") as said:
+            box = Path(box)
+            said.words = lambda: " ".join(c.args[0] for c in said.call_args_list)
+            for name in ("E01", "E02"):
+                shutil.copy(Path(self.box.name) / "G001.npz", box / f"{name}.npz")
+            self.assertEqual((corpus.Corpus(box).names, corpus.Corpus(box, games="check").names), (["E01"], ["E02"]))
+            self.assertIn("SUMMARY lessons: no check game is there", said.words())
+            for k in range(3, 32):
+                shutil.copy(box / "E01.npz", box / f"G0{k:02d}.npz")
+            stand_in = [f"G0{k}" for k in range(27, 32)]
+            self.assertEqual(corpus.choose(box, "check"), stand_in)
+            for word in ("train", "people"):
+                self.assertFalse(set(stand_in) & set(corpus.choose(box, word)), "A game that checks is learned from")
+            shutil.copy(box / "E01.npz", box / "G086.npz")
+            self.assertEqual(corpus.choose(box, "check"), ["G086"])
+            self.assertEqual(len(corpus.choose(box, "train")), 31)
+            whole = (box / "E01.npz").read_bytes()
+            hurt = bytearray(whole)
+            hurt[len(whole) // 3] ^= 1
+            for name, data in (("G007", np.random.default_rng(0).bytes(300_000)), ("G008", whole[:len(whole) // 2]), ("G009", bytes(hurt)), ("G010", b"")):
+                (box / f"{name}.npz").write_bytes(data)
+            with np.load(box / "E01.npz", allow_pickle=False) as z:
+                old = {k: z[k] for k in z.files if k != "owner"}
+            corpus.save(box / "G011.npz", old)
+            lessons = corpus.Corpus(box)
+            self.assertIn("left out: G007 G008 G009 G010 G011", said.words())
+            self.assertEqual(len(lessons.names), 26)
+            self.assertEqual(lessons.batch(4, 8).controls.shape, (4, 8, 2, 4, 8))
+            self.assertEqual([corpus.done(box / f"{n}.npz") for n in ("G007", "G008", "G009", "G010", "G011", "G113")], [False] * 6)
+
+    def test_same_as_the_hook(self):
+        """The bundled shifts of bots: the picture is the one that the hook gives in the game, the orders are the real ones."""
+        from phl_brains.ctu import openings, verify
+        from research.teamplay import observe
+        with np.load(Path(verify.__file__).with_name("reference.npz"), allow_pickle=False) as z:
+            b, f, orders, ends = (z[k] for k in ("b", "f", "commands", "ends"))
+        role = openings.schedule(["D01"])[0].roles
+        with tempfile.TemporaryDirectory() as box:
+            corpus.save(Path(box) / "T01.npz", corpus.bundled())
+            lessons = corpus.Corpus(box)
+        rng, at = np.random.default_rng(0), []
+        for k, (a, z) in enumerate(zip([0, *ends], ends)):
+            at += [(k, a, t) for t in rng.choice(np.arange(3, z - a - 1), 5, replace=False)]
+        first = torch.tensor([a - k + t for k, a, t in at])             # each shift is one tick shorter in the lessons
+        w = lessons.window(first, torch.tensor([k for k, *_ in at]), torch.ones(30), 1, torch.zeros(30, dtype=bool))
+        w.time = torch.tensor([[t / 30] for *_, t in at])
+        w.remaining = 30 - w.time
+        want = np.array([[observe(b[a + t], b[a + t - 3], f[a + t, 4:10], role, side, t, 900)[0] for side in (0, 1)] for _, a, t in at])
+        off = np.abs(w.look()[:, 0].numpy() - want)
+        self.assertLess(off.max(), .01, np.unravel_index(off.argmax(), off.shape))
+        self.assertLess(np.median(off), 5e-4)
+        real = np.array([orders[a + t][list(corpus.SKATERS), :8] for _, a, t in at])
+        self.assertLess(np.abs(w.controls[:, 0].flatten(1, 2).numpy() - real).max(), .0051)
+        self.assertEqual({corpus.WHO[k] for k in w.who.flatten().tolist()}, {"house"})
+
+    def test_smoke(self):
+        """The command alone: lessons from the clips in the checkout, in their own folder, in the same shapes, with a part for checks."""
+        here = os.getcwd()
+        with tempfile.TemporaryDirectory() as box, mock.patch.dict(corpus.SMOKE, {"E01": "train", "E08": "dev"}, clear=True), \
+                mock.patch("sys.argv", ["corpus", "--smoke"]), mock.patch("builtins.print") as said:
+            try:
+                os.chdir(box)
+                corpus.main()
+                self.assertFalse(corpus.FOLDER.exists())
+                for games, name in (("train", "E01"), ("check", "E08")):
+                    lessons = corpus.Corpus(corpus.TRIAL, games=games)
+                    self.assertEqual(lessons.names, [name])
+                    self.assertEqual(tuple(lessons.batch(3, 16).look().shape), (3, 16, 2, 4, 152))
+            finally:
+                os.chdir(here)
+        self.assertIn("SUMMARY lessons: 2 files", " ".join(str(c.args[0]) for c in said.call_args_list))
+
+
+if __name__ == "__main__":
+    unittest.main()

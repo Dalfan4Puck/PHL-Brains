@@ -1,0 +1,186 @@
+"""The network of research/brain: its tokens, its masks, its memory, its learning and the player for the game."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+try:
+    import numpy as np
+    import torch
+    from research.brain import corpus, learn, net, see
+    from research.brain.player import Player
+except ImportError:
+    torch = None
+
+SMALL = dict(d=32, layers=1, heads=2, cells=24)
+
+
+@unittest.skipUnless(torch, "PyTorch is not installed")
+class NetTests(unittest.TestCase):
+    def setUp(self):
+        self.threads = torch.get_num_threads()
+        torch.set_num_threads(1)
+        torch.manual_seed(0)
+
+    def tearDown(self):
+        torch.set_num_threads(self.threads)
+
+    def scenes(self, n=6, length=7, seed=3):
+        """What the skaters of 2n teams see in made up rinks with all kinds of line-ups."""
+        return learn.unpack(learn.Toy(seed=seed).batch(n, length))
+
+    def test_tokens(self):
+        c = torch.zeros(4000, 8)
+        c[:, :2] = torch.randint(-1, 2, (4000, 2))
+        c[:, 2:5] = torch.randint(0, 2, (4000, 3))
+        c[:, 5] = torch.randint(-4, 5, (4000,))
+        c[:, 6], c[:, 7] = torch.rand(4000) * 105 - 25, torch.rand(4000) * 185 - 92.5
+        k = net.encode(c)
+        self.assertTrue(((k >= 0) & (k < torch.tensor(net.SIZES))).all())
+        back = net.decode(k)
+        self.assertTrue(torch.equal(back[:, :6], c[:, :6]))
+        self.assertLessEqual(float((back[:, 6:] - c[:, 6:]).abs().max()), net.STEP / 2 + 1e-4)
+        self.assertTrue(torch.equal(net.encode(back), k))
+        every = torch.arange(72)[:, None].expand(-1, 4) % torch.tensor(net.SIZES)
+        self.assertTrue(torch.equal(net.encode(net.decode(every)), every))
+        o, m = net.mirror(torch.ones(1, 152), c)
+        self.assertTrue(torch.equal(net.decode(net.encode(m))[:, [0, 5]], -back[:, [0, 5]]))
+
+    def test_one_list_of_names(self):
+        self.assertIs(net.WHO, corpus.WHO)
+        self.assertEqual(net.WHO[:4], ("nobody", "elite", "ranked", "house"))
+        self.assertLessEqual(len(net.WHO), net.LUCK)
+        brain, x = net.Brain(**SMALL).eval(), self.scenes(n=1)
+        said = [brain.evaluate(x.obs, x.roles, brain.start(2), x.tokens, style=s)[0].sum().item() for s in (30, 30 + 3 * net.LUCK, 3 * net.LUCK, 0)]
+        self.assertEqual(len(set(said)), 4)
+
+    def test_mirror_is_the_mirror_of_the_rink(self):
+        b = learn.Toy(seed=5).batch(5, 4)
+        seen = b.look()
+        for k, across in dict(puck=(0, 3), body=(0, 2, 4, 7, 10), body3=(0, 2, 4, 7, 10), flag=(4, 6), flag3=(4, 6)).items():
+            sign = torch.ones(getattr(b, k).shape[-1])
+            sign[list(across)] = -1
+            setattr(b, k, getattr(b, k) * sign)
+        b.hand = -b.hand
+        flipped, _ = net.mirror(seen, torch.zeros(1, 8))
+        self.assertLess(float((b.look() - flipped).abs().max()), 1e-3)
+
+    def test_empty_places_change_nothing(self):
+        brain, x = net.Brain(**SMALL).eval(), self.scenes()
+        noisy = x.obs.clone()
+        noisy[(x.roles == 0).expand(len(x.obs), -1, 4)] = 77.
+        them = noisy[..., see.SELF:].reshape(*noisy.shape[:-1], 9, 12)
+        gone = them[..., 2] == see.FAR
+        keep = them[..., 2].clone()
+        them[gone] = torch.randn_like(them[gone]) * 9
+        them[..., 2] = keep
+        noisy[..., see.SELF:] = them.flatten(-2)
+        self.assertTrue(gone.any() and (x.roles == 0).any())
+        m = brain.start(x.obs.shape[1])
+        with torch.no_grad():
+            a, b = (brain.evaluate(o, x.roles, m, x.tokens) for o in (x.obs, noisy))
+        for p, q in zip(a, b):
+            self.assertLess(float((p - q).abs().max()), 1e-5)
+        self.assertEqual(float(a[0][(x.roles == 0).expand(len(x.obs), -1, 4)].abs().sum()), 0)
+
+    def test_act_and_evaluate_agree(self):
+        brain, x = net.Brain(**SMALL).eval(), self.scenes(length=9)
+        steps, B = x.obs.shape[:2]
+        fresh = torch.rand(steps, B) < .2
+        g, m = torch.Generator().manual_seed(1), brain.start(B)
+        logp, value, tokens, first = [], [], [], m.clone()
+        for t in range(steps):
+            m[fresh[t]] = 0
+            c, k, p, v, m = brain.act(x.obs[t], x.roles, m, generator=g)
+            self.assertTrue(torch.equal(net.encode(c)[x.roles > 0], k[x.roles > 0]))
+            self.assertEqual(float(c[x.roles == 0].abs().sum()), 0)
+            logp.append(p), value.append(v), tokens.append(k)
+        with torch.no_grad():
+            p, entropy, v, tables = brain.evaluate(x.obs, x.roles, first, torch.stack(tokens), fresh, full=True)
+        self.assertEqual(p.shape, (steps, B, 4, 4))
+        self.assertLess(float((p - torch.stack(logp)).abs().max()), 1e-4)
+        self.assertLess(float((v - torch.stack(value)).abs().max()), 1e-4)
+        self.assertEqual([a.shape[-1] for a in tables], list(net.SIZES))
+        self.assertTrue((entropy[:, x.roles > 0] > 1).all())
+
+    @(torch.no_grad() if torch else lambda f: f)
+    def test_alone_and_in_a_batch(self):
+        brain, x = net.Brain(**SMALL).eval(), self.scenes()
+        whole = brain.evaluate(x.obs, x.roles, brain.start(x.obs.shape[1]), x.tokens)
+        for j in range(x.obs.shape[1]):
+            one = brain.evaluate(x.obs[:, j:j + 1], x.roles[j:j + 1], brain.start(1), x.tokens[:, j:j + 1])
+            for p, q in zip(whole, one):
+                self.assertLess(float((p[:, j:j + 1] - q).abs().max()), 1e-4)
+
+    def test_given_tokens_are_kept(self):
+        brain, x = net.Brain(**SMALL).eval(), self.scenes()
+        which = torch.zeros(x.obs.shape[1], 4, 4, dtype=torch.bool)
+        which[..., 0] = True
+        _, k, p, _, _ = brain.act(x.obs[0], x.roles, brain.start(len(which)), keep=(which, x.tokens[0]))
+        here = x.roles > 0
+        self.assertTrue(torch.equal(k[here][:, 0], x.tokens[0][here][:, 0]))
+        self.assertFalse(torch.equal(k[here][:, 1:], x.tokens[0][here][:, 1:]))
+        self.assertTrue((p[here] < 0).all())
+
+    def test_one_moment_can_be_learned_by_heart(self):
+        torch.manual_seed(1)
+        brain, x = net.Brain(d=64, layers=1, heads=2, cells=32), self.scenes(n=2, length=6, seed=9)
+        g = torch.Generator().manual_seed(2)
+        x.controls = net.decode(torch.stack([torch.randint(n, x.tokens.shape[:3], generator=g) for n in net.SIZES], -1))
+        x.tokens = net.encode(x.controls)
+        x.last = torch.cat((x.last[:1], x.tokens[:-1] + 1))
+        opt = torch.optim.Adam(brain.parameters(), 3e-3)
+        for _ in range(250):
+            opt.zero_grad()
+            z, _ = brain(x.obs, x.roles, brain.start(x.obs.shape[1]), x.last)
+            tables = brain.scores(z[x.mask], x.tokens[x.mask])
+            miss = sum(-p.gather(1, x.tokens[x.mask][:, j:j + 1]).mean() for j, p in enumerate(tables))
+            miss.backward()
+            opt.step()
+        self.assertLess(miss.item(), .1)                                    # random orders cost 15.8 before
+
+    def test_it_learns_stops_and_goes_on(self):
+        with tempfile.TemporaryDirectory() as folder:
+            say = lambda *a, **k: None
+            go = lambda minutes: learn.School("toy", folder, minutes, 6, "cpu", windows=8, length=8, rate=4e-3, size=SMALL, say=say)
+            school = go(60)
+            quiz = school.quiz
+            before = learn.check(school.slow, quiz, school.amp)["hidden"]
+            school.run(stop=30)
+            again = go(60)
+            self.assertEqual(again.now["step"], 30)
+            for p, q in zip(school.brain.parameters(), again.brain.parameters()):
+                self.assertTrue(torch.equal(p, q))
+            again.run(stop=90)
+            after = learn.check(again.slow, quiz, again.amp)["hidden"]
+            for k in ("feet", "yaw", "pitch"):
+                self.assertLess(after[k], .85 * before[k])
+            told = again.report()
+            self.assertEqual(set(told["notice"]), set(learn.CROWDS))
+            self.assertTrue(learn.playable(Path(folder)))
+
+    def test_the_player(self):
+        x = self.scenes(n=1, length=5)
+        roles, obs = x.roles[0].numpy().astype("i4"), x.obs[:, 0].numpy()
+        with tempfile.TemporaryDirectory() as folder:
+            file, brain = Path(folder) / "brain.npz", net.Brain(**SMALL)
+            code = net.save(brain, file, step=1)
+            self.assertEqual(code, net.save(brain, file, step=1))
+            with np.load(file, allow_pickle=False) as z:
+                self.assertTrue(all(z[k].dtype.kind in "fu" for k in z.files))
+            play = lambda **kw: [(p := play.p).step(o, roles) for o in obs]
+            runs = []
+            for seed in (0, 0, 1):
+                play.p = Player(file, seed=seed)
+                play.p.reset()
+                runs.append(np.stack(play()))
+            self.assertTrue(np.array_equal(runs[0], runs[1]))
+            self.assertFalse(np.array_equal(runs[0], runs[2]))
+            from research.teamplay import checked
+            for a in runs[0]:
+                checked(a, roles)
+            self.assertEqual(play.p.brain.notes["step"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
