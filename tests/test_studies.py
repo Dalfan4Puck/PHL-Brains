@@ -65,6 +65,12 @@ class StudiesTest(TestCase):
         games = [v["after"] - v["before"] for v in study["check"]["by_game"].values()]
         self.assertEqual((sum(g > 0 for g in games), sum(g < 0 for g in games), len(games)), (5, 1, 9))
 
+    def test_cradle_lines(self):
+        for r in load("cradle_lines").values():
+            self.has("cradle_lines", "| {} | {:.0f}% [{:.0f}, {:.0f}] | {:.1f} | {:.1f} | {}, {} |".format(
+                "{:.1f} [{:.1f}, {:.1f}]".format(*r["metres_per_second_held"]).replace("-", "−"), *r["share"], r["his"][0],
+                r["mates"][0], r["shots"], r["against"]))
+
     def test_swing_menu(self):
         study = load("swing_menu")
         for r in study["rows"]:
@@ -82,10 +88,12 @@ class StudiesTest(TestCase):
 
     def test_published_brains_match_their_scripts(self):
         from research.cradle import make_cradle
+        from research.cradle_lines import make_cradle_lines
         from research.line_pickup import make_lines
         gather = json.loads((ROOT / "examples/gather.brain.json").read_text(encoding="utf-8"))
         for study, name, brain in (("cradle", "cradle", make_cradle.build(gather)),
-                                   ("line_pickup", "gather-lines", make_lines.build(gather, "Gather Lines", True))):
+                                   ("line_pickup", "gather-lines", make_lines.build(gather, "Gather Lines", True)),
+                                   ("cradle_lines", "cradle-lines", make_cradle_lines.build(gather))):
             published = json.loads((RESEARCH / study / f"{name}.brain.json").read_text(encoding="utf-8"))
             self.assertEqual(json.loads(json.dumps(brain)), published, name)
 

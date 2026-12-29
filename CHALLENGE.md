@@ -33,7 +33,7 @@ We start with one skater and add people. Each step keeps what the last one won.
 | 4 | Win loose pucks with teammates on the ice, 2v2 and 5v5 | Yes | **Shown once.** [Gather Lines](research/line_pickup/README.md) was first to 70% of its loose pucks on six starts of 2v2 and to 56% on 18 of 5v5. Edge had 38% and 41% |
 | 5 | A practice rink without the game that ranks brains the way the game does | No | In progress. [The pond](benchmarks/pond/README.md) sees large gaps, not small ones |
 | 6 | 120 new match starts | To play them | [List ready](research/more_starts/README.md). It still needs [a new runner version](research/more_starts/CUTTING.md#a-new-benchmark-version) |
-| 7 | A [supported](BENCHMARK.md#words-for-a-result) gain in time in control over Edge, against Rush, in 5v5 | Yes | **Tried once, not shown.** Gather Lines [gained 0.7 points](research/line_pickup/README.md#what-happened-in-the-game) over 36 shifts (p = 0.89) |
+| 7 | A [supported](BENCHMARK.md#words-for-a-result) gain in time in control over Edge, against Rush, in 5v5 | Yes | **Tried once, not shown.** Gather Lines [gained 0.7 points](research/line_pickup/README.md#what-happened-in-the-game) over 36 shifts (p = 0.89). [Cradle Lines](research/cradle_lines/README.md) is next and needs a run |
 | 8 | The same gain confirmed by a second person on new starts | Yes | Open |
 | 9 | A forward whose team scores more | Yes | Open |
 

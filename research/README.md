@@ -18,6 +18,7 @@ What we tried, what we found and how far it has been checked. Read the answers b
 | [Can a brain tell when to change its swing?](shot_choice/README.md) | Not yet. A simulation can, a little: 160 of 327 check moments end on target instead of 141. The simulation is too big for a brain | Recomputed |
 | [Does the shooting network see the situation?](swing_menu/README.md) | Yes. It put 49 of 105 practice shots on target. The best single swing got 14, a simple formula 33 | Recomputed |
 | [Why does Gather lose the puck when nobody is near?](cradle/README.md) | Mostly because it stops playing it. In 13 of 26 such losses the puck lay beside the blade, untouched. An entry that keeps playing it [had the puck more than twice as long as the Gather it played](cradle/README.md#what-happened-in-the-game), ahead on 16 of 18 new starts | Self-reported |
+| [Can one forward win the puck and carry it, with teammates on the ice?](cradle_lines/README.md) | **Needs a run.** One file joins both. In a simulation his team gets the puck closer to the net in 2v2, but has it less | Self-reported |
 | [Do our forwards carry the puck toward the net?](up_ice/README.md) | Not enough. Gather gets it 0.9 metres closer for every second he has it, Cradle about 2 and people 3.7 | Recomputed in part |
 
 A "no" is as welcome as a "yes". Newest rows go at the bottom.
