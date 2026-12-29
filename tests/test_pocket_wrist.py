@@ -42,6 +42,16 @@ class PocketTest(unittest.TestCase):
             self.assertLessEqual(make_pocket.nodes(brain), 512)
             self.assertLess(len(saved(players, feet)), 65_536)
 
+    def test_the_old_drill_on_the_page(self):
+        def gap(path):
+            return round(json.loads(path.read_text(encoding="utf-8"))["overall"]["candidate"]["gap_m"], 2)
+        page = (HERE / "README.md").read_text(encoding="utf-8")
+        self.assertIn("ends 0.94 metres from the puck in the teams files and 1.01 in the 1v1 files", page)
+        self.assertEqual([gap(HERE / f"{p}-{f}.dev.json") for p, f in FILES], [{"teams": .94, "alone": 1.01}[p] for p, _ in FILES])
+        self.assertIn("Gather Lines](../line_pickup/README.md) has 0.86 and [Cradle Lines](../cradle_lines/README.md) 0.93", page)
+        self.assertEqual(gap(HERE.parent / "line_pickup" / "gather-lines.dev.json"), .86)
+        self.assertEqual(gap(HERE.parent / "cradle_lines" / "cradle-lines.dev.json"), .93)
+
     def test_one_network_of_league_size(self):
         layers = json.loads((HERE / "weights.json").read_text(encoding="utf-8"))
         self.assertEqual([(len(q["weights"][0]), len(q["bias"]), q["activation"]) for q in layers], [(32, 32, "tanh"), (32, 32, "tanh"), (32, 10, "linear")])

@@ -15,6 +15,13 @@ REPORT = dict(benchmark="pickup-v1", split="dev", brain_sha256=compile_brain(BRA
               overall=dict(candidate=dict(gap_m=.5, clean=70)), cases=[dict(id="E08-01", tags=["fast"])])
 
 
+class StudiesTest(TestCase):
+    def test_every_submitted_brain_has_a_report(self):
+        """The slow check would say it too, but that one is easy to forget."""
+        folders = sorted(p for p in (check_research.ROOT / "research").iterdir() if p.is_dir())
+        self.assertEqual([brain.name for brain, report in check_research.jobs(folders) if report is None], [])
+
+
 class ResearchTest(TestCase):
     def setUp(self):
         folder = TemporaryDirectory()

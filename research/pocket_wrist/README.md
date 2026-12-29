@@ -102,6 +102,8 @@ Then we played [the drill of the feet](../approach/drill.py), which shares no co
 
 "Before" is the same file with the old hands. We did not run the dev split, that is for a finished entry.
 
+**The old drill, Pickup v1, says no.** Its reports are next to the files, and we ran them only after the game. On 96 development races the blade ends 0.94 metres from the puck in the teams files and 1.01 in the 1v1 files, and Rush's ends 0.46 metres from it. This drill holds the stick on [the wrong side of the body](../practice_skater/README.md), and that hurts every brain that aims for the right one: [Gather Lines](../line_pickup/README.md) has 0.86 and [Cradle Lines](../cradle_lines/README.md) 0.93.
+
 ## Why does it beat its teacher?
 
 **We think it is calmer, and that the practice rink likes that.** Touch turns the stick back and forth 4.8 times per second, and the small one 2.0 times. Touch tries 25 small corrections per decision and takes the one with the best chance of a touch in the next 30 or 40 ms. The small network learns the average of these jumps.
