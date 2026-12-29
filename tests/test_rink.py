@@ -22,6 +22,35 @@ class RinkTapes(unittest.TestCase):
             self.assertEqual(d["house_seed"], "43")
         self.assertEqual(sum(a[-1] for a in rink.PACKS.values()), 172788)
 
+    def test_retry_interruption_before_caching(self):
+        import tempfile
+        from http.client import IncompleteRead
+        from io import BytesIO
+        from unittest.mock import patch
+
+        packet = b"example"
+        name = "test-pack"
+        config = (len(packet), rink.hashlib.sha256(packet).hexdigest(), 0)
+        for first in (TimeoutError(), IncompleteRead(b"exam"), BytesIO(b"exam")):
+            with (
+                tempfile.TemporaryDirectory() as td,
+                patch.dict(rink.PACKS, {name: config}),
+                patch.object(rink, "urlopen", side_effect=[first, BytesIO(packet)]) as get,
+            ):
+                self.assertEqual(rink.verified(name, td, fetch=True), packet)
+                self.assertEqual(rink.verified(name, td, fetch=True), packet)
+                self.assertEqual(get.call_count, 2)
+        with tempfile.TemporaryDirectory() as td, patch.dict(rink.PACKS, {name: config}):
+            with patch.object(rink, "urlopen", side_effect=TimeoutError()) as get:
+                with self.assertRaisesRegex(ConnectionError, "rerun --fetch"):
+                    rink.verified(name, td, fetch=True)
+                self.assertEqual(get.call_count, 2)
+            with patch.object(rink, "urlopen", return_value=BytesIO(b"garbage")) as get:
+                with self.assertRaisesRegex(ValueError, "digest"):
+                    rink.verified(name, td, fetch=True)
+                self.assertEqual(get.call_count, 1)
+            self.assertEqual(list(Path(td).iterdir()), [])
+
     def test_refuse_modified_archive(self):
         import tempfile
 

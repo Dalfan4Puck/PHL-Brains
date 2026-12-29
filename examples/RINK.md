@@ -11,7 +11,7 @@ python -m examples.rink team-1v1-g --fetch --audit
 python -m examples.rink all --fetch --audit
 ```
 
-The first command is enough to get going. The second downloads the remaining packs. Together they use 119,298,492 bytes and contain 172,788 physics ticks. The loader hashes each ZIP before use. Copy a downloaded ZIP unopened to `local/rink/` to work offline. Omit `--fetch` to avoid any network use.
+The first command is enough to get going. The second downloads the remaining packs. Together they use 119,298,492 bytes and contain 172,788 physics ticks. The loader retries an interrupted transfer once and hashes each ZIP before use. Rerun the command to reuse verified downloads. Copy a downloaded ZIP unopened to `local/rink/` to work offline. Omit `--fetch` to avoid any network use.
 
 | Pack | Candidate | Opponent | Physical ticks |
 |:--|:--|:--|--:|

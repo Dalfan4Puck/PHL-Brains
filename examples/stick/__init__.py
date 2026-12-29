@@ -1,11 +1,11 @@
-"""Two numeric CTU calibration tables. No PyTorch, game or network needed to read them."""
+"""Three numeric CTU calibration tables. No PyTorch, game or network needed to read them."""
 
 import hashlib
 from pathlib import Path
 
-FREE, CONTACT = "free", "contact"
-RANDOM, SWEEP, RECEPTION, HOUSE = range(4)
-STYLES = ("random", "sweep", "reception", "house")
+FREE, CONTACT, HOLDS = "free", "contact", "holds"
+RANDOM, SWEEP, RECEPTION, HOUSE, STILL, GUIDED = range(6)
+STYLES = ("random", "sweep", "reception", "house", "still", "guided")
 ACTIVE = 36
 # Rigid-body values and velocities use the rink frame, not skater-local axes.
 HEADER = """episode check style hand tick decision substep steps tail
@@ -21,6 +21,7 @@ COL = {v: i for i, v in enumerate(HEADER)}
 
 
 TABLES = {
+    "holds": (29422, "9c6e5188495656b4968ad4bc3ae4804863e26a9af53a52b75518121a8be14e4b"),
     "contact": (79571, "907f4e736df668433c9d63557313c84ae7f27eccb30f3d083ca71b445cc79d34"),
     "free": (38720, "2d0488a9d65afb97de9d1b15307a6ed8a1aaf4e55fb519ae6aaaafdb3eea277f"),
 }
@@ -30,8 +31,8 @@ def load(kind, folder=None):
     """Use a new folder for your own generated data. Hash-check the public rows."""
     import numpy as np
 
-    if kind not in (FREE, CONTACT):
-        raise ValueError("Expected free or contact")
+    if kind not in TABLES:
+        raise ValueError("Expected free, contact or holds")
     directory = Path(folder) if folder else Path(__file__).parent
     with np.load(directory / (kind + ".npz"), allow_pickle=False) as file:
         if file.files != ["rows"]:
