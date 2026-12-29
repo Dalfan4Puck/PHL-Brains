@@ -32,6 +32,7 @@ What we tried, what we found and how far it has been checked. Read the answers b
 | [Can we foresee the game's answer, and does that make better hands?](pocket_two/README.md) | Yes to both, with one doubt. We bet that a small wrist, trained against a better forecast, would have the puck at the end of 64% and 48% of the hard turns. In the game it was 66% and 63%, and 52% and 47% for the big hands. He won 12 shifts 2–1 with fewer shots. On the one game that was new to him he was about level with the big hands | Turns recomputed, shifts and our own check self-reported |
 | [He sees the net. What keeps him from shooting?](looks/README.md) | The puck is in the wrong place, and half of the time too far from his body or too near. He was ready in 6 of 21 looks at the net, and people in half of theirs. When he swings, he often drags the puck wide, because he learned from a look at it that comes too early | Recomputed |
 | [What gets past the goalie?](goalie/README.md) | Shots from close and wide of his body. Our house goalie let in 12 of 22 from under 7 m and 4 of 106 from farther. From under 5 m people score with 70% after a big turn and with 15% after a small one | Recomputed in part |
+| [Can a rink without the game tell which hands keep the puck?](attack_rink/README.md) | Running. On 283 unseen turns it put five wrists in the game's order, each within 4 points. A frozen forecast for two new players waits for the game | Self-reported |
 
 A "no" is as welcome as a "yes". Newest rows go at the bottom.
 
