@@ -16,6 +16,8 @@ Start with **Edge against Rush**. Change one forward, swap sides and see whether
 
 [![Latest paired 5v5 results compared with the human game ranges](progress/hockey.svg)](https://dalfan4puck.github.io/PHL-Brains/)
 
+[Watch the bots and a human team side by side](https://dalfan4puck.github.io/PHL-Brains/study/s5-dev-D03.html). Switch the starting play or the bot's color. [How we matched 1,488 situations](progress/WINDOWS.md).
+
 Try the same shot against an [empty net](https://dalfan4puck.github.io/PHL-Brains/film/ladder-1v0.html?shift=3) and a [goalie](https://dalfan4puck.github.io/PHL-Brains/film/ladder-1v0-g.html?shift=1). Then see [a full-line rush](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=12&time=26.09). These are recorded simulations. No install is needed to watch or review them.
 
 | Where to start | What to test |

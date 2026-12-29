@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>__CODE__ · Compare with human play · PHL Brains</title>
+  <link rel="stylesheet" href="../bench.css">
+  <link rel="stylesheet" href="../study.css">
+  <script defer src="../study.js"></script>
+</head>
+<body>
+<nav aria-label="Review links"><div class="wrap">
+  <a class="brand" id="back" href="../index.html">← PHL <b>Brains</b></a>
+  <div class="links">
+    <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/progress/WINDOWS.md">How we chose plays</a>
+    <a class="room" href="https://github.com/Dalfan4Puck/PHL-Brains/issues/1">Discuss ↗</a>
+  </div>
+</div></nav>
+<main class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">5v5 &nbsp; / &nbsp; Film study</div>
+      <h1>Compare with human play</h1>
+      <p>Different players in similar situations. Both use the same 30 Hz clock.</p>
+    </div>
+    <div class="choices">
+      <div><label for="scene">Starting play</label><select id="scene"></select></div>
+      <div><label for="side">Bot matchup</label><select id="side"></select></div>
+    </div>
+  </header>
+  <noscript>Enable JavaScript to play the two recordings together.</noscript>
+  <p id="warning" role="alert" hidden>Could not load this recording. Please return to the scoreboard.</p>
+  <div id="study" hidden>
+    <div class="ice-grid">
+      <section class="card sheet">
+        <div class="bar"><h2 id="bot"></h2><span class="tag">CTU S5</span></div>
+        <canvas id="sheet0" width="1560" height="810" aria-label="Recorded CTU shift"></canvas>
+        <div class="bar line"><span id="message0"></span><span id="elapsed0"></span></div>
+      </section>
+      <section class="card sheet">
+        <div class="bar"><h2 id="phl"></h2><span class="tag">Human</span></div>
+        <canvas id="sheet1" width="1560" height="810" aria-label="Recorded human PHL game"></canvas>
+        <div class="bar line"><span id="message1"></span><span id="elapsed1"></span></div>
+      </section>
+    </div>
+    <div class="card scrub">
+      <input id="progress" type="range" aria-label="Frame of both plays" step="1" min="0" value="0">
+      <div class="bar">
+        <div class="controls">
+          <button id="play">Play</button>
+          <button id="prev" aria-label="Previous frame">−1</button>
+          <button id="next" aria-label="Next frame">+1</button>
+          <select id="speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        </div>
+        <span id="time"></span>
+        <div class="key"><span class="red">Red →</span><span class="blue">Blue ←</span><span>G · Keeper</span><span>● Puck</span></div>
+      </div>
+    </div>
+    <div class="ice-grid notes">
+      <section class="card">
+        <h2>What happened?</h2>
+        <p>Both teams combined. Counts cover the full recorded play on each side.</p>
+        <table><thead><tr><th scope="col">Measure</th><th scope="col">Bots</th><th scope="col">PHL</th></tr></thead><tbody id="stats"></tbody></table>
+      </section>
+      <section class="card">
+        <h2>Jump to an event</h2>
+        <p>Start one second before a play. Use the arrow keys to inspect each frame.</p>
+        <div class="controls"><select id="events0" aria-label="Bot events"></select><select id="events1" aria-label="Human events"></select></div>
+        <p id="origin"></p>
+        <a id="single">Review the bot shift at 100 Hz contact times ↗</a>
+      </section>
+    </div>
+    <details class="card">
+      <summary>Why do the plays look different?</summary>
+      <p>We compared the opening locations, blade gaps, pressure and speeds with moments in 62 PHL training games. The closest human example can start on the opposite side, finish sooner or lead to a different result. Each rink holds its final frame when its recording ends. The game names refer to anonymized public recordings.</p>
+      <p>The bot skaters marked A and B are the two entries. Human skaters have no assigned roles in these clips. Both views use measured positions. The figures here estimate control, handling, passes and shot paths from motion. They cannot tell us a person's intended play or an official goal count.</p>
+      <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/progress/WINDOWS.md">Selection method and limits ↗</a>
+    </details>
+    <footer><a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/HOCKEY.md">Hockey measures ↗</a><a href="https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/replays-2026-12-v1">PHL recordings ↗</a><span>Recorded play · B1692 · 30 Hz</span></footer>
+  </div>
+</main>
+<script type="application/json" id="archive">__DATA__</script>
+</body>
+</html>

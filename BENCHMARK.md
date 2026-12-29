@@ -59,6 +59,7 @@ Use the same procedure to retest both entries against `--against house`. Keep th
 - **Hands and teammates.** Show retained handles per minute, retention per move, completions and the opportunities behind them. Compare both the featured forward and the team. A goalie save alone says little about a forward's defense.
 - **Shooting.** Count shots that reached the target or would have reached it before a keeper interception. Report placement, shots from distance and opponent totals. A hard release aimed roughly at the goal is a separate diagnostic.
 - **Looks like hockey.** Compare 5v5 shifts to the [same-build human ranges](HOCKEY.md) at 30 Hz. Use the 100 Hz tape for contact evidence. Compare a clip that got better and one that got worse. The distributions describe human play, including its mistakes. There is no bonus for matching a median exactly.
+- **Compare similar situations.** In the full 5v5 viewer, compare the two colors with [a human example](https://dalfan4puck.github.io/PHL-Brains/study/s5-dev-D03.html). Use [both human references](progress/WINDOWS.md) and look for gains that hold up beyond a specific opening.
 - **Check noise.** Play the unmodified setup twice in different output folders. Run `match compare` on those folders. Identical inputs should produce the same decisions. If a changed game build, CPU or start changes a collision, show how much. Do not treat 100 Hz samples or overlapping replay windows as independent games.
 
 ## Publish a result

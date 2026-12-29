@@ -13,6 +13,7 @@ from pathlib import Path
 from phl_brains.ctu import compare, drills, hockey, reference, viewer
 from phl_brains.ctu.cli import entry
 
+from . import study, windows
 from .collect import SLUG, verify
 
 ROOT = Path(__file__).resolve().parent
@@ -136,8 +137,12 @@ def record(meta, doc):
             or sum(h["corner"] for h in on_frame) != team["corners"]
         ):
             raise ValueError("Shot map and team counts disagree.")
+    direct = [sum(h["result"] == "goal" and h["actor"] == j for h in highlights) for j in (0, 1)]
+    if any(n > g for n, g in zip(direct, summary["goals"], strict=True)):
+        raise ValueError("More goals credited to a shot than goals on the board.")
     row = dict(
         meta,
+        direct=direct,
         entries=[ROSTER.get(meta[key], key + ".brain.json") for key in ("candidate", "opponent")],
         mode=s["mode"],
         game=s["game"],
@@ -185,6 +190,8 @@ def summary_csv(rows):
                     starts=len(r["pairs"]),
                     cap=r["cap"],
                     goals=r["goals"][i],
+                    directGoals=r["direct"][i],
+                    otherGoals=r["goals"][i] - r["direct"][i],
                     conceded=None if r["solo"] else r["goals"][1 - i],
                     controlSeconds=round(team["controlTicks"] / 100, 2),
                     transfers=team["transfers"],
@@ -303,6 +310,7 @@ def chart(r, ranges):
 
 def build(check):
     human, human_csv = public_humans()
+    contexts, clips = windows.read()
     pending = []
 
     def emit(path, content):
@@ -327,13 +335,17 @@ def build(check):
         verify(doc, movies)
         runs.append(record(row, doc))
         emit(SITE / "film" / (name + ".html"), film(doc, movies, row))
+        for file, page in study.examples(runs[-1], doc, movies, clips):
+            emit(SITE / "study" / file, page)
     emit(ROOT / "human.csv", human_csv)
     emit(ROOT / "results.csv", summary_csv(runs))
     alternate = next((r for r in runs if r["stage"] == "development"), None)
     featured = next((r for r in runs if r["stage"] == "public test"), alternate)
     if featured:
         emit(ROOT / "hockey.svg", chart(featured, human[featured["game"]]["ranges"]))
-    payload = dict(human=human, runs=runs, featured=featured["id"] if featured else runs[0]["id"])
+    payload = dict(
+        human=human, windows=contexts, runs=runs, featured=featured["id"] if featured else runs[0]["id"]
+    )
     data = json.dumps(payload, sort_keys=True, ensure_ascii=True, separators=(",", ":"), allow_nan=False)
     emit(SITE / "results.js", ("window.PHL_RESULTS=" + data.replace("<", "\\u003c") + ";\n").encode("utf8"))
     if pending:

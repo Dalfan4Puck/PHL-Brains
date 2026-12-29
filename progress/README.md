@@ -11,12 +11,17 @@ Each entry changes one forward. House teammates and goalies are matched. Each te
 | Set | Shifts | Goals | Edge W–D–L | Time in control | Retained handles | Passes | On target | Edge or high |
 |:--|--:|--:|--:|--:|--:|--:|--:|--:|
 | [5v5 development](https://dalfan4puck.github.io/PHL-Brains/?run=s5-dev) | 12 | 1–1 | 1–4–1 | 18.2% / 19.1% | 68 / 79 | 12 / 8 | 7 of 10 / 2 of 5 | 0 of 7 / 0 of 2 |
+| [5v5 public test](https://dalfan4puck.github.io/PHL-Brains/?run=s5-test) | 36 | 4–1 | 4–13–1 | 19.2% / 17.0% | 209 / 182 | 34 / 25 | 7 of 22 / 6 of 20 | 2 of 7 / 2 of 6 |
 
 Read paired values as **Edge / Rush**. Control, kept handles and completed passes use the human-compatible tracker at 30 Hz. Shots and locations use physics at 100 Hz. These are **team** measures. Compare the two featured forwards in the physics view on the scoreboard.
 
 [![Latest full-line shift results against PHL game ranges](hockey.svg)](https://dalfan4puck.github.io/PHL-Brains/)
 
-The chart uses 30 Hz for both humans and bots. On [D06 with Edge in blue](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=12&time=26.09), a shot met the goalie, then the next shot scored. The 30 Hz estimate put the goal near the edge. Contact tracking located it farther inside. Keep both readings when diagnosing aim. On [D01](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=1), look at how little control a forward can have in a recovery start.
+The chart uses 30 Hz for both humans and bots. Switch between [similar starts and full-game ranges](WINDOWS.md) on the dashboard. Watch [a human and both versions of the same bot shift](https://dalfan4puck.github.io/PHL-Brains/study/s5-dev-D03.html) at a shared speed.
+
+In the public test, two of the five goals came straight from a tracked shot. Watch [a high shot that met a goalie](https://dalfan4puck.github.io/PHL-Brains/film/s5-test.html?shift=6&time=26.58) and [a finish after a goalie touch](https://dalfan4puck.github.io/PHL-Brains/film/s5-test.html?shift=25&time=24.46). We count every goal in the score and separate the ones tied to a direct release. A goalie touch alone cannot establish a save.
+
+On [D06 with Edge in blue](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=12&time=26.09), a shot met the goalie, then the next shot scored. The 30 Hz estimate put the goal near the edge. Contact tracking located it farther inside. Keep both readings when diagnosing aim. On [D01](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=1), look at how little control a forward can have in a recovery start.
 
 ## Ten situations to try
 

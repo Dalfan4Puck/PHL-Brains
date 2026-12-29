@@ -20,6 +20,8 @@ These are diagnostic measurements. There is no fixed reward for a stick motion, 
 
 ## Compare to people at 30 Hz
 
+On the [scoreboard](https://dalfan4puck.github.io/PHL-Brains/), switch between similar PHL starts and full games. Watch a paired human clip via **Compare with a human**. The [short-window method](progress/WINDOWS.md) measures 1,488 segments from the same 62 B1692 training games. The independent units are games. A keeper contact on the shot map indicates an estimated incoming path. Goals directly credited to a shot are listed separately from all other finishes.
+
 [The tracker](phl_brains/ctu/tracking.py) uses the same millimetre-rounded body, blade and puck state on recorded humans and simulated players. A replay lacks exact impulses, intentions, native score events and some fast motion. These are conservative estimates. They do not replace official game statistics.
 
 | Measure | Definition |

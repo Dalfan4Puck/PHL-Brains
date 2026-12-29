@@ -16,7 +16,8 @@ const secs=n=>(n/100).toFixed(2)+" s";
 const badge=(text,i)=>add(make("span"),make("i","mark "+mark(i)),text);
 const set=(id,s)=>{$(id).textContent=s};
 const title=s=>s.charAt(0).toUpperCase()+s.slice(1);
-let active,labels,reference,physics=false;
+let active,labels,reference,windows,physics=false,similar=true;
+const peerLink=pair=>"study/"+active.id+"-"+pair.start+".html";
 const data=window.PHL_RESULTS;
 
 function film(n=0,time=0){
@@ -40,6 +41,9 @@ function showScore(){
     $("facts").append(add(make("div","fact"),make("b","",values[0]),make("span","",name),make("b","",values[1])));
   }
   $("watch").href=film();
+  $("across").hidden=!!windows;
+  $("peer").hidden=!windows;
+  if(windows)$("peer").href=peerLink(active.pairs[0]);
 }
 
 function showShots(){
@@ -65,7 +69,7 @@ function showShots(){
     el.type="button";
     el.style.left=Math.min(100,Math.max(0,50+100*x/3.4382))+"%";
     el.style.bottom=Math.min(100,Math.max(0,100*y/1.6039))+"%";
-    const outcome=e.result==="keeper"?"projected save":e.result==="goal"?"goal":"crossing";
+    const outcome=e.result==="keeper"?"keeper contact":e.result==="goal"?"goal":"crossing";
     const details=labels[e.actor]+" · "+e.start+" · "+e.time.toFixed(2)+" s · "+e.depth.toFixed(1)+" m out · "+outcome;
     const index=points.length;
     el.title=details;
@@ -137,7 +141,11 @@ function row(name,values,formatted,limit,band,style){
   $("rows").append(line);
 }
 function showMetrics(){
-  const human=!physics&&reference;
+  const usePair=similar&&!!windows;
+  const human=!physics&&(usePair?windows:reference);
+  $("modepick").hidden=physics||!windows;
+  $("near").setAttribute("aria-pressed",String(usePair));
+  $("whole").setAttribute("aria-pressed",String(!usePair));
   $("recorded").setAttribute("aria-pressed",String(!physics));
   $("physical").setAttribute("aria-pressed",String(physics));
   const header=add(make("tr"),th("Measure"),th("","plot"),th(labels[0],"a"),th(labels[1],"b"));
@@ -160,6 +168,9 @@ function showMetrics(){
     addRow("High corners",team,"corners");
     addRow("On target from 8+ m",team,"longTargets");
     addRow("On target at keeper contact",team,"keeperTargets");
+    const goals=active.goals.map((g,i)=>({direct:active.direct[i],other:g-active.direct[i]}));
+    addRow("Goals from tracked shots",goals,"direct");
+    addRow("Other goals",goals,"other");
     addRow("Forward control",players,"controlTicks",null,secs);
     addRow("Forward moving with control",players,"movingTicks",null,secs);
     addRow("Longest forward carry",players,"longestTicks",null,secs);
@@ -171,8 +182,14 @@ function showMetrics(){
     addRow("Forward on target",players,"targets","shots");
     addRow("Commands changed",players,"changed","decisions");
   }else{
-    const end=human?"Shaded bands cover the middle half of "+human.games+" human "+active.game+" games. Short starts favor different situations.":"Full-strength human ranges are omitted for this format.";
-    set("flowHelp","The same motion estimates on both sides. "+end);
+    let context="Full-strength human ranges are omitted for this format.";
+    if(human){
+      const count=human.ranges.placement.n;
+      context=usePair?human.windows.toLocaleString("en-US")+" comparable situations across "+human.games+" PHL games. Some end early.":"Full-strength play in "+human.games+" PHL games on "+active.game+". Shifts can favor different situations.";
+      context+=" The bands show the middle half of game averages.";
+      if(count<human.games)context+=" "+count+" games had an on-frame path to assess placement.";
+    }
+    set("flowHelp","One motion tracker for both teams. "+context);
     for(const [key,name,percent] of measures){
       if(active.solo&&key==="passesPerMinute")continue;
       const values=active.common.map(m=>m.rates[key]);
@@ -187,7 +204,7 @@ function showMetrics(){
 }
 
 function showPairs(){
-  set("caseHelp","Numbers read "+labels.join(" / ")+". "+(active.solo?"Each skater gets a separate attempt.":"Choose the candidate's color to watch that side of the pair."));
+  set("caseHelp","Numbers read "+labels.join(" / ")+". "+(active.solo?"Each skater gets a separate attempt.":"Choose the color "+labels[0]+" wore."+ (windows?" Choose PHL for the human comparison.":"")));
   $("pairs").replaceChildren();
   for(const [i,p] of active.pairs.entries()){
     const heading=make("th");
@@ -199,6 +216,12 @@ function showPairs(){
       const a=make("a","",tag+" ↗");
       a.setAttribute("aria-label","Watch "+p.start+" "+tag);
       a.href=film(2*i+s);
+      links.append(a);
+    }
+    if(windows){
+      const a=make("a","compare-link","PHL ↗");
+      a.setAttribute("aria-label","Compare "+p.start+" with a human play");
+      a.href=peerLink(p);
       links.append(a);
     }
     $("pairs").append(add(make("tr"),heading,
@@ -224,6 +247,8 @@ function showSource(){
 function select(id){
   active=data.runs.find(r=>r.id===id)||data.runs.find(r=>r.id===data.featured)||data.runs[0];
   reference=active.mode==="5v5"?data.human[active.game]:null;
+  const pool=data.windows?.[active.stage];
+  windows=reference&&pool&&pool.build===active.game?pool:null;
   labels=[active.candidate,active.opponent];
   $("run").value=active.id;
   showScore();showShots();showMetrics();showPairs();showSource();
@@ -253,6 +278,8 @@ function launch(){
   window.addEventListener("popstate",reflect);
   $("recorded").onclick=()=>{physics=false;showMetrics()};
   $("physical").onclick=()=>{physics=true;showMetrics()};
+  $("near").onclick=()=>{similar=true;showMetrics()};
+  $("whole").onclick=()=>{similar=false;showMetrics()};
   reflect();$("results").hidden=false;
 }
 try{launch()}catch(err){

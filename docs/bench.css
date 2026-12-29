@@ -129,3 +129,12 @@ footer span{margin-left:auto}
  footer{gap:10px 20px}footer span{margin:0}.key{font-size:13px}
 }
 @media(max-width:380px){.room{font-size:12px}.name{font-size:20px}.badge{font-size:10px}.goals{font-size:35px}.card{padding:16px 12px}.shot-actions{font-size:12px}#sample{font-size:12px}}
+
+#modepick{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap;font-size:13px;margin:0 0 16px}
+#modepick .switch button{font-size:13px;padding:6px 10px}
+#peer{color:var(--mint);text-align:right}
+.cases-table .compare-link{background:#e4f7f3;border-color:#c1e9dd}
+.cases-table td:last-child{white-space:nowrap}
+@media(max-width:940px){.cases-table{min-width:696px}.score>.bar{gap:6px}.play{font-size:13px;padding:11px 12px}#peer{font-size:13px}}
+@media(max-width:735px){#modepick .switch{width:100%}#modepick .switch button{font-size:12px;padding:7px 4px}.cases-table th:first-child{z-index:1}}
+@media(max-width:365px){.score>.bar:last-child{align-items:stretch;flex-direction:column;gap:10px}.play{justify-content:center}#peer{text-align:center}}

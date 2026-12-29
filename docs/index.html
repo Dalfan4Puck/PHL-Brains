@@ -6,9 +6,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
 <meta name="description" content="Compare Puck bot performance to human PHL games. Review possession, passing, handling and shots from solo drills to full-line CTU shifts.">
 <title>PHL Brains · Hockey benchmarks</title>
-<link rel="stylesheet" href="bench.css">
-<script src="results.js?v=skills-1" defer></script>
-<script src="bench.js" defer></script>
+<link rel="stylesheet" href="bench.css?v=shifts-1">
+<script src="results.js?v=shifts-1" defer></script>
+<script src="bench.js?v=shifts-1" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to results</a>
@@ -36,7 +36,7 @@
       <div id="teams" aria-live="polite"></div>
       <div class="wdl" id="wdl"></div>
       <div class="facts" id="facts"></div>
-      <div class="bar"><a class="play" id="watch"><svg width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><path fill="currentColor" d="M0 0 11 6.5 0 13Z"/></svg> Watch replay</a><a href="#cases" class="quiet">All starts ↓</a></div>
+      <div class="bar"><a class="play" id="watch"><svg width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><path fill="currentColor" d="M0 0 11 6.5 0 13Z"/></svg> Watch replay</a><a href="#cases" id="across" class="quiet">All starts ↓</a><a hidden id="peer" class="quiet">Compare with a human ↗</a></div>
     </section>
     <section class="card shot">
       <div class="bar"><h2>Shot placement</h2><span class="tag">100 Hz</span></div>
@@ -55,10 +55,17 @@
       <div class="switch" role="group" aria-label="Measurement method"><button type="button" id="recorded" aria-pressed="true">Replay · 30 Hz</button><button type="button" id="physical" aria-pressed="false">Physics · 100 Hz</button></div>
     </div>
     <p id="flowHelp"></p>
+    <div id="modepick" hidden>
+      <div class="switch" role="group" aria-label="PHL reference">
+        <button type="button" id="near" aria-pressed="true">Similar PHL starts</button>
+        <button type="button" id="whole" aria-pressed="false">Full PHL games</button>
+      </div>
+      <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/progress/WINDOWS.md">How we chose plays ↗</a>
+    </div>
     <div class="tablebox"><table class="measures"><thead id="labels"></thead><tbody id="rows"></tbody></table></div>
     <div class="legend" id="legend"></div>
     <details><summary>How should I read these numbers?</summary><p>The replay method uses identical motion estimates on humans and bots. Uncontrolled time includes contested and airborne pucks. Loose time sets aside flights of completed passes and shots tracked on frame. A handle requires the puck to move with the blade and stay under control.</p>
-    <p>The scorecard uses replay estimates for time in control, retained handles and completions. Shot counts come from the physics view, which uses actual contact signals at 100 Hz. On-target totals include projected saves. A goal from a shove still counts even if the puck never separates enough to count as a shot. The methods have different thresholds and can disagree.</p>
+    <p>The scorecard uses replay estimates for time in control, retained handles and completions. Shot counts come from the physics view, which uses actual contact signals at 100 Hz. At goalie contact we project the incoming path. A goalie touch can still lead to a goal. We credit a direct shot goal when a tracked release reaches the net before a new player touches it. Other goals include rebounds, deflections and finishes without a qualifying release. A goal from a shove still counts even if the puck never separates enough to count as a shot. The methods have different thresholds and can disagree.</p>
     <p>Each brain takes both sides of a start, or its own turn in a solo drill. These selected shifts end at a goal or the time limit. No drill scores are pooled into 5v5. A dash means there was no opportunity. The pale green areas on the shot map are the outer sixth on either side and the upper third.</p>
     <p>The first archive uses the original CTU S5 reference. A correction to the fallen-player flag removed 152 frames of estimated human possession and two inferred completions across 120 games. It leaves the published B1692 medians unchanged at their displayed precision. The updated reference and repeat runs are in review.</p>
     <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/HOCKEY.md">See exact definitions ↗</a></details>
