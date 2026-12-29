@@ -35,6 +35,10 @@ SIZE = 95e6                                     # bytes of the first zip
 FEW = 10                                        # so many games are enough to learn from
 
 
+class Halt(Exception):
+    """There is no sense in going on. The text says why, and what to do."""
+
+
 def say(text):
     print(f"{time.strftime('%H:%M')} {text}", flush=True)
 
@@ -99,10 +103,10 @@ def run(a, name, argv, minutes):
             os.replace(log, next(p for j in range(1, 1000) if not (p := log.with_name(f"{name}.old-{j}.txt")).exists()))
         except PermissionError:
             if time.monotonic() - begin > 60 * minutes:
-                return "this step still runs from an earlier start. End that Python process and type the line again"
-            if told == begin and time.monotonic() - begin > 5:
+                raise Halt(f"{name} still runs from an earlier start. End that Python process, then type the same line again") from None
+            if time.monotonic() - told > (5 if told == begin else 300):
                 told = time.monotonic()
-                say(f"  {name} still runs from an earlier start. I wait until it ends")
+                say(f"  {name} still runs from an earlier start. I wait until it ends, at most {minutes:.0f} minutes")
             time.sleep(1)
     begin = told = time.monotonic()
     with log.open("wb") as out:
@@ -138,11 +142,21 @@ def me(a, part):
 
 # ---- the parts, as the first process sees them ---------------------------------------------------------------
 
+NEEDED = "Python 3.11 to 3.13 with NumPy 2.3.5 and PyTorch 2.11.0 for CUDA, the one of examples/drive/TRAIN.md. The Python of SANDBOX.md has PyTorch for the processor only"
+
+
 def check(a):
     """Is everything there? Then three steps of learning on the card."""
-    trouble = [run(a, "1-check", me(a, "check"), LIMIT["check"]),
-               run(a, "1-smoke", ["research.brain.learn", "--smoke", "--out", f"{a.shown}/smoke", "--memory-gb", a.memory_gb], LIMIT["check"])]
-    return dict(state="failed" if any(trouble) else "done", trouble=trouble, **read(a.folder / "found-check.json"))
+    (a.folder / "found-check.json").unlink(missing_ok=True)
+    trouble = [run(a, "1-check", me(a, "check"), LIMIT["check"])]
+    found = read(a.folder / "found-check.json")
+    if "torch" not in found or sys.version_info < (3, 11):
+        raise Halt(f"NOTHING WAS STARTED. This Python {platform.python_version()} cannot do it: {trouble[0][-200:] or 'too old'}. Needed: {NEEDED}")
+    if "card" not in found and not (a.smoke or a.allow_cpu):
+        raise Halt(f"NOTHING WAS STARTED. PyTorch {found['torch']} in this Python finds no CUDA card. Needed: {NEEDED}. "
+                   "With --allow-cpu it goes on without a card and learns for ten minutes")
+    trouble.append(run(a, "1-smoke", ["research.brain.learn", "--smoke", "--out", f"{a.shown}/smoke", "--memory-gb", a.memory_gb], LIMIT["check"]))
+    return dict(state="failed" if any(trouble) else "done", trouble=trouble, **found)
 
 
 def hook(a):
@@ -198,6 +212,8 @@ def learn(a):
         if k == 2 and not newest(a):            # the card does not want to. A weak brain is better than none
             argv += ["--device", "cpu", "--minutes", min(a.minutes, 15)]
         trouble.append(run(a, "5-learn", argv, a.minutes + LIMIT["learn"]))
+        if "limit" in trouble[-1] and newest(a):
+            break                               # it hangs, but it has saved something
         said = tail(a.folder / "logs" / "5-learn.txt", 8, "SUMMARY")
         early = [s for s in said if "ended early" in s]
         if not trouble[-1] and not early:
@@ -230,6 +246,7 @@ def answers(a):
 
 
 def pack(a):
+    (a.folder / "found-pack.json").unlink(missing_ok=True)
     trouble = [run(a, "8-pack", me(a, "pack"), LIMIT["pack"])]
     return dict(state="failed" if any(trouble) else "done", trouble=trouble, **read(a.folder / "found-pack.json"))
 
@@ -426,75 +443,101 @@ def about(path):
 
 
 def summary(a, names):
-    """At most 39 lines, one more comes with the zip. Every line starts with SUMMARY."""
+    """At most 45 lines, each starts with SUMMARY. A block that breaks costs only its own lines."""
     from . import exam
 
     parts = {name: read(a.folder / f"{k}-{name}.json") for k, name in enumerate(PARTS, 1) if name != "pack"}
-    c, rows = parts["check"], []
-    try:
-        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=20).stdout.strip()[:10]
-    except (OSError, subprocess.SubprocessError):
-        commit = ""
+    rows = [r for r in exam.marks(a.folder / "exam") if r.get("brain") == parts["exam"].get("brain")] if (a.folder / "exam").exists() else []
 
     def state(name, r):
-        more = f" {r['games']} games and {r.get('bots', 0)} series of bots" if "games" in r else f" {r.get('played', 0)} of {r['of']} shifts" if "of" in r else f" {r['sheets']} shifts" if "sheets" in r else ""
+        more = (f" {r['games']} games and {r.get('bots', 0)} series of bots" if "games" in r else f" {r.get('played', 0)} of {r['of']} shifts" if "of" in r
+                else f" {r['sheets']} shifts" if "sheets" in r else "")
         return f"{name} {r.get('state', 'not run')}{more} {r.get('minutes', 0):.0f} min"
 
-    out = [f"tonight-1, commit {commit or 'unknown'}" + (". WITHOUT THE GAME, only a rehearsal of the wires" if a.no_game else "") + (". SMALL" if a.smoke else ""),
-           ", ".join(state(name, r) for name, r in parts.items()),
-           f"Python {c.get('python')}, NumPy {c.get('numpy')}, PyTorch {c.get('torch')}, {c.get('card', 'NO CARD')} {c.get('card_gb', 0)} GB, game {c.get('game', 'not found')}"]
-    speed = [f"{r['rinks']}: " + (f"{r['rinks_a_second']:,} ({r['gb']} GB)" if "gb" in r else r["trouble"][:60]) for r in parts["rink"].get("rows", [])]
-    out += ["rinks side by side, and how many of them see and decide in a second: " + ", ".join(speed)] if speed else []
-    out += [s.removeprefix("SUMMARY ") for s in parts["lessons"].get("said", [])[:1] + parts["learn"].get("said", [])[-5:]]
-    if (a.folder / "exam").exists():
-        rows = [r for r in exam.marks(a.folder / "exam") if r["brain"] == parts["exam"].get("brain")]
-    if newest(a):
-        out.append(about(newest(a)))
-    if rows:
-        ms = sorted(r["ms"][0] for r in rows)
-        out += [("exam: the brain" if newest(a) else "exam: A BRAIN THAT KNOWS NOTHING") + " in every place of its side, the house player on the other. "
-                "In brackets the house player in our place in the same shifts", *exam.lines(rows, json.loads((exam.HERE / "zero.json").read_text(encoding="utf-8")))]
-        told = [f"{what}: {middle} ({wide}), came {now}" for (what, middle, wide), now in zip(FORECAST, came(rows))]
-        out += ["forecast: " + " | ".join(told[k:k + 2]) for k in range(0, len(told), 2)]
-        out.append("The bots' shifts in the lessons begin at D01 to D06, the same starts as this exam. So this exam finds holes, it proves no gain")
-        out += [f"one decision for a whole line takes {ms[len(ms) // 2]:.1f} ms in the middle"]
-    wrong = [f"WENT WRONG in {name}: {' '.join(t.split())}" for name, r in parts.items() for t in r.get("trouble", [])[-1:] if t]
-    out = out[:39 - min(len(wrong), 6)] + wrong[:6]
+    def head():
+        c = parts["check"]
+        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=20).stdout.strip()[:10]
+        yield f"tonight-1, commit {commit or 'unknown'}" + (". WITHOUT THE GAME, only a rehearsal of the wires" if a.no_game else "") + (". SMALL" if a.smoke else "")
+        yield ", ".join(state(name, r) for name, r in parts.items())
+        yield f"Python {c.get('python')}, NumPy {c.get('numpy')}, PyTorch {c.get('torch')}, {c.get('card', 'NO CARD')} {c.get('card_gb', 0)} GB, game {c.get('game', 'not found')}"
+
+    def speed():
+        if told := [f"{r['rinks']}: " + (f"{r['rinks_a_second']:,} ({r['gb']} GB)" if "gb" in r else r["trouble"][:60]) for r in parts["rink"].get("rows", [])]:
+            yield "rinks side by side, and how many of them see and decide in a second: " + ", ".join(told)
+
+    def learning():
+        yield from (s.removeprefix("SUMMARY ") for s in parts["lessons"].get("said", [])[:1] + parts["learn"].get("said", [])[-5:])
+        if newest(a):
+            yield about(newest(a))
+
+    def played():
+        if not rows:
+            return
+        base, ms = json.loads((exam.HERE / "zero.json").read_text(encoding="utf-8")), sorted(r["ms"][0] for r in rows)
+        yield (("exam: the brain" if newest(a) else "exam: A BRAIN THAT KNOWS NOTHING")
+               + f" in every place of its side against the house player. One decision for a line takes {ms[len(ms) // 2]:.1f} ms")
+        yield "In brackets the house player in our place in the same shifts, but against Gather (1v1) or a line with Cradle Lines. We meet the plain house player"
+        new, seen = ([r for r in rows if (r["start"] in ("D01", "D02")) == is_new] for is_new in (True, False))
+        yield from exam.lines(new, base)
+        if seen:
+            yield "The same from D03 to D06. Lessons of other bots begin there, so these starts are not new to him. No lesson begins at D01 or D02"
+            yield from exam.lines(seen, base)[1:]
+
+    def foretold():
+        if rows:
+            told = [f"{what}: {middle} ({wide}), came {now}" for (what, middle, wide), now in zip(FORECAST, came(rows))]
+            yield from ("forecast: " + " | ".join(told[k:k + 2]) for k in range(0, len(told), 2))
+
+    def wrong():
+        yield from [f"WENT WRONG in {name}: {' '.join(t.split())}" for name, r in parts.items() for t in r.get("trouble", [])[-1:] if t][:5]
+
+    out = []
+    for block in head, speed, learning, played, foretold, wrong:
+        try:
+            out += block()
+        except Exception as e:
+            out.append(f"the block {block.__name__} of this summary failed: {type(e).__name__} {e}")
     return ["SUMMARY " + clean(line, names).encode("ascii", "replace").decode()[:300] for line in out]
 
 
 def find_pack(a):
+    """Whatever is broken, the rest gets into the package."""
     import zipfile
 
-    names, tapes = secrets(), a.folder / "tonight-1-tapes.zip"
-    told, target, left = summary(a, names), a.folder / "tonight-1.zip", []
+    names, target, tapes, left = secrets(), a.folder / "tonight-1.zip", a.folder / "tonight-1-tapes.zip", []
+    told = summary(a, names)
+    write(a.folder / "SUMMARY.md", "\n".join(told) + "\n")
     marks = [(m, a.folder / "exam" / read(m).get("folder", "?")) for m in sorted((a.folder / "exam").glob("*-D*-*.json"))]
     texts = [a.folder / f"{k}-{name}.json" for k, name in enumerate(PARTS, 1) if name != "pack"] + [a.folder / "brain" / "learn.json"]
     texts += [p for p in sorted((a.folder / "logs").glob("[1-7]-*.txt")) if "setup" not in p.name]      # that one talks about the game's folders
     plain = [m for m, _ in marks] + [where / "score.json" for _, where in marks]      # only numbers and names of shifts
 
+    def put(z, path, data=None, **how):
+        """One file, as it is or as data() makes it. What cannot be read is named and left out."""
+        name = path.relative_to(a.folder).as_posix()
+        try:
+            if path.exists():
+                z.write(path, name, **how) if data is None else z.writestr(name, data(), **how)
+        except Exception as e:
+            left.append(f"{name} {type(e).__name__}")
+
     with zipfile.ZipFile(part(target), "w", zipfile.ZIP_LZMA) as z:
         for path in texts:
-            if path.exists():
-                z.writestr(path.relative_to(a.folder).as_posix(), clean(path.read_text(encoding="utf-8", errors="replace"), names))
-        for path in plain:
-            if path.exists():
-                z.write(path, path.relative_to(a.folder).as_posix())
-        if newest(a):
-            z.write(newest(a), "brain/brain.npz")
+            put(z, path, lambda: clean(path.read_text(encoding="utf-8", errors="replace"), names))
+        for path in [*plain, a.folder / "brain" / "brain.npz"]:
+            put(z, path)
         for m, where in marks:                  # the answers hold the states at 30 Hz. Without them a small tape goes in
             sheet = a.folder / "answers" / f"{where.name}.npz"
             if part(target).stat().st_size > SIZE - 4e6:
-                left.append(m.stem)
+                left.append(f"{m.stem} too big")
             elif sheet.exists():
-                z.write(sheet, f"answers/{sheet.name}", zipfile.ZIP_STORED)
-            elif (where / "tape.npz").exists():
-                z.writestr(f"exam/{where.name}/tape.npz", small(where / "tape.npz"))
+                put(z, sheet, compress_type=zipfile.ZIP_STORED)
+            else:
+                put(z, where / "tape.npz", lambda: small(where / "tape.npz"))
         z.writestr("SUMMARY.md", "\n".join(told) + "\n")
     with zipfile.ZipFile(part(tapes), "w", zipfile.ZIP_STORED) as z:
         for path in [*plain, *(where / "tape.npz" for _, where in marks)]:
-            if path.exists():
-                z.write(path, path.relative_to(a.folder).as_posix())
+            put(z, path)
     back, alone = [], a.folder / "tonight-1-brain.npz"
     if newest(a):
         shutil.copyfile(newest(a), part(alone))
@@ -502,7 +545,7 @@ def find_pack(a):
         finish(path)
         back.append(dict(file=f"{a.shown}/{path.name}", bytes=path.stat().st_size, sha256=name_of(path)))
     told.append("SUMMARY send back " + ", ".join(f"{clean(f['file'], names)} ({f['bytes'] / 1e6:.1f} MB, SHA-256 {f['sha256'][:16]})" for f in back)
-                + (f". States that did not fit into the first: {len(left)}" if left else ""))
+                + (f". Left out: {len(left)}, {', '.join(left[:3])}" if left else ""))
     write(a.folder / "SUMMARY.md", "\n".join(told) + "\n")
     write(a.folder / "found-pack.json", dict(files=back, left_out=left))
 
@@ -526,6 +569,8 @@ def lock(folder):
 
 
 def main():
+    for s in (sys.stdout, sys.stderr):          # an old Windows window does not know every character
+        s.reconfigure(errors="replace")
     p = ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--folder", type=Path, default=Path("local/tonight"))
     p.add_argument("--minutes", type=float, help="of learning. Without it 60 with a card, 10 without")
@@ -535,6 +580,7 @@ def main():
     p.add_argument("--again", nargs="*", default=[], choices=PARTS, help="do these parts again. What they made before is kept under another name")
     p.add_argument("--smoke", action="store_true", help="everything in small, also on a processor")
     p.add_argument("--no-game", action="store_true", help="a rehearsal of the wires in place of the game")
+    p.add_argument("--allow-cpu", action="store_true", help="go on without a card")
     p.add_argument("--part", choices=("check", "hook", "rink", "lessons", "exam", "pack"), help=SUPPRESS)
     a = p.parse_args()
 
@@ -574,6 +620,9 @@ def main():
             except KeyboardInterrupt:
                 say("Stopped. The same line goes on from here")
                 raise SystemExit(1) from None
+            except Halt as e:
+                say(str(e))
+                raise SystemExit(1) from None
             except Exception:
                 out = dict(state="failed", trouble=[traceback.format_exc()])
             out.update(fresh=True, minutes=round((time.monotonic() - begin) / 60, 1), trouble=[t for t in out.get("trouble", []) if t])
@@ -584,10 +633,9 @@ def main():
             a.found = out
             a.minutes = a.minutes or (0.4 if a.smoke else 60 if "card" in out else 10)
             a.no_game = a.no_game or a.smoke and "game" not in out
-            if "torch" not in out:
-                say("This Python has no PyTorch or no NumPy, so nothing can run. Type the line with the Python that trains, see examples/craft/TRAIN.md")
-                raise SystemExit(1)
-    for line in tail(a.folder / "SUMMARY.md", 40, "SUMMARY") or [f"SUMMARY could not be written, look into {a.shown}"]:
+    plain = ["SUMMARY tonight-1. The table could not be written, so here is what each part said"]
+    plain += [f"SUMMARY {name} {r.get('state')} {r.get('minutes', 0)} min {clean(' '.join(' '.join(r.get('trouble', [])).split()), names)[:200]}" for name, r in done.items()]
+    for line in tail(a.folder / "SUMMARY.md", 45, "SUMMARY") or plain:
         print(line, flush=True)
     held.close()
     return 0 if done["exam"]["state"] in ("done", "partly") else 1
