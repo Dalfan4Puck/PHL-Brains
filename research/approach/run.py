@@ -400,9 +400,11 @@ def shooter(folder, name_of):
         body = cli.entry(str(file if file.exists() else examples / "cradle.brain.json"))
         rows = list(recorded(Skater(body), name, folder, False))
         visits = seen_net = 0
+        for r in rows:                                              # Pulse also reports poses without net in view
+            r.setdefault("raw_pose_frames", r["pose_frames"])
         for r, (j, _, tape) in zip(rows, (leg for leg in readings(name, folder) if not leg[1]["check"])):
             end = tape["b"][0, 5 * ((j - 1) % 2), 0]                # the way he attacks
-            frames = np.array(r["pose_frames"], int)
+            frames = np.array(r["raw_pose_frames"], int)
             for k in np.split(frames, np.flatnonzero(np.diff(frames) > 3) + 1):
                 if not len(k):
                     continue
@@ -410,8 +412,8 @@ def shooter(folder, name_of):
                 net = view(puck[:, 4], NET - end * puck[:, 6], puck[:, 7], end * puck[:, 9])
                 visits, seen_net = visits + 1, seen_net + int(net.max() >= VIEW)
         out[name] = dict(minutes=round(sum(r["decisions"] for r in rows) / 60 / HZ, 1), shifts=len(rows),
-                         with_a_chance=sum(bool(r["pose_frames"]) for r in rows), chances=visits, net_in_view=seen_net,
-                         decisions=sum(len(r["pose_frames"]) for r in rows),
+                         with_a_chance=sum(bool(r["raw_pose_frames"]) for r in rows), chances=visits, net_in_view=seen_net,
+                         decisions=sum(len(r["raw_pose_frames"]) for r in rows),
                          would_shoot=sum(len(r["swing_starts"]) for r in rows))
     return out
 

@@ -8,7 +8,7 @@ except ImportError:
     np = None
 else:
     from examples import pulse, handoff
-    from examples.pulse import approach, check, player, transfer
+    from examples.pulse import approach, chances, check, player, transfer
     from phl_brains.ctu import cli
     from phl_brains.sensors import FIELDS
 
@@ -103,6 +103,18 @@ class PulseTests(unittest.TestCase):
         self.assertLess(comparison[2, 2], comparison[0, 2])
         alt = approach.motion(d, d["frontal"] == 0)
         self.assertGreater(alt[2, 1], 2 * alt[0, 1])
+
+    def test_visibility_windows(self):
+        raw = [1, 2, 5, 7, 8, 13]
+        # The visible subset can split a raw window. Count raw windows with any view separately.
+        self.assertEqual(
+            chances.summary(raw, [1, 7, 8]),
+            dict(raw_frames=6, visible_frames=3, raw_visits=2, visits_with_view=1, visible_visits=2),
+        )
+        self.assertEqual(chances.summary([], [])["raw_visits"], 0)
+        for bad in ([1, 1], [1, 0], [3]):
+            with self.assertRaises(ValueError):
+                chances.summary(raw, bad)
 
     def test_contact_time(self):
         r = np.zeros((5, 10))

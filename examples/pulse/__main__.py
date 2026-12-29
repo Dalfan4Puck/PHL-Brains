@@ -20,11 +20,13 @@ def recorded(player, name, folder, fetch):
         slot = 5 * ((j - 1) % 2)
         b = a["b"]
         state = handoff.ZERO
-        offers, handles, releases = [], 0, []
+        raw, offers, handles, releases = [], [], 0, []
         for t, row in enumerate(a["commands"]):
             x = view(b[t], b[max(0, t - LAG)], a["f"][t, 4:10], leg["roles"], slot, row[slot], t, 900)
-            if aperture(x) >= 5 and window(x, player.style):
-                offers.append(t)
+            if window(x, player.style):
+                raw.append(t)
+                if aperture(x) >= 5:
+                    offers.append(t)
             action = player.step(x, state)
             state = action.memory
             handles += int(CARRY in action.fired)
@@ -36,6 +38,7 @@ def recorded(player, name, folder, fetch):
             side=leg["candidate"],
             decisions=len(a["commands"]),
             carry_decisions=handles,
+            raw_pose_frames=raw,
             pose_frames=offers,
             swing_starts=releases,
         )

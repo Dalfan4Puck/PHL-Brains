@@ -90,8 +90,8 @@ class StudiesTest(TestCase):
         self.has("approach", "| All eleven series | {:.1f} | {} | {} | {} |".format(
             sum(r["minutes"] for r in tapes.values()), *map(sum, zip(*rows))))
         pulse = study["pulse on recordings"].values()
-        self.has("approach", "It finds {} chances on these recordings and would shoot {} times".format(
-            *(sum(r[k] for r in pulse) for k in ("chances", "would_shoot"))))
+        self.has("approach", "It finds {} chances on these recordings, {} of them with net in view, and would shoot {} times".format(
+            *(sum(r[k] for r in pulse) for k in ("chances", "net_in_view", "would_shoot"))))
 
     def test_cradle_lines(self):
         for r in load("cradle_lines")["runs"].values():

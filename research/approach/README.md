@@ -80,7 +80,7 @@ Codex gave us the exact conditions under which its shooter may start. One decisi
 | Cradle Lines against Rush, 5v5 | 4.0 | 2 | 1 | 1 |
 | All eleven series | 41.6 | 25 | 13 | 16 |
 
-This is Film, the first shooter. The next one, [Pulse](../../examples/pulse/README.md), waits for 5 degrees of net by itself and accepts more poses. It finds 21 chances on these recordings and would shoot 17 times. So the hands are better now, and the chances are as rare as before: one swing in two and a half minutes.
+This is Film, the first shooter. The next one, [Pulse](../../examples/pulse/README.md), accepts more poses and waits for 5 degrees of net by itself. It finds 49 chances on these recordings, 21 of them with net in view, and would shoot 17 times. So the hands accept more now, and the shots are as rare as before: one swing in two and a half minutes. Codex counted both shooters [with its own script](../../examples/pulse/README.md#does-the-forward-see-the-net) and got the same numbers.
 
 ## So what should a bot do?
 

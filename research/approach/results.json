@@ -1869,10 +1869,10 @@
   "gather-1v1": {
    "minutes": 3.4,
    "shifts": 8,
-   "with_a_chance": 2,
-   "chances": 3,
+   "with_a_chance": 4,
+   "chances": 10,
    "net_in_view": 3,
-   "decisions": 21,
+   "decisions": 144,
    "would_shoot": 3
   },
   "advance-gather": {
@@ -1887,82 +1887,82 @@
   "patient-gather": {
    "minutes": 4.0,
    "shifts": 8,
-   "with_a_chance": 1,
-   "chances": 1,
+   "with_a_chance": 2,
+   "chances": 3,
    "net_in_view": 1,
-   "decisions": 12,
+   "decisions": 20,
    "would_shoot": 1
   },
   "tempo-gather": {
    "minutes": 4.0,
    "shifts": 8,
    "with_a_chance": 3,
-   "chances": 4,
+   "chances": 5,
    "net_in_view": 4,
-   "decisions": 16,
+   "decisions": 18,
    "would_shoot": 2
   },
   "cradle-gather": {
    "minutes": 4.0,
    "shifts": 8,
-   "with_a_chance": 2,
-   "chances": 2,
+   "with_a_chance": 3,
+   "chances": 4,
    "net_in_view": 2,
-   "decisions": 11,
+   "decisions": 32,
    "would_shoot": 2
   },
   "team-2v2-g": {
    "minutes": 3.3,
    "shifts": 8,
-   "with_a_chance": 0,
-   "chances": 0,
+   "with_a_chance": 1,
+   "chances": 2,
    "net_in_view": 0,
-   "decisions": 0,
+   "decisions": 15,
    "would_shoot": 0
   },
   "lines-rush": {
    "minutes": 3.7,
    "shifts": 8,
-   "with_a_chance": 1,
-   "chances": 1,
+   "with_a_chance": 4,
+   "chances": 10,
    "net_in_view": 1,
-   "decisions": 4,
+   "decisions": 46,
    "would_shoot": 1
   },
   "cradle-lines": {
    "minutes": 3.7,
    "shifts": 8,
-   "with_a_chance": 1,
-   "chances": 1,
+   "with_a_chance": 2,
+   "chances": 2,
    "net_in_view": 1,
-   "decisions": 4,
+   "decisions": 7,
    "would_shoot": 1
   },
   "s5-dev": {
    "minutes": 3.8,
    "shifts": 8,
-   "with_a_chance": 0,
-   "chances": 0,
+   "with_a_chance": 2,
+   "chances": 2,
    "net_in_view": 0,
-   "decisions": 0,
+   "decisions": 23,
    "would_shoot": 0
   },
   "lines-full": {
    "minutes": 4.0,
    "shifts": 8,
-   "with_a_chance": 1,
-   "chances": 3,
+   "with_a_chance": 2,
+   "chances": 4,
    "net_in_view": 3,
-   "decisions": 9,
+   "decisions": 16,
    "would_shoot": 2
   },
   "cradle-full": {
    "minutes": 4.0,
    "shifts": 8,
-   "with_a_chance": 2,
-   "chances": 3,
+   "with_a_chance": 3,
+   "chances": 4,
    "net_in_view": 3,
-   "decisions": 4,
+   "decisions": 15,
    "would_shoot": 2
   }
  }
