@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'">
+<title>Watch the hands · PHL Brains</title>
+<link rel="stylesheet" href="motion.css?v=1">
+<script src="reels.js?v=1" defer></script>
+<script src="motion.js?v=1" defer></script>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 44 36" width="40" height="32" aria-hidden="true"><path d="M10 3h28L18 31h-8L25 10H5z" fill="#5ee2c9"/><path d="M4 14h14l-5 7H0z" fill="#fff"/><ellipse cx="31" cy="26" rx="10" ry="4" fill="#fff"/><path d="M21 24v5q10 7 20 0v-5q-10 6-20 0Z" fill="#64ddc5"/></svg>PHL <b>Brains</b></a>
+<a href="../">Hockey benchmarks</a><a href="https://github.com/Dalfan4Puck/PHL-Brains/issues/1">Discuss ↗</a></div></header>
+<main class="wrap">
+<div class="intro"><div><div class="eyebrow">Film room &nbsp; / &nbsp; Recorded at 30 Hz</div>
+<h1>Watch the hands</h1>
+<p>Can the skater move the puck across the body and bring it back without losing speed?</p></div>
+<label class="choice" for="match">Bot matchup<select id="match"></select></label></div>
+<noscript>Enable JavaScript to play the recorded clips.</noscript>
+<section id="study" aria-label="Side by side study" hidden>
+<div class="toolbar">
+<div role="group" aria-label="Which play" id="clips">
+<button data-clip="usual">Typical carry</button><button data-clip="across">Side change</button><button data-clip="quiet">Quiet hands</button><button data-clip="aim">On target</button><button data-clip="wide">Off target</button></div>
+<div role="group" aria-label="Camera" id="camera"><button data-view="hands">Hands</button><button data-view="ice">Ice</button></div></div>
+<div class="stage">
+<div class="lanes">
+<article><h2><span>PHL replay</span><small id="who0"></small></h2><canvas id="surface0" width="960" height="604" aria-label="Human skater with a turquoise blade and orange puck"></canvas><div class="facts" id="facts0"></div></article>
+<article><h2><span id="entry"></span><small id="who1"></small></h2><canvas id="surface1" width="960" height="604" aria-label="Bot with a turquoise blade and orange puck"></canvas><div class="facts" id="facts1"></div></article>
+</div>
+<div class="legend"><span class="blade">Blade centre</span><span class="puck">Puck</span><span id="note"></span></div>
+<div class="controls">
+<input type="range" id="clock" aria-label="Shared frame" min="0" max="29" value="0" step="1">
+<button id="play">Play</button><button id="prev" aria-label="Previous frame">−1</button><button id="next" aria-label="Next frame">+1</button>
+<select id="rate" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5" selected>½×</option><option value="1">1×</option></select><output id="timestamp" for="clock"></output>
+<label class="trails"><input id="trails" type="checkbox" checked> Trails</label>
+</div>
+</div>
+<p id="explain" aria-live="polite"></p>
+<div class="notes"><section>
+<div class="bar"><h2>Controlled carries</h2><label for="sample"><select id="sample" aria-label="Which carries"><option value="fast">At speed in space</option><option value="all">All full seconds</option></select></label></div>
+<table><thead><tr><th>Measure</th><th>PHL</th><th id="opponent">Bot</th></tr></thead><tbody id="stats"></tbody></table>
+<p id="population"></p>
+</section><section><h2>What to look for</h2><p>Follow the <strong>puck</strong>. A wide stick sweep can leave it behind. At speed, watch for the blade getting to the other side in time to catch it.</p>
+<p>Switch to <strong>Ice</strong> to see whether the skater makes progress toward the net. The arrow points in the attacking direction. Step through releases to see the puck separate.</p>
+<p>The two recordings show different plays. Each uses the same clock and scale. Human examples come from full PHL lineups. Space and pressure can differ in a duel.</p>
+<details><summary>What the numbers mean</summary>
+<p>These anonymous poses show the measured blade centre, puck and skaters. Dots are enlarged for visibility. The connecting line helps locate the blade. The recording does not tell us the player’s mouse input or intent.</p>
+<p>We cut each controlled carry into whole seconds. Speed and distances are medians over those seconds. Span omits the outer 10% on either side. Travel sums the blade path relative to the skater.</p>
+<p>For a side change the blade and puck must both be more than 25 cm to one side and later both reach the other side. A return crosses twice. Direction changes count reversals of lateral blade steps over 2.5 cm per frame. Very high values may mean jitter.</p>
+<p>Both shot examples use the replay estimate. Match scoring uses a separate 100 Hz contact record. A shot on target can be saved.</p></details>
+<a class="more" href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/progress/MOTION.md">Method and reproduction ↗</a>
+</section></div></section><p id="failure" role="alert" hidden></p>
+</main></body></html>

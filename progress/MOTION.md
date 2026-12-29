@@ -1,0 +1,46 @@
+# Watch the hands
+
+[**Play the PHL and bot recordings together**](https://dalfan4puck.github.io/PHL-Brains/motion/). The ice view shows the route and shot. The hands view keeps the body facing up. The orange dot is the puck. Look for a catch after a transfer, then check whether the play went anywhere.
+
+Try [a full return in traffic-free ice](https://dalfan4puck.github.io/PHL-Brains/motion/?run=route&clip=across&view=hands), [a typical carry](https://dalfan4puck.github.io/PHL-Brains/motion/?run=route&clip=usual&view=hands) and [a missed opportunity](https://dalfan4puck.github.io/PHL-Brains/motion/?run=route&clip=wide&view=ice). Switch to ¼× or use the arrow keys with focus outside the controls.
+
+## What happens often?
+
+One full second under clear control, averaging 6–8.2 m/s with at least 3 m on average to the nearest rival skater. Blade travel is total body-relative distance. Forward gain is the change along the attacking axis. Distance columns show medians.
+
+| Sample | Seconds | Games or starts contributing | Blade travel | Forward gain | Across | Across and back |
+|:--|--:|--:|--:|--:|--:|--:|
+| PHL 5v5 training games | 5,949 | 62 | 2.96 m | +5.72 m | 1,261 | 179 |
+| Edge vs Rush, public 1v1 | 41 | 12 | 1.17 m | +0.68 m | 6 | 1 |
+| Gather vs Rush, public 1v1 | 55 | 14 | 1.39 m | −1.41 m | 11 | 0 |
+| Gather vs Gather, public 1v1 | 38 | 13 | 1.22 m | +0.61 m | 5 | 2 |
+| Route vs Gather, development 1v1 | 21 | 5 | 1.89 m | +1.54 m | 4 | 1 |
+
+All bot games here had keepers. The full 5v5 recordings include forwards and defenders. Isolated duels have different options. A style comparison is descriptive. Check [the paired hockey results](README.md) for actual possession, loose time, kept handles, goals, passes and shot placement. Faster hands can lose the puck. Forced sweeps can slow an attack. A good play sometimes calls for quiet hands.
+
+## How to check your player
+
+From a checkout with the [CTU dependencies and your own installations](../SANDBOX.md), play a development match. You can skip the first command with an existing two-entry run saved with `--tapes`.
+
+```sh
+python -m phl_brains match play examples/route.brain.json --against examples/gather.brain.json --format 1v1-g --set dev --build B1692 --tapes --out local/study
+python -m progress.form --match local/study --watch local/hands.html --out local/hands.json
+```
+
+Open `local/hands.html` in a browser. The report embeds the PHL comparison. It works offline. Keep your local files private. Use a fresh path for each output. Reading completed tapes requires NumPy. The script verifies recorded contacts and replay metrics before drawing. Use the full [match audit](../SANDBOX.md) to check commands.
+
+To regenerate the human reference from [the anonymous training archive](../phl_brains/ice/README.md), run
+
+```sh
+python -m phl_brains data --pack 6 7 8 9 10 11 12
+python -m progress.form --league local/replays --out local/league-hands.json
+```
+
+### Measurement notes
+
+- Use only B1692 training games, full strength and uninterrupted lineups. The match uses entry A from both colors. When the two brains are identical, use both forwards of the first leg. The second leg is a repeat.
+- Use the [30 Hz control detector](../phl_brains/ctu/tracking.py) on millimetre-rounded positions. Split each carry into consecutive disjoint 30-sample windows. A remainder, including a carry shorter than one second, is ineligible. This can hide brief losses. Review the total control time too.
+- Project each puck and blade position onto that skater’s instantaneous right and forward axes. Span is the 90th percentile minus the 10th. Across requires **both** objects more than 25 cm off centre on the same side, then both beyond the opposite threshold. A return does it twice in a window. This is a visual description. A backhand contact requires physical evidence of which face touched the puck.
+- The typical clip minimizes squared deviations from the speed, blade span, puck span, travel and turn medians, divided before squaring by 1, 0.6, 0.5, 1.4 and 2 respectively. A highlighted transfer prioritizes a return, then width up to a metre. The quiet example has the least travel.
+- Releases use the same 30 Hz estimate for both players, with at least 24 preceding frames. For a target, prefer a high or outer-third projection. Pick the release nearest 12 m in that class. The 100 Hz physics counters remain authoritative for bot shooting. The clips start at the same offset relative to the action. Game IDs, uninterrupted part numbers and times in the viewer refer to the anonymized packs. Bot times are offsets into the recorded positions after the initial state.
+- No mouse input, hand pose or intent is reconstructed. The graphics follow sampled positions. The line from the skater locates the blade centre. Dots are enlarged. Shot height is shown separately. Choosing a clip does not affect the full table.
