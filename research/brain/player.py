@@ -19,7 +19,7 @@ from . import net
 
 class Player:
     def __init__(self, path=None, *, seed=0, style=None, heat=(1., .5, .5, .5), hide=False, fine=True):
-        """style: whose way to play, a number of net.WHO, plus 16 * luck. Nothing means the one stored in the file.
+        """style: whose way to play, a number of net.WHO, plus 64 * luck (net.LUCK). Nothing means the one stored in the file.
         heat: how freely it picks feet, yaw, pitch and roll. 1 as learned, 0 always the likeliest.
         hide: it does not look at its last order. fine: stick angles between the steps."""
         if isinstance(path, net.Brain):
