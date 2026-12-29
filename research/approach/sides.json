@@ -1,0 +1,248 @@
+{
+ "entries of people": {
+  "entries": {
+   "stick side": 1884,
+   "other side": 1789
+  },
+  "on target": {
+   "stick side": 13.5,
+   "other side": 13.9,
+   "difference": [
+    -2.5,
+    1.7
+   ]
+  },
+  "hard shot": {
+   "stick side": 31.3,
+   "other side": 32.8,
+   "difference": [
+    -4.2,
+    1.3
+   ]
+  },
+  "lost to a rival": {
+   "stick side": 26.5,
+   "other side": 21.8,
+   "difference": [
+    2.2,
+    7.3
+   ]
+  },
+  "lost, loose or with the goalie": {
+   "stick side": 54.4,
+   "other side": 51.1,
+   "difference": [
+    0.5,
+    5.9
+   ]
+  }
+ },
+ "people, 1.5 seconds before the line": {
+  "stick side": {
+   "seconds": 1460.4,
+   "puck on the backhand, %": 71,
+   "he turns": 0.46
+  },
+  "other side": {
+   "seconds": 1438.9,
+   "puck on the backhand, %": 33,
+   "he turns": 0.33
+  }
+ },
+ "how people turn to the net": {
+  "stick side": {
+   "carries": 4017,
+   "mean turn toward the net": 0.4,
+   "hardest 0.2 s, quarters": [
+    0.8,
+    1.36,
+    1.52
+   ],
+   "turning done faster than 0.75 rad/s, %": 80,
+   "by mean turn: carries, still has it %, a rival had it %": [
+    [
+     1542,
+     44,
+     26
+    ],
+    [
+     1049,
+     51,
+     19
+    ],
+    [
+     689,
+     45,
+     26
+    ],
+    [
+     737,
+     35,
+     35
+    ]
+   ],
+   "single hard turns": 2479,
+   "seconds, quarters": [
+    0.33,
+    0.6,
+    1.0
+   ],
+   "by length: from, turns, still has it 0.2 s later %": [
+    [
+     0,
+     279,
+     53
+    ],
+    [
+     0.2,
+     1150,
+     58
+    ],
+    [
+     0.7,
+     1050,
+     43
+    ]
+   ],
+   "by seconds with the puck before: from, turns, still has it 0.2 s later %": [
+    [
+     0,
+     1090,
+     42
+    ],
+    [
+     0.2,
+     611,
+     56
+    ],
+    [
+     0.4,
+     778,
+     59
+    ]
+   ]
+  },
+  "other side": {
+   "carries": 3838,
+   "mean turn toward the net": 0.34,
+   "hardest 0.2 s, quarters": [
+    0.66,
+    1.21,
+    1.51
+   ],
+   "turning done faster than 0.75 rad/s, %": 77,
+   "by mean turn: carries, still has it %, a rival had it %": [
+    [
+     1653,
+     40,
+     29
+    ],
+    [
+     963,
+     44,
+     26
+    ],
+    [
+     597,
+     42,
+     32
+    ],
+    [
+     625,
+     26,
+     38
+    ]
+   ],
+   "single hard turns": 2060,
+   "seconds, quarters": [
+    0.33,
+    0.57,
+    0.97
+   ],
+   "by length: from, turns, still has it 0.2 s later %": [
+    [
+     0,
+     257,
+     48
+    ],
+    [
+     0.2,
+     958,
+     52
+    ],
+    [
+     0.7,
+     845,
+     35
+    ]
+   ],
+   "by seconds with the puck before: from, turns, still has it 0.2 s later %": [
+    [
+     0,
+     841,
+     36
+    ],
+    [
+     0.2,
+     494,
+     47
+    ],
+    [
+     0.4,
+     725,
+     52
+    ]
+   ]
+  }
+ },
+ "Cradle, more than 22 m out": {
+  "1v1 against Gather": {
+   "stick side": {
+    "seconds": 32.2,
+    "puck on the backhand, %": 64,
+    "he turns": 0.01,
+    "wish to turn to the net": 0.82,
+    "wish to curl after the puck": -0.8
+   },
+   "other side": {
+    "seconds": 26.2,
+    "puck on the backhand, %": 18,
+    "he turns": 0.39,
+    "wish to turn to the net": 1.08,
+    "wish to curl after the puck": -0.36
+   }
+  },
+  "2v2 against Rush": {
+   "stick side": {
+    "seconds": 4.8,
+    "puck on the backhand, %": 97,
+    "he turns": -0.14,
+    "wish to turn to the net": 1.13,
+    "wish to curl after the puck": -1.33
+   },
+   "other side": {
+    "seconds": 6.7,
+    "puck on the backhand, %": 38,
+    "he turns": 0.27,
+    "wish to turn to the net": 0.8,
+    "wish to curl after the puck": 0.08
+   }
+  },
+  "5v5 against Rush": {
+   "stick side": {
+    "seconds": 6.2,
+    "puck on the backhand, %": 60,
+    "he turns": 0.28,
+    "wish to turn to the net": 0.83,
+    "wish to curl after the puck": -0.39
+   },
+   "other side": {
+    "seconds": 8.0,
+    "puck on the backhand, %": 15,
+    "he turns": 0.39,
+    "wish to turn to the net": 0.7,
+    "wish to curl after the puck": -0.03
+   }
+  }
+ }
+}

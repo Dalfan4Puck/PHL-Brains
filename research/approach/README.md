@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Status | Answered for human play. The bot entry is in the making |
+| Status | Answered for human play. The first new feet did not help in practice. [Short turns](#next-short-turns) are up for a test |
 | Checked | Self-reported. A second look with a better test changed the answer once, see [what failed](#what-failed) |
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code. Codex sent the exact conditions of its shooter and found the hole in them |
 | Needs the game | No |
@@ -82,11 +82,62 @@ Codex gave us the exact conditions under which its shooter may start. One decisi
 
 This is Film, the first shooter. The next one, [Pulse](../../examples/pulse/README.md), accepts more poses and waits for 5 degrees of net by itself. It finds 49 chances on these recordings, 21 of them with net in view, and would shoot 17 times. So the hands accept more now, and the shots are as rare as before: one swing in two and a half minutes. Codex counted both shooters [with its own script](../../examples/pulse/README.md#does-the-forward-see-the-net) and got the same numbers.
 
+## His weak side
+
+**When the net is on his stick side, Cradle does not turn to it.** His feet follow two wishes at once: turn to the net, and curl after the puck. On that side the second cancels the first. These are the recordings D01 to D04, while he has the puck more than 22 metres out. Turning is in radians per second, and + is toward the net:
+
+| | Wants to turn | Curls after the puck | Really turns | Puck on the backhand |
+|:--|--:|--:|--:|--:|
+| 1v1 against Gather, net on the stick side | 0.82 | −0.80 | **0.01** | 64% |
+| 1v1 against Gather, other side | 1.08 | −0.36 | 0.39 | 18% |
+| 2v2 against Rush, net on the stick side | 1.13 | −1.33 | **−0.14** | 97% |
+| 2v2 against Rush, other side | 0.80 | 0.08 | 0.27 | 38% |
+| People, last 1.5 seconds before the line, stick side | | | 0.46 | 71% |
+| People, other side | | | 0.33 | 33% |
+
+People have the puck on the backhand there too, but they turn anyway. The 2v2 rows are only 5 and 7 seconds, so take them as a direction.
+
+**For people there is no weak side.** 13.5% of their entries end with a hard shot on target when the net was on the stick side a second before the line, and 13.9% when it was on the other. They lose a few more pucks there, 54% against 51% [+1, +6].
+
+## How people turn
+
+**Short and hard, not slow and steady.** We followed 7,855 carries for 1.5 seconds each. They start 22 to 45 metres out, with the puck under control for 0.3 seconds and the net 25 to 100 degrees off the nose.
+
+| | Net on the stick side | Other side |
+|:--|--:|--:|
+| Mean turn toward the net | 0.40 | 0.34 |
+| Hardest 0.2 seconds, middle carry | **1.36** | **1.21** |
+| Part of the turning done faster than 0.75 | **80%** | **77%** |
+| Still has the puck if he hardly turns, under 0.25 on average | 44% | 40% |
+| Still has it at 0.25 to 0.6 on average | 51% | 44% |
+| Still has it at more than 0.9 on average | 35% | 26% |
+
+Then we took 4,539 single hard turns, faster than 0.75, and asked who still has the puck 0.2 seconds after the turn:
+
+| | Net on the stick side | Other side |
+|:--|--:|--:|
+| Had it for less than 0.2 seconds before the turn | 42% | 36% |
+| For 0.2 to 0.4 seconds | 56% | 47% |
+| For longer | 59% | 52% |
+| Turned for 0.2 to 0.7 seconds | 58% | 52% |
+| Turned for longer | 43% | 35% |
+
+**So let the puck settle, turn once, and stop.** A longer turn also leaves more time to lose it, and people turn when they feel safe. So this shows what good turns look like and not what causes them. Codex found the other half in the game: its [new wrist](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8188772300) keeps the puck better than the old hands in a sharp turn, and worse in a gentle one.
+
 ## So what should a bot do?
 
-**From about 30 metres out, come toward the middle, point the path at the net, and cross the line with speed toward it.** Strafing costs pucks. Inside the line the feet can stay as they are.
+**From about 30 metres out, point the path at the net and cross the line with speed toward it.** Strafing costs pucks. Inside the line the feet can stay as they are.
 
-A forward with this rule is being built on [Cradle Lines](../cradle_lines/README.md). The way to beat this page is a brain that gives the shooter more chances with net in view and does not lose more pucks.
+### Next: short turns
+
+`short` in [make_feet.py](make_feet.py) turns the way people do. The puck has to be settled for 0.3 seconds. Then he turns to the net with the full key, for 0.4 seconds at most, and goes straight until the puck has settled again. Outside the turn he is Cradle, decision for decision. We took the four numbers from people before any run of it.
+
+```sh
+python -m research.approach.make_feet teams short
+python -m research.approach.make_feet alone short
+```
+
+Memory cell 1 is below zero while he turns, so a learned wrist can take over for just that time. The way to beat this page is a brain that gives the shooter more chances with net in view and does not lose more pucks.
 
 ## What failed
 
@@ -111,3 +162,9 @@ python -m research.approach.run --shooter film pulse
 ```
 
 It takes about five minutes and writes [results.json](results.json). Leave out `--shooter` for the first tables only.
+
+```sh
+python -m research.approach.sides
+```
+
+One minute more for the two sides and the turns, in [sides.json](sides.json).

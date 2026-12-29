@@ -93,6 +93,74 @@ class StudiesTest(TestCase):
         self.has("approach", "It finds {} chances on these recordings, {} of them with net in view, and would shoot {} times".format(
             *(sum(r[k] for r in pulse) for k in ("chances", "net_in_view", "would_shoot"))))
 
+    def test_sides(self):
+        study = json.loads((RESEARCH / "approach/sides.json").read_text(encoding="utf-8"))
+        signed = lambda v: f"{v:.2f}".replace("-", "−")
+        for series, label in (("1v1 against Gather", "1v1 against Gather"), ("2v2 against Rush", "2v2 against Rush")):
+            for side, words in (("stick side", "net on the stick side"), ("other side", "other side")):
+                r = study["Cradle, more than 22 m out"][series][side]
+                self.has("approach", "| {}, {} | {} | {} | {} | {}% |".format(label, words, *(signed(r[k]) for k in (
+                    "wish to turn to the net", "wish to curl after the puck", "he turns")), r["puck on the backhand, %"]))
+        turns = study["how people turn to the net"]
+        both = [turns["stick side"], turns["other side"]]
+        people = study["entries of people"]
+        self.has("approach", "We followed {:,} carries".format(sum(r["carries"] for r in both)),
+                 "we took {:,} single hard turns".format(sum(r["single hard turns"] for r in both)),
+                 "{}% of their entries end with a hard shot on target".format(people["on target"]["stick side"]),
+                 "Hardest 0.2 seconds, middle carry | {} | {} |".format(*(r["hardest 0.2 s, quarters"][1] for r in both)),
+                 "faster than 0.75 | {}% | {}% |".format(*(r["turning done faster than 0.75 rad/s, %"] for r in both)))
+        kept = "by {}: from, turns, still has it 0.2 s later %"
+        for label, table, row in (("Had it for less than 0.2 seconds before the turn", "seconds with the puck before", 0),
+                                  ("For 0.2 to 0.4 seconds", "seconds with the puck before", 1),
+                                  ("For longer", "seconds with the puck before", 2),
+                                  ("Turned for 0.2 to 0.7 seconds", "length", 1), ("Turned for longer", "length", 2)):
+            self.has("approach", f"| {label} | " + " | ".join(f"{r[kept.format(table)][row][2]}%" for r in both) + " |")
+
+    def test_feet_before_the_line(self):
+        from phl_brains import compile_brain
+        from phl_brains.sensors import FIELDS
+        from research.approach import make_feet
+        # 27 m out with the puck in front of him, the net 19 degrees to his stick side
+        seen = {**dict.fromkeys(FIELDS, 0.), "close_control": 1., "hand": 1., "stamina": 1., "wall.distance": 9.,
+                "attack_ahead": 1., "goal.right": 9., "goal.ahead": 26., "goal.distance": 27.5, "puck.ahead": 1.7}
+        for players, feet in (("teams", 10), ("alone", 8)):                         # the number of the rule for his feet
+            for file in make_feet.FILES:
+                with self.subTest(players=players, file=file):
+                    brain = compile_brain(json.dumps(make_feet.named(file, players)))       # fails beyond any limit
+                    on, off = (brain.step(seen, (0., 0., 0., 1., 0., 1., 0., switch)) for switch in (0., 1.))
+                    self.assertIn(feet, on.fired)
+                    # Cradle's feet follow the puck and turn away from the net. With "free" and "net" they turn to it
+                    self.assertEqual(on.controls["strafe"], 1 if "net" in file else -1)
+                    self.assertEqual((on.controls["drive"], on.controls["sprint"]), (1, int("sprint" in file)))
+                    self.assertNotIn(feet, off.fired)
+                    self.assertEqual((off.controls["strafe"], off.controls["drive"]), (0, 0))
+
+    def test_short_turns(self):
+        """The puck settles for 9 decisions, he turns for 12 at most, then he is Cradle again."""
+        from math import cos, sin
+        from phl_brains import compile_brain
+        from phl_brains.sensors import FIELDS
+        from research.approach import make_feet
+        far = "puck_gap", "distance", "threat", "mate_gap"
+        seen = {**dict.fromkeys(FIELDS, 0.), **{k: 20. for k in FIELDS if k.endswith(far)}, "close_control": 1.,
+                "hand": 1., "stamina": 1., "goal.distance": 30., "puck.ahead": 1.7, "puck.distance": 1.7, "own_goal.ahead": -50.}
+        for players in make_feet.FORMATS:
+            short, plain = (compile_brain(json.dumps(make_feet.named(f, players))) for f in ("short", "none"))
+            memory, off, clocks, same = (0.,) * 8, 1., [], []
+            for _ in range(60):
+                seen.update({"goal.right": 30 * sin(off), "goal.ahead": 30 * cos(off), "attack_right": sin(off), "attack_ahead": cos(off)})
+                now, before = short.step(seen, memory), plain.step(seen, memory)
+                clocks.append(memory[1])
+                same.append(now.controls == before.controls)
+                if memory[1] < 0:
+                    self.assertEqual(now.controls["strafe"], 1)
+                off, memory = off - .05 * now.controls["strafe"], now.memory
+            self.assertEqual(clocks[:12], [*range(10), -12, -11])
+            self.assertTrue(all(s for s, clock in zip(same, clocks) if clock >= 0))
+            self.assertLess(abs(off), .44)
+            away = short.step({**seen, "close_control": 0.}, (0., -5., *memory[2:]))
+            self.assertEqual(away.memory[1], 0)
+
     def test_cradle_lines(self):
         for r in load("cradle_lines")["runs"].values():
             self.has("cradle_lines", "| {} | {:.0f}% [{:.0f}, {:.0f}] | {:.1f} | {:.1f} | {}, {} |".format(
