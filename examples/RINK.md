@@ -41,6 +41,27 @@ for j, result, tape in readings("team-1v1-g"):
 
 The [split manifest](rink.csv) identifies the start, the candidate’s color, both named brains and their canonical digests, the initial state digest and `check`. The loader adds the same fields to the result. `house_seed=43` initializes the Python, NumPy and Torch generators. There is no separate per-leg game seed. Start from the supplied pose and spin. Engines can drift between runs.
 
+## Reproduce mouse and wheel inputs without the engine
+
+```sh
+python -m examples.mouse gather-1v1 --fetch --rollout
+python -m examples.mouse all --fetch --rollout
+```
+
+The [decoder](mouse.py) starts with the observed launch aim and roll. It reads only `commands` and `wrists` after that. On all five released packs (60 shifts, 691,152 active player ticks including keepers), these inputs matched all three columns of the 100 Hz report exactly with NumPy 2.3.5 on the recording machine. Without `--rollout`, it restarts each decision from the measured aim. Comparing the two modes can help identify drift. This checks input reconstruction on recordings. Stick motion, player collisions, contact impulses and goals still require a physics model.
+
+```python
+from examples import rink, mouse
+
+leg, meta, tape = next(x for x in rink.readings("gather-1v1") if x[0] == 6)
+request = mouse.decode(tape, rollout=True)
+print(meta["red"], request[:3, 0])  # 3 physics ticks, red forward, roll / pitch / yaw
+```
+
+The [launch](../phl_brains/ctu/protocol.py) estimates an angle from the current blade. For tape playback start at `extra[0,slot,:2]` and `b[0,slot,35]`. During an ordinary interval of n ticks, aim for 1/n through n/n of the line from the initial aim to the new command. A [wrist override](../phl_brains/ctu/host/Timing.cs) sets the requested angle for its tick instead. Round the **change** from the latest aim to tenths of a degree, ties to even. The [wheel](../phl_brains/ctu/host/Lineup.cs) can move at most one step per physics tick. Use float32 throughout. The host separately passes qualifying aim changes through [input compression](../phl_brains/ctu/host/Rink.cs) and stick controllers. The decoder stops at the measured aim before that processing.
+
+In the [Rush example and experiments](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8178341834), holding the original aim for the first decision instead of moving it changed the first puck speed by less than 0.001 m/s. Switching that one decision cannot explain a 0.4 m/s mismatch. Check initial blade velocity and backhand contact next.
+
 ## Array guide
 
 All arrays are float32 numeric values. Distances are metres, time is seconds, linear velocities are m/s, angular velocities rad/s, quaternions xyzw. Team one attacks +Z. Player slots 0 and 5 are forwards, 4 and 9 keepers. Other slots are inactive. Each pack contains `leg-01.npz` through `leg-12.npz`. The corresponding [public records](../progress/runs) have outcomes, shift events, anonymous player slots and brain digests.
