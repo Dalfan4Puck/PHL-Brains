@@ -77,7 +77,8 @@ class Toy:
                  flag3=flag[:, e], time=clock[..., 0].expand(n, L)[:, s], remaining=30 - clock[..., 0].expand(n, L)[:, s],
                  controls=order[:, s][:, :, mine].view(n, length, 2, 4, 8), before=order[:, 3][:, mine].view(n, 2, 4, 8),
                  mask=(roles[:, None, mine] > 0).expand(n, length, 8).reshape(n, length, 2, 4), who=torch.ones(n, 2, 4, dtype=torch.long),
-                 ahead=torch.tanh(ice[:, s, 1] / 20))
+                 goal=ice[:, s, 1].sign().long(), goal_in=(40 - ice[:, s, 1].abs()).clamp(min=0) / 4,
+                 shot=torch.where(ice[:, s, 1] > 0, 0, 5), shot_in=(20 - ice[:, s, 1].abs()).clamp(min=0) / 4, later=torch.where(ice[:, s, 1] > 0, 1, 6))
         b = SimpleNamespace(**{k: a.to(self.device) for k, a in b.items()})
         b.look = lambda: look(b)
         return b
@@ -89,16 +90,26 @@ def look(b):
     return see.look(*(flat(a) for a in (b.puck, b.body, b.flag, b.hand, b.roles, b.body3, b.flag3, b.time, b.remaining))).view(n, t, 2, 4, -1)
 
 
-def lessons(folder, device, games):
+def lessons(folder, device, games, seed=0):
     if str(folder) == "toy":
-        return Toy(None, device, games)
+        return Toy(None, device, games, seed + (games == "check") + 7)
     from .corpus import Corpus
-    return Corpus(folder, device, games=games)
+    return Corpus(folder, device, games=games, seed=seed)
 
 
 def team(a):
     """n, T, 2, 4, ... of a rink as T, 2n, 4, ... of teams."""
     return a.transpose(0, 1).reshape(a.shape[1], -1, *a.shape[3:])
+
+
+def after(b):
+    """What came of it, for each team at each moment, T, 2n. Goals for minus goals against, each worth half after 5 s.
+    And in one word for the mark of the lesson: 1 bad, 2 even, 3 good, from the next goal, a shot within 4 s and who has the puck in 2 s."""
+    side = lambda slot: (slot >= 0).float() - 2 * (slot >= 5).float()
+    goal = b.goal * .5 ** (b.goal_in / 5)
+    went = goal + .4 * side(b.shot) * (b.shot_in < 4) + .2 * side(b.later)
+    goal, went = (torch.stack((a, -a), 2).transpose(0, 1).reshape(a.shape[1], -1) for a in (goal, went))
+    return goal, torch.where(went > .3, 3, torch.where(went < -.3, 1, 2))
 
 
 def unpack(b, flip=None):
@@ -111,16 +122,12 @@ def unpack(b, flip=None):
     roles = b.roles[:, 0][:, list(SKATERS)].reshape(-1, 4)
     tokens = net.encode(c)
     out = SimpleNamespace(obs=obs, roles=roles, controls=c, tokens=tokens, mask=team(b.mask) & (roles > 0), who=b.who.reshape(-1, 4).long(),
-                          last=torch.cat((net.encode(before)[None], tokens[:-1])) + 1, ahead=None, sure=None)
-    if getattr(b, "ahead", None) is not None:          # goals for red minus blue in the next seconds
-        out.ahead = torch.stack((b.ahead, -b.ahead), 2).transpose(0, 1).reshape(len(obs), -1)
-    if getattr(b, "sure", None) is not None:
+                          last=torch.cat((net.encode(before)[None], tokens[:-1])) + 1, ahead=None, luck=None, sure=None)
+    if getattr(b, "goal", None) is not None:
+        out.ahead, out.luck = after(b)
+    if getattr(b, "sure", None) is not None:           # false where the stick angle is only a guess
         out.sure = team(b.sure)
     return out
-
-
-def luck(ahead):
-    return torch.where(ahead > .15, 3, torch.where(ahead < -.15, 1, 2))
 
 
 def near(p, angle, low):
@@ -137,8 +144,8 @@ def loss(brain, x, g=None):
     hide = (r(1, B, 4) < .5).expand(steps, B, 4)
     who = torch.where(r(B, 4) < .15, 0, x.who)
     style = who.expand(steps, B, 4)
-    if x.ahead is not None:
-        style = style + net.LUCK * (luck(x.ahead) * (r(B) < .5))[..., None]
+    if getattr(x, "luck", None) is not None:
+        style = style + net.LUCK * (x.luck * (r(B) < .5))[..., None]
     last = x.last.clone()
     last[0] *= (r(B, 4, 1) > .1)
     z, _ = brain(x.obs, x.roles, brain.start(B, dev), last, None, style, hide)
@@ -180,7 +187,7 @@ def check(brain, batches, amp, by=False):
             c = tables[1].argmax(1, keepdim=True)
             q = tables[1].exp() * ((step - c).abs() <= 3)
             off = ((q * step).sum(1) / q.sum(1) * net.STEP - 92.5 - true[:, 7]).abs()
-            close = x.obs[m][:, 29] < 1.5
+            close = (x.obs[m][:, 29] < 1.5) & (True if x.sure is None else x.sure[m])
             put = lambda k, v, w: sums.__setitem__(k, sums.get(k, 0) + torch.stack((v[w].sum(), w.sum())).double())
             every = torch.ones_like(new)
             for k, v in rows.items():
@@ -222,7 +229,7 @@ def without(obs, who):
         o[..., 41], o[..., 42] = see.FAR, see.FAR
     elif who == "one rival left":
         them[..., 4:7, :] = blank
-        o[..., 42] = them[..., 3, 9]
+        o[..., 42] = them[..., 3, 8]                   # threat: his blade to the puck
     elif who == "rivals on the other side":
         them[..., 3:7, 0] *= -1
         them[..., 3:7, 4] *= -1
@@ -292,26 +299,25 @@ class School:
         self.out, self.total, self.memory, self.length, self.rate, self.say = Path(out), minutes * 60, memory, length, rate, say
         self.out.mkdir(parents=True, exist_ok=True)
         self.cuda = self.device.startswith("cuda")
-        torch.manual_seed(seed)
         if self.cuda:
             self.kind = card(self.device, memory, say)
         scale = getattr(torch.amp, "GradScaler", None)
         half = self.cuda and self.kind == torch.float16
         self.scaler = scale("cuda", enabled=half) if scale else torch.cuda.amp.GradScaler(enabled=half)
-        self.book, self.exam = lessons(folder, self.device, "train"), lessons(folder, self.device, "check")
+        self.state = self.out / "state.pt"
+        s = torch.load(self.state, map_location=self.device, weights_only=True) if self.state.exists() else None
+        self.now = json.loads(s["now"]) if s else dict(step=0, spent=0., read=0, windows=windows, skipped=0, luck=False, done=False, log=[])
+        seed = seed * 1_000_003 + self.now["step"]                             # other windows after a stop, not the first ones again
+        torch.manual_seed(seed)
+        self.book, self.exam = lessons(folder, self.device, "train", seed), lessons(folder, self.device, "check")
         size = size or ("middle" if self.cuda else "small")
         self.brain = net.Brain(**(net.SHAPES[size] if isinstance(size, str) else size)).to(self.device)
         self.opt = pieces(self.brain, rate)
         self.slow = copy.deepcopy(self.brain).eval().requires_grad_(False)     # the average of the last thousand steps. This is what we keep
         self.slow.gru.flatten_parameters()
-        self.now = dict(step=0, spent=0., read=0, windows=windows, skipped=0, luck=False, done=False, log=[])
-        self.state = self.out / "state.pt"
-        if self.state.exists():
-            s = torch.load(self.state, map_location=self.device, weights_only=True)
+        if s:
             for k in ("brain", "slow", "opt", "scaler"):
                 getattr(self, k).load_state_dict(s[k])
-            self.now = json.loads(s["now"])
-            torch.manual_seed(seed + self.now["step"])
             say(f"going on from step {self.now['step']}, {self.now['spent'] / 60:.1f} minutes done", flush=True)
         if not self.now["windows"]:
             self.now["windows"] = self.fit() if self.cuda else 8
@@ -324,7 +330,9 @@ class School:
         return torch.autocast("cuda", self.kind) if self.cuda else torch.autocast("cpu", enabled=False)
 
     def lesson(self, n):
-        x = unpack(self.book.batch(n, self.length))
+        """n windows. One lesson in four has windows four times as long and a quarter of them, so that an old memory is nothing new."""
+        long = n >= 8 and self.now["step"] % 4 == 3
+        x = unpack(self.book.batch(n // 4, 4 * self.length) if long else self.book.batch(n, self.length))
         with self.amp():
             value, parts = loss(self.brain, x)
         self.scaler.scale(value).backward()
@@ -377,7 +385,7 @@ class School:
             return False
         now["step"] += 1
         now["read"] += count
-        now["luck"] |= "good" in parts
+        now["luck"] |= "good" in parts                  # the lessons say what came after, so the mark for a good end means something
         w = min(.999, (1 + now["step"]) / (10 + now["step"]))
         with torch.no_grad():
             torch._foreach_lerp_(list(self.slow.parameters()), list(self.brain.parameters()), 1 - w)
