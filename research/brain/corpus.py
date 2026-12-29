@@ -1,13 +1,14 @@
-"""The school book: people's games in the shapes of README.md, and the loader that the training uses.
+"""The school book: people's games and bots' shifts in the shapes of README.md, and the loader that the training uses.
 
     python -m research.brain.corpus build                 # from nothing to finished lessons in local/lessons
     python -m research.brain.corpus build --smoke         # tiny lessons from the clips in this checkout, no download
 
-It fetches the public packs, checks their SHA-256 and writes one file for each game. After a stop, type it again: finished
-games stay. --out FOLDER, --packs FOLDER with packs that are already on the disk, --limit-minutes 40, --games G061 G062.
+It fetches the public recordings, checks their SHA-256 and writes one file for each game of people and for each series of
+bots' shifts. After a stop, type it again: finished files stay. --out FOLDER, --packs FOLDER with packs that are already on
+the disk, --limit-minutes 40, --only G061 stock-4v1.
 
     from research.brain.corpus import Corpus
-    lessons = Corpus("local/lessons", "cuda")             # games="train", "check" (G085 to G089), "all" or a list of names
+    lessons = Corpus("local/lessons", "cuda")             # games="train", "people", "bots", "check" or a list of names
     b = lessons.batch(256, 32)                            # n = 256 windows of T = 32 ticks, 30 ticks a second
     obs = b.look()                                        # n, T, 2, 4, 152: what the eight skaters see
 
@@ -27,9 +28,10 @@ THE SHAPES, float32 if nothing else is said. [2, 4] are red slots 0 to 3 and blu
 HOW EXACT. A state is stored in whole numbers of 16 bits. A place is at most 1 mm off, a speed 1.25 mm/s. The recordings
 themselves are rounded to 1 mm. Half precision floats would have steps of 3 cm at 40 m.
 
-THE CONTROLS of people. The keys, the slide, the stop and the roll are the ones the recording shows one tick later. On the
-tapes of bots, where the orders are known, that rule finds them all. "sprint" is the sprint that really happened: a key
-held with an empty tank does not show. The two stick angles are not recorded, see angles().
+THE CONTROLS. A bot's tape has every order, also the stick angles. In people's recordings the keys, the slide, the stop and
+the roll are the ones that show one tick later. On the tapes, where both are written down, that rule finds them all.
+People's "sprint" is the sprint that really happened: a key held with an empty tank does not show. Their two stick angles
+are not recorded, see angles(). Bots' shifts begin with the 4th tick, because see.look needs the state three ticks earlier.
 """
 
 import json
@@ -37,18 +39,22 @@ import os
 import time
 from argparse import ArgumentParser
 from dataclasses import dataclass, fields
+from http.client import HTTPException
 from pathlib import Path
 
 import numpy as np
 
-FORMAT = 1
-FOLDER, PACKS = Path("local/lessons"), Path("local/replays")
+FORMAT = 2
+FOLDER, PACKS, TAPES = Path("local/lessons"), Path("local/replays"), Path("local")
 PEOPLE = tuple(f"G{i:03d}" for i in range(1, 113))      # G113 to G120 stay closed, pack 13 is for checks, 14 and 15 are never opened
 CHECK = (*(f"G{i:03d}" for i in range(85, 90)), "E08")   # never in "train"
-SMOKE = dict(E01="train", E02="train", E08="dev")       # clips of 3 and 8 s that lie in the checkout
+SMOKE = dict(E01="train", E02="train", E08="dev", T01="tape")    # what lies in the checkout: clips of people, one tape
 ORDER = (9, 8, 7, 10, 11, 6, 4, 1, 2, 5, 3, 12)         # packs: the newest build of the game first, then those with top games
 ENOUGH = 10                                             # games that make the lessons worth training on
-WHO = ("nobody", "elite", "ranked")                     # only ever add at the end
+WHO = ("nobody", "elite", "ranked", "house",            # only ever add at the end. A person in a top game, in a ranked game,
+       "Rush", "Edge", "Stride", "Gather", "Gather Lines", "Cradle", "Cradle Lines", "Route", "Bend", "Advance", "Tempo",
+       "Patient", "Craft", "Pocket", "Pocket Two", "Drive", "Setup", "Flow", "Active", "Course", "Coach", "Snap", "Finish",
+       "Exit", "Lanes", "Feet", "Link")                 # the house player (Outlet), and the featured forwards of our matches
 SKATERS = (0, 1, 2, 3, 5, 6, 7, 8)
 SHIFT = 30.0                                            # seconds of a shift in the game with bots
 LAG = 3                                                 # a skater sees everybody else three ticks late
@@ -144,6 +150,81 @@ def sample(name, split):
     return lesson(name, pieces, source="clips", build="1572", tier="elite")
 
 
+def shift(tape, roles, red, blue):
+    """One shift of bots. Every seat is the house player but the two featured forwards in slots 0 and 5."""
+    from research.brain.see import compact
+    b, orders = tape["b"], tape["commands"]
+    T = len(orders)
+    body, flag, hand = compact(b[:T])
+    order = np.concatenate((orders[..., 2:5], b[1:T + 1, :, 3:4], orders[..., [0, 1, 5]]), -1).astype("i4")
+    who = [WHO.index("house" if r else "nobody") for r in roles]
+    who[0], who[5] = (WHO.index(w) if r else 0 for w, r in ((red, roles[0]), (blue, roles[5])))
+    return dict(puck=tape["f"][:T, 4:10], body=body, flag=flag, order=order, aim=orders[..., 6:8], tick=np.arange(T),
+                hand=hand[0], who=who, roles=roles)
+
+
+def series():
+    """The published shifts of bots. Name: who is red in odd shifts, who is blue, and how to read them from a folder."""
+    from examples import rink
+    from examples.craft import shifts as craft
+    from examples.drive import duels
+    from examples.flow import records as flow
+    from research.pocket_ctu import run as pocket
+    from research.teamplay import recovery, stock
+    from research.teamplay.link import records as link
+
+    def setup(folder):
+        import io
+        from zipfile import ZipFile
+        files = {"setup-duels.zip": (23872829, "491427c0e66b3e2283248f786e1272f4b02fbb899f77f9ad4297788664553dcb"),
+                 "setup-duels.json": (128772, "441f3999a3b665070522e3b4121987089bbe141c8659122f9c3c16db7b7d89b6")}
+        read = lambda k: duels.verified(folder, k, True, assets=files, base=duels.BASE.replace("drive-games", "setup"))
+        with ZipFile(io.BytesIO(read("setup-duels.zip"))) as z:
+            for j, leg in enumerate(json.loads(read("setup-duels.json"))["legs"], 1):
+                with np.load(io.BytesIO(z.read(f"leg-{j:02d}.npz")), allow_pickle=False) as tape:
+                    yield j, leg, dict(tape)
+
+    house = lambda name: "house" if name == "Outlet" else name
+    out = {}
+    for m in ("4v1", "3v1", "2v1", "3v2", "2v2", "3v3", "4v2", "4v3", "5v5", "1v1"):
+        out[f"stock-{m}"] = "house", "Gather" if m == "1v1" else "Cradle Lines", lambda d, m=m: stock.shifts(m, d / "stock", fetch=True)
+    for k, (a, b, _) in link.TRIALS.items():
+        out[f"link-{k}"] = a, house(b), lambda d, k=k: link.shifts(k, d / "link", fetch=True)
+    for k, (a, b) in rink.MATCHES.items():
+        out[f"rink-{k}"] = a, b, lambda d, k=k: rink.readings(k, d / "rink", fetch=True)
+    for k, a in dict(smooth="Flow", active="Active", course="Course", coach="Coach", snap="Snap", finish="Finish").items():
+        out[f"flow-{k}"] = a, "Gather", lambda d, k=k: flow.shifts(d / "flow", True, style=k)
+    for k, a in dict(exit="Exit", lanes="Lanes").items():
+        out[f"flow-{k}"] = a, "Gather", lambda d, k=k: recovery.shifts(k, d / "flow", fetch=True)
+    for k in craft.PACKS:
+        out[f"craft-{k}"] = "Craft", "Gather", lambda d, k=k: craft.readings(k, d / "entries", fetch=True)
+    out["pocket-one"] = "Pocket", "Gather", lambda d: pocket.shifts(d / "pocket-ctu", True)
+    out["pocket-two"] = "Pocket Two", "Gather", lambda d: pocket.shifts(d / "pocket-ctu", True, second=True)
+    out["drive-duels"] = "Drive", "Gather", lambda d: duels.readings(d / "drive-games", fetch=True)
+    out["setup-duels"] = "Setup", "Gather", lambda d: setup(d / "setup-games")
+    return out
+
+
+def bots(name, folder, how=None):
+    """All shifts of one series. The featured player wears red in every other shift."""
+    a, b, read = how or series()[name]
+    out = [shift(tape, leg["roles"], *((a, b) if j % 2 else (b, a))) for j, leg, tape, *_ in read(Path(folder))]
+    return lesson(name, out, source="bots", build="1692", tier="")
+
+
+def bundled():
+    """The six shifts of full lines, 56 s, that lie in the checkout. The house player in every seat."""
+    from phl_brains.ctu import openings
+    from phl_brains.ctu.verify import __file__ as here
+    with np.load(Path(here).with_name("reference.npz"), allow_pickle=False) as z:
+        r = {k: z[k] for k in ("b", "f", "commands", "ends")}
+    out = []
+    for a, b in zip([0, *r["ends"]], r["ends"]):
+        tape = {k: r[k][a:b] for k in ("b", "f")} | {"commands": r["commands"][a:b - 1]}
+        out.append(shift(tape, openings.schedule(["D01"])[0].roles.tolist(), "house", "house"))
+    return lesson("T01", out, source="bots", build="1692", tier="")
+
+
 def save(path, arrays):
     """Write next to the target, then rename. A stop never leaves half a file under the right name."""
     part = path.with_name(f"{path.stem}.{os.getpid()}.part")
@@ -161,52 +242,56 @@ def done(path):
         return False
 
 
-def fetched(number, folder, tries=3):
-    """A pack from the public release with the right SHA-256. Waits and asks again when the line breaks."""
-    from phl_brains.challenge.archive import fetch
+def stubborn(what, job, tries=3):
+    """Do a job that needs the network. When the line breaks: wait, then ask again."""
     for k in range(tries):
         try:
-            return fetch(number, folder)
-        except (OSError, ValueError) as e:
-            print(f"  pack {number}, try {k + 1} of {tries}: {e}", flush=True)
+            return job()
+        except (OSError, ValueError, HTTPException) as e:
+            print(f"  {what}, try {k + 1} of {tries}: {e}", flush=True)
             if k == tries - 1:
                 raise
             time.sleep(5 * 3 ** k)
 
 
-def build(out=FOLDER, packs=PACKS, limit=None, games=PEOPLE, smoke=False):
-    """Every open game, one file each. Gives the number of finished games and what is still missing."""
-    from phl_brains.challenge.archive import catalog
+def build(out=FOLDER, packs=PACKS, limit=None, only=None, smoke=False, tapes=TAPES):
+    """One file for every open game and every series of bots. Gives the number of finished games and what is missing."""
+    from phl_brains.challenge.archive import catalog, fetch
     from research.replays import ARRAYS
-    out, clock = Path(out), time.perf_counter()
+    out, clock, missing = Path(out), time.perf_counter(), []
     out.mkdir(parents=True, exist_ok=True)
     spent = lambda: (time.perf_counter() - clock) / 60
+
+    def make(name, job):
+        if limit and spent() > limit:
+            return missing.append(name)
+        a = job()
+        save(out / f"{name}.npz", a)
+        print(f"{name:18} {len(a['puck']) / 1800:5.1f} min of play, after {spent():5.1f} min", flush=True)
+
     if smoke:
         for name, split in SMOKE.items():
-            save(out / f"{name}.npz", sample(name, split))
+            make(name, bundled if split == "tape" else lambda: sample(name, split))
         return len(SMOKE), []
-    parts, missing = {p["pack"]: p for p in catalog()["packs"]}, []
+    parts, wanted = {p["pack"]: p for p in catalog()["packs"]}, lambda name: (not only or name in only) and not done(out / f"{name}.npz")
     for number in ORDER:
-        todo = [g for g in parts[number]["games"] if g["id"] in games and g["id"] in PEOPLE and not done(out / f"{g['id']}.npz")]
-        if not todo:
-            continue
-        if limit and spent() > limit:
-            missing += [g["id"] for g in todo]
-            continue
+        todo = [g for g in parts[number]["games"] if g["id"] in PEOPLE and wanted(g["id"])]
         try:
-            if not all((ARRAYS / f"{g['id']}.npz").exists() for g in todo):
+            if todo and not (limit and spent() > limit) and not all((ARRAYS / f"{g['id']}.npz").exists() for g in todo):
                 print(f"Pack {number}: {parts[number]['bytes'] / 1e6:.0f} MB, fetching or checking", flush=True)
-                fetched(number, packs)
+                stubborn(f"pack {number}", lambda: fetch(number, packs))
             for g in todo:
-                if limit and spent() > limit:
-                    missing.append(g["id"])
-                    continue
-                a = person(g["id"], g["tier"], packs)
-                save(out / f"{g['id']}.npz", a)
-                print(f"{g['id']}  {len(a['puck']) / 1800:5.1f} min of play, after {spent():5.1f} min", flush=True)
-        except (OSError, ValueError) as e:              # the other packs can still be used
+                make(g["id"], lambda: person(g["id"], g["tier"], packs))
+        except (OSError, ValueError, HTTPException) as e:                # the other packs can still be used
             print(f"Pack {number} is left out: {e}", flush=True)
             missing += [g["id"] for g in todo if not done(out / f"{g['id']}.npz")]
+    for name, how in series().items():
+        if wanted(name):
+            try:
+                make(name, lambda: stubborn(name, lambda: bots(name, tapes, how)))
+            except (OSError, ValueError, HTTPException) as e:
+                print(f"{name} is left out: {e}", flush=True)
+                missing.append(name)
     return sum(done(out / f"{g}.npz") for g in PEOPLE), sorted(set(missing))
 
 
@@ -257,8 +342,11 @@ class Corpus:
     def __init__(self, folder=FOLDER, device="cpu", games="train", seed=0):
         folder, self.device = Path(folder), torch.device(device)
         names = sorted(p.stem for p in folder.glob("*.npz")) if isinstance(games, str) else list(games)
-        if games in ("train", "check"):                     # "all" is for counting, not for training
-            names = [n for n in names if (n in CHECK) == (games == "check")]
+        if isinstance(games, str) and games != "all":       # "all" is for counting, not for training
+            human = lambda n: n[0] in "GE" and n[1:].isdigit()
+            keep = dict(train=lambda n: n not in CHECK, check=lambda n: n in CHECK, bots=lambda n: not human(n),
+                        people=lambda n: human(n) and n not in CHECK)[games]
+            names = [n for n in names if keep(n)]
         if not names:
             raise ValueError(f"No lessons in {folder}. Make them with python -m research.brain.corpus build")
         self.names, self.info, starts = names, [], []
@@ -363,14 +451,15 @@ def main():
     p.add_argument("do", choices=["build", "show"])
     p.add_argument("--out", type=Path, default=FOLDER, help="the folder of the lessons")
     p.add_argument("--packs", type=Path, default=PACKS, help="the folder for the downloaded packs, or where they already lie")
-    p.add_argument("--games", nargs="*", default=PEOPLE, help="only these games")
+    p.add_argument("--tapes", type=Path, default=TAPES, help="the folder for the downloaded shifts of bots")
+    p.add_argument("--only", nargs="*", help="only these files, like G061 stock-4v1")
     p.add_argument("--limit-minutes", type=float, help="begin no further game after this time")
     p.add_argument("--smoke", action="store_true", help="tiny lessons from the clips in the checkout, for a test")
     p.add_argument("--device", default="cpu")
     a = p.parse_args()
     missing, count = [], 0
     if a.do == "build":
-        count, missing = build(a.out, a.packs, a.limit_minutes, a.games, a.smoke)
+        count, missing = build(a.out, a.packs, a.limit_minutes, a.only, a.smoke, a.tapes)
     names = sorted(f.stem for f in a.out.glob("*.npz"))
     clock = time.perf_counter()
     lessons = Corpus(a.out, a.device, names[:3] if a.do == "build" else "all")
@@ -387,8 +476,8 @@ def main():
     print(f"SUMMARY lessons: {len(names)} files, {ticks / 108000:.1f} hours of play, {size / 1e6:.0f} MB in {a.out.as_posix()}")
     print(f"SUMMARY lessons: a batch of 16 windows of 32 ticks was drawn and seen, {time.perf_counter() - clock:.1f} s with reading")
     if missing:
-        print(f"SUMMARY lessons: {len(missing)} games are still missing. The same line again goes on")
-    if a.do == "build" and not a.smoke and count < min(ENOUGH, len(a.games)):
+        print(f"SUMMARY lessons: {len(missing)} files are still missing. The same line again goes on")
+    if a.do == "build" and not a.smoke and not a.only and count < ENOUGH:
         raise SystemExit(1)
 
 
