@@ -1,6 +1,6 @@
 # Studies
 
-What we tried, what we found and how far it has been checked. **Read the answers before you start, so nobody repeats a dead end.** [Open questions](../CHALLENGE.md#open-questions) · [How to add one](../CONTRIBUTING.md#submit-a-study) · [Template](TEMPLATE.md)
+What we tried, what we found and how far it has been checked. **Read the answers before you start, so nobody repeats a dead end.** [Who has counted it again?](CHECKED.md) · [Open questions](../CHALLENGE.md#open-questions) · [How to add one](../CONTRIBUTING.md#submit-a-study) · [Template](TEMPLATE.md)
 
 ## Start here, by question
 
@@ -14,6 +14,7 @@ What we tried, what we found and how far it has been checked. **Read the answers
 | What do people do better than our bots? | [Before a shot](approach/README.md), [up the ice](up_ice/README.md), [looking at the net](looks/README.md) |
 | Can I test an idea without the game? | [How a practice rink fooled us](practice_skater/README.md), then [one that foresaw a result](pocket_two/README.md) |
 | How many matches do I need? | [The numbers](sample_size/README.md), and [what happens when you play one again](one_repeat/README.md) |
+| Can I trust the numbers? | [Who has counted what again](CHECKED.md) |
 | Can I trust the counts of passes and shots? | [Only partly](labels/README.md) |
 
 ## All studies
