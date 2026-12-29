@@ -11,7 +11,7 @@
 
 ## Why it matters
 
-The [pickup drill](../../PICKUP.md) is where a brain learns to reach a puck without the game. Nobody had checked its stick. A wrong stick teaches the wrong hands.
+The [pickup drill](../../benchmarks/v1/README.md) is where a brain learns to reach a puck without the game. Nobody had checked its stick. A wrong stick teaches the wrong hands.
 
 ## What we did
 

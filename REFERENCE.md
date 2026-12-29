@@ -45,7 +45,9 @@ The interpreter gets one observation at 30 Hz. The host evaluates the base playe
 | `brake` | 0 or 1 | Stop input |
 | `roll` | Integer −4 through 4 | Blade angle setting |
 | `pitch` | −25 through 80 | Vertical stick target in degrees |
-| `yaw` | −92.5 through 92.5 | Horizontal stick target in degrees |
+| `yaw` | −92.5 through 92.5 | Horizontal stick target in degrees. 0 is straight ahead, positive is to the right |
+
+**Where an aim puts the blade.** The top of the stick is held on the side away from the blade, 0.50 m from the middle of the body, 0.30 m ahead and 1.50 m up. The blade is 2.50 m from it. So before the body leans, the blade ends `2.5 * cos(pitch) * sin(yaw) - 0.5 * hand` to the right and `2.5 * cos(pitch) * cos(yaw) + 0.3` ahead. It takes about three ticks to get there. [How we measured this](research/practice_skater/README.md) · [How the blade follows](research/stick/README.md)
 
 Digital inputs switch on at 0.5. Integer controls round half away from zero. Out-of-range values clamp to the allowed range. A wrist assignment holds that axis through the next three or four physics steps. Unassigned axes retain any finer base movement.
 

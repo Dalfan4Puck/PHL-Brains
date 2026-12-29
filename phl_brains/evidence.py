@@ -409,6 +409,10 @@ def level(result, key):
     return "not shown"
 
 
+def small(p):
+    return "<0.0001" if p < 0.0001 else f"{p:.4f}"
+
+
 def show_series(r, key="goals"):
     label = level(r, key)
     print(f"{r['mode']}, {len(r['rows'])} starts, {r['shifts']} shifts for each entry")
@@ -421,7 +425,7 @@ def show_series(r, key="goals"):
     for name, t in r["tests"].items():
         text, unit, _ = MEASURES[name]
         value = f"{t['total'] / 10 / r['matches']:+.1f}" if unit == "points" else f"{t['total']:+}"
-        print(f"{text:<30}  {value + ' ' + unit:>14}  {str(t['better']) + '/' + str(t['worse']):>12}  {t['p']:>7.4f}")
+        print(f"{text:<30}  {value + ' ' + unit:>14}  {str(t['better']) + '/' + str(t['worse']):>12}  {small(t['p']):>7}")
     print()
     if not r["solo"]:
         print("Shares are the average change per start. Counts are totals. Less loose time is better.")

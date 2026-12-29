@@ -27,8 +27,9 @@ The current setup is Puck B1692 with CTU 0.6a-b1127 and the S5 tuning. B1572 is 
 | Starts won, tied, lost | 1, 4, 1 | 4, 13, 1 |
 | Time in control | 19.7% / 19.1% | 19.4% / 16.8% |
 | Shots on target | 7 / 3 | 7 / 6 |
+| [Danger](research/danger/README.md), in expected goals | 0.9 / 0.6 | 2.2 / 2.2 |
 
-That does not settle who is better. [Stride](progress/STRIDE.md) changes one input of Edge and also won 4–1.
+That does not settle who is better. The chances were even, so the 4–1 looks like luck. [Stride](progress/STRIDE.md) changes one input of Edge and also won 4–1.
 
 | Against Rush, 1v1 with goalies, 36 shifts | Edge | [Gather](examples/GATHER.md) |
 |---|--:|--:|

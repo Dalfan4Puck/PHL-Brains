@@ -112,6 +112,18 @@ class DocsTest(TestCase):
             self.has("research/one_repeat/README.md", "| {}, Edge in blue | {:.2f} s | {:.2f} m apart |".format(
                 r["start"], r["first_different_second"], r["puck_apart_at_end_m"]))
 
+    def test_danger_study(self):
+        from research.danger.danger import score
+        rounded = []
+        for name in ("s5-dev", "s5-test"):
+            rows = score(ROOT / f"progress/runs/{name}.json.gz")
+            made, against = (sum(row[i] for row in rows) for i in (1, 2))
+            self.has("research/danger/README.md", f"| {made:.2f} to {against:.2f} |")
+            rounded.append(f"{made:.1f} / {against:.1f}")
+        self.has("BENCHMARK.md", "in expected goals | " + " | ".join(rounded) + " |")
+        with self.assertRaises(ValueError):
+            score(ROOT / "progress/runs/ladder-4v4.json.gz")
+
     def test_race_line_study(self):
         pair = load("research/race_line/more_games.recent.json")["overall"]
         old, new = pair["reference"], pair["candidate"]

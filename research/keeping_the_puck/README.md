@@ -1,6 +1,6 @@
 # What decides whether you keep a loose puck?
 
-**A quiet stick, and staying on your skates.** People who arrived like that still had the puck one second later 43% of the time. Everyone else had it 18% of the time. The distance from blade to puck, which [Pickup v1](../../PICKUP.md) scores, tells you less.
+**A quiet stick, and staying on your skates.** People who arrived like that still had the puck one second later 43% of the time. Everyone else had it 18% of the time. The distance from blade to puck, which [Pickup v1](../../benchmarks/v1/README.md) scores, tells you less.
 
 | | |
 |---|---|
