@@ -20,6 +20,8 @@ The last command checks all 7,930 wrist requests against their recorded results.
 
 The empty-rink drill uses a 100 Hz free-flight estimate. Hard means on target at 32 m/s or more. Quick means the strongest contact occurred 10–180 ms after the first swing request. Placed means high or in an outer third. The median on-target speed was 33.94 m/s for both. Drive put more pucks on net with enough speed. This comparison was used during development.
 
+**Want to improve it?** [Try 22 swings from each of 487 moving poses or refit both networks with CUDA](TRAIN.md). The ranking test uses NumPy and runs without a game install.
+
 ## Give it your skater
 
 ```python
