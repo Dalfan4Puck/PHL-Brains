@@ -66,6 +66,24 @@ class PocketTwoTest(unittest.TestCase):
                 more = "{:+} [{}, {}]".format(*map(near, r["pocket 2 minus"]["touch"])).replace("-", "\u2212")
                 self.assertIn(f"{row} | {more} |".replace("|  |", "| |"), page)
 
+    def test_the_page_tells_what_the_game_said(self):
+        page = (HERE / "README.md").read_text(encoding="utf-8").replace("**", "")
+        doc = json.loads((HERE / "results.json").read_text(encoding="utf-8"))
+        game, near = doc["what the game said"], lambda v: str(math.floor(v + .5))
+        turns = game["turns, control in the last 0.15 s, third run"]
+        for side, r in turns.items():
+            self.assertRegex(page, rf"(?i)\| {side}, {r['starts']} starts \| .* \| {r['pocket 2']}% \| {r['touch']}% \|")
+        for side, r in game["G089 alone, every run, starts 31, 31, 30 and 18, 18, 17"].items():
+            self.assertIn(" | game | " + " | ".join(", ".join(map(near, v)) + "%" for v in r.values()) + " |", page)
+            feet, where = side.split(", ")
+            end = doc["Codex's starts"][feet]["forecast"][f"G089, {where}"]["end"]
+            self.assertIn("| forecast | " + " | ".join(near(end[k]) + "%" for k in r) + " |", page)
+        match = game["12 shifts against Gather, Pocket 2 and Gather"]
+        (ours, theirs), (a, b), (c, d) = match["control, s"], match["shots"], match["on target"]
+        self.assertIn(f"for {ours:.1f} seconds, Gather for {theirs:.1f}. He won 2–1, with {a} shots against {b} and {c} against {d} on target", page)
+        open_ice = game["open ice at 6 to 8.2 m/s"]
+        self.assertIn(f"{open_ice['blade']} m | {open_ice['puck across'] / open_ice['seconds']:.2f} | {ours / 12:.1f} s |", page)
+
     @unittest.skipUnless(np, "needs NumPy")
     def test_the_pickup_is_still_gathers(self):
         rng, keys = np.random.default_rng(0), lambda f: np.column_stack([np.rint(np.clip(f[:, :2], -1, 1)), f[:, 2:5] >= .5])

@@ -1,9 +1,11 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const flow = Boolean(window.FLOW_GAMES);
-  const data = flow ? window.FLOW_GAMES : window.DRIVE_GAMES;
-  if (!data || data.clips.length !== (flow?20:5)) {
+  const linkTrials = Boolean(window.LINK_GAMES);
+  const routes = Boolean(window.ROUTE_GAMES);
+  const flow = linkTrials || routes || Boolean(window.FLOW_GAMES);
+  const data = window.LINK_GAMES || window.ROUTE_GAMES || window.FLOW_GAMES || window.DRIVE_GAMES;
+  if (!data || data.clips.length !== (linkTrials?15:routes?26:flow?20:5)) {
     $("loading").textContent = "Could not load the recordings. Reload this page.";
     return;
   }
@@ -13,20 +15,28 @@
   const url = new URL(location.href);
   const colors = ["#1973d2","#dd3949"];
   const fmt = v => v.toFixed(1)+" m/s";
+  const scored = q => q && (q.result==="goal" || Number.isInteger(q.scoredTick));
   function labelShot(q) {
     if (!q) return "No shot";
+    if (scored(q)) return "Goal";
     if (q.result==="keeper") return q.onTarget ? "Saved" : "Goalie touch";
     return ({goal:"Goal",iron:"Post",blocked:"Blocked",wide:"Wide",plane:"No trigger",timeout:"Unresolved"})[q.result] || "Other";
   }
   function lines(q) {
     if (!q) return "The swing ended without a directed shot in the next half second.";
+    if (Number.isInteger(q.scoredTick)) {
+      return "Goal from "+q.depth.toFixed(1)+" m. The puck crossed at "+q.xy[1].toFixed(2)+" m. The goal registered "+(10*(q.scoredTick-q.end))+" ms later.";
+    }
     const path=q.xy? (q.result==="goal" ? "The puck crossed at " : "Projected height was ")+q.xy[1].toFixed(2)+" m. " : "";
     return labelShot(q)+". "+path+"Released "+q.depth.toFixed(1)+" m from the goal line.";
   }
   // Keep each measured attempt, including misses. Open on the goal.
-  const opts = flow ? [5,2,15,4,6,0,1,3,7,8,9,10,11,12,13,14,16,17,18,19].map(i=>{
+  const opts = linkTrials ? data.clips.map((clip,i)=>{
+    const result=labelShot(clip.shot);
+    return [i,clip.bar!=null ? "Off the bar · Goal" : "Leg "+clip.shift+" · "+result,result];
+  }) : flow ? (routes?data.clips.map((_,i)=>i):[5,2,15,4,6,0,1,3,7,8,9,10,11,12,13,14,16,17,18,19]).map(i=>{
     const clip=data.clips[i];
-    const name=clip.style==="active"?"Active":"Smooth";
+    const name=routes ? {snap:"Snap",smooth:"Finish",coach:"Coach",course:"Course",finish:"Original"}[clip.style] : clip.style==="active"?"Active":"Smooth";
     return [i,name+" · "+labelShot(clip.shot),labelShot(clip.shot)];
   }) : [
     [4,"High finish","Goal"],
@@ -51,7 +61,10 @@
       label.textContent=value;
       button.append(label);
     }
-    button.onclick=()=>choose(i);
+    button.onclick=()=>{
+      choose(i);
+      if (linkTrials && !raf && matchMedia("(prefers-reduced-motion: reduce)").matches) seek(play.swing-first);
+    };
     $("shots").append(button);
     return button;
   });
@@ -89,12 +102,20 @@
       const dx=x-sx,dz=z-sz;
       return [w/2+178*(dx*fz-dz*fx),h*.803-178*(dx*fx+dz*fz)-40*y,178];
     };
-    // The replay has body orientation. A fixed eye height and downward pitch
-    // let us inspect that pose without implying a recorded mouse or head camera.
+    // Eye height and pitch are estimates. In Link's optional look-to-net
+    // view turn up to 56 degrees from the body, fading out behind the skater.
+    let vx=fx, vz=fz;
+    if(linkTrials && $("look").checked){
+      const dx=-sx, dz=sign*net-sz, len=Math.max(1.6, Math.hypot(dx,dz));
+      const across=(dx*fz-dz*fx)/len;
+      const angle=across*.98*Math.max(0,Math.min(1,1+(dx*fx+dz*fz)/len));
+      const c=Math.cos(angle), s=Math.sin(angle);
+      vx=c*fx+s*fz; vz=c*fz-s*fx;
+    }
     const theta=.53, cs=Math.cos(theta), sn=Math.sin(theta);
     return (x,y,z)=>{
       const dx=x-sx,dz=z-sz;
-      const side=dx*fz-dz*fx, ahead=dx*fx+dz*fz+.24, below=2.02-y;
+      const side=dx*vz-dz*vx, ahead=dx*vx+dz*vz+.24, below=2.02-y;
       const depth=ahead*cs+below*sn;
       if (depth<.24) return null;
       const scale=498/depth;
@@ -180,7 +201,7 @@
           c.save();c.translate(foot[0],foot[1]);c.rotate(a);
           path(c,[[size*.86,-size*.32],[size*1.35,0],[size*.86,size*.32]],"#fff",2.4,"#fff");c.restore();
         }
-        label(c,foot[0],foot[1],[flow?"F":"D","G","GK"][j],Math.round(size*(keeper ? .76:1)),"#fff");
+        label(c,foot[0],foot[1],[linkTrials?"L":flow?"F":"D",linkTrials?"O":"G","GK"][j],Math.round(size*(keeper ? .76:1)),"#fff");
       }
     }
     if (stick && blade) {
@@ -247,12 +268,17 @@
     }
     path(goal,[[a-35,276],[b+35,276]],"#a4c1d4",4);
     path(goal,[[a,276],[a,top],[b,top],[b,276]],"#ff666c",9);
+    if (linkTrials && play.bar!=null && r && r.xy) {
+      const trail=play.track.slice(play.bar-first, r.end-first+1).map(p=>[px(sign*p[0]),py(p[1])]);
+      path(goal,trail,"#fff",4);
+      disk(goal,trail[0],11,"#ffae60","#071e2f",4);
+    }
     if (r && r.xy) {
       const p=[px(sign*r.xy[0]),py(r.xy[1])];
-      const color=r.result==="goal" ? "#66e4cd" : "#ffae60";
+      const color=scored(r) ? "#66e4cd" : "#ffae60";
       disk(goal,p,17,color,"#071e2f",6);disk(goal,p,6,"#132839");
     } else label(goal,304,178,r?"No projection":"No shot recorded",24,"#cbe2f3");
-    label(goal,304,311,r ? r.result==="goal" ? "GOAL LINE" : "PROJECTED AT NET" : "SHOT MAP",20,"#bfd7e7");
+    label(goal,304,311,r ? scored(r) ? "GOAL LINE" : "PROJECTED AT NET" : "SHOT MAP",20,"#bfd7e7");
   }
   function render(t) {
     frame=t;const q=play.track[t], project=makeLens(q);
@@ -260,6 +286,7 @@
     const shot=play.shot;
     $("phase").textContent = (shot && stamp>=shot.end) ? opts[active][2] :
       stamp<play.swing ? "Approach" : shot && stamp>=shot.tick ? "Released" : stamp<=play.swing+43 ? "Swing" : "Recovery";
+    if (linkTrials && stamp===play.bar) $("phase").textContent="Crossbar";
     $("time").textContent = ((stamp+1)/100).toFixed(2)+" s";
     $("power").textContent = fmt(Math.hypot(q[3],q[5]));
     $("gap").textContent = Math.hypot(q[14]-q[0],q[15]-q[1],q[16]-q[2]).toFixed(2)+" m";
@@ -282,6 +309,7 @@
     }
   }
   function link(){
+    if (linkTrials && active!==0) url.searchParams.delete("moment");
     url.searchParams.set("shot",String(active+1));
     url.searchParams.set("view",view);
     try {history.replaceState(null,"",url);} catch {}
@@ -294,12 +322,24 @@
     sign=team?1:-1;
     $("stage").className="stage "+(team?"red":"blue");
     $("name").textContent=play.start+" · "+name;
+    if(routes){
+      $("team").textContent=name.split(" · ")[0];
+      $("compare").textContent=i===0?"See the save from here":"See the goal from here";
+      $("compare").setAttribute("aria-label",i===0?"Switch to the saved shot at this moment":"Switch to the goal at this moment");
+      $("compare").hidden=i>1;
+    }
     $("bar").max=String(last);
     $("onset").style.left=(100*(play.swing-first)/last)+"%";
     $("match").href=(flow?"flow-"+play.style+".html":"games.html")+"?shift="+play.shift+"&time="+Math.max(0,first/100);
     const shot=play.shot;
+    if(linkTrials){
+      $("impact").hidden=play.bar==null;
+      $("match").href="link-duel.html?leg="+play.shift+"&second="+(first/100).toFixed(2)+"&view=forward";
+    }
     $("speed").textContent=shot ? fmt(shot.speed) : "—";
-    $("verdict").textContent=lines(shot);
+    $("verdict").textContent=linkTrials && play.bar!=null
+      ? "Crossbar at 1.51 m. Goal 60 ms later at 1.13 m. Release depth 4.19 m."
+      : lines(shot);
     $("delay").textContent=shot ? (10*(shot.tick+1-play.swing))+" ms" : "—";
     buttons.forEach((b,n)=>b.setAttribute("aria-pressed",String(n===i)));
     target();link();now=0;wait=0;previous=0;render(0);
@@ -330,15 +370,23 @@
   }
   function angle(name) {
     view=name;
+    if(linkTrials) $("lookLabel").hidden=view!=="eyes";
     cameras.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===view)));
     render(frame);link();
   }
   for(const b of cameras) b.onclick=()=>angle(b.dataset.view);
+  if (linkTrials) $("impact").onclick=()=>{ if(play.bar!=null)seek(play.bar-first); };
+  if (routes) $("compare").onclick=()=>{
+    const offset=frame+first-play.swing;
+    choose(1-active);
+    seek(play.swing-first+offset);
+  };
   $("go").onclick=toggle;
   $("next").onclick=()=>seek(frame+1);
   $("back").onclick=()=>seek(frame-1);
   $("bar").oninput=()=>seek(Number($("bar").value));
   $("load").onclick=()=>seek(play.swing-first);
+  if(linkTrials) $("look").onchange=()=>render(frame);
   $("trails").onchange=()=>{trail=$("trails").checked;render(frame);};
   document.addEventListener("keydown",e=>{
     if (e.target.matches("input,button,a,select")||e.metaKey||e.ctrlKey||e.altKey)return;
@@ -352,6 +400,7 @@
   const query=Number(url.searchParams.get("shot"));
   $("loading").hidden=true;$("stage").hidden=false;
   choose(query>=1&&query<=opts.length&&Number.isInteger(query)?query-1:0);angle(view);
-  if(!matchMedia("(prefers-reduced-motion: reduce)").matches)toggle();
+  if (linkTrials && url.searchParams.get("moment")==="bar" && play.bar!=null) seek(play.bar-first);
+  else if(!matchMedia("(prefers-reduced-motion: reduce)").matches)toggle();
   else seek(play.swing-first);
 })();

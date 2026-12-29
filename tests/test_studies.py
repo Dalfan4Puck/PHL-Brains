@@ -429,22 +429,52 @@ class StudiesTest(TestCase):
                  f"In {found['possible']} of the 105 starts")
 
     def test_goalie(self):
-        house, people = load("goalie")["house"], load("goalie")["people"]
+        report = load("goalie")
+        house, people, drill = (report[k] for k in ("house", "people", "drill"))
         (near, near_shots), (goals, shots) = house["metres"][0], house["on_target"]
+        shares = [r[0] / r[1] for r in people["metres"]]
         self.has("goalie", f"{near} of {near_shots} shots on target from less than 7 m, and {goals - near} of {shots - near_shots} from farther",
+                 "{:.0%} go in from less than 7 m, {:.0%} from 7 to 16 m and {:.0%} from farther out".format(*shares),
                  "{} series with {:,} films".format(house["runs"], house["films"]),
                  *(f"| {n} | {g} |" for g, n in house["metres"]),
-                 "{} of {:,} shots on target went in, in {} human games".format(*people["on_target"][:2], people["games"]),
-                 "The films have {} such crossings".format(house["late"]["crossings"]))
+                 "{} of {:,} hard shots on target went in, in {} human games".format(*people["on_target"][:2], people["games"]),
+                 "{} of the {} goals in these games".format(people["on_target"][0], people["all_goals"]),
+                 "The films have {} such crossings".format(house["late"]["crossings"]),
+                 "The other {} goals came without one".format(house["goals_without_a_crossing"]))
+        self.assertEqual((people["games"], house["shot_within_a_second"], house["goals_of_these"]), (112, 2, 2))
         for part, who in ((house, "House goalie, metres from the middle"), (people, "People's goalies")):
             at = {r["seconds"]: r["goalie"] for r in part["late"]["after"]}
+            self.assertLess(at[.7], 0)
             self.has("goalie", f"| {who} | " + " | ".join(f"{at[s]:.1f}".replace("-", "−") for s in (0, .3, .5, .8)) + " |")
         for r in people["turn"]:
             for g, n, *_ in r["by_turn"]:
-                self.has("goalie", f"{g} of {n}")
-        rule = house["rule"]
-        self.has("goalie", f"{rule['goal_above_save']:.0%} of the time", "{} of {} went in".format(*rule["sure"]), "it was {} of {}".format(*rule["hopeless"]),
-                 f"it expected {rule['expected']:.0f} goals and {goals} came")
+                self.has("goalie", f"{g} of {n}, {g / n:.0%}")
+
+    def test_goalie_drill(self):
+        beats, place, air = (load("goalie")["drill"][k] for k in ("beats", "place", "air"))
+        for r in beats["beside_him"]:
+            g, n = r["all"]
+            self.has("goalie", f"{g} of {n}, {g / n:.0%}", " | ".join("{} of {}".format(*c) for c in r["low_middle_high"]) + " |")
+        fast, slower = air["seen"][3], air["seen"][1]
+        self.has("goalie", f"{beats['on_target']:,} shots on target", f"the {beats['close'][1]} from less than 8 m",
+                 "the odds of a goal by {:.1f} [{:.1f}, {:.1f}]".format(*beats["odds_per_30_cm_higher"]),
+                 "has {:.1f} times the odds of a softer one [{:.1f}, {:.1f}]".format(*beats["odds_when_hard"]),
+                 f"still have {fast['after_03']:.1f} m/s after 0.3 seconds", f"30 to 35 still have {slower['after_03']:.1f}",
+                 "In {faster_than_3:.0%} of the {pictures} close starts".format(**place["drill"]), "in {faster_than_3:.1%} of the pictures".format(**place["match"]),
+                 f"{place['drill']['metres_out']:.1f} m instead of {place['match']['metres_out']:.1f} m",
+                 f"{100 * air['off_after_a_quarter_second']['metres']:.0f} cm from its real place",
+                 *("({out:.1f} and {per_sine:.1f})".format(**place[k]) for k in ("stands", "stands_when_the_puck_is_close")))
+        for found, used in zip((air["slows"], air["brakes"], air["fast"], place["stands"]["out"], place["stands"]["per_sine"]), air["shipped"] + place["shipped"]):
+            self.assertAlmostEqual(found / used, 1, delta=.03)
+
+    def test_goalie_rule(self):
+        rule, (goals, shots) = load("goalie")["house"]["rule"], load("goalie")["house"]["on_target"]
+        for r, name in zip(rule["rows"], ("under 10%", "10 to 50%", "50% or more")):
+            self.has("goalie", f"| {name} | {r['shots']} | {r['expected']:.1f} | {r['goals']} |")
+        low, high = (f"{100 * v:+.0f}".replace("-", "−") for v in rule["ahead_of_distance"])
+        self.has("goalie", f"| all | {shots} | {rule['expected']:.1f} | {goals} |", "{:.1f} more goals came than it expected [{:.1f}, {:.1f}]".format(*rule["more_came"]),
+                 f"{rule['goal_above_save']:.0%} of the time, and {rule['distance_alone']:.0%} if we only look at the distance",
+                 f"from just {rule['starts']} starts", f"[{low}, {high} points]")
 
     @skipUnless(find_spec("numpy"), "needs NumPy")
     def test_more_starts(self):
