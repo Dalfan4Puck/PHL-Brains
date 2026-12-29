@@ -2,7 +2,7 @@
 
 **Win more play against the same opposition.** Use human games to see how the team gets there. We want a skater who can recover a puck, control it at pace, create a useful pass, finish an opening and defend the counterattack. We also want teammates with different strengths. Two skaters can help the team in different ways.
 
-[Challenge](CHALLENGE.md) · [Run the ladder](SANDBOX.md#choose-the-ice) · [Paired scoring](BENCHMARK.md) · [Human data by game](phl_brains/ctu/humans.json)
+[Watch a measured shift](https://dalfan4puck.github.io/PHL-Brains/) · [Challenge](CHALLENGE.md) · [Run the ladder](SANDBOX.md#choose-the-ice) · [Paired scoring](BENCHMARK.md) · [Human data by game](phl_brains/ctu/humans.json)
 
 ## Read a scorecard
 

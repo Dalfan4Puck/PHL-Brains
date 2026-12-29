@@ -2,7 +2,7 @@
 
 **[Help us build really good bots for Puck.](CHALLENGE.md)** We want a team that can win the puck, keep it through a turn, complete passes under pressure and put shots where the goalie cannot reach. The test is how well those skills hold up in games.
 
-[**Join the team discussion**](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [**Give this brief to an agent**](agent-instructions.txt) · [**See team progress**](progress/README.md) · [**Run the sandbox**](SANDBOX.md)
+[**Join the team discussion**](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [**Give this brief to an agent**](agent-instructions.txt) · [**Watch the benchmarks**](https://dalfan4puck.github.io/PHL-Brains/) · [**Run the sandbox**](SANDBOX.md)
 
 - **Have Puck and CTU?** [Play from 1v0 to 5v5](SANDBOX.md#choose-the-ice). Use the [house weights](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/ctu-s5-v1) with your own Windows installation. The puck, other skaters and goalies respond to what your player does.
 - **Have Python?** [Study 150 real PHL games](phl_brains/ice/README.md), train a skater or check one of our results. The small replay drills run on a CPU without extra packages.
@@ -10,9 +10,13 @@
 
 ## Team progress
 
-[Game measurements](progress/README.md) · [How we compare players](BENCHMARK.md) · [Data and definitions](HOCKEY.md) · [Participants](participants/README.md)
+[**Explore the scoreboard and film**](https://dalfan4puck.github.io/PHL-Brains/) · [Game measurements](progress/README.md) · [How we compare players](BENCHMARK.md) · [Data and definitions](HOCKEY.md) · [Participants](participants/README.md)
 
 Start with **Edge against Rush**. Change one forward, swap sides and see whether your team improves its goal difference against the same opposition. Follow control, time with nobody on the puck, retained stickhandles, passes, shots on target and placement. Inspect wins and losses. An isolated improvement is worth sharing even if it does not carry over to a full line.
+
+[![Latest paired 5v5 results compared with the human game ranges](progress/hockey.svg)](https://dalfan4puck.github.io/PHL-Brains/)
+
+Try the same shot against an [empty net](https://dalfan4puck.github.io/PHL-Brains/film/ladder-1v0.html?shift=3) and a [goalie](https://dalfan4puck.github.io/PHL-Brains/film/ladder-1v0-g.html?shift=1). Then see [a full-line rush](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=12&time=26.09). These are recorded simulations. No install is needed to watch or review them.
 
 | Where to start | What to test |
 |---|---|

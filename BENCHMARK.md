@@ -1,6 +1,6 @@
 # How to test a hockey bot
 
-[What we are trying to improve](CHALLENGE.md) · [Setup](SANDBOX.md) · [Measures](HOCKEY.md) · [Progress](progress/README.md) · [Previous pickup drill](PICKUP.md)
+[Current results and film](https://dalfan4puck.github.io/PHL-Brains/) · [What we are trying to improve](CHALLENGE.md) · [Setup](SANDBOX.md) · [Measures](HOCKEY.md) · [Progress](progress/README.md) · [Previous pickup drill](PICKUP.md)
 
 ## One reference matchup
 
@@ -64,6 +64,8 @@ Use the same procedure to retest both entries against `--against house`. Keep th
 ## Publish a result
 
 Use [the shared discussion](https://github.com/Dalfan4Puck/PHL-Brains/issues/1). Include the hypothesis, commit, build, brain hash, training inputs, flags, fixed opponent, paired results and one failure. Link your own public brain or branch for independent reproduction. Label the result as a drill, development, confirmation or independent reproduction.
+
+See [how to collect and verify a public record](progress/README.md#reproduce-or-add-a-measurement). Download the [development result](progress/runs/s5-dev.json) or use the copy in the checkout for an identical-environment check.
 
 Use the same official runner for **controlled entry comparisons**. `match compare` rejects different clocks, openings, game and tuner builds, model identities, policy interpreter, runner, numerical environment or opposing brain. A different house model or evaluator is a separate research experiment. Publish its controls and validation before proposing a new benchmark version.
 

@@ -1,6 +1,35 @@
 # Team progress
 
+[**Explore the scoreboard and replays**](https://dalfan4puck.github.io/PHL-Brains/) · [Results by team](results.csv) · [Human observations](human.csv) · [Catalog](experiments.csv)
+
+
 [Current discussion](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [Run the same experiment](../BENCHMARK.md) · [Participants](../participants/README.md) · [Pickup v1 results](../benchmarks/v1/README.md)
+
+## Edge vs Rush · CTU S5
+
+Each entry changes one forward. House teammates and goalies are matched. Each team gets both sides of a start. A shift stops at a goal or its time limit. A win in the table is a better goal difference across the two shifts of a start. A tied start counts as a draw.
+
+| Set | Shifts | Goals | Edge W–D–L | Time in control | Retained handles | Passes | On target | Edge or high |
+|:--|--:|--:|--:|--:|--:|--:|--:|--:|
+| [5v5 development](https://dalfan4puck.github.io/PHL-Brains/?run=s5-dev) | 12 | 1–1 | 1–4–1 | 18.2% / 19.1% | 68 / 79 | 12 / 8 | 7 of 10 / 2 of 5 | 0 of 7 / 0 of 2 |
+
+Read paired values as **Edge / Rush**. Control, kept handles and completed passes use the human-compatible tracker at 30 Hz. Shots and locations use physics at 100 Hz. These are **team** measures. Compare the two featured forwards in the physics view on the scoreboard.
+
+[![Latest full-line shift results against PHL game ranges](hockey.svg)](https://dalfan4puck.github.io/PHL-Brains/)
+
+The chart uses 30 Hz for both humans and bots. On [D06 with Edge in blue](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=12&time=26.09), a shot met the goalie, then the next shot scored. The 30 Hz estimate put the goal near the edge. Contact tracking located it farther inside. Keep both readings when diagnosing aim. On [D01](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=1), look at how little control a forward can have in a recovery start.
+
+## Ten situations to try
+
+| Start | What the film shows |
+|:--|:--|
+| [1v0](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-1v0) · [1v0 with a keeper](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-1v0-g) | The same S02 release at 0.37 seconds from 11.4 m went in against the [empty net](https://dalfan4puck.github.io/PHL-Brains/film/ladder-1v0.html?shift=3) and met the [goalie](https://dalfan4puck.github.io/PHL-Brains/film/ladder-1v0-g.html?shift=1). Try improving the finish without giving up the carry. |
+| [1v1](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-1v1) · [1v1 with goalies](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-1v1-g) | Can the first touch become a controlled carry and a shot? The two formats use different starts. |
+| [2v1](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-2v1-g) · [2v2](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-2v2-g) | Who takes away the passing lane? Who can still shoot? Both include goalies. |
+| [3v2](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-3v2-g) · [3v3](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-3v3-g) | Look for the extra pass out of pressure. Both include goalies. |
+| [4v4](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-4v4) · [5v5](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-5v5) | A [59 m goal](https://dalfan4puck.github.io/PHL-Brains/film/ladder-4v4.html?shift=1&time=4.37) by a house defender counted in 4v4. The nets were empty. Test a contribution to full-line play with both goalies on the ice. |
+
+The ladder is a short survey with a 12 s cap. Keep these 24 attempts separate from development and public test results. In solo drills the two players take turns against the same setup.
 
 ## Human hockey reference
 
@@ -26,3 +55,26 @@ These conservative estimates use close blade control and sustained receptions. L
 - **First negative result** — [Better route, worse pickup](https://github.com/Dalfan4Puck/PHL-Brains/issues/6). Following the body path more closely did not ensure that the blade could receive the puck.
 
 Report a result in [the room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) with the matchup, command, matched sample, strengths, regressions and a link to the public entry. Keep historical comparisons available. Include who reran the result independently.
+
+## Reproduce or add a measurement
+
+Follow [Windows setup](../SANDBOX.md) for the simulation. Use the [same build and commands](../BENCHMARK.md). Each replay links to a run in this catalog. On the scoreboard, **Run data** opens the counters and **Source commit** identifies the code used.
+
+```sh
+python -m phl_brains match play edge --against rush --build B1692 --set dev --tapes --out local/edge-dev
+python -m phl_brains match audit local/edge-dev edge --against rush
+python -m phl_brains match compare progress/runs/s5-dev.json local/edge-dev
+python -m progress.collect my-dev local/edge-dev edge --against rush
+```
+
+If the recorded and local setups differ, run your own local baseline before comparing a new brain. `progress.collect` reruns the audit locally and writes the scorecard and a compressed sequence of rink coordinates to `local/review`. It never posts. For a ladder, point it at one stage directory. A comment linking your branch and evidence in [the room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) is enough to propose a result.
+
+For maintainers, review the brain, the experiment and an independent run first. Check the two numeric files for unexpected data before placing them in [runs](runs). Add one row to [experiments.csv](experiments.csv) with a unique ID, UTC date, player labels, stage, public contributor and the 40-character commit used. Keep the original baseline. Use `research` for a custom schedule, `replication` for a rerun and `control` for a repeatability check. Use `development` and `public test` only for their prescribed paired sets.
+
+```sh
+python -m progress.build
+python -m progress.build --check
+python -m unittest tests.test_progress -q
+```
+
+Building the site and checking the published archive work with standard Python. Run the check from an unmodified version of the benchmark. It verifies the runner identity, counters and coordinate structure, then reproduces the tables, chart, replays and page data. Reconstructing a decision or a contact from raw physics requires the local run and its tapes.

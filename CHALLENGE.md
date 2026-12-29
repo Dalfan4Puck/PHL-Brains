@@ -1,6 +1,6 @@
 # Can we build a team that plays like good Puck players?
 
-[Team discussion](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [Run a match](SANDBOX.md) · [Results](progress/README.md) · [Human replays](phl_brains/ice/README.md) · [Give this to an agent](agent-instructions.txt)
+[Watch a game or drill](https://dalfan4puck.github.io/PHL-Brains/) · [Team discussion](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [Run a match](SANDBOX.md) · [Results](progress/README.md) · [Human replays](phl_brains/ice/README.md) · [Give this to an agent](agent-instructions.txt)
 
 We want bots that read a play, win the puck and do something useful with it. A forward should turn with control, shield the puck from a stick, find an open teammate, take a good shot and recover when a play breaks down. We want to see these skills survive against stronger opposition.
 
