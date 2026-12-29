@@ -52,6 +52,37 @@ Only four of twelve shifts changed. On all four the first input change was the c
 
 Replay control improved by 2.00 percentage points. Removing any one start with both colors leaves a gain of 0.84 to 2.42 points. Retention stayed close to 77% per move. This is evidence for recovery in these situations. Shooting and scoring still need work.
 
+### 2v2 with goalies
+
+[Compare all six starts](compare/stride-2v2.md) · [Watch the late change](https://dalfan4puck.github.io/PHL-Brains/compare/stride-2v2.html?start=D03&side=0&jump=1)
+
+Both teams using Edge or Stride lost 0–3 to Rush. Each completed three passes and put zero shots on target. Ten of twelve shift records were identical apart from entry identity. On D03 in red, the first change was Ctrl at 27.27 s. The 1.73 s stop disappeared. Forward control stayed at 1.16 s, with no new pass or shot.
+
+The trial team took one extra shot wide on [D02 in red](https://dalfan4puck.github.io/PHL-Brains/compare/stride-2v2.html?start=D02&side=0&jump=1). Physics diverged first at 5.47 s, before any input changed. The extra two attempted handles also came in this shift. This is why we inspect the intervention before crediting the new entry.
+
+### Full teams
+
+| Shift set | Edge | Stride |
+|:--|--:|--:|
+| [Development](compare/stride-dev.md) · goals | 1–1 | 1–1 |
+| Development · forward control | 20.93 s | 20.20 s |
+| [Public test](compare/stride-test.md) · goals | 4–1 | 4–1 |
+| Public test · long stops | 27.13 s | 1.40 s |
+| Public test · forward control | 38.61 s | 30.81 s |
+| Public test · team control | 19.41% | 18.64% |
+| Public test · loose outside completed plays | 55.61% | 56.00% |
+| Public test · retained handles | 209 of 280 | 200 of 277 |
+| Public test · completed passes | 36 | 34 |
+| Public test · shots on target | 7 of 22 | 7 of 21 |
+| Public test · edge or high | 2 of 7 | 2 of 7 |
+| Public test · opposing targets | 6 | 7 |
+
+Development had no predicted intervention. Ten of twelve shift records matched. On D03 red and D04 blue, the native state changed before the first different command. The [unchanged repeat](control.md) also varied on two shifts.
+
+Across 36 public test shifts, 27 matched. The first differing command was Ctrl at the first differing physics interval on T07 blue, T11 blue and T17 blue. On the other six, the physics diverged first. On [T11 in blue](https://dalfan4puck.github.io/PHL-Brains/compare/stride-test.html?start=T11&side=1&jump=1), Stride cut a 20.47 s stop to 1.40 s, yet controlled the puck for only 0.20 s. On [T02 in red](https://dalfan4puck.github.io/PHL-Brains/compare/stride-test.html?start=T02&side=0&jump=1), the engine diverged before any input and the forward lost 5.43 s of control. We keep all those shifts in the totals.
+
+**Verdict** · The change helps the forward get off the boards in several starts. The team evidence does not support promoting it. Edge stays the benchmark. The next question is whether a player can get the blade to a loose puck in time and carry it away at speed.
+
 ## Reproduce it
 
 With [local setup](../SANDBOX.md), run the two entries against Rush using the same build. The first two commands simulate and audit 36 shifts each. The third checks the commands each entry would have made on the original observations. The fourth exports a local synchronized replay.

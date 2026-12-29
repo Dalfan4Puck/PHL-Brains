@@ -38,3 +38,63 @@ team-1v1-g,stride-1v1,,forwardWall,Forward on boards (s / start),2.07,0.01833333
 team-1v1-g,stride-1v1,,forwardNet,Forward on net frame (s / start),0.03333333333333333,0.03333333333333333,0.0,,0.0,0.0,6,6
 team-1v1-g,stride-1v1,,forwardHands,fraction,0.741935,0.736842,-0.005093000000000014,,-0.015325000000000033,0.007499999999999951,6,6
 team-1v1-g,stride-1v1,,forwardPressure,fraction,0.75,0.769231,0.019230999999999998,,0.0,0.04761899999999997,6,6
+team-2v2-g,stride-2v2,,margin,Goal difference / pair,-0.5,-0.5,0.0,,0.0,0.0,6,6
+team-2v2-g,stride-2v2,,free,fraction,0.768995,0.772799,0.0038040000000000296,,-0.0006099999999999994,0.004892999999999925,6,6
+team-2v2-g,stride-2v2,,unresolved,fraction,0.755257,0.758005,0.0027480000000000837,,-0.0006099999999999994,0.0037000000000000366,6,6
+team-2v2-g,stride-2v2,,control,fraction,0.123322,0.123851,0.0005290000000000017,,0.0,0.0006529999999999869,6,6
+team-2v2-g,stride-2v2,,keptControl,fraction,0.185185,0.185185,0.0,,0.0,0.0,6,6
+team-2v2-g,stride-2v2,,keptPerMinute,Retained handles / min,5.89665,5.89665,0.0,,0.0,0.0,6,6
+team-2v2-g,stride-2v2,,consistency,fraction,0.62,0.596154,-0.023846000000000034,,-0.03095199999999998,0.0,6,6
+team-2v2-g,stride-2v2,,passesPerMinute,Completed passes / min,0.570644,0.570644,0.0,,0.0,0.0,6,6
+team-2v2-g,stride-2v2,,targetRate,On target / team-minute,0.0,0.0,0.0,,0.0,0.0,6,6
+team-2v2-g,stride-2v2,,targetShare,fraction,0.0,0.0,0.0,,0.0,0.0,6,6
+team-2v2-g,stride-2v2,,quality,fraction,,,,,,,0,6
+team-2v2-g,stride-2v2,,cornerRate,High corners / team-minute,0.0,0.0,0.0,,0.0,0.0,6,6
+team-2v2-g,stride-2v2,,distanceRate,8+ m on target / team-minute,0.0,0.0,0.0,,0.0,0.0,6,6
+team-2v2-g,stride-2v2,,allowed,Opposing targets / minute,0.19021652981644105,0.19021652981644105,0.0,,0.0,0.0,6,6
+team-2v2-g,stride-2v2,,forwardTime,Forward seconds in control / start,2.335,2.341666666666667,0.006666666666666821,,0.0,0.008000000000000451,6,6
+team-2v2-g,stride-2v2,,forwardMoving,Forward moving in control (s / start),2.2016666666666667,2.2083333333333335,0.006666666666666821,,0.0,0.008000000000000451,6,6
+team-2v2-g,stride-2v2,,forwardWall,Forward on boards (s / start),0.0,0.0,0.0,,0.0,0.0,6,6
+team-2v2-g,stride-2v2,,forwardNet,Forward on net frame (s / start),0.0,0.0,0.0,,0.0,0.0,6,6
+team-2v2-g,stride-2v2,,forwardHands,fraction,0.818182,0.818182,0.0,,0.0,0.0,6,6
+team-2v2-g,stride-2v2,,forwardPressure,fraction,0.5,0.5,0.0,,0.0,0.0,5,6
+s5-dev,stride-dev,s5-control,margin,Goal difference / pair,0.0,0.0,0.0,0.0,0.0,0.0,6,6
+s5-dev,stride-dev,s5-control,free,fraction,0.611746,0.627003,0.015256999999999965,0.002974000000000032,0.003595000000000015,0.018443000000000098,6,6
+s5-dev,stride-dev,s5-control,unresolved,fraction,0.520775,0.542366,0.021591000000000027,-0.00019199999999996997,-0.00023200000000000998,0.026330999999999993,6,6
+s5-dev,stride-dev,s5-control,control,fraction,0.19691,0.182036,-0.014873999999999998,-9.600000000001274e-05,-0.017979000000000023,-0.00011600000000000499,6,6
+s5-dev,stride-dev,s5-control,keptControl,fraction,0.333333,0.30303,-0.03030299999999997,-0.00938899999999998,-0.04188700000000001,-0.01109899999999997,6,6
+s5-dev,stride-dev,s5-control,keptPerMinute,Retained handles / min,13.127339,11.745514,-1.3818249999999992,-0.17272799999999933,-1.6703399999999995,-0.20879199999999898,6,6
+s5-dev,stride-dev,s5-control,consistency,fraction,0.745098,0.73913,-0.005968000000000084,0.004901999999999962,-0.01934999999999998,0.006753000000000009,6,6
+s5-dev,stride-dev,s5-control,passesPerMinute,Completed passes / min,2.072738,2.072738,0.0,0.17272799999999977,-0.208793,0.20879299999999978,6,6
+s5-dev,stride-dev,s5-control,targetRate,On target / team-minute,1.209120221096269,1.209120221096269,0.0,0.0,0.0,0.0,6,6
+s5-dev,stride-dev,s5-control,targetShare,fraction,0.777778,0.7,-0.07777800000000001,-0.07777800000000001,-0.13333300000000003,0.0,6,6
+s5-dev,stride-dev,s5-control,quality,fraction,0.0,0.0,0.0,0.0,0.0,0.0,6,6
+s5-dev,stride-dev,s5-control,cornerRate,High corners / team-minute,0.0,0.0,0.0,0.0,0.0,0.0,6,6
+s5-dev,stride-dev,s5-control,distanceRate,8+ m on target / team-minute,0.8636573007830494,0.8636573007830494,0.0,0.0,0.0,0.0,6,6
+s5-dev,stride-dev,s5-control,allowed,Opposing targets / minute,0.5181943804698296,0.34546292031321973,-0.17273146015660984,0.0,-0.20879732739420936,0.0,6,6
+s5-dev,stride-dev,s5-control,forwardTime,Forward seconds in control / start,3.4883333333333333,3.3666666666666667,-0.12166666666666659,0.0,-0.14600000000000035,0.0,6,6
+s5-dev,stride-dev,s5-control,forwardMoving,Forward moving in control (s / start),3.275,3.06,-0.21499999999999986,-0.09333333333333327,-0.2580000000000009,-0.1120000000000001,6,6
+s5-dev,stride-dev,s5-control,forwardWall,Forward on boards (s / start),0.08,0.08,0.0,0.0,0.0,0.0,6,6
+s5-dev,stride-dev,s5-control,forwardNet,Forward on net frame (s / start),0.0,0.0,0.0,0.0,0.0,0.0,6,6
+s5-dev,stride-dev,s5-control,forwardHands,fraction,0.725,0.75,0.025000000000000022,0.01184200000000002,0.01634000000000002,0.03586200000000006,6,6
+s5-dev,stride-dev,s5-control,forwardPressure,fraction,0.647059,0.6875,0.04044099999999995,0.0,0.0,0.05128200000000005,6,6
+s5-test,stride-test,,margin,Goal difference / pair,0.16666666666666666,0.16666666666666666,0.0,,0.0,0.0,18,18
+s5-test,stride-test,,free,fraction,0.638083,0.641561,0.003478000000000092,,-0.0019369999999999665,0.007960000000000078,18,18
+s5-test,stride-test,,unresolved,fraction,0.556074,0.560049,0.003975000000000062,,-0.0014089999999999936,0.01039000000000001,18,18
+s5-test,stride-test,,control,fraction,0.194124,0.186407,-0.007717000000000002,,-0.010531000000000013,0.0008100000000000052,18,18
+s5-test,stride-test,,keptControl,fraction,0.325714,0.305556,-0.02015800000000001,,-0.023770000000000013,-0.009380999999999973,18,18
+s5-test,stride-test,,keptPerMinute,Retained handles / min,12.460254,11.923688,-0.5365660000000005,,-0.6339810000000003,0.0,18,18
+s5-test,stride-test,,consistency,fraction,0.746429,0.722022,-0.024406999999999957,,-0.028281,-0.013893999999999962,18,18
+s5-test,stride-test,,passesPerMinute,Completed passes / min,2.146264,2.027027,-0.11923700000000004,,-0.1901949999999999,-0.06339799999999984,18,18
+s5-test,stride-test,,targetRate,On target / team-minute,0.417329093799682,0.417329093799682,0.0,,0.0,0.0,18,18
+s5-test,stride-test,,targetShare,fraction,0.318182,0.333333,0.01515099999999997,,0.0,0.01842100000000002,18,18
+s5-test,stride-test,,quality,fraction,0.285714,0.285714,0.0,,0.0,0.0,18,18
+s5-test,stride-test,,cornerRate,High corners / team-minute,0.05961844197138315,0.05961844197138315,0.0,,0.0,0.0,18,18
+s5-test,stride-test,,distanceRate,8+ m on target / team-minute,0.2384737678855326,0.2384737678855326,0.0,,0.0,0.0,18,18
+s5-test,stride-test,,allowed,Opposing targets / minute,0.35771065182829886,0.417329093799682,0.05961844197138316,,0.0,0.06339814032121727,18,18
+s5-test,stride-test,,forwardTime,Forward seconds in control / start,2.145,1.7116666666666667,-0.43333333333333335,,-0.47823529411764687,-0.13941176470588235,18,18
+s5-test,stride-test,,forwardMoving,Forward moving in control (s / start),1.9594444444444445,1.5555555555555556,-0.40388888888888896,,-0.4323529411764704,-0.1452941176470588,18,18
+s5-test,stride-test,,forwardWall,Forward on boards (s / start),0.21444444444444444,0.04,-0.17444444444444443,,-0.18470588235294116,-0.08411764705882352,18,18
+s5-test,stride-test,,forwardNet,Forward on net frame (s / start),0.007777777777777778,0.007777777777777778,0.0,,0.0,0.0,18,18
+s5-test,stride-test,,forwardHands,fraction,0.71875,0.678571,-0.040178999999999965,,-0.057022999999999935,-0.015669999999999962,18,18
+s5-test,stride-test,,forwardPressure,fraction,0.611111,0.5,-0.11111099999999996,,-0.166667,-0.05882299999999996,18,18
