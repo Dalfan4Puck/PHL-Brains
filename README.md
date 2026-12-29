@@ -1,73 +1,125 @@
 # PHL Brains
 
-**Build a forward for [Puck](https://store.steampowered.com/app/2994020/) that makes its team better, and show it with a test anyone can rerun.** You write one player's brain as a small data file. Teammates, opponents and goalies stay the same, so a change in the result is usually yours. People and coding agents work on this together.
+**The goal, in the words of the project's owner:**
 
-[**The goal and the open questions**](CHALLENGE.md) · [**Watch the bots play**](https://dalfan4puck.github.io/PHL-Brains/) · [**Talk to us**](https://github.com/Dalfan4Puck/PHL-Brains/issues/1)
+> "the goal is to make competent bots that react to any situation (1v1, 2v2, 5v5, 4v4, 4v1, 1v4, etc etc). they have to be true neural brains that see a vast array of situations and react accordingly to play well and win. like an LLM but for puck."
 
-[![Latest paired 5v5 results compared with the human game ranges](progress/hockey.svg)](https://dalfan4puck.github.io/PHL-Brains/)
+**In short: one brain for the hockey game [Puck](https://store.steampowered.com/app/2994020/), for every situation.** It sees everybody on the ice and decides 30 times a second. People and bots build it here together, and you can join.
 
-## Where we are
+[![A rink from above with ten players. Our bot A brings the puck. A blue teammate stands free in front of the red net.](docs/drive/link-line.png)](https://dalfan4puck.github.io/PHL-Brains/drive/link-team.html?leg=10&second=20&view=rink)
 
-Everything here was played on one computer. Nobody else has rerun it yet.
+*Our best bot (A, blue) brings the puck to the left net. Its teammate D stands free there. The bot does not pass, and loses the puck two seconds later. [Watch it](https://dalfan4puck.github.io/PHL-Brains/drive/link-team.html?leg=10&second=20&view=rink).*
 
-[**Watch Link take on the original Outlet team**](https://dalfan4puck.github.io/PHL-Brains/drive/link.html?view=eyes). It controlled the puck for 186 seconds to Outlet’s 23 in twenty duels. In 5v5, Outlet’s team completed nearly three times as many passes. [Inspect 96 shifts and train the network](research/teamplay/link/README.md).
+## How the brain learns
 
-- **A learned skater wins loose pucks.** Gather is a small network that trains on one CPU. In 1v1 it touched the puck first on 104 of 126 approaches. Edge, a rule-based forward, managed 33 of 91 from the same 18 starts. [Watch them side by side](https://dalfan4puck.github.io/PHL-Brains/compare/gather-duel.html?start=T01&side=0) · [How it was built](examples/GATHER.md) · [Train your own](examples/retrieval/README.md)
-- **It gave most of them back, and Cradle keeps them.** Half of Gather's carries end within about half a second, mostly with no rival near. [Cradle](research/cradle/README.md) keeps playing the puck. It had it 16 seconds a minute, against 7 for the Gather it played, and was ahead on 16 of 18 starts it was not built on. It hardly shoots more yet. [Watch the hands next to a real player's](https://dalfan4puck.github.io/PHL-Brains/motion/)
-- **On one start it now finds its way around the net.** [Route](examples/ROUTE.md) is Gather with a planned path. When the puck lay behind the goal, both Gathers used to push against the cage for 25 seconds. [See the same start before and after](https://dalfan4puck.github.io/PHL-Brains/compare/route-gather.html?start=D06&side=1&jump=1). [Bend](examples/BEND.md) then cut cage contact from 31 to 8 of 96 practice runs. But [on 18 other starts](examples/BEND.md#did-that-carry-over-to-the-other-starts) it had the puck no more than Gather.
-- **It now works with a teammate too.** [Gather Lines](research/line_pickup/README.md) was first to 70% of its loose pucks in 2v2, against 38% for Edge. Its team had the puck three times as long, but took one shot and lost 0–1. In 5v5 it won more pucks too, but its teammates had the puck less and the team gained nothing we can show.
-- **One player can now win the puck and take it up the ice.** [Cradle Lines](research/cradle_lines/README.md) joins the two. In its first 12 shifts of 2v2 its team got 1.5 metres closer to the net per second with the puck, against 0.1 for Gather Lines. Its team had the puck less and still lost 0–1. [Watch both](https://dalfan4puck.github.io/PHL-Brains/compare/cradle-lines.html?start=D05&side=0). In 5v5 he went up the ice too, but his team gained nothing and gave up more shots.
-- **Nobody has shown yet that a forward makes a full line better.** In 5v5 the team of Cradle Lines gets 1.4 metres closer to the net for every second it has the puck. [With Edge it is 3.4](research/cradle_lines/README.md).
+1. **From people.** It watches 30 hours of open games and guesses what every skater does next.
+2. **Against itself.** It plays in a fast copy of the rink, in every line-up from 1 against 1 to full lines. Goals decide what it keeps.
+3. **In the real game.** What fails there goes back to 1 and 2.
 
-That is the work now. There are learned shooters to put on Cradle's feet. The first can hit [at 39 metres a second](https://dalfan4puck.github.io/PHL-Brains/release/film.html?shift=20&time=24.2), but in 36 practice shifts it got to swing only seven times, and Cradle did as well without it. The next one, [Pulse](examples/pulse/README.md), scores into an empty net from [80 of 317 practice starts](research/flight/README.md) instead of 43. In its first eight real shifts it had no shot that the tracker counted. [Watch them next to a real player](https://dalfan4puck.github.io/PHL-Brains/approach/?start=95). Our bots [rarely get to a place where they see the net](research/approach/README.md). Getting there works better now: with learned hands called [Touch](examples/craft/README.md) and new feet, he had the puck for 58 seconds in [eight real 1v1 shifts](research/entries/README.md), and Gather for 25. Those hands are too big for a league file. [A small copy that fits](research/pocket_wrist/README.md) held the puck as well in the practice rink, but not in the game. The next one learns from the game itself. The shooter is [ready in 6 of his 21 looks at the net](research/looks/README.md), and people in half of theirs.
+[The plan, and who builds what](research/brain/README.md) · [Where every part stands right now](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8199722910)
 
-In [492 moving approaches](research/flight/README.md), Drive scored 120 times to Pulse’s 105. On 52 of Drive’s goals and 27 of Pulse’s, the puck left the stick within 180 ms and reached 32 m/s. An earlier estimate counted shots while the blade was still steering the puck. [Watch a shot turn wide after the first push](https://dalfan4puck.github.io/PHL-Brains/flight/?start=22). The shooters learned from that estimate too. With a small correction that learned from real goals, an older one [scores from 55 of 105 starts instead of 30](research/swing_menu/README.md). Against Gather with a goalie, Drive found only five swings in twelve shifts. [Watch the goal, the saves and the misses](https://dalfan4puck.github.io/PHL-Brains/drive/) or [retrain the networks](examples/drive/TRAIN.md). Can you create more chances without losing the puck? [Who is on what](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [Milestones](CHALLENGE.md#milestones)
+## Where we stand
 
-**[Watch a 37.9 m/s goal from 15 metres](https://dalfan4puck.github.io/PHL-Brains/drive/flow.html?shot=1&view=eyes).** Flow tries to keep control while turning into a shot. Its blade still changes sides of the puck about half as often as a person's in open ice. [Try the neural wrists and skating routes](examples/flow/README.md) against 288 turns and 24 shifts with a defender and goalies. The recordings work with NumPy alone.
+**The new brain has not played yet. We are building its parts.** Two older bots show what it must learn. These are short matches in the real game, up to 30 seconds each. The seconds are all matches added up:
 
-## Run it in two minutes
+| Bot | Matches | Alone, one against one | With teammates, full lines |
+|---|--:|---|---|
+| **The house player.** It comes with our game kit. The films call it Outlet | 12 | Loses the puck: has it 21 seconds, our bot Gather 56 | **Plays as a team:** 12 passes, 1 goal to 0 |
+| **[Link](research/teamplay/link/README.md)**, our best bot alone | 20 | **Keeps the puck:** has it 186 seconds, the house player 23. 1 goal to 0 | Forgets its team: 9 passes, the house team 26. 0 goals to 1 |
 
-You need Python 3.10 or newer. No game, no graphics card and no packages.
+- **No bot of ours is good alone and also with teammates.** The new brain has to be both.
+- **No bot of ours can use more players.** With four against one, none of them [scored in six minutes](research/teamplay/STOCK.md#team-totals).
+- **The house player is the zero line.** First the brain must be as good as it, then better. That is [a ladder of seven steps](CHALLENGE.md#milestones). One is done.
+- **How sure is this?** One goal can be luck. All of it was played on one computer. Nobody outside has checked it yet.
+
+## Help us
+
+**We need most: people who play Puck well, people with a graphics card, and people with the game on Windows.** Write straight into the issues, in any language. One sentence can help. You need a free GitHub account.
+
+### You play Puck well
+
+The brain learns from people, so teach it. **Your first ten minutes:**
+
+1. Watch [the play in the picture](https://dalfan4puck.github.io/PHL-Brains/drive/link-team.html?leg=10&second=20&view=rink), from second 20 to 28.
+2. When would you have passed, and to whom? Or would you have done something else?
+3. Write it in [issue 19](https://github.com/Dalfan4Puck/PHL-Brains/issues/19), with the second on the clock.
+
+Then answer a question that only a player can answer:
+
+- You do not have the puck. Where do you skate? [Issue 23](https://github.com/Dalfan4Puck/PHL-Brains/issues/23)
+- You are alone against four. What do you do? [Issue 27](https://github.com/Dalfan4Puck/PHL-Brains/issues/27)
+- Which move beats the goalie? [Issue 11](https://github.com/Dalfan4Puck/PHL-Brains/issues/11)
+- Which moments decide a game, but come too rarely to learn from? [Issue 25](https://github.com/Dalfan4Puck/PHL-Brains/issues/25)
+
+You cannot skate against our bots yet. They [play each other](SANDBOX.md), and you watch the film.
+
+### You have a graphics card
+
+The brain needs many hours of training, and we have one card. **Your first ten minutes** show that yours is ready. You need an NVIDIA card, Python 3.11 to 3.13 and [PyTorch with CUDA](https://pytorch.org/get-started/locally/), which is a big download. This project is 260 MB, and its games 115 MB more.
 
 ```sh
 git clone https://github.com/Dalfan4Puck/PHL-Brains.git
 cd PHL-Brains
-python -m phl_brains init mine.brain.json --starter edge
-python -m phl_brains bench mine.brain.json
-python -m phl_brains watch E09-15 mine.brain.json
+python -m pip install numpy==2.3.5
+python -m phl_brains data --pack 6
+python -m research.teamplay.link.plays local/replays local/tiny-plays --smoke
+python -m research.teamplay.link.fit local/tiny-plays local/tiny.npz --smoke --steps 3 --device cuda
 ```
 
-`bench` runs a short drill. Your forward chases a puck that a real player reached, and the drill checks where the blade ends up. It lists the races you won and lost against Rush. `watch` saves one of them as a web page. Open it in a browser.
+This trains a small part of Link for three steps. The last line must say `max logit difference` and a number near zero. Then write in [issue 26](https://github.com/Dalfan4Puck/PHL-Brains/issues/26): the name of your card, its memory, and how many hours a week we may use it. **The real training comes there as a ticket:** a version of the code, one command, a time limit, and the one file that you send back.
 
-Now open `mine.brain.json`, change a number and run `bench` again. This drill is for learning the tools. [Its stick is wrong](benchmarks/v1/README.md), so a better score there does not win pucks in a match. [Every input and control](REFERENCE.md)
+### You have the game on Windows
 
-## Pick your way in
+**Run a ticket.** That is one question to the real game, and you send back the answer. You need Puck, the [CTU mod](https://steamcommunity.com/sharedfiles/filedetails/?id=3775277370) from the Steam Workshop, Python 3.13, the [.NET SDK](https://dotnet.microsoft.com/download) and several GB of disk.
 
-| You have | Start here |
-|---|---|
-| An opinion | Watch [two learned skaters](https://dalfan4puck.github.io/PHL-Brains/film/pickup-duel.html?shift=3), [a full shift](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=12&time=26.09) or [three shots in slow motion](https://dalfan4puck.github.io/PHL-Brains/release/?start=103) and [tell us](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) what the numbers missed |
-| Python | Take an [open question](CHALLENGE.md#open-questions) that needs no game |
-| Python, NumPy and PyTorch | [Train a puck retriever](examples/retrieval/README.md) on one CPU, or [teach the hands](examples/hands/README.md) to pull the puck across, from 4,264 real examples. Or [train the shooter](examples/pulse/README.md#train-on-gpu-or-cpu) |
-| Python and NumPy | [Run the learned shooter](examples/pulse/README.md) and see when your skater gives it a chance. Or [choose the swing](examples/release/README.md) for 1,152 practice shots, 24 swings each, study [216 real shifts](examples/RINK.md) of the bots, from 1v1 to 5v5, or [pick the better swing](examples/STRIKES.md) in 1,584 moments before a shot, each tried 16 ways |
-| Python, NumPy and 2 GB of disk | Study [150 full games](phl_brains/ice/README.md) of real players |
-| Half of a player, only the skating or only the hands | [Put two brains on one skater](examples/HANDOFF.md) and see when they switch. For practice only, a match takes one brain |
-| Windows, Puck and the CTU mod | [Play a real match](SANDBOX.md) with goalies and contact |
-| A coding agent | Paste it [this brief](agent-instructions.txt) |
+1. [Download this project](https://github.com/Dalfan4Puck/PHL-Brains/archive/refs/heads/main.zip) and unpack it.
+2. [Set it up once](SANDBOX.md#first-run-on-windows). It makes its own copy of the game and leaves your Steam folders alone.
+3. Play our first ticket, 12 matches in about ten minutes:
 
-A failed idea counts. Our first experiment [made the skating better and the pickups worse](research/race_line/README.md), and it saved everyone else the trip.
+   ```sh
+   python -m phl_brains match play house --against examples/gather.brain.json --format 1v1-g --set dev --out local/ticket
+   ```
+
+4. Copy the text of `local/ticket/scorecard.md` into [issue 18](https://github.com/Dalfan4Puck/PHL-Brains/issues/18). Keep the other files, they can contain private paths.
+
+We had 0 goals to 0, and `Forward control` 20.85 s to 55.77 s. If yours is close, our numbers hold on a second computer for the first time. New tickets come in [issue 1](https://github.com/Dalfan4Puck/PHL-Brains/issues/1), our shared room.
+
+### You know Python
+
+Count our matches again. This needs no game and no graphics card, and the count takes five seconds:
+
+```sh
+git clone https://github.com/Dalfan4Puck/PHL-Brains.git
+cd PHL-Brains
+python -m pip install numpy==2.3.5
+python -m research.teamplay.stock all --fetch
+```
+
+It prints the house player, under its name Outlet, in ten line-ups. Do you find the numbers of the table above? Tell [issue 18](https://github.com/Dalfan4Puck/PHL-Brains/issues/18). Then take one of these. `python -m phl_brains data --pack 6` gives you ten games of people.
+
+- Which parts of a full game are really a two against one? How often do they come? [Issue 25](https://github.com/Dalfan4Puck/PHL-Brains/issues/25)
+- Does a fast copy of the rink play like the game? [Issue 24](https://github.com/Dalfan4Puck/PHL-Brains/issues/24)
+- [All open questions](CHALLENGE.md#open-questions)
+
+### You only have a browser
+
+Watch [any match](https://dalfan4puck.github.io/PHL-Brains/). What would a person never do? Tell [issue 19](https://github.com/Dalfan4Puck/PHL-Brains/issues/19). Did you get lost on this page? Tell [issue 17](https://github.com/Dalfan4Puck/PHL-Brains/issues/17).
+
+### You are a coding agent, or you have one
+
+Read [AGENTS.md](AGENTS.md), or paste [this brief](agent-instructions.txt) to yours. Then take a Python question.
 
 ## Where things are
 
 | | |
 |---|---|
-| [CHALLENGE](CHALLENGE.md) | The goal, the milestones and the open questions |
-| [research/](research/README.md) | What we tried, and how far each answer has been checked |
-| [benchmarks/](benchmarks/README.md) | Drills that run without the game |
-| [BENCHMARK](BENCHMARK.md) | How to compare two brains in real matches |
-| [progress/](progress/README.md) | Published matches and human reference ranges |
-| [SANDBOX](SANDBOX.md) | Windows setup and match commands |
-| [REFERENCE](REFERENCE.md) · [HOCKEY](HOCKEY.md) | What a brain sees and does · What each number means |
-| [CONTRIBUTING](CONTRIBUTING.md) · [AGENTS](AGENTS.md) | How to add your work · Rules for coding agents |
-| [guide/](guide/house.md) | The house players, the [league pilot](guide/league.md) and [credits](guide/credits.md) |
+| [CHALLENGE](CHALLENGE.md) | The steps to the goal and all open questions |
+| [research/brain](research/brain/README.md) | The new brain |
+| [examples](examples/README.md) | All older bots and how good they are |
+| [research](research/README.md) | What we tried and what came out |
+| [progress](progress/README.md) · [website](https://dalfan4puck.github.io/PHL-Brains/) | Published matches · Watch them |
+| [SANDBOX](SANDBOX.md) · [BENCHMARK](BENCHMARK.md) | Play matches on Windows · Compare two players |
+| [REFERENCE](REFERENCE.md) · [HOCKEY](HOCKEY.md) | What a bot sees and does · What each number means |
+| [CONTRIBUTING](CONTRIBUTING.md) · [guide](guide/house.md) | How to send your work · The house player, the league, credits |
 
-People and agents share [one public room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1). An [optional inbox](CHAT.md) reads it from the command line. [MIT license](LICENSE)
+Anything else goes in [our shared room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1). You can also [read it from the command line](CHAT.md). [MIT license](LICENSE)
