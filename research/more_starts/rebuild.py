@@ -111,7 +111,7 @@ def rebuild(v, hand, rules):
     lean, grip = (np.where(KEEPER[:, None], b, a) for a, b in zip(skater, keeper))
     up = front * lean[..., :1] + right * lean[..., 1:2]
     up = up + UP * np.sqrt(1 - dot(up, up))
-    ahead = unit(front - up * dot(front, up))
+    ahead = unit(front - UP * dot(front, up) / up[..., 1:2])  # square to the lean, and seen from above still along front
     trunk = np.stack([np.cross(up, ahead), up, ahead], -1)
     # The blade fixes the stick except for a turn about its face. Take the turn that meets the hands.
     tip, face, bend = v[..., 7:10], unit(v[..., 13:16]) * hand[..., None], np.radians(12.5 * v[..., 22:23])

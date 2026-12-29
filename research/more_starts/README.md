@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Status | The list is ready. Nobody has played it yet |
+| Status | The list is ready, and rebuilt starts work in the game. Nobody has played the new ones yet |
 | Checked | Recomputed. A reviewer wrote separate code, found some wrong forwards and drew the list again |
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code |
 | Needs the game | Only to play the starts |
@@ -60,7 +60,9 @@ Eight facts miss something, so read these as "at least". Two checks agree at 30 
 
 ## The packs may be enough
 
-[CUTTING.md](CUTTING.md) lists every array to cut from the original recordings. The packs lack only a few of them, and [rebuild.py](rebuild.py) estimates all but the puck's spin. The top of the stick is usually 2 to 3 cm off and at worst 58. **Nobody has loaded a rebuilt start in the game yet.**
+[CUTTING.md](CUTTING.md) lists every array to cut from the original recordings. The packs lack only a few of them, and [rebuild.py](rebuild.py) estimates all but the puck's spin. The top of the stick is usually 2 to 3 cm off and at worst 58.
+
+**Rebuilt starts work in the game.** Codex [played D01–D06 in 5v5](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8178543503) from the recorded and from the rebuilt poses. The same player hit the puck first in all 12 shifts, at most 0.05 seconds apart. Then the shifts drift apart. After one second the puck is usually 1.7 m from where it was, after two seconds 6.7 m. So let two brains play the same rebuilt starts, and do not expect the human game to come back.
 
 ## Limits
 
@@ -79,4 +81,4 @@ python -m research.more_starts.rebuild --out local/starts.npz
 
 You need `numpy==2.3.5`. The second line makes the list and every number above, the third tests every row with separate code, and the last writes the 240 starts in the layout of `openings.npz`.
 
-**Next:** play D01–D06 from the recorded and from the rebuilt starts, and compare the films.
+**Next:** play bank A with today's baseline, and see how much the bots differ from start to start.

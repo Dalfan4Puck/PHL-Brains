@@ -29,7 +29,7 @@ We start with one skater and add people. Each step keeps what the last one won.
 | 3 | Turn a carry into more shots on target, without losing control time | Yes | In progress |
 | 4 | Win loose pucks with teammates on the ice, 2v2 and 5v5 | Yes | In progress |
 | 5 | A practice rink without the game that ranks brains the way the game does | No | In progress |
-| 6 | 120 new match starts | To play them | [List ready](research/more_starts/README.md). Nobody has loaded one |
+| 6 | 120 new match starts | To play them | [List ready](research/more_starts/README.md). Six known starts work when rebuilt the same way |
 | 7 | A [supported](BENCHMARK.md#words-for-a-result) gain in 5v5 | Yes | Open |
 | 8 | The same gain confirmed by a second person on new starts | Yes | Open |
 | 9 | A forward whose team scores more | Yes | Open |

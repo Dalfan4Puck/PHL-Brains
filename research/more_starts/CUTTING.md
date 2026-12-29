@@ -49,7 +49,7 @@ The packs lack only the lean and height of the body, the shaft of the stick and 
 
 After a rebuilt D01–D06 the house players pressed 99.8% of the same keys in the first second. With the launch pose simply repeated as history it was 94.8%. That test needs the match setup: add `--house`.
 
-Try it in the game before you trust it. Look at A071 first. One red player holds his blade 3.2 m up, higher than anything the rules were fitted on.
+In the game, D01–D06 [start the same way](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8178543503) as the recorded poses and drift apart after about a second. Look at A071 before you use the banks. One red player holds his blade 3.2 m up, higher than anything the rules were fitted on.
 
 ## A new benchmark version
 
