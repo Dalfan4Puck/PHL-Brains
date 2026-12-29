@@ -136,7 +136,9 @@ class Block(nn.Module):
             x, q, mask = x[:, :1], q[:, :, :1], here[:, None, None]
         else:
             mask = here[:, None, None] | torch.eye(k, dtype=torch.bool, device=x.device)
-        a = F.scaled_dot_product_attention(q, key, v, attn_mask=mask)
+        # by hand: the quick kernels of some cards give up above 65,535 skaters at once
+        a = (q @ key.transpose(-2, -1)).float() * (d // self.heads) ** -.5
+        a = a.masked_fill(~mask, float("-inf")).softmax(-1).to(v) @ v
         x = x + self.tell(a.transpose(1, 2).reshape(*x.shape))
         return x + self.think(self.norm2(x))
 

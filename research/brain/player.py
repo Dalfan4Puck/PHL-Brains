@@ -5,10 +5,10 @@
     play("local/first", factory("local/brain-1/brain.npz"), mode="2v1-g", starts=("D01",), seconds=30)
 
 Without a file it is a brain that has learned nothing, for a test of the wires. The same seed gives the same shift.
-PyTorch on the processor, one thread. python -m research.brain.player [brain.npz] measures the time of a decision.
+PyTorch on the processor, one thread. python -m research.brain.player brain.npz measures the time of a decision.
 """
 
-import sys
+import argparse
 import time
 
 import numpy as np
@@ -59,8 +59,11 @@ def factory(path=None, **options):
 
 
 def main():
+    p = argparse.ArgumentParser(description="How long does one decision take?")
+    p.add_argument("path", nargs="?", help="brain.npz. Without it a brain that has learned nothing")
+    p.add_argument("--smoke", action="store_true", help="the same without a file")
     torch.set_num_threads(1)
-    line = Player(sys.argv[1] if len(sys.argv) > 1 else None)
+    line = Player(p.parse_args().path)
     rng, spent = np.random.default_rng(0), []
     for k in range(200):
         obs = rng.normal(size=(4, 152)).astype("f4")
