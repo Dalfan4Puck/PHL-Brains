@@ -31,6 +31,10 @@ SIZES = (72, 149, 85, 9)                               # feet, yaw, pitch, roll
 HEADS = ("feet", "yaw", "pitch", "roll")
 WHO = ("unknown", "elite", "ranked", "house", "gather", "flow", "link", "drive")    # whose style. Up to 16
 LUCK = 16                                              # style = who + 16 * luck. Luck: 0 unknown, 1 bad, 2 even, 3 good
+SHAPES = dict(                                         # the settings of Brain: small for a processor, middle for a card, big if the card is quick
+    small=dict(d=64, layers=1, heads=4, wide=2, cells=64),                  # 0.2 million weights
+    middle=dict(d=128, layers=3, heads=4, wide=2, cells=160),               # 1.0 million
+    big=dict(d=192, layers=3, heads=6, wide=3, cells=256))                  # 2.5 million
 FLAGS = slice(6, 9)                                    # sprinting, sliding, stopping: they give away the last keys
 
 # one number for each sensor about me, the puck and the rink: what counts as far or fast

@@ -1,7 +1,7 @@
 """Read games and guess the next order of every skater on the ice. One command. It goes on where it stopped.
 
     python -m research.brain.learn --lessons local/lessons --out local/brain-1 --minutes 60 --memory-gb 6
-    python -m research.brain.learn --smoke --out local/smoke        # three steps on made up lessons, a brain that knows nothing
+    python -m research.brain.learn --smoke --out local/smoke        # three steps on made up lessons, a brain that knows nothing, the speed
     python -m research.brain.learn --lessons toy --out local/toy --minutes 2        # learns to chase the puck, without any game
 
 The lessons come from python -m research.brain.corpus build. It prints one line a minute, always about the check games
@@ -43,15 +43,16 @@ class Toy:
         r = lambda *s: torch.rand(*s, generator=g)
         z = lambda *s: torch.randn(*s, generator=g)
         clock = torch.arange(L)[None, :, None] / 30.
-        way = z(n, 1, 2) * 3
+        way, v = z(n, 1, 2) * 3, z(n, 1, 10, 2) * 3
         ice = z(n, 1, 2) * torch.tensor([4., 12.]) + way * clock
-        puck = torch.cat((ice[..., :1], .05 + 0 * ice[..., :1], ice[..., 1:], way[..., :1].expand(n, L, 1), 0 * ice[..., :1], way[..., 1:].expand(n, L, 1)), -1)
-        v = z(n, 1, 10, 2) * 3
         at = z(n, 1, 10, 2) * torch.tensor([5., 14.]) + v * clock[..., None]
         turn = r(n, 1, 10) * 2 * math.pi + z(n, 1, 10) * clock
         f = torch.stack((turn.sin(), turn.cos()), -1)
         hand = torch.where(r(n, 1, 10) < .5, -1., 1.).expand(n, L, 10)
         tip = at + 1.8 * f + .3 * z(n, L, 10, 2)
+        carried = r(n, 1, 1) < .3                      # by the first red skater
+        ice, way = torch.where(carried, tip[:, :, 0] + .2, ice), torch.where(carried, v[:, :, 0], way)
+        puck = torch.cat((ice[..., :1], .05 + 0 * ice[..., :1], ice[..., 1:], way[..., :1].expand(n, L, 1), 0 * ice[..., :1], way[..., 1:].expand(n, L, 1)), -1)
         body = torch.cat((at, v.expand(n, L, 10, 2), f, r(n, 1, 10, 1).expand(n, L, 10, 1), tip[..., :1], .05 + 0 * tip[..., :1], tip[..., 1:],
                           v.expand(n, L, 10, 2)[..., :1], 0 * tip[..., :1], v.expand(n, L, 10, 2)[..., 1:]), -1)
         count = torch.stack((1 + (r(n) * 4).long().clamp(max=3), (r(n) * 5).long().clamp(max=4)), 1)
@@ -285,7 +286,8 @@ def card(device, limit, say):
 class School:
     """The training. Everything that has to survive a stop is in self.now and in OUT/state.pt."""
 
-    def __init__(self, folder, out, minutes, memory, device=None, windows=0, length=T, rate=6e-4, seed=0, shape=None, say=print):
+    def __init__(self, folder, out, minutes, memory, device=None, windows=0, length=T, rate=6e-4, seed=0, size=None, say=print):
+        """size: small, middle or big, or a dict of settings for Brain. Without it: small on a processor, middle on a card."""
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.out, self.total, self.memory, self.length, self.rate, self.say = Path(out), minutes * 60, memory, length, rate, say
         self.out.mkdir(parents=True, exist_ok=True)
@@ -295,7 +297,8 @@ class School:
             self.kind = card(self.device, memory, say)
         self.scaler = torch.amp.GradScaler("cuda", enabled=self.cuda and self.kind == torch.float16)
         self.book, self.exam = lessons(folder, self.device, "train"), lessons(folder, self.device, "check")
-        self.brain = net.Brain(**(shape or {})).to(self.device)
+        size = size or ("middle" if self.cuda else "small")
+        self.brain = net.Brain(**(net.SHAPES[size] if isinstance(size, str) else size)).to(self.device)
         self.opt = pieces(self.brain, rate)
         self.slow = copy.deepcopy(self.brain).eval().requires_grad_(False)     # the average of the last thousand steps. This is what we keep
         self.now = dict(step=0, spent=0., read=0, windows=windows, skipped=0, luck=False, done=False, log=[])
@@ -440,6 +443,45 @@ class School:
         return dict(check=r, notice=seen, lazy=lazy)
 
 
+def speed(size, school, seconds=4.):
+    """How many decisions of skaters this size learns from in a second on this machine, and how many it plays."""
+    dev, cuda = school.device, school.cuda
+    wait = torch.cuda.synchronize if cuda else lambda: None
+    try:
+        brain = net.Brain(**net.SHAPES[size]).to(dev)
+        opt, b, rates = pieces(brain, 1e-4), Toy(None, dev).batch(48 if cuda else 4, T), []
+
+        def learn():
+            x = unpack(b)
+            with school.amp():
+                value, _ = loss(brain, x)
+            value.backward()
+            opt.step(), opt.zero_grad(set_to_none=True)
+            return int(x.mask.sum())
+
+        x, teams = unpack(b), 8192 if cuda else 64
+        obs, roles = x.obs[0].repeat(teams, 1, 1)[:teams], x.roles.repeat(teams, 1)[:teams]
+        memory = brain.start(teams)
+
+        def play():
+            nonlocal memory
+            with school.amp():
+                memory = brain.act(obs, roles, memory)[4]
+            return int((roles > 0).sum())
+
+        for work in (learn, play):
+            work(), work(), wait()
+            begin, n = time.perf_counter(), 0
+            while time.perf_counter() - begin < seconds or not n:
+                n += work()
+                wait()
+            rates.append(n / (time.perf_counter() - begin))
+        return f"{size}: {sum(q.numel() for q in brain.parameters()):,} weights, learns from {rates[0]:,.0f} and plays {rates[1]:,.0f} decisions a second"
+    except torch.cuda.OutOfMemoryError:
+        torch.cuda.empty_cache()
+        return f"{size}: too big for the limit of this card"
+
+
 def playable(out):
     """The file on the disk gives legal orders in the hook of the game."""
     import numpy as np
@@ -460,6 +502,7 @@ def main(argv=None):
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--minutes", type=float, default=60, help="in all, also over several starts")
     p.add_argument("--memory-gb", type=float, default=6, help="limit for the memory of the graphics card")
+    p.add_argument("--size", choices=sorted(net.SHAPES), help="Without it: small on a processor, middle on a card")
     p.add_argument("--windows", type=int, default=0, help="windows in a batch. 0 finds the number that fits")
     p.add_argument("--rate", type=float, default=6e-4)
     p.add_argument("--seed", type=int, default=0)
@@ -471,14 +514,16 @@ def main(argv=None):
     if a.smoke:
         for old in ("state.pt", "brain.npz", "learn.json"):
             (a.out / old).unlink(missing_ok=True)
-        school = School("toy", a.out, 60, a.memory_gb, a.device, windows=4, length=16, seed=a.seed)
+        school = School("toy", a.out, 60, a.memory_gb, a.device, windows=4, length=16, seed=a.seed, size=a.size or "middle")
         school.run(stop=3)
         ok = playable(a.out)
+        for size in net.SHAPES if school.cuda else ("small",):
+            print("SUMMARY " + speed(size, school), flush=True)
         print(f"SUMMARY smoke: {school.now['step']} steps on {school.device}, a brain that knows nothing is in brain.npz, it gives legal orders: {ok}", flush=True)
         return 0 if ok else 1
     school = None
     try:
-        school = School(a.lessons, a.out, a.minutes, a.memory_gb, a.device, a.windows, rate=a.rate, seed=a.seed)
+        school = School(a.lessons, a.out, a.minutes, a.memory_gb, a.device, a.windows, rate=a.rate, seed=a.seed, size=a.size)
         school.run()
         school.report()
     except KeyboardInterrupt:
