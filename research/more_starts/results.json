@@ -3,77 +3,77 @@
  "draws": 400,
  "moments": {
   "training": 115459,
-  "live_1692": 52429,
-  "usable_1692": 24987
+  "live_1692": 49909,
+  "usable_1692": 40019
  },
- "share_of_live_play_that_fails": {
-  "too_little_left": 0.1078,
-  "positions": 0.1078,
-  "forwards_unclear": 0.4159
+ "left_out": {
+  "no_clear_line_up": 0.0481,
+  "too_little_left": 0.1063,
+  "positions": 0.1076
  },
  "largest_gap_to_real_play_in_sd": {
-  "A": 0.0516,
-  "B": 0.0665,
-  "usable": 0.0391
+  "A": 0.0472,
+  "B": 0.0481,
+  "usable": 0.0354
  },
  "builds": {
   "Puck under control": [
-   0.2433,
-   0.2465
+   0.2439,
+   0.2472
   ],
   "Puck in own third": [
-   0.3635,
-   0.3561
+   0.3642,
+   0.3559
   ],
   "Puck in attacking third": [
-   0.3546,
-   0.366
+   0.3531,
+   0.3657
   ],
   "Puck speed, m/s": [
-   10.3266,
-   10.2921
+   10.3231,
+   10.2988
   ],
   "Puck faster than 12.5 m/s": [
-   0.2636,
-   0.2608
+   0.2632,
+   0.261
   ],
   "Puck off the ice": [
-   0.1607,
-   0.1694
+   0.1601,
+   0.17
   ],
   "Puck to the boards, m": [
-   7.3483,
-   7.3029
+   7.3718,
+   7.3037
   ],
   "Nearest opponent to the puck, m": [
-   10.5331,
-   10.263
+   10.5152,
+   10.2515
   ],
   "Opponents behind the puck, of 4": [
-   2.1812,
-   2.1091
+   2.1836,
+   2.1088
   ],
   "Tested forward to the puck, m": [
-   14.195,
-   13.9657
+   14.1809,
+   13.9518
   ],
   "First to last skater, m": [
-   40.7898,
-   40.6944
+   40.81,
+   40.7304
   ],
   "Skating speed, m/s": [
-   6.5422,
-   6.5467
+   6.5432,
+   6.5447
   ],
   "Stamina, 0 to 1": [
-   0.5999,
-   0.5759
+   0.6002,
+   0.5753
   ]
  },
  "facts": [
   {
    "fact": "Puck under control",
-   "real_play": 0.2465,
+   "real_play": 0.2472,
    "random_24_low": 0.0833,
    "random_24_high": 0.4167,
    "current_24": 0.625,
@@ -82,7 +82,7 @@
   },
   {
    "fact": "Puck in own third",
-   "real_play": 0.3561,
+   "real_play": 0.3559,
    "random_24_low": 0.1667,
    "random_24_high": 0.5417,
    "current_24": 0.3333,
@@ -91,7 +91,7 @@
   },
   {
    "fact": "Puck in attacking third",
-   "real_play": 0.366,
+   "real_play": 0.3657,
    "random_24_low": 0.1667,
    "random_24_high": 0.5833,
    "current_24": 0.375,
@@ -100,267 +100,279 @@
   },
   {
    "fact": "Puck speed, m/s",
-   "real_play": 10.2921,
-   "random_24_low": 7.7671,
-   "random_24_high": 13.0255,
+   "real_play": 10.2988,
+   "random_24_low": 7.7546,
+   "random_24_high": 13.1259,
    "current_24": 7.8279,
-   "bank_A": 10.5538,
-   "bank_B": 10.0699
+   "bank_A": 10.1055,
+   "bank_B": 10.0471
   },
   {
    "fact": "Puck faster than 12.5 m/s",
-   "real_play": 0.2608,
+   "real_play": 0.261,
    "random_24_low": 0.0833,
    "random_24_high": 0.4583,
    "current_24": 0.0,
-   "bank_A": 0.275,
-   "bank_B": 0.2583
+   "bank_A": 0.25,
+   "bank_B": 0.2667
   },
   {
    "fact": "Puck off the ice",
-   "real_play": 0.1694,
+   "real_play": 0.17,
    "random_24_low": 0.0417,
    "random_24_high": 0.3333,
    "current_24": 0.0417,
    "bank_A": 0.1833,
-   "bank_B": 0.15
+   "bank_B": 0.175
   },
   {
    "fact": "Puck to the boards, m",
-   "real_play": 7.3029,
-   "random_24_low": 4.8837,
-   "random_24_high": 9.9193,
+   "real_play": 7.3037,
+   "random_24_low": 4.8306,
+   "random_24_high": 9.9236,
    "current_24": 10.4825,
-   "bank_A": 6.9686,
-   "bank_B": 6.9575
+   "bank_A": 7.0752,
+   "bank_B": 7.1193
   },
   {
    "fact": "Nearest opponent to the puck, m",
-   "real_play": 10.263,
-   "random_24_low": 7.9311,
-   "random_24_high": 12.9512,
+   "real_play": 10.2515,
+   "random_24_low": 7.9761,
+   "random_24_high": 12.9223,
    "current_24": 6.3636,
-   "bank_A": 9.9526,
-   "bank_B": 10.084
+   "bank_A": 10.43,
+   "bank_B": 10.552
   },
   {
    "fact": "Opponents behind the puck, of 4",
-   "real_play": 2.1091,
+   "real_play": 2.1088,
    "random_24_low": 1.5417,
-   "random_24_high": 2.625,
+   "random_24_high": 2.6667,
    "current_24": 2.375,
-   "bank_A": 2.1167,
-   "bank_B": 2.1417
+   "bank_A": 2.175,
+   "bank_B": 2.0417
   },
   {
    "fact": "Tested forward to the puck, m",
-   "real_play": 13.9657,
-   "random_24_low": 11.0064,
-   "random_24_high": 17.1475,
+   "real_play": 13.9518,
+   "random_24_low": 10.9168,
+   "random_24_high": 17.1536,
    "current_24": 8.4671,
-   "bank_A": 13.9907,
-   "bank_B": 14.3017
+   "bank_A": 13.7953,
+   "bank_B": 13.6106
   },
   {
    "fact": "First to last skater, m",
-   "real_play": 40.6944,
-   "random_24_low": 36.7395,
-   "random_24_high": 44.8437,
+   "real_play": 40.7304,
+   "random_24_low": 36.8501,
+   "random_24_high": 44.7519,
    "current_24": 33.4463,
-   "bank_A": 41.0275,
-   "bank_B": 41.1813
+   "bank_A": 40.4993,
+   "bank_B": 40.7514
   },
   {
    "fact": "Skating speed, m/s",
-   "real_play": 6.5467,
-   "random_24_low": 6.2358,
-   "random_24_high": 6.8523,
+   "real_play": 6.5447,
+   "random_24_low": 6.228,
+   "random_24_high": 6.8419,
    "current_24": 6.6265,
-   "bank_A": 6.5413,
-   "bank_B": 6.5757
+   "bank_A": 6.5225,
+   "bank_B": 6.5307
   },
   {
    "fact": "Stamina, 0 to 1",
-   "real_play": 0.5759,
-   "random_24_low": 0.5287,
-   "random_24_high": 0.6246,
+   "real_play": 0.5753,
+   "random_24_low": 0.5279,
+   "random_24_high": 0.6257,
    "current_24": 0.5896,
-   "bank_A": 0.5809,
-   "bank_B": 0.5839
+   "bank_A": 0.5754,
+   "bank_B": 0.5706
   }
  ],
  "start": [
   {
    "measure": "control, s",
    "seconds": 5,
-   "spread": 1.7551,
-   "each_team": 0.7194,
-   "share": 0.3267,
-   "low": 0.3174,
-   "high": 0.3358,
-   "twin_share": 0.3701,
-   "twin_low": 0.3505,
-   "twin_high": 0.389
+   "spread": 1.7547,
+   "each_team": 0.7197,
+   "share": 0.3264,
+   "low": 0.3169,
+   "high": 0.3356,
+   "twin_share": 0.3668,
+   "twin_low": 0.3481,
+   "twin_high": 0.3855
   },
   {
    "measure": "control, s",
    "seconds": 10,
-   "spread": 2.7893,
-   "each_team": 1.4244,
-   "share": 0.1764,
-   "low": 0.1676,
-   "high": 0.1849,
-   "twin_share": 0.1939,
-   "twin_low": 0.1746,
-   "twin_high": 0.2138
+   "spread": 2.7886,
+   "each_team": 1.4251,
+   "share": 0.177,
+   "low": 0.1674,
+   "high": 0.1857,
+   "twin_share": 0.1944,
+   "twin_low": 0.1784,
+   "twin_high": 0.2107
   },
   {
    "measure": "control, s",
    "seconds": 20,
-   "spread": 3.9643,
-   "each_team": 2.7779,
-   "share": 0.0769,
+   "spread": 3.9568,
+   "each_team": 2.7786,
+   "share": 0.0771,
    "low": 0.0704,
-   "high": 0.0832,
-   "twin_share": 0.0813,
-   "twin_low": 0.0583,
-   "twin_high": 0.1048
+   "high": 0.0838,
+   "twin_share": 0.0778,
+   "twin_low": 0.062,
+   "twin_high": 0.0938
   },
   {
    "measure": "control, s",
    "seconds": 30,
-   "spread": 4.7615,
-   "each_team": 4.0548,
-   "share": 0.0515,
-   "low": 0.0467,
-   "high": 0.0561,
-   "twin_share": 0.058,
-   "twin_low": 0.036,
-   "twin_high": 0.0812
+   "spread": 4.7455,
+   "each_team": 4.0563,
+   "share": 0.0522,
+   "low": 0.047,
+   "high": 0.0572,
+   "twin_share": 0.0488,
+   "twin_low": 0.0336,
+   "twin_high": 0.064
   },
   {
    "measure": "shot attempts",
    "seconds": 5,
-   "spread": 0.4123,
-   "each_team": 0.0803,
-   "share": 0.1553,
-   "low": 0.1473,
-   "high": 0.1629,
-   "twin_share": 0.2087,
-   "twin_low": 0.1854,
-   "twin_high": 0.2331
+   "spread": 0.4126,
+   "each_team": 0.0804,
+   "share": 0.1556,
+   "low": 0.147,
+   "high": 0.1637,
+   "twin_share": 0.1859,
+   "twin_low": 0.1678,
+   "twin_high": 0.204
   },
   {
    "measure": "shot attempts",
    "seconds": 10,
-   "spread": 0.6035,
-   "each_team": 0.1637,
-   "share": 0.1291,
-   "low": 0.1212,
-   "high": 0.1368,
-   "twin_share": 0.1482,
-   "twin_low": 0.1286,
-   "twin_high": 0.1682
+   "spread": 0.6039,
+   "each_team": 0.1639,
+   "share": 0.1292,
+   "low": 0.1208,
+   "high": 0.1374,
+   "twin_share": 0.136,
+   "twin_low": 0.1201,
+   "twin_high": 0.1521
   },
   {
    "measure": "shot attempts",
    "seconds": 20,
-   "spread": 0.8537,
-   "each_team": 0.3252,
-   "share": 0.0559,
-   "low": 0.0504,
-   "high": 0.0611,
-   "twin_share": 0.0874,
-   "twin_low": 0.0681,
-   "twin_high": 0.1065
+   "spread": 0.8545,
+   "each_team": 0.3255,
+   "share": 0.0553,
+   "low": 0.0499,
+   "high": 0.0603,
+   "twin_share": 0.0626,
+   "twin_low": 0.0479,
+   "twin_high": 0.0769
   },
   {
    "measure": "shot attempts",
    "seconds": 30,
-   "spread": 1.0306,
+   "spread": 1.0301,
    "each_team": 0.4789,
-   "share": 0.0372,
+   "share": 0.037,
    "low": 0.0327,
-   "high": 0.0416,
-   "twin_share": 0.047,
-   "twin_low": 0.0269,
-   "twin_high": 0.0666
+   "high": 0.0414,
+   "twin_share": 0.041,
+   "twin_low": 0.0274,
+   "twin_high": 0.0548
   },
   {
    "measure": "goals",
    "seconds": 5,
-   "spread": 0.1044,
-   "each_team": 0.0054,
-   "share": 0.0139,
-   "low": 0.0116,
-   "high": 0.0159,
-   "twin_share": 0.0402,
-   "twin_low": 0.0094,
-   "twin_high": 0.0816
+   "spread": 0.1047,
+   "each_team": 0.0055,
+   "share": 0.0143,
+   "low": 0.012,
+   "high": 0.0163,
+   "twin_share": 0.0272,
+   "twin_low": 0.0096,
+   "twin_high": 0.0501
   },
   {
    "measure": "goals",
    "seconds": 10,
-   "spread": 0.1914,
-   "each_team": 0.0183,
-   "share": 0.0171,
+   "spread": 0.192,
+   "each_team": 0.0184,
+   "share": 0.0174,
    "low": 0.0139,
-   "high": 0.0203,
-   "twin_share": 0.018,
-   "twin_low": -0.0031,
-   "twin_high": 0.0401
+   "high": 0.0205,
+   "twin_share": 0.0198,
+   "twin_low": 0.008,
+   "twin_high": 0.0325
   },
   {
    "measure": "goals",
    "seconds": 20,
-   "spread": 0.2934,
-   "each_team": 0.043,
-   "share": 0.0044,
-   "low": 0.0027,
-   "high": 0.006,
-   "twin_share": -0.005,
-   "twin_low": -0.0275,
-   "twin_high": 0.0181
+   "spread": 0.2939,
+   "each_team": 0.0432,
+   "share": 0.0046,
+   "low": 0.0028,
+   "high": 0.0062,
+   "twin_share": 0.012,
+   "twin_low": 0.0004,
+   "twin_high": 0.0238
   },
   {
    "measure": "goals",
    "seconds": 30,
-   "spread": 0.3631,
-   "each_team": 0.0659,
-   "share": 0.0025,
-   "low": 0.0012,
-   "high": 0.0037,
-   "twin_share": -0.0033,
-   "twin_low": -0.0271,
-   "twin_high": 0.0207
+   "spread": 0.3636,
+   "each_team": 0.0661,
+   "share": 0.0029,
+   "low": 0.0017,
+   "high": 0.0042,
+   "twin_share": 0.0049,
+   "twin_low": -0.0069,
+   "twin_high": 0.0165
   }
  ],
  "margin": [
   {
    "measure": "control, s",
-   "each_team": 4.0548,
-   "24 starts, both sides": 1.3119,
-   "120 starts, both sides": 0.5867,
-   "240 starts, one side": 0.6024,
-   "share_to_confirm": 0.5892
+   "each_team": 4.0563,
+   "24 starts, both sides": 1.307,
+   "120 starts, both sides": 0.5845,
+   "240 starts, one side": 0.6004,
+   "two runs of 24": 1.8484,
+   "two runs of 120": 0.8266,
+   "share_to_confirm": 0.5888
   },
   {
    "measure": "shot attempts",
    "each_team": 0.4789,
-   "24 starts, both sides": 0.2861,
+   "24 starts, both sides": 0.286,
    "120 starts, both sides": 0.1279,
-   "240 starts, one side": 0.1304,
+   "240 starts, one side": 0.1303,
+   "two runs of 24": 0.4044,
+   "two runs of 120": 0.1809,
    "share_to_confirm": 0.6647
   },
   {
    "measure": "goals",
-   "each_team": 0.0659,
-   "24 starts, both sides": 0.1026,
+   "each_team": 0.0661,
+   "24 starts, both sides": 0.1027,
    "120 starts, both sides": 0.0459,
-   "240 starts, one side": 0.0459,
-   "share_to_confirm": 0.9291
+   "240 starts, one side": 0.046,
+   "two runs of 24": 0.1453,
+   "two runs of 120": 0.065,
+   "share_to_confirm": 0.9284
   }
  ],
+ "bots": {
+  "shifts": 12,
+  "control_spread": 4.9282,
+  "share": 0.3165,
+  "chance_of_that_by_luck": 0.3125
+ },
  "rebuilt": [
   {
    "what": "Body lean, degrees",
@@ -433,107 +445,107 @@
   {
    "measure": "control, s",
    "seconds": 5,
-   "share": 0.3062,
-   "low": 0.2721,
-   "high": 0.332
+   "share": 0.3055,
+   "low": 0.2707,
+   "high": 0.3309
   },
   {
    "measure": "control, s",
    "seconds": 10,
-   "share": 0.1737,
-   "low": 0.1361,
-   "high": 0.2038
+   "share": 0.173,
+   "low": 0.1355,
+   "high": 0.2023
   },
   {
    "measure": "control, s",
    "seconds": 20,
-   "share": 0.0859,
-   "low": 0.0574,
-   "high": 0.1084
+   "share": 0.0863,
+   "low": 0.0568,
+   "high": 0.1099
   },
   {
    "measure": "control, s",
    "seconds": 30,
-   "share": 0.056,
-   "low": 0.0318,
-   "high": 0.074
+   "share": 0.0571,
+   "low": 0.0317,
+   "high": 0.0763
   },
   {
    "measure": "shot attempts",
    "seconds": 5,
-   "share": 0.1706,
-   "low": 0.1534,
-   "high": 0.1859
+   "share": 0.1725,
+   "low": 0.1554,
+   "high": 0.1878
   },
   {
    "measure": "shot attempts",
    "seconds": 10,
-   "share": 0.1409,
-   "low": 0.1214,
-   "high": 0.1574
+   "share": 0.1427,
+   "low": 0.1217,
+   "high": 0.1601
   },
   {
    "measure": "shot attempts",
    "seconds": 20,
-   "share": 0.05,
-   "low": 0.033,
-   "high": 0.0661
+   "share": 0.051,
+   "low": 0.0343,
+   "high": 0.0681
   },
   {
    "measure": "shot attempts",
    "seconds": 30,
-   "share": 0.038,
-   "low": 0.0304,
-   "high": 0.0441
+   "share": 0.0391,
+   "low": 0.032,
+   "high": 0.0454
   },
   {
    "measure": "goals",
    "seconds": 5,
    "share": 0.0169,
-   "low": 0.0113,
-   "high": 0.0211
+   "low": 0.011,
+   "high": 0.0213
   },
   {
    "measure": "goals",
    "seconds": 10,
-   "share": 0.0227,
-   "low": 0.0146,
+   "share": 0.0224,
+   "low": 0.0138,
    "high": 0.0303
   },
   {
    "measure": "goals",
    "seconds": 20,
-   "share": 0.008,
-   "low": 0.0028,
-   "high": 0.0131
+   "share": 0.0084,
+   "low": 0.0029,
+   "high": 0.0137
   },
   {
    "measure": "goals",
    "seconds": 30,
-   "share": 0.0026,
-   "low": -0.0014,
-   "high": 0.0069
+   "share": 0.0027,
+   "low": -0.0016,
+   "high": 0.0075
   }
  ],
  "pack_13": {
   "facts": {
-   "Puck under control": 0.2389,
+   "Puck under control": 0.2388,
    "Puck in own third": 0.3516,
-   "Puck in attacking third": 0.3724,
-   "Puck speed, m/s": 10.2729,
-   "Puck faster than 12.5 m/s": 0.2571,
-   "Puck off the ice": 0.1661,
-   "Puck to the boards, m": 7.5101,
-   "Nearest opponent to the puck, m": 10.4055,
-   "Opponents behind the puck, of 4": 2.0672,
-   "Tested forward to the puck, m": 13.9572,
-   "First to last skater, m": 40.8499,
-   "Skating speed, m/s": 6.5302,
-   "Stamina, 0 to 1": 0.5939
+   "Puck in attacking third": 0.3718,
+   "Puck speed, m/s": 10.3006,
+   "Puck faster than 12.5 m/s": 0.259,
+   "Puck off the ice": 0.1666,
+   "Puck to the boards, m": 7.5232,
+   "Nearest opponent to the puck, m": 10.4079,
+   "Opponents behind the puck, of 4": 2.0657,
+   "Tested forward to the puck, m": 13.9558,
+   "First to last skater, m": 40.8556,
+   "Skating speed, m/s": 6.5334,
+   "Stamina, 0 to 1": 0.592
   },
   "largest_gap_to_banks_in_sd": {
-   "A": 0.1073,
-   "B": 0.0853
+   "A": 0.1384,
+   "B": 0.1776
   }
  }
 }

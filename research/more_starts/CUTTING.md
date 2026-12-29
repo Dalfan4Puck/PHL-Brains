@@ -14,7 +14,7 @@ One row of [starts.csv](starts.csv) is one start. `game`, `shift` and `offset` n
 
 Compressed, that is about 40 kB a start and 10 MB in all.
 
-**Slot order.** Slots 0–4 attack toward +z and 5–9 toward −z. Put the two forwards first, then the two defenders, then the goalie. Inside each pair the skater nearer the puck comes first, so slots 0 and 5 are the tested forwards. All 24 current starts follow this. `red_slots` and `blue_slots` give the pack slots in that order. They rest on who played further forward. If the recording says who was a forward, trust the recording.
+**Slot order.** Slots 0–4 attack toward +z and 5–9 toward −z. Put the two forwards first, then the two defenders, then the goalie. Inside each pair the skater nearer the puck comes first, so slots 0 and 5 are the tested forwards. All 24 current starts follow this. `red_slots` and `blue_slots` give the pack slots in that order. At the puck drop the forwards stood 3 or 4 m behind the middle line and the defenders 13 m. If the recording names positions, compare them. If one differs, trust the recording and tell us, because then our rule is wrong.
 
 ### Columns of `b`
 
@@ -43,7 +43,13 @@ Column 0 counts −33 to 0. Columns 4–6 are the puck's position and 7–9 its 
 
 ## Without the recordings
 
-`python -m research.more_starts.rebuild --out local/starts.npz` writes all five arrays from the public packs. The runner's own start check accepts all 240. After a rebuilt D01–D06 the house players pressed 99.8% of the same keys in the first second. With the launch pose simply repeated as history it was 94.8%. That test needs the match setup: add `--house`. The puck lies flat and does not spin. Try it in the game before you trust it.
+`python -m research.more_starts.rebuild --out local/starts.npz` writes all five arrays from the public packs. The runner's own start check accepts all 240.
+
+The packs lack only the lean and height of the body, the shaft of the stick and the puck's spin. The script estimates the first three with rules fitted on D01–D06 and the play the game simulated after them. With each start left out of its own fit, the blade is right to a millimetre. The top of the stick is usually 3 cm off, and 16 at worst. In 800 poses from simulated play it is usually 2 cm off, and 58 at worst. The puck lies flat and does not spin.
+
+After a rebuilt D01–D06 the house players pressed 99.8% of the same keys in the first second. With the launch pose simply repeated as history it was 94.8%. That test needs the match setup: add `--house`.
+
+Try it in the game before you trust it. Look at A071 first. One red player holds his blade 3.2 m up, higher than anything the rules were fitted on.
 
 ## A new benchmark version
 

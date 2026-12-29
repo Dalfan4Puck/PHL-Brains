@@ -24,6 +24,7 @@ from research.more_starts.rebuild import OPENINGS, errors
 from research.replays import games, load, read
 
 HERE = Path(__file__).resolve().parent
+BOTS = HERE.parents[1] / "progress/runs/s5-dev.json"
 SEED, DRAWS = 2026, 400
 SIDE = np.repeat([1, -1], 5)
 SKATER = np.arange(10) % 5 != 4
@@ -31,7 +32,8 @@ THIRDS, LINE = ("own", "middle", "attacking"), 13.42  # A third of the way from 
 HORIZONS, MEASURES = (5, 10, 20, 30), ("control, s", "shot attempts", "goals")
 # The selection rule. Times in 30 Hz ticks, distances in metres.
 PAST, SETTLED, LEFT, GOAL, APART = 33, 300, 900, 90, 1800
-BODIES, BOARDS, KEEPER, ROLES = .6, .2, 6, 2
+BODIES, BOARDS, KEEPER = .6, .2, 6
+DROP = 3, 4, 13.25  # Wings, centre and defenders behind the middle line when the puck drops.
 FACTS = dict(has="Puck under control", own="Puck in own third", attacking="Puck in attacking third",
              speed="Puck speed, m/s", fast="Puck faster than 12.5 m/s", air="Puck off the ice",
              boards="Puck to the boards, m", pressure="Nearest opponent to the puck, m",
@@ -99,13 +101,11 @@ def goal(p):
     return d * (39 < abs(z) < 42 and abs(x + vx * t) < 1.85 and y < 1.75 and abs(z) + max(0, vz * d) / 15 >= 39.9)
 
 
-def leaders(depth):
-    """Each team's two skaters furthest forward, and how far they are ahead of the others."""
-    front, gap = np.zeros(10, bool), 99
-    for team in (np.arange(4), np.arange(5, 9)):
-        order = team[np.argsort(-depth[team])]
-        front[order[:2]], gap = True, min(gap, depth[order[1]] - depth[order[2]])
-    return front, gap
+def lineup(b):
+    """Who stands on a forward's spot when the puck drops, and whether both teams show two and two."""
+    back = -b[:, 1] * SIDE
+    front = SKATER & (back < 8)
+    return front, abs(back[SKATER, None] - DROP).min(1).max() < .3 and front[:4].sum() == 2 == front[5:9].sum()
 
 
 def moments(name):
@@ -118,8 +118,7 @@ def moments(name):
             continue
         p, b, down = g.puck[s].astype("f8"), g.body[s].astype("f8"), g.flag[s][:, :, 3] > 0
         own, gap = owner(p, b, down)
-        front, clear = leaders(b[:, :, 1].mean(0) * SIDE)
-        early, late = (leaders(half[:, :, 1].mean(0) * SIDE)[0] for half in (b[:n // 2], b[n // 2:]))
+        front, clear = lineup(b[0])
         now, rank = describe(p[i], b[i], own[i[:, None] - [2, 1, 0]], np.tile(front, (len(i), 1)))
         end = goal(p[-1]) if g.last[k] else 0
         fallen, left = np.r_[0, np.cumsum(down.any(1))], n - 1 - i
@@ -132,10 +131,10 @@ def moments(name):
             gain[4, shot["frame"]] += 1
         gain[2, -1], gain[5, -1] = end, abs(end)
         gain = np.cumsum(gain, 1)
+        play = (fallen[i + 1] == fallen[i - PAST]) & (g.offset[s][i] >= SETTLED)
         parts.append(dict(
-            now, live=(fallen[i + 1] == fallen[i - PAST]) & (g.offset[s][i] >= SETTLED),
+            now, play=play, live=play & clear & (g.offset[s.start] == 0),
             ends=(left >= LEFT) | ((end != 0) & (left >= GOAL)), legal=legal(p[i], b[i]),
-            clear=np.full(len(i), clear), steady=np.full(len(i), (early == late).all()),
             row=s.start + i, shift=g.shift[s][i], offset=g.offset[s][i], puck=np.rint(p[i, :3] * 1000).astype(int),
             front=np.tile(front, (len(i), 1)), rank=rank, edge=edge(p[i], b[i], np.where(now["has"], now["side"], 0), rank),
             later=np.stack([gain[:, np.minimum(i + 30 * h, n - 1)] - gain[:, i] for h in HORIZONS], 2).transpose(1, 0, 2)))
@@ -151,15 +150,6 @@ def gather(names):
 
 def keep(d, mask):
     return {k: v[mask] for k, v in d.items()}
-
-
-def room(ticks):
-    """How many starts a game can give without two of them being too close."""
-    n, last = 0, -APART
-    for t in sorted(ticks):
-        if t - last >= APART:
-            n, last = n + 1, t
-    return n
 
 
 def pick(pool, spots, labels, names, rnd):
@@ -184,9 +174,9 @@ def pick(pool, spots, labels, names, rnd):
 
 def choose(d):
     """Two banks of 120 with the same mix as live play. What came after a start is used only to see
-    that the shift goes on for 30 s or ends in a goal, and to tell who plays forward."""
+    that the shift goes on for 30 s or ends in a goal."""
     live = keep(d, d["live"] & (d["build"] == 1692))
-    pool = keep(live, live["ends"] & live["legal"] & live["steady"] & (live["clear"] >= ROLES))
+    pool = keep(live, live["ends"] & live["legal"])
     cells = [(h, t) for h in (False, True) for t in range(3)]
     share = np.array([120 * ((live["has"] == h) & (live["third"] == t)).mean() for h, t in cells])
     count = share.astype(int)
@@ -197,9 +187,8 @@ def choose(d):
         spots[g, tuple(label)].append(m)
     rnd = random.Random(SEED).random
     elite = {int(g["id"][1:]) for p in catalog()["packs"] for g in p["games"] if g["tier"] == "elite"}
-    # The 48 games with the most room, dealt out in turn so that both banks get their share of elite games.
-    names = sorted(np.unique(pool["game"]).tolist(), key=lambda g: (-room(pool["row"][pool["game"] == g]), g))[:48]
-    names = sorted(sorted(names, key=lambda _: rnd()), key=elite.__contains__)
+    # 48 games by lot, dealt out in turn so that both banks get their share of elite games.
+    names = sorted(sorted(np.unique(pool["game"]).tolist(), key=lambda _: rnd())[:48], key=elite.__contains__)
     mean, sd = (np.array([f(live[k]) for k in FACTS]) for f in (np.mean, np.std))
     banks, gaps = {}, {}
     for bank, mine in dict(A=names[::2], B=names[1::2]).items():
@@ -223,8 +212,7 @@ def lines(banks):
                 puck_speed=f"{a['speed'][j]:.1f}", to_boards=f"{a['boards'][j]:.1f}",
                 nearest_opponent=f"{a['pressure'][j]:.1f}", opponents_behind=a["back"][j],
                 forward_to_puck=f"{a['forward'][j]:.1f}", red_slots=" ".join(map(str, slots[0])),
-                blue_slots=" ".join(map(str, slots[1])), focus=5 * blue + slots[blue].index(a["near"][j]),
-                role_gap=f"{a['clear'][j]:.1f}")
+                blue_slots=" ".join(map(str, slots[1])), focus=5 * blue + slots[blue].index(a["near"][j]))
 
 
 def write(banks):
@@ -237,11 +225,17 @@ def write(banks):
     path.write_bytes(new)
 
 
-def interval(game, top, bottom, rng, draws=4000):
-    """95% interval of sum(top) / sum(bottom) when whole games are drawn again."""
-    n = np.unique(game, return_inverse=True)[1]
-    w = rng.multinomial(n.max() + 1, np.full(n.max() + 1, 1 / (n.max() + 1)), draws)
-    return np.quantile((w @ np.bincount(n, top)) / (w @ np.bincount(n, bottom)), (.025, .975))
+def interval(game, top, bottom, rng, mate=None, draws=4000):
+    """95% interval of sum(top) / sum(bottom) when whole games are drawn again. In a pair both games are."""
+    names, n = np.unique(game, return_inverse=True)
+    k = len(names)
+    w = rng.multinomial(k, np.full(k, 1 / k), draws)
+    if mate is None:
+        a, b = (w @ np.bincount(n, q) for q in (top, bottom))
+    else:
+        pair = k * n + np.searchsorted(names, mate)
+        a, b = (((w @ np.bincount(pair, q, k * k).reshape(k, k)) * w).sum(1) for q in (top, bottom))
+    return np.quantile(a / b, (.025, .975))
 
 
 def fit(x, y):
@@ -252,27 +246,40 @@ def worth(d, rng):
     """How much of the red-minus-blue difference after a launch was already there at the launch."""
     d = keep(d, d["live"] & d["ends"])
     x, fold, out = d["edge"], np.unique(d["game"], return_inverse=True)[1] % 10, []
-    # The most similar moment from another game stands in for a second run of the same start.
-    scaled, some = x / x.std(0), rng.permutation(len(x))[:9000]
-    size, twin = (scaled ** 2).sum(1), np.zeros(9000, int)
+    # The ten most similar moments from other games stand in for playing the same start again.
+    scaled, some = (x / x.std(0)).astype("f4"), rng.permutation(len(x))[:9000]
+    size, twin = (scaled ** 2).sum(1), np.zeros((9000, 10), int)
     for a in range(0, 9000, 500):
         i = some[a:a + 500]
         far = size - 2 * scaled[i] @ scaled.T
         far[d["game"][i][:, None] == d["game"]] = np.inf
-        twin[a:a + 500] = far.argmin(1)
+        twin[a:a + 500] = np.argpartition(far, 10, 1)[:, :10]
+    pairs = np.repeat(d["game"][some], 10), d["game"][twin].ravel()
     for m, name in enumerate(MEASURES):
         for h, seconds in enumerate(HORIZONS):
             y, guess = d["later"][:, m, h], np.zeros(len(x))
             for k in range(10):
                 guess[fold == k] = x[fold == k] @ fit(x[fold != k], y[fold != k])
-            miss, apart, both = (y - guess) ** 2, (y[some] - y[twin]) ** 2, y[some] ** 2 + y[twin] ** 2
+            miss, a, b = (y - guess) ** 2, np.repeat(y[some], 10), y[twin].ravel()
             low, high = 1 - interval(d["game"], miss, y ** 2, rng)[::-1]
-            near, wide = 1 - interval(d["game"][some], apart, both, rng)[::-1]
+            alike, both = a * b, (a * a + b * b) / 2
+            near, wide = interval(pairs[0], alike, both, rng, pairs[1])
             out.append(dict(
                 measure=name, seconds=seconds, spread=np.sqrt((y ** 2).mean()), each_team=d["later"][:, m + 3, h].mean() / 2,
                 share=1 - miss.sum() / (y ** 2).sum(), low=low, high=high,
-                twin_share=1 - apart.sum() / both.sum(), twin_low=near, twin_high=wide))
+                twin_share=alike.sum() / both.sum(), twin_low=near, twin_high=wide))
     return out
+
+
+def bots():
+    """The published Edge against Rush run on D01-D06. How far control swings, and how much stays when the sides swap."""
+    legs = json.loads(BOTS.read_text(encoding="utf-8"))["legs"]
+    gap = np.array([[r["possession"] for r in leg["tracking"]["skaters"]] for leg in legs]) @ (SIDE * SKATER) / 30
+    alike = gap[::2] * gap[1::2]
+    # The same sum for all 64 ways to flip the sign of a start.
+    luck = (1 - 2 * (np.arange(2 ** len(alike))[:, None] >> np.arange(len(alike)) & 1)) @ alike
+    return dict(shifts=len(gap), control_spread=np.sqrt((gap ** 2).mean()), share=2 * alike.sum() / (gap ** 2).sum(),
+                chance_of_that_by_luck=(luck > alike.sum() - 1e-9).mean())
 
 
 def old():
@@ -324,6 +331,9 @@ def audit(job):
     name, mine = job
     raw, wrong, tiny = read(name), [], 1e-6
     clock = {(int(s), int(o)): n for n, (s, o) in enumerate(zip(raw["shift"], raw["offset"]))}
+    lost = [f"{r['id']}: no such moment" for r in mine if (int(r["shift"]), int(r["offset"])) not in clock]
+    if lost:
+        return lost
     ticks = sorted(clock[int(r["shift"]), int(r["offset"])] for r in mine)
     if any(b - a < APART for a, b in zip(ticks, ticks[1:])):
         wrong.append(f"{name}: starts too close together")
@@ -341,9 +351,8 @@ def audit(job):
         lead = [*red, 4, *blue, 9][int(r["focus"])]
         side = 1 if lead < 5 else -1
         rivals = [i for i in rank if (i < 5) != (lead < 5)]
-        depth, half = men[:, :, 1].mean(0), len(men) // 2
-        steady = all(max(q[red[2:]]) < min(q[red[:2]]) and min(q[blue[2:]]) > max(q[blue[:2]])
-                     for q in (men[:half, :, 1].mean(0), men[half:, :, 1].mean(0)))
+        # How far behind the middle line everyone stood when the puck dropped.
+        drop = [-m[1] if i < 5 else m[1] for i, m in enumerate(men[0])]
         holders = set()
         for t in (n - 2, n - 1, n):
             (near, i), (second, _) = sorted((dist(m[7:10], ice[t, :3]), i) for i, m in enumerate(men[t]))[:2]
@@ -353,8 +362,7 @@ def audit(job):
         numbers = dict(
             puck_x_mm=x * 1000, puck_y_mm=y * 1000, puck_z_mm=z * 1000, puck_speed=hypot(ice[n, 3], ice[n, 5]),
             to_boards=rail(x, z), nearest_opponent=min(far[i] for i in rivals),
-            opponents_behind=sum(spot[i][1] * side > z * side for i in rivals), forward_to_puck=(far[red[0]] + far[blue[0]]) / 2,
-            role_gap=min(min(depth[red[:2]]) - max(depth[red[2:]]), min(depth[blue[2:]]) - max(depth[blue[:2]])))
+            opponents_behind=sum(spot[i][1] * side > z * side for i in rivals), forward_to_puck=(far[red[0]] + far[blue[0]]) / 2)
         tests = {
             "incomplete history": n >= PAST and time[n] - time[n - PAST] == PAST,
             "too soon after a whistle": time[n] >= SETTLED,
@@ -363,7 +371,8 @@ def audit(job):
             "players overlap": min(dist(a, b) for i, a in enumerate(spot) for b in spot[:i]) >= BODIES - tiny,
             "in the boards": min(rail(*a) for a in spot) >= BOARDS - tiny and rail(x, z) > 0,
             "a goalie is out": max(dist(spot[4], (0, -NET)), dist(spot[9], (0, NET))) <= KEEPER + tiny,
-            "roles or slot order": sorted(red + blue) == sorted(rank) and steady and numbers["role_gap"] >= ROLES
+            "roles or slot order": sorted(red + blue) == sorted(rank) and time[0] == 0
+            and all(2.6 < drop[i] < 4.4 for i in red[:2] + blue[:2]) and all(12.9 < drop[i] < 13.6 for i in red[2:] + blue[2:])
             and all(rank[a] <= rank[b] for q in (red, blue) for a, b in (q[:2], q[2:])),
             "who is on the puck": r["puck"] == ("held" if held else "loose") and lead == (min(holders) if held else min(rank, key=rank.get)),
             "team or third": r["team_on_puck"] == ("red" if side > 0 else "blue")
@@ -424,18 +433,19 @@ def main():
         margin.append(dict(
             measure=r["measure"], each_team=r["each_team"], **{f"{n} starts, both sides": 1.96 * e for n, e in error.items()},
             **{"240 starts, one side": 1.96 * r["spread"] / 240 ** .5},
+            **{f"two runs of {n}": 1.96 * 2 ** .5 * e for n, e in error.items()},
             # Two brains on 120 starts. The team's share, up from half, that gives p <= 0.01 four times in five.
             share_to_confirm=.5 + (2.576 + .842) * 2 ** .5 * error[120] / 4 / r["each_team"]))
     builds = {b: keep(d, d["live"] & (d["build"] == b)) for b in (1572, 1692)}
     report = plain(dict(
         seed=SEED, draws=DRAWS, moments=dict(training=len(d["row"]), live_1692=len(live["row"]), usable_1692=len(pool["row"])),
-        share_of_live_play_that_fails=dict(
-            too_little_left=1 - live["ends"].mean(), positions=1 - live["legal"].mean(),
-            forwards_unclear=1 - (live["steady"] & (live["clear"] >= ROLES)).mean()),
+        left_out=dict(
+            no_clear_line_up=1 - len(live["row"]) / (d["play"] & (d["build"] == 1692)).sum(),
+            too_little_left=1 - live["ends"].mean(), positions=1 - live["legal"].mean()),
         largest_gap_to_real_play_in_sd=dict(
             gaps, usable=max(abs(pool[k].mean() - live[k].mean()) / live[k].std() for k in FACTS)),
         builds={name: [builds[b][k].mean() for b in builds] for k, name in FACTS.items()},
-        facts=compare(live, banks, rng), start=start, margin=margin, rebuilt=errors()))
+        facts=compare(live, banks, rng), start=start, margin=margin, bots=bots(), rebuilt=errors()))
     report["pack_13_start"], report["pack_13"] = map(plain, last_look(d, live, banks, rng))
     for key in ("facts", "start", "margin", "rebuilt", "pack_13_start"):
         show(key, report[key])
