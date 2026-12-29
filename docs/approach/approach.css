@@ -1,0 +1,9 @@
+canvas{aspect-ratio:720/500}
+#which{min-width:248px}
+#timestamp{min-width:156px}
+#missing{margin:1rem auto 2rem;color:var(--mute)}
+.facts b{min-width:49px}
+.lanes h2{gap:6px}
+.lanes h2 small{font-variant-numeric:tabular-nums}
+@media(max-width:920px) and (min-width:711px){.lanes h2{display:block}.lanes small{display:block}.lanes .facts{font-size:10px}.lanes .facts b{font-size:13px}}
+@media(max-width:710px){.stage{display:flex;flex-direction:column}.controls{order:-1;border-radius:12px 12px 0 0;position:sticky;top:0;z-index:1;padding:6px 10px}.lanes article{grid-template-columns:minmax(0,1fr) 94px}.choice select{min-width:0}#timestamp{min-width:0}.facts b{font-size:14px}.lanes{padding-top:10px}.notes table{font-size:12px}.notes td,.notes th{padding:6px 3px}}

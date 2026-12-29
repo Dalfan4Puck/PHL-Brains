@@ -4,7 +4,7 @@ Needs numpy, the training packs and the public 100 Hz recordings. About a minute
 
     python -m examples.rink all lines --fetch
     python -m research.approach.run
-    python -m research.approach.run --shooter     # also asks the learned shooter, two more minutes
+    python -m research.approach.run --shooter film pulse     # also asks two learned shooters, two more minutes each
 
 An entry is a skater who brings the puck inside 22 m of the net. Everything is seen from him and mirrored, so that his
 stick is on the right. Packs 13 to 15 and the starts D05, D06 and T01 to T18 are not read.
@@ -384,9 +384,13 @@ def at_the_line(found):
     return {name: round(float(np.median(abs(c(at, k)))), 1) for name, k in names.items()}
 
 
-def shooter(folder):
-    """On the same recordings: decisions on which the learned shooter could start, and how often it would."""
-    from examples.release.skater import Skater, recorded
+def shooter(folder, name_of):
+    """On the same recordings: decisions on which a learned shooter could start, and how often it would."""
+    if name_of == "pulse":
+        from examples.pulse.__main__ import recorded
+        from examples.pulse.player import Pulse as Skater
+    else:
+        from examples.release.skater import Skater, recorded
     from examples.rink import readings
     from phl_brains.ctu import cli
     examples, out = HERE.parents[1] / "examples", {}
@@ -415,7 +419,8 @@ def shooter(folder):
 def main():
     p = ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--folder", type=Path, default=Path("local/rink"))
-    p.add_argument("--shooter", action="store_true", help="also run the learned shooter on the recordings of the bots")
+    p.add_argument("--shooter", nargs="+", choices=("film", "pulse"), default=(),
+                   help="also run a learned shooter on the recordings of the bots")
     args = p.parse_args()
     out, rng = HERE / "results.json", np.random.default_rng(1)
     old = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {}
@@ -426,7 +431,8 @@ def main():
                "inside the line": tested(windows(found, under_pressure, 15), rng),
                "the second before the line": tested(windows(found, before_the_line, 30), rng),
                "chances": dict(people=arrivals(found, rng), bots=arrivals(ours, rng)),
-               "shooter on recordings": shooter(args.folder) if args.shooter else old.get("shooter on recordings", {})}
+               **{f"{who} on recordings": shooter(args.folder, who) if who in args.shooter
+                  else old.get(f"{who} on recordings", {}) for who in ("film", "pulse")}}
     out.write_text(json.dumps(results, indent=1) + "\n", encoding="utf-8")
     for name, part in results.items():
         print(f"\n{name}")

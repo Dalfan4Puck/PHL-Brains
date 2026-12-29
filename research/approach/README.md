@@ -68,7 +68,7 @@ Codex gave us the exact conditions under which its shooter may start. One decisi
 
 **Chances are rare.** In [36 real shifts](../../examples/release/MOVING.md) the shooter started seven swings in 18 minutes. That is the rate we count here on recordings, 16 in 42 minutes. This table counts every chance of our own forward, also after a pickup near the net. These are the starts D01 to D04 of each series:
 
-| Recorded series | Minutes | Chances | With 5 degrees of net | The shooter would shoot |
+| Recorded series | Minutes | Chances | With 5 degrees of net | Film would shoot |
 |:--|--:|--:|--:|--:|
 | Gather against Rush, 1v1 | 3.4 | 10 | 3 | 5 |
 | Cradle against Gather, 1v1 | 4.0 | 3 | 2 | 2 |
@@ -79,6 +79,8 @@ Codex gave us the exact conditions under which its shooter may start. One decisi
 | Gather Lines against Rush, 5v5 | 4.0 | 2 | 2 | 1 |
 | Cradle Lines against Rush, 5v5 | 4.0 | 2 | 1 | 1 |
 | All eleven series | 41.6 | 25 | 13 | 16 |
+
+This is Film, the first shooter. The next one, [Pulse](../../examples/pulse/README.md), waits for 5 degrees of net by itself and accepts more poses. It finds 21 chances on these recordings and would shoot 17 times. So the hands are better now, and the chances are as rare as before: one swing in two and a half minutes.
 
 ## So what should a bot do?
 
@@ -105,7 +107,7 @@ A forward with this rule is being built on [Cradle Lines](../cradle_lines/README
 python -m pip install numpy==2.3.5
 python -m phl_brains data --pack 1 2 3 4 5 6 7 8 9 10 11 12
 python -m examples.rink all lines --fetch
-python -m research.approach.run --shooter
+python -m research.approach.run --shooter film pulse
 ```
 
-It takes about three minutes and writes [results.json](results.json). Leave out `--shooter` for the first tables only.
+It takes about five minutes and writes [results.json](results.json). Leave out `--shooter` for the first tables only.

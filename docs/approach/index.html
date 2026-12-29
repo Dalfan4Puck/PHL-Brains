@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'">
+<title>From carry to shot · PHL Brains</title>
+<link rel="stylesheet" href="../motion/motion.css?v=1">
+<link rel="stylesheet" href="../release/shots.css?v=1">
+<link rel="stylesheet" href="approach.css?v=1">
+<script src="plays.js?v=1" defer></script>
+<script src="approach.js?v=1" defer></script>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 44 36" width="40" height="32" aria-hidden="true"><path d="M10 3h28L18 31h-8L25 10H5z" fill="#5ee2c9"/><path d="M4 14h14l-5 7H0z" fill="#fff"/><ellipse cx="31" cy="26" rx="10" ry="4" fill="#fff"/><path d="M21 24v5q10 7 20 0v-5q-10 6-20 0Z" fill="#64ddc5"/></svg>PHL <b>Brains</b></a>
+<a href="../release/">Shot lab</a><a href="https://github.com/Dalfan4Puck/PHL-Brains/issues/1">Discuss ↗</a></div></header>
+<main class="wrap">
+<div class="intro">
+  <div><div class="eyebrow">Film room &nbsp; / &nbsp; PHL &amp; CTU S5 &nbsp; / &nbsp; 30 Hz</div>
+  <h1>From carry to shot</h1>
+  <p>One human approach, two neural players. Watch when each blade loads up and lets go.</p></div>
+  <label class="choice">Starting play<select id="which"></select></label>
+</div>
+<noscript>Enable JavaScript to step through the recordings.</noscript>
+<div id="missing" role="status">Loading 317 approaches…</div>
+<section id="study" hidden aria-label="Synchronized recordings">
+  <div class="toolbar">
+    <div id="filters" role="group" aria-label="Subset of approaches">
+      <button data-set="all">All plays</button><button data-set="front">Frontal</button><button data-set="gain">Hard gains</button>
+      <button data-set="loss">Lost target</button><button data-set="neither">Both off target</button>
+    </div>
+    <div role="group" aria-label="Browse plays"><button id="prior">← Previous</button><button id="forward">Next →</button></div>
+  </div>
+  <div class="stage">
+    <div class="lanes">
+      <article>
+        <h2>Human<small id="badge0"></small></h2>
+        <canvas width="720" height="500" id="ice0" aria-label="Human blade and puck relative to the skater"></canvas>
+        <div class="facts" id="facts0"></div>
+      </article>
+      <article>
+        <h2>Film<small id="badge1"></small></h2>
+        <canvas width="720" height="500" id="ice1" aria-label="Film blade and puck relative to the skater"></canvas>
+        <div class="facts" id="facts1"></div>
+      </article>
+      <article>
+        <h2>Pulse<small id="badge2"></small></h2>
+        <canvas width="720" height="500" id="ice2" aria-label="Pulse blade and puck relative to the skater"></canvas>
+        <div class="facts" id="facts2"></div>
+      </article>
+    </div>
+    <div class="legend"><span class="blade">Blade · hollow above 18 cm</span><span class="puck">Puck</span><span id="note">Facing up · 1 m grid · same scale</span></div>
+    <div class="controls">
+      <input type="range" id="clock" aria-label="Shared decision frame" min="0" max="25" value="0">
+      <button id="play">Play</button>
+      <button id="prev" aria-label="Previous frame">−1</button>
+      <button id="next" aria-label="Next frame">+1</button>
+      <select id="rate" aria-label="Playback speed"><option value=".125">⅛×</option><option value=".25" selected>¼×</option><option value=".5">½×</option><option value="1">1×</option></select>
+      <output id="timestamp" for="clock"></output>
+      <label class="trails"><input type="checkbox" id="trails" checked> Trails</label>
+    </div>
+  </div>
+  <p id="explain" aria-live="polite"></p>
+  <div class="notes">
+    <section>
+      <h2 id="headline">All plays</h2>
+      <table><thead><tr><th>Player</th><th>On net</th><th>Placed</th><th>Hard</th><th>Quick &amp; hard</th></tr></thead><tbody id="stats"></tbody></table>
+      <p>Hard shots reach 32 m/s and project inside the net. Quick ones make their strongest contact within 180 ms of starting a neural swing. Placed shots go high or into an outer third.</p>
+      <p>The two models share the same 317 starting poses. Picking a filter changes the table. Hard gains show plays where only Pulse put a hard shot on net. Lost targets show where only Film hit the net at any speed.</p>
+      <p><a href="../release/film.html?shift=20&amp;time=24.2">Watch Film face a goalie in 1v1 →</a></p>
+    </section>
+    <section>
+      <h2>What the camera shows</h2>
+      <p>The left lane follows an actual PHL player. Their next play could be a pass, carry or shot. The other two lanes replay the skating inputs alone with different hands, starting from a reconstructed pose, in an empty CTU rink.</p>
+      <p>Film looks for a swing. Pulse also learns when to move the puck across before it shoots. Frontal starts have a loading angle below 0.98 radians. The faint line is a guide to the blade, and the trails follow each skater’s own frame of reference.</p>
+      <p>Bot results project free flight after contact at 100 Hz. A swing started late can finish after this 26-frame view. Each clip shows recorded positions until its last sample.</p>
+      <p><a href="https://github.com/Dalfan4Puck/PHL-Brains/tree/main/examples/pulse">Reproduce the trial ↗</a> · <a href="../motion/">Compare full shifts</a></p>
+    </section>
+  </div>
+</section>
+</main>
+</body>
+</html>
