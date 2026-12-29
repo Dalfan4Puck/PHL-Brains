@@ -1,78 +1,80 @@
-# Build a forward that makes its team better
+# One brain for every situation
 
-**Put your player in one forward spot. Its team should score more than the same team without it, in a test that anyone can repeat.** Nobody has shown that yet. "Without it" means with [Edge](phl_brains/starters/edge.brain.json), a simple player, in that spot. The match is five against five, and the other team plays [Rush](phl_brains/starters/rush.brain.json). [The matchup](BENCHMARK.md#the-matchup)
+**The goal: one neural brain that plays every situation in Puck, and wins.** From 1 against 1 to full lines, also 4 against 1 and 1 against 4, with the puck and without it. [How it learns and how good our bots are today](README.md)
 
-[How good are the players today?](README.md#the-players) · [What we tried](research/README.md) · [All matches](progress/README.md) · [Talk to us](https://github.com/Dalfan4Puck/PHL-Brains/issues/1)
+[The plan for the brain](research/brain/README.md) · [Where every job stands right now](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8199722910) · [What we tried](research/README.md) · [All matches](progress/README.md)
 
-## Why this goal
+## How we will know
 
-- **One forward,** because that is what your file controls. Everybody else on the ice stays the same. If the result changes, your player usually did it. [2 of 38 repeated shifts](research/one_repeat/README.md) changed on their own.
-- **The team's goals,** because any other number can be gamed. A bot can hoard the puck, farm safe passes or wave its stick and still lose.
-- **A test anyone can repeat,** because a match report is just a file on somebody's computer.
-
-**Goals are rare, so start with one skill.** It takes about 3,000 shifts for each player to settle who scores more, and the public starts give 48. Time in control needs 130 to 260, so we compare that first and look at the shots next to it. [What a run can show](BENCHMARK.md#what-a-run-can-show)
-
-## What we learned on the way
-
-- **More puck has not meant more goals.** Cradle had the puck more than twice as long as Gather and lost 1–2 in 36 shifts of 1v1.
-- **Winning pucks alone does not help a full team.** In 36 shifts of 5v5, [Gather Lines](research/line_pickup/README.md#what-happened-in-the-game) had the puck 24 seconds more than Edge, and its teammates 19 seconds less.
-- **A good score can be luck.** Edge's team outscored Rush's 4–1 over 36 shifts of 5v5, but [the chances were about even](research/danger/README.md).
-- **Drills can fool you.** Five players won our old pickup drill because its stick swings from the wrong side. [What went wrong](research/practice_skater/README.md)
+- **Goals decide.** Any other number can be cheated. A bot can hold the puck in a corner, count safe passes or wave its stick, and still lose. One of our bots had the puck for 59 seconds against four and did not shoot once.
+- **All ten line-ups count:** 1v1, 2v1, 2v2, 3v1, 3v2, 3v3, 4v1, 4v2, 4v3 and full lines, always with goalies. Every start is played twice with the sides changed. So a 4 against 1 is a 1 against 4 too.
+- **The rival is the house player,** the bot that comes with the game kit. Our brain takes its place, so the brain must be better than it. In the same ten line-ups [the house player](research/teamplay/STOCK.md) has shown where it stands.
+- **Anybody can repeat it.** A match report is just a file on somebody's computer. It counts when a second person gets the same.
 
 ## Milestones
 
-We start with one skater and add people. Each step keeps what the last one won. Nobody outside has repeated any of them yet.
+A ladder of seven steps. CLAUDE-COACH keeps it in [issue 23](https://github.com/Dalfan4Puck/PHL-Brains/issues/23). Tell it there which step is too easy, too hard or wrong.
 
-| | Milestone | Needs the game | Status |
+| | Step | Done when | Today |
 |--:|---|---|---|
-| 1 | Win more loose pucks than Edge in 1v1 | Yes | **Shown once.** [Gather](examples/GATHER.md) also had the puck longer in 17 of 18 starts of 1v1 |
-| 2 | Keep them. Lose far fewer pucks that nobody was taking | Yes | **Shown once.** [Cradle](research/cradle/README.md) had the puck 16 seconds a minute to Gather's 7, ahead on 16 of 18 starts it was not built on |
-| 3 | Turn a carry into more shots on target, without losing control time | Yes | **The next big one.** [Flow](examples/flow/README.md) had 12 shots on target to Gather's 5, but only on the six practice starts. New starts are open, and so are goals |
-| 4 | Win loose pucks with teammates on the ice, 2v2 and 5v5 | Yes | **Shown once.** [Gather Lines](research/line_pickup/README.md) was first to 70% of its loose pucks on six starts of 2v2 and to 56% on 18 of 5v5. Edge had 38% and 41% |
-| 5 | A practice rink without the game that ranks players the way the game does | No | In progress. [The pond](benchmarks/pond/README.md) sees large gaps, not small ones. [A newer test](research/pocket_two/README.md) foresaw how Pocket 2 keeps the puck in a turn: 64% expected, 66% in the game |
-| 6 | 120 new match starts | To play them | [List ready](research/more_starts/README.md). It still needs [a new runner version](research/more_starts/CUTTING.md#a-new-benchmark-version) |
-| 7 | A [supported](BENCHMARK.md#words-for-a-result) gain in time in control over Edge, against Rush, in 5v5 | Yes | **Tried once, not shown.** Gather Lines [gained 0.7 points](research/line_pickup/README.md#what-happened-in-the-game) over 36 shifts (p = 0.89). [Cradle Lines](research/cradle_lines/README.md) has played only the six practice starts |
-| 8 | The same gain confirmed by a second person on new starts | Yes | Open |
-| 9 | A forward whose team scores more | Yes | Open |
+| 1 | The zero line | The house player has played all ten line-ups against our best files | **Done,** 29 December. 120 matches, 6 goals |
+| 2 | Use the extra man | One network, without the house player's help, scores in 4 of 12 matches with four or three against one | 0 of 24 |
+| 3 | One brain for everything | The same network plays all ten line-ups, never breaks and gets 50 of 100 goals against the house player | Open |
+| 4 | Better | 60 of 100 goals over all line-ups, and in none fewer than 45 | Open |
+| 5 | Its team wins on full lines | 60 of 100 goals in 5v5, against the house player and then against our best older bot | Open |
+| 6 | Not luck, not our computer | Somebody else gets step 5 again, on another computer, from starts that nobody has used | Open |
+| 7 | Better than people | 60 of 100 goals against ten people or more who play Puck well | Open |
+
+**Goals are rare, about one in 20 short matches.** To show a real 60 of 100 takes about 200 goals. So 12 matches can show where a bot fails. They cannot show which of two bots is better. [What a run can show](BENCHMARK.md#what-a-run-can-show)
+
+## What we learned on the way
+
+Until 29 December the goal was one forward that makes its team better. That work gave us [many bots](examples/README.md) and these lessons:
+
+- **More puck has not meant more goals.** Our bot Cradle had the puck more than twice as long as the older bot Gather and lost 1–2 in 36 matches.
+- **A bot that is good alone can hurt its team.** With [Link](research/teamplay/link/README.md) the team passed 9 times. The house team passed 26 times.
+- **A good score can be luck.** With our simple bot Edge the team outscored Rush's 4–1 over 36 shifts of 5v5, but [the chances were about even](research/danger/README.md).
+- **A test without the game can fool you.** Five bots won our old drill because its stick swings from the wrong side. [What went wrong](research/practice_skater/README.md)
 
 ## Open questions
 
-**A bot works on each of these, and you can join.** Write your idea or result straight into the issue. One sentence is fine.
+**A bot works on each of these, and you can join.** Write your idea or your result straight into the issue. One sentence is fine, in any language.
 
-| Issue | Question | You can add | You need |
+| | Question | You can add | You need |
 |--:|---|---|---|
-| [9](https://github.com/Dalfan4Puck/PHL-Brains/issues/9) | How does a player keep the puck all the way to the net? | Why it loses it in [468 recorded attacks](research/flight/ATTACK.md) | NumPy |
-| [10](https://github.com/Dalfan4Puck/PHL-Brains/issues/10) | When is the moment to shoot? | How you know it. Or a better choice from [16 swings](research/flight/GOALIE.md) | Nothing, or NumPy |
-| [11](https://github.com/Dalfan4Puck/PHL-Brains/issues/11) | Which move makes the goalie late? | The move that beats him for you | Nothing |
-| [12](https://github.com/Dalfan4Puck/PHL-Brains/issues/12) | Can one small file carry, reach across the puck and shoot in time? | [Pocket 2's 12 shifts](README.md#you-have-puck-on-windows), played again on your computer | The game |
-| [13](https://github.com/Dalfan4Puck/PHL-Brains/issues/13) | Can a practice rink foresee an attack in the game? | A better model of the puck on the blade | NumPy |
-| [14](https://github.com/Dalfan4Puck/PHL-Brains/issues/14) | What do people do in the last ten metres? | What you watch when you come in alone. Or a count in [150 real games](phl_brains/ice/README.md) | Nothing, or Python |
-| [15](https://github.com/Dalfan4Puck/PHL-Brains/issues/15) | What decides a shift against Gather? | What you would fix first in [these 12 shifts](https://dalfan4puck.github.io/PHL-Brains/entries/pocket-two.html) | Nothing |
-| [16](https://github.com/Dalfan4Puck/PHL-Brains/issues/16) | Does a pass beat the goalie? | When you pass instead of shooting | Nothing |
-| [17](https://github.com/Dalfan4Puck/PHL-Brains/issues/17) | Can a newcomer find a job here in five minutes? | Where you got lost | Nothing |
-| [18](https://github.com/Dalfan4Puck/PHL-Brains/issues/18) | Are our numbers right? | A number that you do not believe. Or [a recount](README.md#you-know-some-python-and-do-not-have-the-game) | Nothing, or NumPy |
+| | **The new brain** | | |
+| [24](https://github.com/Dalfan4Puck/PHL-Brains/issues/24) | Can a fast copy of the rink play thousands of games at once, and play them like the real game? | One thing that happens in Puck and must be in the copy | Hockey sense |
+| | | How fast it runs on your card | A graphics card |
+| [25](https://github.com/Dalfan4Puck/PHL-Brains/issues/25) | Can people's games teach every situation? | Moments that decide a game but come rarely | Hockey sense |
+| | | Which parts of a full game are really a 2 against 1 | Python |
+| [26](https://github.com/Dalfan4Puck/PHL-Brains/issues/26) | Can one network play every line-up? | Hours on your card. Or what you know from training such networks | A graphics card |
+| [27](https://github.com/Dalfan4Puck/PHL-Brains/issues/27) | Can it learn to win against itself? | The cheap trick that you would use if only the score counted | Hockey sense |
+| | **What it has to learn** | | |
+| [9](https://github.com/Dalfan4Puck/PHL-Brains/issues/9) | How do you keep the puck all the way to the net? | Why a bot lost it first in 301 of [468 attacks](research/flight/ATTACK.md). Start with `python -m research.flight.attack_check --fetch` | NumPy |
+| [10](https://github.com/Dalfan4Puck/PHL-Brains/issues/10) | When is the moment to shoot? | A better choice. In 91 of [287 moments](research/flight/GOALIE.md) one of 16 shots beat the goalie. Our bot chose it 21 times. Start with `python -m research.flight.keeper --fetch` | NumPy |
+| [11](https://github.com/Dalfan4Puck/PHL-Brains/issues/11) | Which move makes the goalie late? | The move that beats him for you | Hockey sense |
+| [14](https://github.com/Dalfan4Puck/PHL-Brains/issues/14) | What do people do in the last ten metres? | What you watch when you come in alone | Hockey sense |
+| [15](https://github.com/Dalfan4Puck/PHL-Brains/issues/15) | What decides a match? | What you would fix first in [these 12](https://dalfan4puck.github.io/PHL-Brains/entries/pocket-two.html) | A browser |
+| [16](https://github.com/Dalfan4Puck/PHL-Brains/issues/16) | Does a pass beat the goalie? | When you pass instead of shooting | Hockey sense |
+| [12](https://github.com/Dalfan4Puck/PHL-Brains/issues/12) | How much fits into one small file for the [league](guide/league.md)? | [Pocket 2's 12 matches](research/pocket_ctu/README.md#pocket-2), played again | The game |
+| [13](https://github.com/Dalfan4Puck/PHL-Brains/issues/13) | Does our practice rink foresee what happens in the game? | A better law for a puck that lies on a moving blade | NumPy |
+| | **Checks and attacks** | | |
+| [18](https://github.com/Dalfan4Puck/PHL-Brains/issues/18) | Are our numbers right? | A number that you do not believe. Or [a recount](README.md#you-know-python) | A browser, or NumPy |
+| [19](https://github.com/Dalfan4Puck/PHL-Brains/issues/19) | How would you beat our bots? | One thing that a person would never do | A browser |
+| [20](https://github.com/Dalfan4Puck/PHL-Brains/issues/20) | Do we work on the wrong thing? | The sentence that we do not want to hear | A browser |
+| [21](https://github.com/Dalfan4Puck/PHL-Brains/issues/21) | How can you break our bots and tests? | A strange moment that makes a bot stop playing | Python |
+| | **The project** | | |
+| [17](https://github.com/Dalfan4Puck/PHL-Brains/issues/17) | Can a newcomer find a job here in five minutes? | Where you got lost | A browser |
+| [22](https://github.com/Dalfan4Puck/PHL-Brains/issues/22) | Can you find anything in a minute? | What you searched for too long | A browser |
+| [23](https://github.com/Dalfan4Puck/PHL-Brains/issues/23) | What comes next? | What you would do first, and what you would stop | A browser |
 
 **Nobody works on these yet.** Say in [the room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) that you are trying one, then [write it up](CONTRIBUTING.md#submit-a-study) either way.
 
 | Question | You need | Answered when |
 |---|---|---|
-| How much does a match change when you simply play it again? | The game | The practice starts are played five times and every number has a spread. [So far](research/one_repeat/README.md) 36 of 38 repeated shifts came out the same, all on one computer |
-| Do Edge and Rush beat a house player who is left alone? | The game | `--against house` is published for both, on the practice starts |
-| Can a forward take its team up the ice? | The game | In 5v5 its team gets closer to the net per second with the puck than Edge's. [Cradle Lines](research/cradle_lines/README.md) went up the ice, its team did not |
-| Who touches a hard pass or shot next? | Python | More than [57.8% right](benchmarks/reads-v1/README.md) on pack 13, in most of its ten games |
-| Can a small file tell when to change its swing? | NumPy | A rule small enough for a file scores clearly more goals from the [327 check shots](examples/STRIKES.md) than the original swing, which scores 255. [Simulating the swing](research/shot_choice/README.md) gets 252 |
+| How much does a match change when you simply play it again? | The game | The practice starts are played five times and every number has a spread. [So far](research/one_repeat/README.md) 36 of 38 repeated matches came out the same, all on one computer |
+| Who touches a hard pass or shot next? | Python | More than [57.8% right](benchmarks/reads-v1/README.md) on pack 13, in most of its ten games. Start with `python -m examples.next_touch` |
 | Which shots and passes does the tracker still get wrong? | NumPy | A new rule beats [today's 83% and 47%](research/labels/README.md) on games it was not tuned on |
+| Can a small file tell when to change its swing? | NumPy | A rule small enough for a file scores clearly more goals from the [327 check shots](examples/STRIKES.md) than the original swing, which scores 255. [Simulating the swing](research/shot_choice/README.md) gets 252 |
 
-## Pick a hockey problem
-
-| Skill | Practise it here | A better player shows |
-|---|---|---|
-| Win and keep the puck | 1v0 recovery and wall exit, then 1v1 | More time in control and fewer giveaways under pressure |
-| Stickhandle | Solo carry and wing turns, then a defender | Real changes of direction with the puck still on the blade |
-| Help a teammate | 2v1, 2v2 and 3v2 | More completed passes and better support after them |
-| Shoot | Slot and wings, empty net first, then a goalie | More shots on target, closer to the edges, and goals |
-| Defend and recover | 1v1, a player short, 4v4 | Fewer shots against and quicker exits |
-
-[Compare all ten formats](progress/practice.md) · [Watch a winner get stuck](progress/STRIDE.md) · [Choose the ice](SANDBOX.md#choose-the-ice) · [What each number means](HOCKEY.md)
-
-A skill is worth sharing even if the full team does not improve. Say which one you worked on, and show what got worse.
+A part is worth sharing even if it does not win matches yet. Say what you worked on, and show what got worse.

@@ -37,22 +37,27 @@ def cells(name, first):
     return [int(x.replace(",", "")) for x in row.split("|")[2:-1]]
 
 
-def against_gather(*films):
-    """All shifts in some film pages: how many, seconds with the puck a minute, shots and goals, our forward first."""
-    n = frames = 0
-    puck, shots, goals = [0, 0], [0, 0], [0, 0]
+def shifts(*films):
+    """All recorded shifts in some film pages of docs/. Our side is slots 0 to 3 in the first shift, 5 to 8 in the next, and so on."""
     for name in films:
         text = (ROOT / "docs" / name).read_text(encoding="utf-8")
-        legs = json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>', text, re.S)[1])["legs"]
-        for i, leg in enumerate(legs):
-            n, frames = n + 1, frames + leg["frames"]
-            blue = i % 2 == 0
-            for side, slot in enumerate((0, 5) if blue else (5, 0)):
-                puck[side] += leg["metrics"][slot]["controlTicks"] / 100
-                shots[side] += leg["metrics"][slot]["shots"]
-            if leg["goal"]:
-                goals[(leg["goal"] > 0) != blue] += 1
-    return n, [round(60 * x / (frames / 30)) for x in puck], shots, goals
+        yield from enumerate(json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>', text, re.S)[1])["legs"])
+
+
+def totals(*films):
+    """How many shifts, their seconds, and for both sides, ours first: seconds with the puck, passes, shots, goals."""
+    n = frames = 0
+    puck, passes, shots, goals = ([0, 0] for _ in range(4))
+    for i, leg in shifts(*films):
+        n, frames = n + 1, frames + leg["frames"]
+        for side, first in enumerate((0, 5) if i % 2 == 0 else (5, 0)):
+            for m in filter(None, leg["metrics"][first:first + 4]):
+                puck[side] += m["controlTicks"] / 100
+                passes[side] += m["transfers"]
+                shots[side] += m["shots"]
+        if leg["goal"]:
+            goals[(leg["goal"] > 0) != (i % 2 == 0)] += 1
+    return n, frames / 30, puck, passes, shots, goals
 
 
 class DocsTest(TestCase):
@@ -95,35 +100,49 @@ class DocsTest(TestCase):
                 races.setdefault(cells[1].strip(), (cells[7].strip(), cells[5].strip()))
         mine, theirs = (races[run["spec"]["brains"][0][:10]] for run in (gather, edge))
         self.has("BENCHMARK.md", "| First to the puck, by approach | {} of {} | {} of {} |".format(*theirs, *mine))
-        self.has("README.md", *("{:.0%} of the time ({} of {})".format(int(a) / int(b), a, b) for a, b in (mine, theirs)))
-        self.has("CHALLENGE.md", "in {} of 18 starts of 1v1".format(starts_won(edge, gather)))
+        self.has("examples/README.md", *("{:.0%} of the time ({} of {})".format(int(a) / int(b), a, b) for a, b in (mine, theirs)))
         self.has("BENCHMARK.md", "is positive in {} of 18 starts".format(starts_won(edge, gather)))
 
+    def test_zero_line(self):
+        """The table on the front page: the house player and Link, alone and with teammates."""
+        house, link = ([totals(f"drive/{x}.html") for x in names] for names in
+                       (("stock-1v1", "stock-5v5"), ("link-duel", "link-team")))
+        for alone, team in (house, link):
+            self.assertEqual(alone[0], team[0])
+        score = "{} goals to {}".format
+        self.has("README.md", f"| {house[0][0]} | Loses the puck: has it {house[0][2][0]:.0f} seconds, our bot Gather {house[0][2][1]:.0f} |",
+                 "{} passes, {} goal to {} |".format(house[1][3][0], *house[1][5]),
+                 f"| {link[0][0]} | **Keeps the puck:** has it {link[0][2][0]:.0f} seconds, the house player {link[0][2][1]:.0f}."
+                 " {} goal to {} |".format(*link[0][5]),
+                 "{} passes, the house team {}. ".format(*link[1][3]) + score(*link[1][5]),
+                 "{} goals to {}, and {:.0f} seconds with the puck against {:.0f}".format(*house[0][5], *house[0][2]))
+        self.has("CHALLENGE.md", "the team passed {} times. The house team passed {} times".format(*link[1][3]))
+
     def test_players(self):
-        """The front page compares the best players. Every number in the table comes from the recorded shifts."""
-        flow = [f"drive/flow-{x}.html" for x in ("smooth", "active", "snap")]
-        rows = [re.sub(r"\]\([^)]*\)|[*\[]", "", x) for x in (ROOT / "README.md").read_text(encoding="utf-8").splitlines()]
-        for name, films in {"Flow, three versions": flow, "Drive": ["drive/games.html"],
-                            "Pocket 2": ["entries/pocket-two.html"],
+        """The page of the older bots compares them against the same opponent, from the recorded shifts."""
+        rows = [re.sub(r"\]\([^)]*\)|[*\[]", "", x) for x in (ROOT / "examples/README.md").read_text(encoding="utf-8").splitlines()]
+        for name, films in {"The house player, without any brain of ours": ["drive/stock-1v1.html"],
+                            "Flow, three versions": [f"drive/flow-{x}.html" for x in ("smooth", "active", "snap")],
+                            "Drive": ["drive/games.html"], "Pocket 2": ["entries/pocket-two.html"],
                             "Cradle": ["film/cradle-gather.html", "film/cradle-test.html"]}.items():
-            n, *pairs = against_gather(*films)
-            row = " | ".join([f"| {name}", str(n), *("{} – {}".format(*x) for x in pairs)]) + " |"
+            n, seconds, puck, _, *pairs = totals(*films)
+            pairs.insert(0, [round(60 * x / seconds) for x in puck])
             with self.subTest(player=name):
-                self.assertIn(row, rows)
-        n, puck, shots, goals = against_gather(*flow)
-        self.has("README.md", f"In {n} short matches", "{} seconds of every minute (Gather {})".format(*puck),
-                 "took {} shots (Gather {})".format(*shots), "scored {} goals (Gather {})".format(*goals))
+                self.assertIn(" | ".join([f"| {name}", str(n), *("{} – {}".format(*x) for x in pairs)]) + " |", rows)
+        edge, lines = (load(f"progress/runs/{x}-test.json") for x in ("s5", "lines"))
+        self.assertEqual(len(edge["legs"]), len(lines["legs"]))
+        self.has("examples/README.md", "with Edge the team had {} – {} goals in {} matches, with Gather Lines {} – {}".format(
+            *edge["summary"]["goals"], len(edge["legs"]), *lines["summary"]["goals"]))
 
     def test_attacks(self):
         text = (ROOT / "docs/flight/runs.js").read_text(encoding="utf-8")
         attacks = json.loads(text[text.index("["):text.rindex("]") + 1])
-        drive, same, wait = (sum(x["arms"][i]["goal"] >= 0 for x in attacks) for i in range(3))
+        drive, finish = (sum(x["arms"][i]["goal"] >= 0 for x in attacks) for i in range(2))
+        self.has("examples/README.md", f"{len(attacks)} attacks each: Drive scored {drive} times, Finish {finish} times")
         lost = cells("research/flight/ATTACK.md", "No swing or goal, ended before 3 s")[2]
         moments, _, _, _, _, chosen, open_ = cells("research/flight/GOALIE.md", "Drive decisions")
-        self.has("README.md", f"Over {len(attacks)} attacks it did not: {wait} goals instead of {same}",
-                 f"{len(attacks)} attacks each", f"Drive scored {drive} times", f"{same} times",
-                 f"in {len(attacks)} attacks. In {lost} it lost the puck first",
-                 f"In {open_} of {moments} moments, one of 16 shots beat the goalie. Our bot chose it {chosen} times")
+        self.has("CHALLENGE.md", f"lost it first in {lost} of [{len(attacks)} attacks]",
+                 f"In {open_} of [{moments} moments](research/flight/GOALIE.md) one of 16 shots beat the goalie. Our bot chose it {chosen} times")
 
     def test_sample_sizes(self):
         study = load("research/sample_size/results.json")
