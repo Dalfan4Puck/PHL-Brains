@@ -28,7 +28,7 @@ LEAN = .01474, .01102, .00539, 54.4, 9.36               # ahead per m/s, to the 
 SINK = .031, -.240, 91.2, 7.20                          # the height on his feet, in a long slide, pull, brake
 KEEPER = .029, .03, -.27                                # a goalie holds his stick higher. In his slide the hand and the body drop
 LOW, HIGH = np.array([-25., -92.5], "f4"), np.array([80., 92.5], "f4")
-COUNT = 3, 4, 3                                         # steps of 10 ms per tick, in turn
+COUNT = 3, 4, 3                                         # steps of 10 ms per tick, in turn. In people's games the long tick may stand elsewhere, see rhythm
 WINDOW, WARM, REST = 147, 30, 6                         # ticks per piece of a game, how many only warm the springs up, and how many only look ahead
 ROUNDS, RIDGE = 3, .1                                   # how often the error goes back, and how careful
 AIR = .06                                               # above this height nothing lifts the blade, in metres
@@ -41,10 +41,11 @@ def cross(a, b):
 class Arm:
     """N skaters along their recorded way, T ticks. All vectors stand first: 3,..."""
 
-    def __init__(self, body, flag, hand, goalie=False):
+    def __init__(self, body, flag, hand, goalie=False, long=1):
+        """long: the long tick of 40 ms is the first, second or third of every three: 0, 1 or 2."""
         T, N = body.shape[:2]
         goalie = np.broadcast_to(np.asarray(goalie), N)
-        n = np.array([COUNT[t % 3] for t in range(T - 1)])
+        n = np.where(np.arange(T - 1) % 3 == long, 4, 3)
         self.T, self.N, self.n, self.hand = T, N, n, np.asarray(hand, "f4")
         k = np.r_[0, np.repeat(np.arange(T - 1), n)]    # row 0 is the first tick itself, then one row for every 10 ms
         s = np.concatenate([[0], *(np.arange(1, m + 1) / m for m in n)]).astype("f4")
@@ -131,6 +132,27 @@ class Arm:
         return out
 
 
+def rhythm(body):
+    """Which of every three ticks is the long one, for each tick T of an unbroken stretch: 0, 1 or 2.
+
+    The game makes 100 steps a second and a recording has 30 ticks, so ticks last 3, 4, 3 steps. A stretch of people starts
+    anywhere in this rhythm, and about twice a minute it slips. The way of all skaters through their speed tells the steps."""
+    b, T = body.astype("f8"), len(body)
+    way, change = b[1:, :, :2] - b[:-1, :, :2], np.abs(b[1:, :, 2:4] - b[:-1, :, 2:4]).max(-1)
+    v = (b[1:, :, 2:4] + b[:-1, :, 2:4]) / 2
+    use = ((v * v).sum(-1) > 4) & (change < .6) & ((way * way).sum(-1) < 1)
+    top, low = ((way * v).sum(-1) * use).sum(1), ((v * v).sum(-1) * use).sum(1)
+    n = np.where(low > 4, 100 * top / np.maximum(low, 1e-9), 0)
+    clear, votes = np.abs(n - 3.5) < .8, np.zeros((3, T))
+    for k in range(3):                                  # the ticks half a second around decide together
+        vote = np.where((n > 3.5) == (np.arange(T - 1) % 3 == k), 1., -1.) * clear
+        votes[k, :-1] = np.convolve(vote, np.ones(31))[15:-15]
+    best = votes.argmax(0)
+    top = np.sort(votes, 0)                             # where nobody moves or the vote is close, the last clear one counts
+    known = np.maximum.accumulate(np.where(top[2] - top[1] >= 8, np.arange(T), -1))
+    return np.where(known >= 0, best[np.maximum(known, 0)], 1)
+
+
 def shift(a, k):
     """a at the ticks k later, along the axis before the last. The ends repeat."""
     T = a.shape[-2]
@@ -187,20 +209,26 @@ def infer(body, flag, hand, roles, start=None, rounds=ROUNDS):
     hand, roles = (np.broadcast_to(np.asarray(v), (T, 10)) for v in (hand, roles))
     start = np.array([0, T]) if start is None else np.asarray(start)
     aim, sure, off = np.zeros((T, 10, 2), "f4"), np.zeros((T, 10), bool), np.full((T, 10), np.nan, "f4")
-    step, where, whom, first, last = WINDOW - WARM - REST, [], [], [], []
+    step, where, whom, first, last, long = WINDOW - WARM - REST, [], [], [], [], []
+    parts = []                                          # a stretch ends where the rhythm slips
     for a, b in zip(start[:-1], start[1:]):
+        if b - a >= 8:
+            place = rhythm(body[a:b])
+            cut = [0, *(np.flatnonzero(np.diff(place)) + 1), b - a]
+            parts += [(a + p, a + q, (place[p] - p) % 3) for p, q in zip(cut[:-1], cut[1:])]
+    for a, b, beat in parts:
         if b - a < 8:
             continue
         for at in range(a, b, step):
             if at > a and at + WARM >= b:
                 break
             for i in np.flatnonzero(roles[a] > 0):
-                where.append(at), whom.append(i), first.append(0 if at == a else WARM), last.append(b)
-    where, whom, first, last = (np.array(v) for v in (where, whom, first, last))
-    for some in np.array_split(np.arange(len(where)), max(1, len(where) // 1500)):
+                where.append(at), whom.append(i), first.append(0 if at == a else WARM), last.append(b), long.append(beat)
+    where, whom, first, last, long = (np.array(v, int) for v in (where, whom, first, last, long))
+    for some in [part for beat in range(3) for part in np.array_split(np.flatnonzero(long == beat), max(1, (long == beat).sum() // 1500)) if len(part)]:
         t = np.minimum(where[some] + np.arange(WINDOW)[:, None], last[some] - 1)
         i = np.broadcast_to(whom[some], t.shape)
-        arm = Arm(body[t, i], flag[t, i], hand[t[0], i[0]], roles[t[0], i[0]] == 3)
+        arm = Arm(body[t, i], flag[t, i], hand[t[0], i[0]], roles[t[0], i[0]] == 3, long[some[0]])
         got, wrong = solve(arm, rounds)
         got = np.concatenate([got[1:], got[-1:]])       # the decision at a tick is reached at the next one
         wrong = np.sqrt((wrong * wrong).sum(0))
