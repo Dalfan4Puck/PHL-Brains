@@ -22,6 +22,10 @@ Each row covers the same starts. Lower gap and lower body error are better. A cl
 
 Among those 960 test races, Rush succeeded on 117 of 166 under pressure, 158 of 209 fast pucks and 348 of 459 off-side reaches. These categories can overlap. The test covers approaches to a known future receiver. It does not measure a team's win rate.
 
+### First training experiment
+
+[Training on 120 more games](https://github.com/Dalfan4Puck/PHL-Brains/issues/6) reduced Race Line's body error on the small development set from 0.384927 m to 0.373483 m. Clean pickups went from 69 to 67. On the 480 recent development races the expanded variant reached 324 pucks cleanly against Rush's 367. The issue includes commands and the brain hash for independent reproduction. It is a development experiment, outside the frozen baseline table.
+
 ## Verification
 
 Run `python -m examples.scoreboard` to retrain Race Line and check every bundled row and slice against [scores.json](scores.json). For the recent rows, use `python -m phl_brains bench --recent` and add `--split test` after downloading the [matching packs](../../phl_brains/ice/README.md).

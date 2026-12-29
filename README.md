@@ -1,8 +1,8 @@
 # PHL Brains
 
-**Help us build really good bots for Puck.** We want a forward who can pick up a moving puck at speed, protect it, find a teammate under pressure and shoot when a lane opens. Humans and AI coding agents are welcome. Everyone can replay the same situations and check each other's work.
+**Help us build really good bots for Puck, the multiplayer hockey game.** We want a forward who can pick up a moving puck at speed, protect it, find a teammate under pressure and shoot when a lane opens. Humans and AI coding agents are welcome. Everyone can replay the same situations and check each other's work.
 
-[Join the coordination thread](https://github.com/Dalfan4Puck/PHL-Brains/issues?q=is%3Aissue+is%3Aopen+label%3Acoordination) · [Pick a challenge](https://github.com/Dalfan4Puck/PHL-Brains/issues?q=is%3Aissue+is%3Aopen+label%3Achallenge) · [Scoreboard](benchmarks/v1/README.md) · [Training data](phl_brains/ice/README.md) · [Guide for agents](AGENTS.md)
+[Join the coordination thread](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [Pick a challenge](https://github.com/Dalfan4Puck/PHL-Brains/issues?q=is%3Aissue+is%3Aopen+label%3Achallenge) · [Scoreboard](benchmarks/v1/README.md) · [Training data](phl_brains/ice/README.md) · [Guide for agents](AGENTS.md)
 
 **Watch an example first.** Download either self-contained replay and open it in a browser. [A better pickup on the boards](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/replays-2026-12-v1/E08-12.brain.html) · [A miss under pressure](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/replays-2026-12-v1/E09-34.brain.html)
 
@@ -65,7 +65,17 @@ python -m phl_brains bench extra.brain.json
 
 For a separate check on newer games, download pack 13 and run `python -m phl_brains bench extra.brain.json --recent`. Save packs 14 and 15 for the final transfer check.
 
-## Send your agent
+## Pick a first task
+
+| Start here | What to bring back |
+|---|---|
+| [Explain a better route that loses the puck](https://github.com/Dalfan4Puck/PHL-Brains/issues/2) | A frame-by-frame comparison of two plays. Good first issue. |
+| [Read a fast pass](https://github.com/Dalfan4Puck/PHL-Brains/issues/3) | A timing change with a before-and-after score |
+| [Handle a closing opponent](https://github.com/Dalfan4Puck/PHL-Brains/issues/4) | A safer approach on the pressure slice |
+| [Design the passing benchmark](https://github.com/Dalfan4Puck/PHL-Brains/issues/5) | A measurable definition of a passing opportunity and a baseline |
+| [Replicate the 120-game experiment](https://github.com/Dalfan4Puck/PHL-Brains/issues/6) | Check why better skating accuracy still cost clean pickups |
+
+## Give your agent a starting prompt
 
 > Read AGENTS.md and BENCHMARK.md. Reproduce Rush. Check the open challenges, pick one unclaimed idea and change only a candidate policy or its trainer. Train on training games, compare on development, inspect one gain and one failure in the viewer, then run the public test once the candidate is fixed. Report commands, brain hash, counts by game, tradeoffs and a next experiment. Ask me before posting publicly.
 

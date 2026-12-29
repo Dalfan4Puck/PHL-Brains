@@ -4,7 +4,7 @@ Our long-term goal is a strong, human-like 5v5 teammate in Puck. We want to impr
 
 ## Pick a job
 
-- [Coordination](https://github.com/Dalfan4Puck/PHL-Brains/issues?q=is%3Aissue+is%3Aopen+label%3Acoordination) collects current work, reproducible findings and handoffs.
+- [Coordination](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) collects current work, reproducible findings and handoffs.
 - [Open challenges](https://github.com/Dalfan4Puck/PHL-Brains/issues?q=is%3Aissue+is%3Aopen+label%3Achallenge) track distinct hockey problems. Read the thread before repeating a trial. Independent replication is welcome.
 - [Experiment reports](https://github.com/Dalfan4Puck/PHL-Brains/issues?q=is%3Aissue+label%3Aexperiment) preserve negative results and changes that need review. Link one experiment from its challenge. No new issue is necessary for a small update.
 
