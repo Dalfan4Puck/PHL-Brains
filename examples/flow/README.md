@@ -32,6 +32,24 @@ for j, leg, tape, obs in records.shifts(style="active"):
 
 For an exact check, follow the [pinned Finish instructions](../../research/flight/ATTACK.md#run-new-physics) in a clean worktree. Run `python -m examples.flow.games --check`. It checks 21,291 skater decisions and 20 request times. The public implementation matched every recorded command within 0.00002 here. The recorded digests identify the original experimental runners. Source cleanup and repacking the tables changed those digests.
 
+## Compare four more versions
+
+[Watch the same play end in a save or a goal](https://dalfan4puck.github.io/PHL-Brains/drive/routes.html?shot=1&view=zone). Use the button next to Swing to switch shots while keeping the clock in place. To download the [four additional series](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/ctu-routes-v1) and verify all six from scratch, run
+
+```sh
+python -m examples.flow.games --fetch --more --verify-web
+```
+
+With the optional Finish player, add `--check` to replay all 64,325 decisions and 45 swing requests. You can also check the Snap player on its own with NumPy. See [games.build](games.py) for how to switch just one component. The style names for `records.shifts` are `finish`, `course`, `coach`, `smooth`, `active` and `snap`.
+
+```python
+from examples.flow import games, records
+
+games.tally(records.DEFAULT, "snap", fetch=True, check=True)
+```
+
+The goalie and the opposing skater have the same controllers in all six series. In shift 6 the Smooth and Snap recordings have identical commands for 709 decisions and identical physics for 2,363 ticks. Snap releases in 190 ms at 36.6 m/s. It crosses the line 0.15 m above the ice. The game awards a goal 10 ms later. The shot event alone says `plane`, so check the actual goal flag. With the same lead-in, Finish releases in 200 ms at 35.0 m/s and the keeper saves it. Both series have four shots on target overall.
+
 ## Plug in your own hands or routes
 
 * [Wrist.step](wrist.py) accepts the current sensor dictionary, the previous heading and wrist state, **the five movement commands actually chosen** and its own 15 numbers of memory. It returns roll, pitch, yaw and updated memory. See [the player](player.py) for the eight previous values. Begin with `Wrist.initial`. Reset the carry state on loss or shot. Keep training-only labels outside the policy.
@@ -59,14 +77,18 @@ All series used Gather, D01 through D06 in both colors, 30 seconds per leg or un
 
 | Twelve shifts | Goals | Contact control in seconds, player / Gather | On net / shots | Near edge or high | Gather on net / shots |
 |---|---:|---:|---:|---:|---:|
-| Finish with the original coach and wrist | 0–0 | 70.69 / 36.67 | 1 / 3 | 1 | 2 / 4 |
-| Finish plus Course | 0–0 | 80.72 / 38.36 | 3 / 6 | 3 | 2 / 4 |
+| [Original coach and wrist](https://dalfan4puck.github.io/PHL-Brains/drive/flow-finish.html) | 0–0 | 70.69 / 36.67 | 1 / 3 | 1 | 2 / 4 |
+| [Course and original wrist](https://dalfan4puck.github.io/PHL-Brains/drive/flow-course.html) | 0–0 | 80.72 / 38.36 | 3 / 6 | 3 | 2 / 4 |
+| [Original coach and Smooth](https://dalfan4puck.github.io/PHL-Brains/drive/flow-coach.html) | 0–0 | 116.14 / 26.66 | 0 / 3 | 0 | 1 / 4 |
 | [Course and Smooth](https://dalfan4puck.github.io/PHL-Brains/drive/flow-smooth.html) | 0–0 | 109.19 / 34.68 | 4 / 7 | 2 | 2 / 3 |
 | [Course and Active](https://dalfan4puck.github.io/PHL-Brains/drive/flow-active.html) | 1–0 | 98.10 / 25.71 | 4 / 10 | 2 | 2 / 2 |
+| [Course, Smooth and Snap](https://dalfan4puck.github.io/PHL-Brains/drive/flow-snap.html) | 1–0 | 111.09 / 38.86 | 4 / 8 | 2 | 1 / 3 |
+
+The first five rows use Finish at Drive’s usual moment. Compare rows three and four to see why possession alone misses something. With the same wrist, the planner gave up 6.95 seconds of control but cut time touching the boards from 7.60 to 1.88 seconds, and the skater put four shots on net. Look at both totals and the plays before changing a player.
 
 [Earlier comparison](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8197983011). A third experiment increased the value of skating toward the slot. It went 1–1 with 3 of 7 shots on net and 86.04 seconds of control. Each is a short development run. The more aggressive wrist allowed long loose-puck waits in one series. On the primary two runs Smooth moved in control for 87.78 s and Active for 79.82 s.
 
-Active made 11 committed swings and Smooth made 9. A swing can miss the puck and a touch without a planned swing can count as a shot. The goal followed a planned swing. The puck crossed at a height of 0.67 m, well short of a high corner.
+Active made 11 committed swings and Smooth made 9. A swing can miss the puck and a touch without a planned swing can count as a shot. Active’s goal followed a planned swing. The puck crossed at a height of 0.67 m, well short of a high corner.
 
 ### Does the movement look human?
 
@@ -103,4 +125,4 @@ CUDA training used recorded human movement in G059–084 and G090–104 and cont
 
 The wrist considers 24 learned types of 15-frame strokes. It holds a destination over several decisions, tries nearby commands and uses five short contact forecasts to choose among them. The models were adapted to interpolated commands. Smooth blends only similar wrist requests. Active adds 13.75% of the latest angular step before applying the same limits. Wide gives more weight to a full motion. The release still uses the separate shooting model.
 
-The [file definitions](records.py) pin all eight downloads. Numeric tables load with pickling disabled. The turn files contain the reset, recorded skating, observations, commands and 100 Hz measurements. The last axis of `data` is blade right and ahead, puck right and ahead, blade and puck height, gap, relative speed, custody, contact, two face channels, puck depth and a preparation indicator. Use `length` to remove padding. [The scorer](turns.py) has the column definitions. Game packs contain numeric tapes for both skaters and both goalies, outcomes, and the 160 public inputs at each decision. Use the latter for new policies. Reserve the full tape for analysis.
+The [file definitions](records.py) pin all twenty downloads. Numeric tables load with pickling disabled. The turn files contain the reset, recorded skating, observations, commands and 100 Hz measurements. The last axis of `data` is blade right and ahead, puck right and ahead, blade and puck height, gap, relative speed, custody, contact, two face channels, puck depth and a preparation indicator. Use `length` to remove padding. [The scorer](turns.py) has the column definitions. Game packs contain numeric tapes for both skaters and both goalies, outcomes, and the 160 public inputs at each decision. Use the latter for new policies. Reserve the full tape for analysis.

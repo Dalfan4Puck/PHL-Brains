@@ -10,7 +10,7 @@ else:
     from phl_brains import FIELDS, CONTROLS
     from phl_brains.ctu import geometry
     from examples.drive.check import data
-    from examples.flow import course, records, turns, wrist, player
+    from examples.flow import course, records, turns, wrist, player, games
     from examples import handoff
 
 
@@ -97,6 +97,22 @@ class FlowTest(unittest.TestCase):
                 self.assertEqual(out[0], round(out[0]))
                 self.assertTrue(np.isfinite(mem).all())
                 h = z[13], z[14], 8.0, out[1], out[2], 0.0, 0.0, out[0]
+
+    def test_matched_releases_require_the_same_physics(self):
+        self.assertEqual(set(games.REQUESTS), set(records.LABELS))
+        self.assertEqual(sum(map(len, games.REQUESTS.values())), 45)
+        for style in games.MORE:
+            self.assertIn(style + ".zip", records.ROUTE_ASSETS)
+        first = {k: np.zeros(2364) for k in ("commands", "b", "ticks", "f", "wrists")}
+        other = {k: v.copy() for k, v in first.items()}
+        with self.assertRaises(ValueError):
+            games.matched(first, other)
+        other["commands"][709] = 1
+        other["ticks"][2363] = 1
+        games.matched(first, other)
+        other["wrists"][2362] = 1
+        with self.assertRaises(ValueError):
+            games.matched(first, other)
 
     def test_bad_choice(self):
         with self.assertRaises(ValueError):
