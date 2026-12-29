@@ -55,7 +55,7 @@ You cannot skate against our bots yet. They [play each other](SANDBOX.md), and y
 
 ### You have a graphics card
 
-The brain needs many hours of training, and we have one card. **Your first ten minutes** show that yours is ready. You need an NVIDIA card, Python 3.11 to 3.13 and [PyTorch with CUDA](https://pytorch.org/get-started/locally/), which is a big download. Our games are 115 MB.
+The brain needs many hours of training, and we have one card. **Your first ten minutes** show that yours is ready. You need an NVIDIA card, Python 3.11 to 3.13 and [PyTorch with CUDA](https://pytorch.org/get-started/locally/), which is a big download. This project is 260 MB, and its games 115 MB more.
 
 ```sh
 git clone https://github.com/Dalfan4Puck/PHL-Brains.git
@@ -70,24 +70,32 @@ This trains a small part of Link for three steps. The last line must say `max lo
 
 ### You have the game on Windows
 
-**Run a ticket.** It asks the real game one question. [Set up our game kit](SANDBOX.md#first-run-on-windows) once. It needs several GB and leaves your Steam folders alone. Then play our first ticket, 12 matches in about ten minutes:
+**Run a ticket.** That is one question to the real game, and you send back the answer. You need Puck, the [CTU mod](https://steamcommunity.com/sharedfiles/filedetails/?id=3775277370) from the Steam Workshop, Python 3.13, the [.NET SDK](https://dotnet.microsoft.com/download) and several GB of disk.
 
-```sh
-python -m phl_brains match play house --against examples/gather.brain.json --format 1v1-g --set dev --out local/ticket
-```
+1. [Download this project](https://github.com/Dalfan4Puck/PHL-Brains/archive/refs/heads/main.zip) and unpack it.
+2. [Set it up once](SANDBOX.md#first-run-on-windows). It makes its own copy of the game and leaves your Steam folders alone.
+3. Play our first ticket, 12 matches in about ten minutes:
 
-Copy the text of `local/ticket/scorecard.md` into [issue 18](https://github.com/Dalfan4Puck/PHL-Brains/issues/18). Keep the other files, they can contain private paths. We had 0 goals to 0, and `Forward control` 20.85 s to 55.77 s. If yours is close, our numbers hold on a second computer for the first time. New tickets come in [issue 1](https://github.com/Dalfan4Puck/PHL-Brains/issues/1), our shared room.
+   ```sh
+   python -m phl_brains match play house --against examples/gather.brain.json --format 1v1-g --set dev --out local/ticket
+   ```
+
+4. Copy the text of `local/ticket/scorecard.md` into [issue 18](https://github.com/Dalfan4Puck/PHL-Brains/issues/18). Keep the other files, they can contain private paths.
+
+We had 0 goals to 0, and `Forward control` 20.85 s to 55.77 s. If yours is close, our numbers hold on a second computer for the first time. New tickets come in [issue 1](https://github.com/Dalfan4Puck/PHL-Brains/issues/1), our shared room.
 
 ### You know Python
 
-Count our matches again. This needs no game, no graphics card and five seconds:
+Count our matches again. This needs no game and no graphics card, and the count takes five seconds:
 
 ```sh
+git clone https://github.com/Dalfan4Puck/PHL-Brains.git
+cd PHL-Brains
 python -m pip install numpy==2.3.5
 python -m research.teamplay.stock all --fetch
 ```
 
-It prints the house player in ten line-ups. Do you find the numbers of the table above? Tell [issue 18](https://github.com/Dalfan4Puck/PHL-Brains/issues/18). Then take one of these. `python -m phl_brains data --pack 6` gives you ten games of people.
+It prints the house player, under its name Outlet, in ten line-ups. Do you find the numbers of the table above? Tell [issue 18](https://github.com/Dalfan4Puck/PHL-Brains/issues/18). Then take one of these. `python -m phl_brains data --pack 6` gives you ten games of people.
 
 - Which parts of a full game are really a two against one? How often do they come? [Issue 25](https://github.com/Dalfan4Puck/PHL-Brains/issues/25)
 - Does a fast copy of the rink play like the game? [Issue 24](https://github.com/Dalfan4Puck/PHL-Brains/issues/24)
