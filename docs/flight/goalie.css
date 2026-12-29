@@ -1,0 +1,44 @@
+.wrap{max-width:1110px}
+.intro{padding-top:23px;padding-bottom:16px}
+.pick{grid-template-columns:1.25fr auto 1fr 1fr;margin-bottom:14px}
+#lab #status{min-height:52px;padding:8px 0;align-items:center;flex-wrap:wrap}
+.key{display:flex;gap:15px;font-size:13px;font-weight:660}
+.key span{display:flex;gap:7px;align-items:center}
+.key span::before{content:"";width:9px;height:9px;border-radius:50%;background:#ff9959}
+.key .goalie::before{background:#85c3ff}.key .stick::before{background:var(--mint)}
+#reason{font-size:13px;margin-left:auto}
+#restore{padding:3px 8px;min-height:30px;font-size:12px;border-color:#3a5972;background:none;color:var(--mint)}
+#restore:hover{background:#264357}
+#lab h2{font-size:15px;letter-spacing:-.2px;min-height:45px;gap:4px}
+h2 b{font-size:12px;padding:4px 9px;border-radius:6px;background:#e5edf6;color:#39526a}
+h2 b[data-tone="goal"]{background:#c0f6e5;color:#075749}
+h2 b[data-tone="save"]{background:#dbedff;color:#145587}
+canvas{aspect-ratio:100/74}
+.readings{display:flex;font-size:12px;color:var(--mute);padding:12px 14px;justify-content:space-between;gap:6px}
+.readings strong{font-size:15px;color:var(--ink);display:inline-block;margin-left:3px;letter-spacing:-.35px;font-variant-numeric:tabular-nums}
+#lab .controls{padding-top:13px}
+.breaks{margin-top:12px;gap:10px}.breaks button{min-height:34px}
+@media(max-width:940px){
+  .readings strong{display:block;margin:0}.pick{grid-template-columns:1.15fr auto 1fr 1fr}
+  #lab h2{font-size:13px}#reason{font-size:12px}
+}
+@media(max-width:740px){
+  .pick{grid-template-columns:1fr 1fr}
+  .deck{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  #lab h2{font-size:12px;align-items:start;flex-direction:column;padding:8px;min-height:56px}
+  h2 b{font-size:11px;padding:3px 6px}
+  .readings{display:grid;padding:7px;font-size:11px;gap:2px}
+  .readings span{display:flex;align-items:center;justify-content:space-between;gap:3px}
+  .readings strong{font-size:12px}.key{font-size:11px;gap:9px}
+  #lab #status{gap:7px}#restore{margin-left:auto;font-size:11px;padding:4px}
+  #reason{width:100%;margin:0;order:3;font-size:11px}
+  .breaks{gap:5px}.breaks button{font-size:11px}
+  .intro p{font-size:14px}.intro{padding:17px 0 10px}#lab{padding:0 8px 12px}
+}
+@media(max-width:395px){
+ .readings{padding:6px 4px;font-size:10px}
+ .readings strong{font-size:11px}
+ #lab h2{font-size:11px;padding:6px}.key{gap:6px}.key span{gap:4px}
+ #restore{font-size:10px}#lab .controls{gap:4px}#lab button{min-width:0}
+ #lab #play{min-width:46px}#lab #before,#lab #after{width:22px;min-width:22px}
+}

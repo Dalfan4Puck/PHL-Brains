@@ -2,7 +2,7 @@
 
 A player sees the puck, the net and the blade. It has room to shoot. Try ranking the available swings so more pucks go in, hard and quickly. **Count the goals CTU awarded.** The early direction often changes before the puck leaves the stick.
 
-Every row here is an open-net practice situation. A successful ranker must still face a moving goalie and a defender. [Compare a real shot with the simulated releases](https://dalfan4puck.github.io/PHL-Brains/flight/?start=22) · [Why we changed the measurement](README.md) · [Download the numerical data](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/ctu-swing-banks-v1)
+These are open-net practice situations. Try the [moving goalie comparison](GOALIE.md) next, then test with a defending skater. [Compare a real shot with the simulated releases](https://dalfan4puck.github.io/PHL-Brains/flight/?start=22) · [Why we changed the measurement](README.md) · [Download the numerical data](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/ctu-swing-banks-v1)
 
 ## Run on any computer
 

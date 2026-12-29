@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'">
+<title>One opening, two shots · PHL Brains</title>
+<link rel="stylesheet" href="../motion/motion.css?v=1">
+<link rel="stylesheet" href="flight.css?v=1">
+<link rel="stylesheet" href="goalie.css?v=1">
+<script defer src="pairs.js?v=1"></script>
+<script defer src="goalie.js?v=1"></script>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 44 36" width="40" height="32" aria-hidden="true"><path d="M10 3h28L18 31h-8L25 10H5z" fill="#5ee2c9"/><path d="M4 14h14l-5 7H0z" fill="#fff"/><ellipse cx="31" cy="26" rx="10" ry="4" fill="#fff"/><path d="M21 24v5q10 7 20 0v-5q-10 6-20 0Z" fill="#64ddc5"/></svg>PHL <b>Brains</b></a>
+<a href="./">Shot lab</a><a href="https://github.com/Dalfan4Puck/PHL-Brains/tree/main/research/flight/GOALIE.md">Get the data ↗</a></div></header>
+<main class="wrap">
+<section class="intro">
+<div><div class="eyebrow">Shot lab &nbsp; / &nbsp; CTU S5 &nbsp; / &nbsp; Goaltending</div>
+<h1>One opening, two shots</h1>
+<p>The same skater and goalie meet again. Change the swing and see who wins.</p></div>
+<div id="aggregate"><strong>64 starts</strong><span>16 swings per start</span></div>
+</section>
+<div class="pick">
+<label>Starting play<select id="which"></select></label>
+<div class="pager"><button id="prev" aria-label="Previous play">←</button><button id="next" aria-label="Next play">→</button></div>
+<label>Left swing<select id="left"></select></label><label>Right swing<select id="right"></select></label>
+</div>
+<section id="lab">
+<div id="status"><div class="key"><span class="disc">Puck</span><span class="stick">Shooter</span><span class="goalie">Goalie</span></div>
+<span id="reason"></span>
+<button id="restore">Show Drive’s pick</button></div>
+<div class="deck"><article>
+<h2><span id="leftTitle">Drive’s pick</span><b id="leftResult"></b></h2>
+<canvas width="1000" height="740" id="leftIce" aria-label="Drive’s pick, overhead view of the actual puck, shooter and goalie"></canvas>
+<div class="readings"><span>At release <strong id="leftSpeed"></strong></span><span>Release <strong id="leftTime"></strong></span><span>Height now <strong id="leftHeight"></strong></span></div>
+</article><article>
+<h2><span id="rightTitle">Alternative</span><b id="rightResult"></b></h2>
+<canvas width="1000" height="740" id="rightIce" aria-label="Alternative, overhead view of the actual puck, shooter and goalie"></canvas>
+<div class="readings"><span>At release <strong id="rightSpeed"></strong></span><span>Release <strong id="rightTime"></strong></span><span>Height now <strong id="rightHeight"></strong></span></div>
+</article></div>
+<div class="controls">
+<button id="play">Play</button><button id="before" aria-label="Back ten milliseconds">−</button>
+<input type="range" id="time" min="1" value="1" max="200" aria-label="Physics tick">
+<button id="after" aria-label="Forward ten milliseconds">+</button>
+<output id="stamp"></output>
+<select id="rate" aria-label="Playback speed"><option value=".125">⅛×</option><option value=".25" selected>¼×</option><option value=".5">½×</option><option value="1">1×</option></select>
+</div>
+<div class="breaks"><button id="request">Swing starts</button><button id="leftTouch">Left release</button><button id="rightTouch">Right release</button><button id="end">Show results</button></div>
+</section>
+<section class="explanation"><div>
+<h3>What changed?</h3>
+<p id="reading"></p>
+<p>Each side replays recorded positions every 10 ms. An orange ring marks a touch. Show results freezes each side at its own outcome. Play restarts both together, holding the last frame when a recording ends. Use the arrow keys to step through the shot.</p>
+</div><div>
+<h3>Which shot did the bot choose?</h3>
+<p>Drive selects one of the 16 swings before seeing the outcome. The default comparison uses the recorded results to show an alternative. The house goalie starts from the pose recorded in a human game.</p>
+<p>The game awards goals. A direct goal comes from the first shot. “Other goal” includes rebounds and pushes without a clean release. <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/research/flight/GOALIE.md">Reproduce the drills →</a></p>
+</div></section>
+</main>
+</body>
+</html>
