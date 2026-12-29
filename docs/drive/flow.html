@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'">
+<title>Flow vs Gather · 1v1 shots · PHL Brains</title>
+<link rel="stylesheet" href="../motion/motion.css?v=1">
+<link rel="stylesheet" href="rink.css?v=2">
+<script defer src="strokes.js?v=1"></script>
+<script defer src="rink.js?v=3"></script>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 44 36" width="40" height="32" aria-hidden="true"><path d="M10 3h28L18 31h-8L25 10H5z" fill="#5ee2c9"/><path d="M4 14h14l-5 7H0z" fill="#fff"/><ellipse cx="31" cy="26" rx="10" ry="4" fill="#fff"/><path d="M21 24v5q10 7 20 0v-5q-10 6-20 0Z" fill="#64ddc5"/></svg>PHL <b>Brains</b></a>
+<a href="practice.html">Human comparison</a><a href="https://github.com/Dalfan4Puck/PHL-Brains/issues/1">Discuss ↗</a></div></header>
+<main class="wrap">
+  <div class="intro">
+    <div>
+      <div class="eyebrow">Shot review &nbsp; / &nbsp; 1v1 with goalies &nbsp; / &nbsp; CTU S5</div>
+      <h1>Flow vs Gather</h1>
+      <p>Two wrists, 24 shifts. Watch Active score from 15 m, then inspect all 20 swings.</p>
+    </div>
+    <a class="study" href="routes.html">Same play, different shots →</a>
+  </div>
+  <div class="toolbar">
+    <div role="group" aria-label="Camera" id="lenses">
+      <button data-view="zone" aria-pressed="true">Attack</button><button data-view="hands" aria-pressed="false">Hands</button><button data-view="eyes" aria-pressed="false">First person</button>
+    </div>
+    <a id="match" href="flow-active.html?shift=7&amp;time=16.44">Watch the full shift ↗</a>
+  </div>
+  <noscript>Use JavaScript to view the saved shifts.</noscript>
+  <div id="loading" role="status">Loading recorded positions…</div>
+  <section id="stage" class="stage" hidden aria-label="Recorded CTU practice">
+    <div class="viewer">
+      <div class="action">
+        <div class="filmTitle"><strong id="name">Flow</strong><span id="phase">Setup</span><span id="time"></span></div>
+        <canvas id="ice" width="1280" height="704" aria-label="Flow, Gather, the defending goalie and their blades at 100 Hz"></canvas>
+        <div class="rinkLegend"><span id="team">Flow</span><span id="other">Gather</span><span class="disk">Puck</span><span class="date">Recorded · 100 Hz</span></div>
+      </div>
+      <div class="monitor">
+        <div class="measure"><span>Shot speed</span><strong id="speed"></strong></div>
+        <canvas id="net" width="608" height="334" aria-label="Result viewed from the shooter’s side of the net"></canvas>
+        <p id="verdict"></p>
+        <dl>
+          <div><dt>Swing to release</dt><dd id="delay"></dd></div>
+          <div><dt>Puck speed now</dt><dd id="power"></dd></div>
+          <div><dt>Blade gap now</dt><dd id="gap"></dd></div>
+        </dl>
+      </div>
+    </div>
+    <div class="timeline"><input id="bar" type="range" aria-label="Recorded physics tick" min="0" max="1" value="0"><div id="onset"></div></div>
+    <div class="deck">
+      <button id="go">Play</button>
+      <button id="back" aria-label="Previous ten milliseconds">−10 ms</button>
+      <button id="next" aria-label="Next ten milliseconds">+10 ms</button>
+      <button id="load">Swing</button>
+      <select id="rate" aria-label="Playback speed">
+        <option value="0.1">0.1×</option><option value="0.25">0.25×</option><option value="0.5" selected>0.5×</option><option value="1">1×</option>
+      </select>
+      <label><input id="trails" type="checkbox" checked> Trails</label><label><input id="loop" type="checkbox" checked> Loop</label>
+    </div>
+  </section>
+  <div class="flowClips"><h2>All 20 swings</h2><span>11 Active &nbsp; / &nbsp; 9 Smooth</span></div>
+  <div id="shots" class="allSwings" role="group" aria-label="All 20 swings"></div>
+  <section class="how">
+    <h2>What happened in these shifts</h2>
+    <p>Active committed to 11 swings and scored once. Smooth held the puck longer and never scored. Each played the same six starts on both sides with the same opponent, shot selector and house goalies. Active adds a small lead to the wrist movement while carrying the puck.</p>
+    <p>The buttons include every swing requested by the player. Active also had a blocked shot on a touch without a swing request. Swing time runs from the decision to the end of the final contact tick. One tick is 10 ms.</p>
+    <p>All three views use positions from the same recording. First person estimates the camera from the skater’s heading. The shirt and stick shapes are guides. The blade center and puck follow the physics samples. Shot speed uses the horizontal velocity at release. The net diagram shows the recorded crossing for the goal and the projected path for the other shots.</p>
+    <p><a href="flow-active.html">12 Active shifts</a> · <a href="flow-smooth.html">12 Smooth shifts</a> · <a href="practice.html?start=107">317 approaches beside human replays</a> · <a href="https://github.com/Dalfan4Puck/PHL-Brains/tree/main/examples/flow">Measurements and code ↗</a></p>
+  </section>
+</main>
+</body>
+</html>

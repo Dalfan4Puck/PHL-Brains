@@ -29,3 +29,15 @@
 @media(max-width:991px){.viewer{grid-template-columns:minmax(0,1fr) 235px;gap:14px}.measure strong{font-size:19px}.monitor dl div{padding:6px 0;font-size:13px}#verdict{font-size:13px}.monitor{align-self:stretch}#shots button{padding:11px 9px}#shots b{font-size:14px}.intro{align-items:start;gap:8px;flex-wrap:wrap}}
 @media(max-width:784px){.viewer{display:flex;flex-direction:column;gap:6px;padding:10px 12px 0}.monitor{display:grid;grid-template-columns:39% 1fr;column-gap:14px;align-items:center;padding-top:6px;border-top:1px solid #344a62}.measure{grid-area:1/1;display:block;padding:0;font-size:12px}.measure strong{display:block}#net{grid-area:2/1;align-self:start}.monitor dl{grid-area:2/2;align-self:start}.monitor dl div{padding:3px 0;font-size:12px}#verdict{font-size:12px;margin:3px 0 8px;min-height:0}#shots{grid-template-columns:repeat(3,minmax(0,1fr))}.deck{gap:6px;padding:2px 12px 13px}.deck button,.deck select{padding:6px 8px}#go{min-width:62px}.deck label:first-of-type{margin-left:0}.deck label{margin-top:4px}.timeline{margin:5px 12px}.filmTitle{gap:8px;padding-bottom:8px}.filmTitle strong{font-size:15px}.filmTitle span,.rinkLegend{font-size:12px}.rinkLegend{gap:11px}.date{font-size:11px}.bar{gap:12px!important}.bar a:not(.brand){font-size:12px}#lenses button{padding:6px 11px}.intro{padding:17px 0 14px}.toolbar{margin-bottom:9px}}
 @media(max-width:510px){#shots{grid-template-columns:repeat(2,minmax(0,1fr))}#shots button:first-child{grid-column:span 2;flex-direction:row;align-items:center;justify-content:space-between;gap:6px}#shots span{font-size:11px}#shots small{font-size:11px}.bar .brand{font-size:15px}.bar svg{width:27px;margin-right:5px}.bar a:last-child{display:none}#match{font-size:12px}#lenses button{font-size:13px;min-height:36px}.filmTitle strong{font-size:14px}.rinkLegend{gap:9px;font-size:11px}.date{font-size:10px}.toolbar{gap:8px}.deck label{font-size:12px}.monitor dl div{font-size:11px}.filmTitle span{font-size:11px}}
+
+.flowClips{display:flex;align-items:baseline;gap:10px;margin:20px 0 0}
+.flowClips h2{font-size:18px;letter-spacing:-.5px;margin:0}
+.flowClips span{font-size:13px;color:var(--mute)}
+#shots.allSwings button{padding:12px 10px}
+#shots.allSwings b{font-size:14px}
+#shots.allSwings small{font-variant-numeric:tabular-nums}
+@media(max-width:510px){
+ #shots.allSwings button:first-child{grid-column:span 1;align-items:flex-start;flex-direction:column;gap:4px}
+ #shots.allSwings button{padding:9px}
+ #shots.allSwings b{font-size:12px}
+}
