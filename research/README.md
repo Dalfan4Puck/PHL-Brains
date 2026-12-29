@@ -9,7 +9,7 @@ What we tried, what we found and how far it has been checked. Read the answers b
 | [Can we trust the pass and shot counts?](labels/README.md) | 83% of counted passes are real. More than half of all transfers are missed | Recomputed |
 | [How many shifts does a claim need?](sample_size/README.md) | About 3,000 for goals, and 130 to 260 for time in control | Recomputed |
 | [Can danger judge a match on fewer shifts than goals need?](danger/README.md) | Partly. 260 to 500 shifts instead of 2,600 to 3,000, but in human games a lead in danger was worth only 0.4 goals | Recomputed |
-| [Does the practice skater move like the game?](practice_skater/README.md) | The feet do. The stick swings from the wrong side, and five brains built for it lose to Rush once it is fixed | Self-reported |
+| [Does the practice skater move like the game?](practice_skater/README.md) | The feet do. The stick swings from the wrong side. Once it is fixed, five brains built for it lose to Rush | Recomputed |
 | [Where will the blade be when you aim it?](stick/README.md) | Within 3 cm half the time, if you remember the last five aims. Fitted on a stick measured in the game | Recomputed |
 | [What decides whether you keep a loose puck?](keeping_the_puck/README.md) | A quiet stick and staying on your skates go with it, 43% against 18% after a second. Half of all swings hit the puck away hard, so part of it is choice | Recomputed |
 | [Which new starts should the match test add?](more_starts/README.md) | 120 ordinary live moments. The list is ready. The start explains only 5% of the control difference after 30 seconds | Self-reported |

@@ -43,6 +43,8 @@ The distance on the ice between the rule and the real blade, on trials kept out 
 
 It is better in every style we split out, for random aims, sweeps, receptions and the house player. [All rows](results.json).
 
+**There is a shorter rule.** [The practice skater study](../practice_skater/README.md#the-stick) treats the blade as a spring with two constants, fitted on six match shifts. It never saw these trials and still misses fast aims by only about 4 cm, like the ten numbers above. Use the spring in a rink that runs 100 times a second, and this table when you only have one state per decision.
+
 ## Limits
 
 - We tried six versions and looked at the reserved trials each time. The fit has ten numbers and 960 trials, so this should matter little.

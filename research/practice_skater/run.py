@@ -1,6 +1,6 @@
-"""Compare the drill's practice skater with the game, then rescore the drill with a truer stick.
+"""Compare the drill's practice skater with the game, then rescore the drill with a stick that fits the game.
 
-Needs numpy and packs 1-13. Takes about six minutes on two cores.
+Needs numpy and packs 1-13. Takes about seven minutes of processor time on two cores.
 Run python -m research.practice_skater.run from the repository root.
 """
 from concurrent.futures import ProcessPoolExecutor
@@ -12,6 +12,7 @@ import json
 
 import numpy as np
 
+from examples.stick import COL, load as measurements
 from examples.train_pickup import build
 from phl_brains import compile_brain
 from phl_brains.challenge import archive, clips, motion, observe, race
@@ -52,7 +53,6 @@ class Stick(Skates):
     @classmethod
     def start(cls, old, now, hand):
         me = super().start(old, now, hand)
-        me.move = [a - b for a, b in zip(seen(now), seen(old))]
         me.past = [seen(now)]*2                         # the replays do not record aims
         return me
 
@@ -77,25 +77,57 @@ class Stick(Skates):
         side, ahead, up = self.follow(self.aim(action["pitch"], action["yaw"]), seen(old))
         spot = b.x + b.fz*side + b.fx*ahead, up, b.z - b.fx*side + b.fz*ahead
         rate = [(a - p)*motion.HZ for a, p in zip(spot, (old.bx, old.by, old.bz))]
-        self.body = b._replace(**dict(zip(BLADE, (*spot, *rate))))
+        self.body = b._replace(**dict(zip(BLADE, map(float, (*spot, *rate)))))
         return hit
 
 
 class Chaser(Stick):
-    """Another response that fits: a share of the way to the aim, plus a share of the last move."""
-    PULL, CARRY = .37, .35
+    """Another way to follow the aim. Each step goes a share of the way and repeats a share of the last step."""
+    PULL, CARRY, FINE, LATE = .37, .35, False, 0        # fine is 100 steps a second, otherwise one a tick
+
+    @classmethod
+    def start(cls, old, now, hand):
+        me = super().start(old, now, hand)
+        me.clock, me.move = 0, np.subtract(seen(now), seen(old))*(motion.HZ/100 if cls.FINE else 1)
+        me.past = [seen(now) + me.move*(1 - cls.CARRY)/cls.PULL]        # the aim that keeps this speed
+        return me
+
+    @classmethod
+    def swing(cls, spot, move, last, aim, t):
+        """One tick. The aim slides from the last one to the new one."""
+        steps = STEPS[t % 3] if cls.FINE else 1
+        for i in range(1, steps + 1):
+            move = cls.PULL*(last + (aim - last)*(i - cls.LATE)/steps - spot) + cls.CARRY*move
+            spot = spot + move
+        return spot, move
 
     def follow(self, aim, now):
-        self.move = [self.PULL*(a - p) + self.CARRY*m for a, p, m in zip(aim, now, self.move)]
-        return [p + m for p, m in zip(now, self.move)]
+        last, self.past = np.array(self.past[0]), [aim]
+        spot, self.move = self.swing(np.array(now), self.move, last, np.array(aim), self.clock)
+        self.clock += 1
+        return spot[0], spot[1], max(self.FLOOR, spot[2])
+
+
+class Spring(Chaser):
+    """The rule that fits best. The blade hangs on the aim like a damped spring."""
+    PULL, CARRY, FINE = .10, .625, True
+
+
+class LateSpring(Chaser):
+    """The same, but the blade feels the aim one step of 0.01 s later."""
+    PULL, CARRY, FINE, LATE = .175, .50, True, 1
+
+
+class Lagging(Stick):
+    """The blade is where it was aimed one tick ago."""
+    SHARE = 0, 1, 0
 
 
 class Sprinter(Stick):
-    """The same with the game's sprint: it needs a quarter of the bar, runs until empty and stops in a slide."""
+    """The same with the game's sprint. It needs a quarter of the bar, burns until empty and stops in a slide."""
     def step(self, action):
         bar, was = self.body.stamina, self.body.sprint
-        on = action["sprint"] and action["drive"] > 0 and not action["brake"] and not action["pivot"]
-        on = int(on and bar > (0 if was else .25))
+        on = int(action["sprint"] and not action["pivot"] and bar > (0 if was else .25))
         hit = super().step({**action, "sprint": on})
         self.body = self.body._replace(sprint=on, stamina=clamp(bar + (-.714 if on else .10)/motion.HZ, 0., 1.))
         return hit
@@ -113,13 +145,15 @@ def rule(kind=Stick, **constants):
 
 
 FLAT = dict(LEAN=(0, 0), TOP=1.2, FLOOR=.04)            # the drill's own heights, with an upright body
+FOLLOW = {"Spring": Spring, "Spring, 0.01 s later": LateSpring, "Mix of the last three aims": Stick,
+          "37% of the way, 35% of the last move": Chaser, "Where it was aimed one tick ago": Lagging}
 
 
 # ---------------------------------------------------------------- the recorded game
 
 @lru_cache
 def shifts():
-    """Six recorded shifts as drill skaters. The controls and aim in row t were in force when tick t ended."""
+    """Six recorded shifts as drill skaters. The controls and aim in row t were in force when row t was reached."""
     b, out = GAME["b"].astype(float), []
     tip, speed = blade(b)
     front = rot(b[..., 7:11], [0, 0, 1])[..., (0, 2)]
@@ -129,7 +163,8 @@ def shifts():
                             b[..., [19, 20, 21, 3, 36, 37, 35]], empty[..., :6]], -1)
     for a, z in zip([0, *ENDS], ENDS):
         out.append(dict(rows=[[Skater(*r) for r in tick] for tick in table[a:z].tolist()], pose=b[a:z],
-                        tip=tip[a:z], aim=GAME["extra"][a:z, :, :2].astype(float), hand=b[a, :, 1].astype(int)))
+                        tip=tip[a:z], aim=GAME["extra"][a:z, :, :2].astype(float), hand=b[a, :, 1].astype(int),
+                        touch=GAME["extra"][a:z, :, 2] > 0, puck=GAME["f"][a:z, [4, 6]].astype(float)))
     return out
 
 
@@ -137,46 +172,90 @@ def tick(t):
     motion.HZ = 100/STEPS[t % 3]
 
 
-def replay(kind, which=range(6), body=False, turn=1, yaw=1, late=0):
+def replay(kind, which=range(6), own=False, turn=1, yaw=1, late=0):
     """Put the practice skater into the recorded shifts, feed it the recorded controls and measure its misses.
 
-    The stick is judged alone: the recorded body goes back in after every tick. body=True judges the body.
-    Columns: shift, ticks, start speed, blade height, miss, miss to the stick side, miss along the
-    direction of travel, degrees turned, degrees turned too far.
+    The stick is judged alone: the recorded body goes back in after every tick, unless own keeps the drill's.
     """
+    names = "shift", "ticks", "speed", "ice", "near", "blade", "side", "along", "body", "behind", "turned", "extra"
     out = []
     for k in which:
-        rows, aim, hands = (shifts()[k][n] for n in ("rows", "aim", "hand"))
-        for t0, j in product(range(1, len(rows) - TICKS, 4), SKATERS):
+        rows, aim, hands, touch, puck = (shifts()[k][n] for n in ("rows", "aim", "hand", "touch", "puck"))
+        for t0, j in product(range(1, len(rows) - TICKS, 2), SKATERS):
             if any(rows[t][j].fallen for t in range(t0, t0 + TICKS + 1)):
                 continue
             tick(t0 - 1)
             me = kind.start(rows[t0 - 1][j], rows[t0][j], hands[j])
             if isinstance(me, Stick):
                 me.past = [me.aim(aim[t][j][0], yaw*aim[t][j][1]) for t in (t0 - late, max(0, t0 - 1 - late))]
+                me.clock = t0
             for t in range(t0, t0 + TICKS):
                 tick(t)
                 now, c, (pitch, angle) = rows[t + 1][j], rows[t + 1 - late][j], aim[t + 1 - late][j]
                 me.step(dict(strafe=turn*c.strafe, drive=c.drive, sprint=c.sprint, pivot=c.pivot,
                              brake=c.brake, roll=c.roll, pitch=pitch, yaw=yaw*angle))
-                if not body:
-                    me.angular = yaw_rate(rows[t][j], now)
-                    me.body = now._replace(**{f: getattr(me.body, f) for f in BLADE})
+                b, v = me.body, max(.3, hypot(now.vx, now.vz))
                 if t in (t0, t0 + TICKS - 1):
-                    b, v = me.body, max(.3, hypot(now.vx, now.vz))
-                    dx, dz = (b.x - now.x, b.z - now.z) if body else (b.bx - now.bx, b.bz - now.bz)
+                    dx, dz, ex, ez = b.bx - now.bx, b.bz - now.bz, b.x - now.x, b.z - now.z
                     turned, extra = (degrees(atan2(*rotate(p.fx, p.fz, q.fx, q.fz)))
                                      for p, q in ((rows[t0][j], now), (now, b)))
-                    out.append((k, t + 1 - t0, hypot(rows[t0][j].vx, rows[t0][j].vz), now.by, hypot(dx, dz),
-                                rotate(now.fx, now.fz, dx, dz)[0]*hands[j], (dx*now.vx + dz*now.vz)/v,
+                    ice = now.by < .1
+                    near = ice and hypot(puck[t + 1][0] - now.x, puck[t + 1][1] - now.z) < 3
+                    near = near and not touch[max(0, t - 8):t + 2, j].any()     # untouched for ten ticks
+                    out.append((k, t + 1 - t0, hypot(rows[t0][j].vx, rows[t0][j].vz), ice, near,
+                                hypot(dx, dz), rotate(now.fx, now.fz, dx, dz)[0]*hands[j],
+                                (dx*now.vx + dz*now.vz)/v, hypot(ex, ez), (ex*now.vx + ez*now.vz)/v,
                                 turned, extra*(1 if turned > 0 else -1)))
+                if not own:
+                    me.angular = yaw_rate(rows[t][j], now)
+                    me.body = now._replace(**{f: getattr(b, f) for f in BLADE})
     motion.HZ = 30
-    return np.array(out)
+    return np.rec.fromrecords(out, names=names)
+
+
+def measured(kind):
+    """Follow the blade through 320 trials of a stick measured in the game. No constant was fitted on them."""
+    table, out = measurements("free").astype(float), []
+    tail, clock, steps, step = (table[:, COL[n]] for n in ("tail", "tick", "steps", "substep"))
+    table = table[(tail == 0) & ((clock == 0) | (steps == step))]                           # the end of every tick
+    get = lambda *names: table[:, [COL[n] for n in names]]
+    front = rot(get("body_qx", "body_qy", "body_qz", "body_qw"), [0, 0, 1])[:, (0, 2)]
+    front = front / np.linalg.norm(front, axis=-1, keepdims=True)
+    empty = np.zeros((len(front), 6))
+    state = np.concatenate([
+        get("body_x", "body_z", "body_vx", "body_vz"), front, get("stamina"),
+        get("blade_x", "blade_y", "blade_z", "blade_vx", "blade_vy", "blade_vz"), empty[:, :3],
+        get("sprinting", "sliding", "stopping", "fallen", "strafe", "drive", "roll"), empty], 1).tolist()
+    aim, hand = get("actual_pitch", "actual_yaw").tolist(), get("hand")[:, 0].astype(int)
+    for k, a in enumerate(np.flatnonzero(get("tick")[:, 0] == 0)):
+        rows = [Skater(*r) for r in state[a:a + 37]]
+        me = kind.start(rows[0], rows[0], hand[a])
+        if isinstance(me, Stick):
+            me.past = [me.aim(*aim[a])]*2               # the stick was held still before the trial
+        for t in range(1, 37):
+            tick(t - 1)
+            now, (pitch, yaw) = rows[t], aim[a + t]
+            me.step(dict(strafe=now.strafe, drive=now.drive, sprint=now.sprint, pivot=now.pivot,
+                         brake=now.brake, roll=now.roll, pitch=pitch, yaw=yaw))
+            out.append((k, abs(yaw - aim[a + t - 1][1]) >= 5, hypot(me.body.bx - now.bx, me.body.bz - now.bz)))
+            me.angular = yaw_rate(rows[t - 1], now)
+            me.body = now._replace(**{f: getattr(me.body, f) for f in BLADE})
+    motion.HZ = 30
+    trial, fast, miss = map(np.array, zip(*out))
+    return {name: dict(mean=round(float(miss[m].mean()), 3), worst_tenth=round(float(np.quantile(miss[m], .9)), 3),
+                       by_trial=interval([miss[m & (trial == k)].mean() for k in np.unique(trial[m])]),
+                       moments=int(m.sum()))
+            for name, m in (("all", fast | True), ("fast", fast))}
+
+
+def solve(pairs):
+    x, y = map(np.array, zip(*pairs))
+    return np.linalg.lstsq(x, y, rcond=None)[0].tolist()
 
 
 def fit(which):
-    """Read the stick's constants from recorded shifts with straight-line fits."""
-    hold, lean, turn, mix, chase = [], [], [], [], []
+    """Read the stick's constants from recorded shifts by least squares."""
+    hold, lean, turn, mix, rides = [], [], [], [], []
     for k in which:
         rows, pose, tip, aim, hand = (shifts()[k][n] for n in ("rows", "pose", "tip", "aim", "hand"))
         inverse = pose[..., 7:11]*[-1, -1, -1, 1]
@@ -196,31 +275,40 @@ def fit(which):
             speed = rotate(b.fx, b.fz, b.vx, b.vz)[1]
             lean.append(([speed], asin(ahead)))
             turn.append(([speed*yaw_rate(rows[t - 1][j], b)], asin(right)))
-
-    def solve(pairs):
-        x, y = map(np.array, zip(*pairs))
-        c = np.linalg.lstsq(x, y, rcond=None)[0]
-        return c.tolist(), np.abs(x @ c - y)
-
-    (off, up, front, length), error = solve(hold)
-    kind = dict(OFF=off, TOP=up, AHEAD=front, LENGTH=length, LEAN=(solve(lean)[0][0], solve(turn)[0][0]))
+    off, up, front, length = solve(hold)
+    grip = dict(OFF=off, TOP=up, AHEAD=front, LENGTH=length, LEAN=(*solve(lean), *solve(turn)))
     for k in which:
         rows, aim, hand = (shifts()[k][n] for n in ("rows", "aim", "hand"))
-        for t, j in product(range(3, len(rows)), SKATERS):
-            if any(rows[i][j].fallen for i in range(t - 3, t + 1)):
-                continue
-            goal = []
-            for i in (t, t - 1, t - 2):
-                tick(i - 1)
-                goal.append(rule(**kind)(rows[i][j], yaw_rate(rows[i - 1][j], rows[i][j]), hand[j]).aim(*aim[i, j]))
-            new, now, old = (seen(rows[i][j]) for i in (t, t - 1, t - 2))
-            for i in (0, 1):
-                mix.append(([goal[1][i] - goal[0][i], goal[2][i] - goal[0][i]], new[i] - goal[0][i]))
-                chase.append(([goal[0][i] - now[i], now[i] - old[i]], new[i] - now[i]))
+        goal, spot = np.zeros((2, len(rows), len(SKATERS), 3))
+        for t, (i, j) in product(range(1, len(rows)), enumerate(SKATERS)):
+            tick(t - 1)
+            me = rule(**grip)(rows[t][j], yaw_rate(rows[t - 1][j], rows[t][j]), hand[j])
+            goal[t, i], spot[t, i] = me.aim(*aim[t, j]), seen(rows[t][j])
+        a, b, c = (goal[3 - n:len(goal) - n, :, :2].ravel() for n in range(3))
+        mix += zip(np.stack([b - a, c - a], 1), spot[3:, :, :2].ravel() - a)
+        rides.append((goal, spot))
     motion.HZ = 30
-    one, two = solve(mix)[0]
-    kind["SHARE"] = 1 - one - two, one, two
-    return kind, dict(zip(("PULL", "CARRY"), solve(chase)[0])), float(np.median(error))
+    one, two = solve(mix)
+    return dict(grip=grip, Stick=dict(SHARE=(1 - one - two, one, two)),
+                **{k.__name__: settle(k, rides) for k in (Chaser, Spring, LateSpring)})
+
+
+def settle(kind, rides):
+    """The pull and carry that take the blade from aim to aim through whole shifts with the least error."""
+    def miss(pull, carry):
+        me, out = rule(kind, PULL=pull, CARRY=carry), []
+        for goal, spot in rides:
+            now, move = spot[2], (spot[2] - spot[1])/(STEPS[1] if kind.FINE else 1)
+            for t in range(3, len(goal)):
+                now, move = me.swing(now, move, goal[t - 1], goal[t], t - 1)
+                out.append((now - spot[t])[:, :2])
+        return np.concatenate(out).ravel()
+
+    c = np.array([.2, .5])
+    for _ in range(12):
+        m = miss(*c)
+        c = c - np.linalg.lstsq(np.stack([(miss(*(c + d)) - m)/.001 for d in np.eye(2)*.001], 1), m, rcond=None)[0]
+    return dict(PULL=float(c[0]), CARRY=float(c[1]))
 
 
 def sprint_cost():
@@ -237,9 +325,9 @@ def sprint_cost():
 
 
 def arrivals():
-    """Run the two brains that steered the recorded forwards again. Was their aim in force a tick later?"""
+    """Run the two brains that steered the recorded forwards again. Was every aim in force a tick later?"""
     brains = [brain(n) for n in ("Edge", "Rush")]
-    count = dict(ticks=0, in_force=0, set_by_the_brain=0)
+    count = dict(aims=0, in_force=0, moved_over_1_deg=0, set_by_a_brain=0, largest_move_deg=0)
     for setup, a, z in zip(schedule(DEV), [0, *ENDS], ENDS):
         pair = Pair(setup, brains, 900)
         for t, i in enumerate(range(a, z - 1)):
@@ -247,24 +335,33 @@ def arrivals():
             paths = {int(j): wrists[j, :STEPS[t % 3], 1:].copy() for j in np.flatnonzero(wrists[:, 0, 0] > 0)}
             frame = Frame(*(GAME[k][i].copy() for k in ("f", "spin", "b", "extra")))
             out, paths = pair.apply(frame, GAME["commands"][i].copy(), paths, t)
-            for j in (0, 5):
+            for j in range(10):
                 want = paths[j][-1, 1:] if j in paths else out[j, 6:8]
-                count["ticks"] += 1
-                count["in_force"] += bool(np.abs(want - GAME["extra"][i + 1, j, :2]).max() < .06)
-                count["set_by_the_brain"] += bool(np.abs(out[j, 6:8] - GAME["commands"][i, j, 6:8]).max() > .06)
+                was, now = GAME["extra"][i:i + 2, j, :2]
+                move = float(np.abs(now - was).max())
+                count["aims"] += 1
+                count["in_force"] += bool(np.abs(want - now).max() < .06)
+                count["moved_over_1_deg"] += move > 1
+                count["set_by_a_brain"] += bool(np.abs(out[j, 6:8] - GAME["commands"][i, j, 6:8]).max() > .06)
+                count["largest_move_deg"] = max(count["largest_move_deg"], round(move, 1))
     return count
 
 
-def too_far(name):
-    """Share of a human game's blades that a 2.5 m stick cannot reach, from the off side and the stick side."""
+def reach(name):
+    """How far a human game's raised blades are from 2.5 m, seen from the off hand and from the stick side."""
     g = load(name)
-    t = np.arange(0, len(g.puck), 5)
-    b, hand = g.body[t].astype(float), g.hand[np.searchsorted(g.start, t, side="right") - 1]
-    dx, dz, fx, fz = b[..., 7] - b[..., 0], b[..., 9] - b[..., 1], b[..., 4], b[..., 5]
-    f = Stick.LEAN[0]*(fx*b[..., 2] + fz*b[..., 3])
-    ahead, up = fx*dx + fz*dz - .3*np.cos(f) - 1.5*np.sin(f), b[..., 8] - 1.5*np.cos(f) + .3*np.sin(f)
-    ok = (g.flag[t][..., 3] == 0) & (np.arange(10) % 5 != 4)
-    return [float((np.sqrt((fz*dx - fx*dz + side*.5*hand)**2 + ahead**2 + up**2)[ok] > 2.6).mean()) for side in (1, -1)]
+    t = np.setdiff1d(np.arange(1, len(g.puck), 5), g.start)
+    b, old = g.body[t].astype(float), g.body[t - 1].astype(float)
+    hand = g.hand[np.searchsorted(g.start, t, side="right") - 1]
+    fx, fz, dx, dz, up = b[..., 4], b[..., 5], b[..., 7] - b[..., 0], b[..., 9] - b[..., 1], b[..., 8]
+    speed, (right, front) = fx*b[..., 2] + fz*b[..., 3], rotate(old[..., 4], old[..., 5], fx, fz)
+    f, r = Stick.LEAN[0]*speed, Stick.LEAN[1]*speed*np.arctan2(right, front)*30
+    side, ahead = fz*dx - fx*dz, fx*dx + fz*dz
+    side, up = side*np.cos(r) - up*np.sin(r), up*np.cos(r) + side*np.sin(r)                 # stand the body up
+    ahead, up = ahead*np.cos(f) - up*np.sin(f), up*np.cos(f) + ahead*np.sin(f)
+    ok = (b[..., 8] > .3) & (g.flag[t][..., 3] == 0) & (np.arange(10) % 5 != 4)
+    return [float(np.median(np.abs(np.sqrt((side + s*.5*hand)**2 + (ahead - .3)**2 + (up - 1.5)**2)[ok] - 2.5)))
+            for s in (1, -1)]
 
 
 # ---------------------------------------------------------------- the drill
@@ -287,14 +384,14 @@ def races(split):
 
 
 WRIST, VIEW = observe.wrist, observe.observe
-# Which stick, whether the drill's own aim swings from the off side, and whether the entry's hand sign is turned.
-WORLDS = {"old drill": (Skates, 1, 1), "only the stick changed": (Stick, 1, 1), "true stick": (Stick, -1, 1),
-          "true stick, hand sign fixed": (Stick, -1, -1), "and the true sprint": (Sprinter, -1, -1),
-          "hand sign fixed, another response": (Chaser, -1, -1)}
+# Which skater, whether the drill's own aim swings from the off side, and whether the entry's hand sign is turned.
+WORLDS = {"Old drill": (Skates, 1, 1), "New stick, brain as written": (Spring, -1, 1),
+          **{"Opposite hand: " + k: (v, -1, -1) for k, v in FOLLOW.items()},
+          "Opposite hand: mix and new sprint": (Sprinter, -1, -1), "Only the stick changed": (Spring, 1, 1)}
 
 
 def score(job):
-    """Per race: game, blade gap, clean, blocked, distance from the human's spot, share of ticks sprinting."""
+    """Per race: game, blade gap, clean, blocked, distance from the human's spot, share of wild aim changes."""
     name, world, split = job
     race.Skates, side, turn = WORLDS[world]
     turn = turn if name in ENTRIES else 1               # the others never aim the stick themselves
@@ -308,8 +405,9 @@ def score(job):
     race.observe, out = view, []
     for r in races(split):
         trial = race.run(r, brain(name))
-        s = trial.score
-        out.append((r.group, s.gap, s.clean, s.blocked, s.body_error, np.mean([b.sprint for b in trial.path[1:]])))
+        s, aims = trial.score, np.array([(c["pitch"], c["yaw"]) for c in trial.controls])
+        out.append((r.group, s.gap, s.clean, s.blocked, s.body_error,
+                    float((np.abs(np.diff(aims, axis=0)).max(1) > 33).mean())))
     return job, out
 
 
@@ -325,97 +423,115 @@ def by_game(rows):
 
 
 def summary(rows, rush):
-    games_, other = by_game(rows), by_game(rush)
-    change = [games_[g] - other[g] for g in games_]
-    return dict(gap_m=round(float(np.mean([r[1] for r in rows])), 3), clean=int(sum(r[2] for r in rows)),
-                blocked=int(sum(r[3] for r in rows)), route_m=round(float(np.mean([r[4] for r in rows])), 3),
-                sprinting=round(float(np.mean([r[5] for r in rows])), 2), races=len(rows),
-                against_rush=interval(change), games_better=sum(c < 0 for c in change), games=len(change))
+    mine, other = by_game(rows), by_game(rush)
+    change = [mine[g] - other[g] for g in mine]
+    gap, _, _, route, wild = (round(float(np.mean([r[i] for r in rows])), 3) for i in range(1, 6))
+    return dict(gap_m=gap, clean=int(sum(r[2] for r in rows)), blocked=int(sum(r[3] for r in rows)), races=len(rows),
+                route_m=route, aim_moves_over_33_deg=wild, against_rush=interval(change),
+                games_better=sum(c < 0 for c in change), games=len(change))
 
 
-def spread(m, ticks=TICKS, column=4, ice=True):
-    """Mean of one column and its lowest and highest shift."""
-    m = m[(m[:, 1] == ticks) & ((m[:, 3] < .1) | (not ice))]
-    each = [m[m[:, 0] == k, column].mean() for k in np.unique(m[:, 0])]
-    return [round(float(v), 4) for v in (m[:, column].mean(), min(each), max(each))]
+def spread(m, column="blade", ticks=TICKS, keep="ice"):
+    """Mean of one column over all moments and in each shift."""
+    m = m[(m.ticks == ticks) & (m[keep] if keep else True)]
+    return dict(mean=round(float(m[column].mean()), 4), moments=len(m),
+                by_shift=[round(float(m[column][m["shift"] == k].mean()), 4) for k in np.unique(m["shift"])])
 
 
-def speeds(m):
+def speeds(m, miss, along):
     """Mean miss, and the miss along the direction of travel, by start speed."""
-    m, out = m[m[:, 1] == TICKS], {}
+    out = {}
     for low, high in ((0, 4), (4, 6), (6, 7.5), (7.5, 99)):
-        q = m[(m[:, 2] >= low) & (m[:, 2] < high)]
+        q = m[(m.ticks == TICKS) & (m.speed >= low) & (m.speed < high)]
         out[f"{low} to {high} m/s" if high < 99 else f"over {low} m/s"] = dict(
-            n=len(q), miss=round(float(q[:, 4].mean()), 3), ahead=round(float(q[:, 6].mean()), 3))
+            n=len(q), miss=round(float(q[miss].mean()), 3), ahead=round(float(q[along].mean()), 3))
     return out
 
 
 def main(splits=("train", "dev")):
-    halves, (best, chase, error) = [fit(h) for h in HALVES], fit(range(6))
+    *halves, best = map(fit, (*HALVES, range(6)))
 
-    def unseen(kind=Stick, **change):
+    def unseen(kind, **change):
         """Constants from three shifts, misses on the other three."""
-        return np.concatenate([replay(rule(kind, **{**c, **other, **change}), test)
-                               for (c, other, _), test in zip(halves, HALVES[::-1])])
+        return np.concatenate([replay(rule(kind, **{**c["grip"], **c.get(kind.__name__, {}), **change}), test)
+                               for c, test in zip(halves, HALVES[::-1])]).view(np.recarray)
 
-    sticks = {"The drill today": replay(Skates),
-              "The same, held on the correct side": replay(OtherSide),
-              "Exactly where it is aimed": replay(rule(**FLAT, SHARE=(1, 0, 0))),
-              "Mix of the last three aims": unseen(**FLAT),
-              "The same on a leaning body": unseen(),
-              "The last one with rounded constants": replay(Stick),
-              "Another response on a leaning body": unseen(Chaser),
-              "Check: aim turned left for right": replay(Stick, yaw=-1),
-              "Check: aim used one tick late": replay(Stick, late=1),
-              "Check: top hand on the stick side": replay(rule(OFF=-.5))}
-    bodies = {"The drill today": replay(Skates, body=True),
-              "Check: turns left for right": replay(Skates, body=True, turn=-1),
-              "Check: controls used one tick late": replay(Skates, body=True, late=1)}
+    sticks = {"Today's drill": replay(Skates),
+              "Today's drill, held on the correct side": replay(OtherSide),
+              "New grip, upright, exactly as aimed": replay(rule(**FLAT, SHARE=(1, 0, 0))),
+              "New grip, upright, last three aims": unseen(Stick, **FLAT),
+              **{"New stick: " + k: unseen(v) for k, v in FOLLOW.items()},
+              "New stick with rounded constants": replay(Spring),
+              "Check: aim turned left for right": replay(Spring, yaw=-1),
+              "Check: aim used one tick late": replay(Spring, late=1),
+              "Check: top hand on the stick side": replay(rule(Spring, OFF=-.5))}
+    ready = {"Today's drill": Skates, "Today's drill, held on the correct side": OtherSide,
+             "New grip, upright, exactly as aimed": rule(**FLAT, SHARE=(1, 0, 0)),
+             "New grip, upright, last three aims": rule(**FLAT),
+             **{"New stick: " + k: v for k, v in FOLLOW.items()},
+             "Check: top hand on the stick side": rule(Spring, OFF=-.5)}
+    bodies = {"Today's drill": replay(Skates, own=True),
+              "Check: turns left for right": replay(Skates, own=True, turn=-1),
+              "Check: controls used one tick late": replay(Skates, own=True, late=1)}
+    used = {k.__name__: {n: getattr(k, n) for n in names} for k, names in (
+        (Stick, ("OFF", "AHEAD", "TOP", "LENGTH", "LEAN", "SHARE", "FLOOR")),
+        *((k, ("PULL", "CARRY", "LATE")) for k in (Chaser, Spring, LateSpring)))}
     report = dict(
-        constants=dict(shifts_1_3_5=halves[0][0], shifts_2_4_6=halves[1][0], all_six=best, used=dict(
-            OFF=Stick.OFF, TOP=Stick.TOP, AHEAD=Stick.AHEAD, LENGTH=Stick.LENGTH, LEAN=Stick.LEAN,
-            SHARE=Stick.SHARE, FLOOR=Stick.FLOOR), other_response=chase, median_error_of_a_held_stick_m=error),
-        stick={k: dict(one_tick=spread(m, 1), after_18=spread(m), after_18_any_height=spread(m, ice=False),
-                       to_the_stick_side=spread(m, column=5), along_travel=spread(m, column=6))
-               for k, m in sticks.items()},
-        stick_by_speed={k: speeds(sticks[k][sticks[k][:, 3] < .1]) for k in list(sticks)[:2]},
-        body={}, sprint=sprint_cost(), aim_in_a_match=arrivals(), drill={})
+        constants=dict(used=used, all_six_shifts=best, shifts_1_3_5=halves[0], shifts_2_4_6=halves[1]),
+        stick={k: dict(one_tick=spread(m, ticks=1), after_18=spread(m), near_the_puck=spread(m, keep="near"),
+                       any_height=spread(m, keep=None), to_the_stick_side=spread(m, "side"),
+                       along_travel=spread(m, "along")) for k, m in sticks.items()},
+        measured_stick={k: measured(v) for k, v in ready.items()},
+        stick_by_speed={k: speeds(sticks[k][sticks[k].ice], "blade", "along") for k in list(sticks)[:2]},
+        body={}, body_by_speed=speeds(bodies["Today's drill"], "body", "behind"),
+        stick_and_body={"Today's drill": spread(bodies["Today's drill"]),
+                        "New stick on the drill's feet": spread(replay(Spring, own=True))},
+        sprint=sprint_cost(), aim_in_a_match=arrivals(), drill={})
     for k, m in bodies.items():
-        end = m[m[:, 1] == TICKS]
-        turns = end[np.abs(end[:, 7]) > 10]
-        report["body"][k] = dict(n=len(end), one_tick=spread(m, 1, ice=False), after_18=spread(m, ice=False),
-                                 median=round(float(np.median(end[:, 4])), 3),
-                                 along_travel=spread(m, column=6, ice=False),
-                                 mean_turn_deg=round(float(np.abs(turns[:, 7]).mean()), 1),
-                                 turned_too_far_deg=round(float(turns[:, 8].mean()), 1))
-    report["body"]["By start speed"] = speeds(bodies["The drill today"])
+        end = m[m.ticks == TICKS]
+        turns = end[np.abs(end.turned) > 10]
+        report["body"][k] = dict(one_tick=spread(m, "body", 1, None), after_18=spread(m, "body", keep=None),
+                                 mean_turn_deg=round(float(np.abs(turns.turned).mean()), 1),
+                                 turned_too_far_deg=round(float(turns.extra.mean()), 1))
 
     with ProcessPoolExecutor(2) as pool:
-        share = np.array(list(pool.map(too_far, games("train"), chunksize=10)))
+        off = np.array(list(pool.map(reach, games("train"), chunksize=10)))
         rows = dict(pool.map(score, product(BRAINS, WORLDS, splits)))
-    report["human_blades_out_of_reach"] = {
-        side: [round(float(v), 3) for v in (x.mean(), x.min(), x.max())]
-        for side, x in zip(("top hand on the off side", "on the stick side"), share.T)}
+    report["human_stick_length_error"] = {
+        side: dict(mean=round(float(v.mean()), 3), lowest_game=round(float(v.min()), 3),
+                   highest_game=round(float(v.max()), 3))
+        for side, v in zip(("top hand on the off side", "top hand on the stick side"), off.T)}
     for split in splits:
-        report["drill"][split] = {b: {w: summary(rows[b, w, split], rows["Rush", w, split]) for w in WORLDS}
-                                  for b in BRAINS}
+        report["drill"][split] = {w: {b: summary(rows[b, w, split], rows["Rush", w, split]) for b in BRAINS}
+                                  for w in WORLDS}
     (HERE / "results.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+    show(report)
 
-    print("Constants", json.dumps(report["constants"], indent=1))
-    print(f"\n{'Blade miss in metres, blade on the ice':40} 1 tick   18 ticks (lowest and highest shift)")
+
+def show(report):
+    print(f"{'Metres the blade is off, on the ice':52} 1 tick  18 ticks (by shift)   near the puck")
     for k, r in report["stick"].items():
-        print(f"{k:40} {r['one_tick'][0]:.3f}    " + "{:.3f} ({:.3f} to {:.3f})".format(*r["after_18"]))
-    for k in ("stick_by_speed", "body", "sprint", "aim_in_a_match", "human_blades_out_of_reach"):
-        print(f"\n{k}", json.dumps(report[k], indent=1))
-    for split in splits:
-        print(f"\n{split}: blade gap in metres, clean arrivals, and change against Rush with a 95% interval by game")
-        for w in WORLDS:
+        one, end, near = (r[n] for n in ("one_tick", "after_18", "near_the_puck"))
+        print(f"{k:52} {one['mean']:.3f}   {end['mean']:.3f} ({min(end['by_shift']):.3f} to "
+              f"{max(end['by_shift']):.3f})  {near['mean']:.3f}")
+    print(f"\n{'Metres off the measured stick, by trial':52} all moments             the aim turned 5 degrees or more")
+    for k, r in report["measured_stick"].items():
+        print(f"{k:52} " + "   ".join("{:.3f} [{:.3f}, {:.3f}]".format(*r[n]["by_trial"]) for n in ("all", "fast")))
+    for k in ("constants", "stick_by_speed", "body", "body_by_speed", "stick_and_body", "sprint",
+              "aim_in_a_match", "human_stick_length_error"):
+        print(f"\n{k}", json.dumps(report[k]))
+    for split, worlds in report["drill"].items():
+        print(f"\n{split}: blade gap in metres, clean and blocked races, change against Rush with a 95% interval")
+        for w, brains in worlds.items():
             print(w)
-            for b, r in report["drill"][split].items():
-                r = r[w]
-                print(f"  {b:12} {r['gap_m']:.3f}  {r['clean']:3} of {r['races']}  "
+            for b, r in brains.items():
+                print(f"  {b:12} {r['gap_m']:.3f}  {r['clean']:3} clean {r['blocked']:2} blocked of {r['races']}  "
                       + "{:+.3f} [{:+.3f}, {:+.3f}]".format(*r["against_rush"])
                       + f"  better in {r['games_better']} of {r['games']} games")
+        print("The five entries against Rush, by how the blade follows the aim")
+        for k in FOLLOW:
+            each = [worlds["Opposite hand: " + k][b]["against_rush"][0] for b in ENTRIES]
+            print(f"  {k:40} {min(each):+.3f} to {max(each):+.3f}")
 
 
 if __name__ == "__main__":
