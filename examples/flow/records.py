@@ -23,6 +23,26 @@ ASSETS = {
     "active.json": [134483, "1b69aa2d5da770fb84833a977d865e2c22276aad0b5dc872ada83290067b4c4b"],
     "active-inputs.npz": [3607091, "f8f2ed05e4f1744cde8ceca4a90a69874d990d342912639a405073f8ddceb6f3"],
 }
+ROUTE_BASE = BASE.replace("ctu-flow-v1", "ctu-routes-v1")
+ROUTE_ASSETS = {
+    "coach-inputs.npz": [3721530, "89dd400ecbd3e9ec708f90b80030afa479e6912650803e31dae3272ca2b9a9be"],
+    "coach.json": [136001, "9d2a9eb91fd7cd716bf94ea789c510629c442dbce289d0d9c300289c11ae8a88"],
+    "coach.zip": [25116443, "859835442e94dd09a7f34962abef5a5faab5b9b0260023f637c05cdd69b2a991"],
+    "course-inputs.npz": [3724161, "68ae5c9baa8dc17988c1ff5aaea253737165f0a16d108ae7981e600ae2a11520"],
+    "course.json": [131144, "588cd677e8fa107be3747060710f6fcf63b091002aa51bdaccaa946db7356670"],
+    "course.zip": [25080794, "92024a9f85b576471e47a7c61b188dbe6fe3f19cdada651caffc5a3c41bd12fb"],
+    "finish-inputs.npz": [3709655, "c6b49da97ad47c8383cd4bcddf845dcc0a3360b35b73071f01a0fb36dd947cfd"],
+    "finish.json": [131026, "d8af4f8883a3e0487c0178eafba520a941f3c9b65d3c0ba0f1d446c2d74e63ce"],
+    "finish.zip": [25024294, "5c51dcccdd92b995065e710fcc0134a53c182c225c52cfa025e55407be6d2062"],
+    "snap-inputs.npz": [3661874, "b888d41adae62361279ff16cc1eac80428f0494b75e2e0f6428967777cc4a7c7"],
+    "snap.json": [137137, "dce078e38b163fdafe796906c06a5cfc7ce3c5ec3db4860baa2d96edb61b100a"],
+    "snap.zip": [24760291, "747917f44b689de8d7c4a4281a1973234b953479b15c473673748b1e7654b1ca"],
+}
+ASSETS.update(ROUTE_ASSETS)
+LABELS = dict(
+    finish="Finish", course="Course", coach="Smooth-Coach", smooth="Flow", active="Active", snap="Smooth-Snap"
+)
+
 NAMES = ("Craft", "Draw", "Previous", "Smooth", "Active", "Wide")
 START = {
     "game": ("<i4", (288,)),
@@ -40,7 +60,9 @@ TRIAL = {
 
 
 def read(folder, filename, fetch):
-    return verified(folder, filename, fetch, assets=ASSETS, base=BASE)
+    return verified(
+        folder, filename, fetch, assets=ASSETS, base=ROUTE_BASE if filename in ROUTE_ASSETS else BASE
+    )
 
 
 def arrays(filename, spec, folder, fetch):
@@ -63,13 +85,14 @@ def trials(folder=DEFAULT, fetch=False):
 
 
 def meet(folder=DEFAULT, fetch=False, *, style="smooth"):
-    if style not in ("smooth", "active"):
+    if style not in LABELS:
         raise ValueError("Unknown series")
     doc = json.loads(read(folder, style + ".json", fetch))
     legs = doc["legs"]
     if (
         len(legs) != 12
-        or doc["candidate"] != ("Flow" if style == "smooth" else "Active")
+        or doc["candidate"] != LABELS[style]
+        or doc["pack"] != style
         or doc["opponent"] != "Gather"
     ):
         raise ValueError("Unknown series")

@@ -3607,5 +3607,99 @@
    ],
    "failed below": 35.3
   }
+ },
+ "what the game said": {
+  "turns, control in the last 0.15 s, third run": {
+   "cradle, both sides": {
+    "starts": 147,
+    "pocket 2": 66.1,
+    "touch": 52.0,
+    "reach": 38.7
+   },
+   "inside, stick side": {
+    "starts": 65,
+    "pocket 2": 62.9,
+    "touch": 47.2,
+    "reach": 35.1
+   }
+  },
+  "G089 alone, every run, starts 31, 31, 30 and 18, 18, 17": {
+   "cradle, both sides": {
+    "old": [
+     42.2
+    ],
+    "reach": [
+     29.2,
+     30.3,
+     30.0
+    ],
+    "touch": [
+     49.7,
+     61.9,
+     52.4
+    ],
+    "pocket": [
+     42.6
+    ],
+    "pocket 2": [
+     54.4
+    ]
+   },
+   "inside, stick side": {
+    "old": [
+     13.3
+    ],
+    "reach": [
+     61.5,
+     62.6,
+     64.7
+    ],
+    "touch": [
+     61.9,
+     50.4,
+     42.4
+    ],
+    "pocket": [
+     22.2
+    ],
+    "pocket 2": [
+     60.8
+    ]
+   }
+  },
+  "12 shifts against Gather, Pocket 2 and Gather": {
+   "control, s": [
+    68.86,
+    39.74
+   ],
+   "shots": [
+    7,
+    9
+   ],
+   "on target": [
+    4,
+    6
+   ],
+   "goals": [
+    2,
+    1
+   ]
+  },
+  "open ice at 6 to 8.2 m/s": {
+   "seconds": 29,
+   "blade": 0.45,
+   "puck across": 7,
+   "blade changes side by 25 cm": 0
+  },
+  "the fifth contact net and the other four": {
+   "correlation of the errors, six outputs": [
+    0.77,
+    0.78,
+    0.94,
+    0.92,
+    0.91,
+    0.96
+   ]
+  }
  }
 }
