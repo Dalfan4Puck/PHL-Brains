@@ -2,6 +2,8 @@
 
 [**Play the PHL and bot recordings together**](https://dalfan4puck.github.io/PHL-Brains/motion/). The ice view shows the route and shot. The hands view keeps the body facing up. The orange dot is the puck. Look for a catch after a transfer, then check whether the play went anywhere.
 
+Watch [Tempo in a straight wrist drill](https://dalfan4puck.github.io/PHL-Brains/motion/?run=tempoDrill&clip=across&view=hands) and [the same brain against Gather](https://dalfan4puck.github.io/PHL-Brains/motion/?run=tempo22&clip=across&view=hands). Hollow turquoise marks the blade more than 18 cm above the ice. [Reproduce the training and compare all 128 trials](../examples/hands/README.md).
+
 Try [a full return in traffic-free ice](https://dalfan4puck.github.io/PHL-Brains/motion/?run=route&clip=across&view=hands), [a typical carry](https://dalfan4puck.github.io/PHL-Brains/motion/?run=route&clip=usual&view=hands) and [a missed opportunity](https://dalfan4puck.github.io/PHL-Brains/motion/?run=route&clip=wide&view=ice). Switch to ¼× or use the arrow keys with focus outside the controls.
 
 ## What happens often?
@@ -15,6 +17,7 @@ One full second under clear control, averaging 6–8.2 m/s with at least 3 m on 
 | Gather vs Rush, public 1v1 | 55 | 14 | 1.39 m | −1.41 m | 11 | 0 |
 | Gather vs Gather, public 1v1 | 38 | 13 | 1.22 m | +0.61 m | 5 | 2 |
 | Route vs Gather, development 1v1 | 21 | 5 | 1.89 m | +1.54 m | 4 | 1 |
+| Tempo vs Gather, development 1v1 | 20 | 4 | 3.80 m | +1.48 m | 5 | 0 |
 
 All bot games here had keepers. The full 5v5 recordings include forwards and defenders. Isolated duels have different options. A style comparison is descriptive. Check [the paired hockey results](README.md) for actual possession, loose time, kept handles, goals, passes and shot placement. Faster hands can lose the puck. Forced sweeps can slow an attack. A good play sometimes calls for quiet hands.
 

@@ -14,6 +14,7 @@ ROSTER = {
     "Gather": "examples/gather.brain.json",
     "Route": "examples/route.brain.json",
     "Bend": "examples/bend.brain.json",
+    "Tempo": "examples/tempo.brain.json",
 }
 
 
