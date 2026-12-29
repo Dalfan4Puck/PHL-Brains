@@ -27,6 +27,8 @@ function partner(r){
   return !r.solo&&r.mode!=="1v1"&&r.mode!=="1v1-g";
 }
 function promptFor(r){
+  if(r.id==="route-duel")return "Both skaters use Route. Watch how they reach the puck behind the goal on D06.";
+  if(r.id==="route-gather")return "Can the new route get a skater behind the net sooner and lead to a good shot?";
   if(r.id==="pickup-duel")return "Both players use Gather. Watch D02 for a battle along the boards and D06 for a puck trapped behind the net.";
   if(r.id==="gather-1v1"||r.id==="glide-1v1"||r.id==="gather-duel")return "Can a learned approach turn a loose puck into a moving carry and a shot?";
   if(r.stage==="control")return "How much changes when the same two players repeat the same starts?";
@@ -49,7 +51,7 @@ function comparisonsFor(id){
 }
 function watchBoth(c){
   if(c.second==="gather-1v1")return c.page+"?start=D01&side=0";
-  const where={"stride-1v1":"D04","stride-2v2":"D03","stride-test":"T11","s5-control":"D04"}[c.second];
+  const where={"route-gather":"D06","stride-1v1":"D04","stride-2v2":"D03","stride-test":"T11","s5-control":"D04"}[c.second];
   return c.page+(where?"?start="+where+"&side="+(c.second==="stride-2v2"?"0":"1")+"&jump=1":"?jump=1");
 }
 function showScore(){
@@ -74,7 +76,7 @@ function showScore(){
   ]){
     $("facts").append(add(make("div","fact"),make("b","",values[0]),make("span","",name),make("b","",values[1])));
   }
-  $("watch").href=r.id==="pickup-duel"?film(2):film();
+  $("watch").href=r.id==="route-duel"?film(10,4):r.id==="pickup-duel"?film(2):film();
   const alt=comparisonsFor(r.id)[0];
   $("repeat").hidden=!alt||!!windows;
   if(alt){

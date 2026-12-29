@@ -78,6 +78,8 @@ To repeat the development run before trying the separate test, replace `--set te
 
 The control advantage remains 20.45–22.77 percentage points when leaving out any start and its swap. The number of approaches changed with the trajectories. Ten short opportunities for Edge and seven for Gather lacked enough tape for the full window. The main cost is accuracy. Seven extra shots produced no extra targets and two fewer high or wide placements. A retained move can be a single sweep, so the handle count alone says little about a player's rhythm.
 
+[What fixes the missed puck behind the net?](ROUTE.md)
+
 ## Why use Gather on both sides?
 
 Edge primarily adjusts stamina and play at the wall. Rush adjusts sprinting and some stick angles. They both rely on team skating for most recoveries, even in a 1v1. [At 22 seconds in the original D02](https://dalfan4puck.github.io/PHL-Brains/film/team-1v1-g.html?shift=3&time=22), Edge blows past a slow puck and coasts with it behind him. Rush backs up. Neither collects it for several seconds. In the paired comparison **only one forward changes**.
