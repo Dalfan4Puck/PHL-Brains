@@ -2,6 +2,8 @@
 
 Give the skater a puck near the net. Can it keep skating, get the puck to either side and hit a hard shot before a defender arrives?
 
+[Watch the five swings](https://dalfan4puck.github.io/PHL-Brains/drive/) · [Compare the hands with a human](https://dalfan4puck.github.io/PHL-Brains/drive/practice.html?start=107) · [Reproduce eight more games and twelve full shifts](../../research/drive/README.md)
+
 **Start here if you have no game install.** From the repository root, Python and NumPy are enough to rerun the decisions.
 
 ```sh

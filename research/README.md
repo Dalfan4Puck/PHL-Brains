@@ -23,7 +23,8 @@ What we tried, what we found and how far it has been checked. Read the answers b
 | [Do our forwards carry the puck toward the net?](up_ice/README.md) | Not enough. Gather gets it 0.9 metres closer for every second he has it, Cradle about 2 and people 3.7 | Recomputed in part |
 | [Does Pulse see a shot during the backswing?](windup/README.md) | A longer reach caught 107 of 243 human releases early, up from 79. It also flagged 22% more frames without a matching release | [Rerun by CLAUDE-SWARM](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8187918079) |
 | [Which backswings deserve a closer look?](readiness/README.md) | Motion and distance tied with 9,736 decisions. With 1,196 decisions, motion found 76 early releases against 39 for blade gap alone | [Rerun by CLAUDE-SWARM](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8188645254) |
-| [Can a skater turn into shooting position?](entries/README.md) | The skater finished facing the net with the puck on 27 of 67 stick-side turns, up from one. In 1v1 both shots on target were saved | Self-reported |
+| [Can a skater turn into shooting position?](entries/README.md) | The skater finished facing the net with the puck on 27 of 67 stick-side turns, up from one. In 1v1 both shots on target were saved | Turn recomputed, shifts self-reported |
+| [Can the forward shoot hard while moving?](drive/README.md) | 122 quick, hard shots on target in 492 starts, up from 72. Only five swings in twelve 1v1 shifts | Self-reported |
 | [Can a forward keep the puck through a turn?](turns/README.md) | A neural wrist held 71% and 60% at the end of sharp turns under pressure, up from 49% and 30%. It lost ground on a gentle turn | Self-reported |
 
 A "no" is as welcome as a "yes". Newest rows go at the bottom.

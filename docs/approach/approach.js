@@ -1,9 +1,18 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const rows = window.PHL_APPROACH;
+  const drive = document.body.dataset.player === "drive";
+  const labels = drive ? ["Human","Pulse","Drive"] : ["Human","Film","Pulse"];
+  const original = window.PHL_APPROACH;
+  const added = window.PHL_DRIVE;
+  const rows = drive
+    ? Array.isArray(original) && Array.isArray(added) && added.length === 317
+      ? original.map(([game,front,dist,hand,lanes],i) =>
+        [game,front,dist,hand,[lanes[0],lanes[2],added[i]]])
+      : null
+    : original;
   if (!Array.isArray(rows) || rows.length !== 317) {
-    $("missing").textContent = "The recording file is missing. Reload or run python -m examples.pulse.web.";
+    $("missing").textContent = "The recording file is missing. Reload or run python -m examples."+(drive ? "drive" : "pulse")+".web.";
     return;
   }
   const filters = {
@@ -17,7 +26,7 @@
     [k, rows.flatMap((row, i) => filters[k](row) ? [i] : [])]));
   const params = new URL(location.href).searchParams;
   let group = Object.hasOwn(filters, params.get("group")) ? params.get("group") : "all";
-  let index = (Number(params.get("start")) || 154) - 1;
+  let index = (Number(params.get("start")) || (drive ? 107 : 154)) - 1;
   let playhead = 0, raf = null, last = null;
   const clock = $("clock"), picker = $("which");
   const buttons = Array.from(document.querySelectorAll("[data-set]"));
@@ -43,13 +52,12 @@
   function summary() {
     $("stats").replaceChildren();
     const ids = groups[group];
-    const names = ["","Film","Pulse"];
     for (const k of [1,2]) {
       const samples = ids.map(i => rows[i][4][k]);
       const tr = document.createElement("tr");
       const counts = [5,6,7].map(pos => samples.filter(s => s[pos]).length);
       counts.push(samples.filter(s => s[7] && ms(s)>0 && ms(s)<=180).length);
-      for (const v of [names[k], ...counts]) {
+      for (const v of [labels[k], ...counts]) {
         const td = document.createElement("td");
         td.textContent = v;
         tr.append(td);
@@ -86,7 +94,7 @@
         "swing at "+Math.round(a[1]*1000/30)+" ms" +
         (delay !== null && delay>0 ? ", strongest touch "+delay+" ms later" :
           delay === null ? ", no measured touch" : ", strongest touch before swing");
-      info.push((k===1 ? "Film" : "Pulse")+" · "+text);
+      info.push(labels[k]+" · "+text);
     });
     $("explain").textContent = info.join(".  ") + ".";
     playhead=0;
