@@ -21,7 +21,7 @@ One against one with goalies, up to 30 seconds a match, always against **Gather*
 - **Link** is Flow plus a network that decides when the house player should pass. It played against the house player, not against Gather: [strong alone, weak with teammates](../research/teamplay/link/README.md).
 - **How sure is this?** Not very. One goal can be luck. Almost 20 bots and versions have tried the same 12 matches, all on one computer.
 - **Loose pucks:** Gather gets there first 83% of the time (104 of 126). Edge, a bot with four simple rules, does so 36% of the time (33 of 91), on the same 18 starts. [More](GATHER.md)
-- **Alone against the goalie,** 468 attacks each: Drive scored 28 times, Finish 36 times. [More](../research/flight/ATTACK.md)
+- **Alone against the goalie,** 468 attacks each: Drive scored 28 times, Finish 36 times. This is no proof yet, Finish had learned from 207 of these starts. [More](finish/README.md)
 - **Full lines:** with Edge the team had 4 – 1 goals in 36 matches, with Gather Lines 3 – 1. So learning to win pucks did not help the team. [More](../research/line_pickup/README.md)
 
 ## Small bots
