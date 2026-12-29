@@ -163,8 +163,12 @@ def rink(a):
     return dict(state="failed" if any(trouble) else "done", trouble=trouble, **read(a.folder / "found-rink.json"))
 
 
-def games(a):
-    return len(list(a.lessons.glob("[GE][0-9]*.npz")))
+def games(a, k):
+    """How many games of people are finished. A file that a stop has cut in half does not count."""
+    found = a.folder / "found-lessons.json"
+    found.unlink(missing_ok=True)
+    trouble = run(a, f"{k}-count", me(a, "lessons"), 5)
+    return dict(dict(games=0, bots=0), **read(found)), trouble
 
 
 def lessons(a):
@@ -176,15 +180,17 @@ def lessons(a):
         trouble.append(run(a, "4-lessons", argv, LIMIT["lessons"]))
         if not trouble[-1]:
             break
-    n = games(a)
+    count, wrong = games(a, 4)
+    n = count["games"]
     state = "failed" if n < (3 if a.smoke else FEW) else "done" if not trouble[-1] and (a.smoke or n >= 100) else "partly"
-    return dict(state=state, games=n, trouble=trouble, said=tail(a.folder / "logs" / "4-lessons.txt", 3, "SUMMARY"))
+    return dict(state=state, **count, trouble=[wrong, *trouble], said=tail(a.folder / "logs" / "4-lessons.txt", 3, "SUMMARY"))
 
 
 def learn(a):
     """It goes on from its last state, after a stop and after a crash."""
-    if games(a) < (3 if a.smoke else FEW):
-        return dict(state="failed", trouble=["there are no lessons"])
+    count, wrong = games(a, 5)
+    if count["games"] < (3 if a.smoke else FEW):
+        return dict(state="failed", trouble=[wrong, f"only {count['games']} finished games of people, that is too few to learn from"])
     trouble = []
     argv = ["research.brain.learn", "--lessons", a.lessons_shown, "--out", f"{a.shown}/brain", "--minutes", a.minutes, "--memory-gb", a.memory_gb]
     argv += ["--windows", 2] if a.smoke else []
@@ -305,6 +311,15 @@ def find_rink(a):
         write(a.folder / "found-rink.json", out)
 
 
+def find_lessons(a):
+    from .corpus import done
+
+    names = [p.stem for p in sorted(a.lessons.glob("*.npz")) if done(p)]
+    people = sum(bool(re.fullmatch(r"[GE]\d+", n)) for n in names)
+    write(a.folder / "found-lessons.json", dict(games=people, bots=len(names) - people))
+    print(people, "games of people,", len(names) - people, "series of bots")
+
+
 def find_exam(a):
     from . import exam
 
@@ -420,7 +435,7 @@ def summary(a, names):
         commit = ""
 
     def state(name, r):
-        more = f" {r['games']} games" if "games" in r else f" {r.get('played', 0)} of {r['of']} shifts" if "of" in r else f" {r['sheets']} shifts" if "sheets" in r else ""
+        more = f" {r['games']} games and {r.get('bots', 0)} series of bots" if "games" in r else f" {r.get('played', 0)} of {r['of']} shifts" if "of" in r else f" {r['sheets']} shifts" if "sheets" in r else ""
         return f"{name} {r.get('state', 'not run')}{more} {r.get('minutes', 0):.0f} min"
 
     out = [f"tonight-1, commit {commit or 'unknown'}" + (". WITHOUT THE GAME, only a rehearsal of the wires" if a.no_game else "") + (". SMALL" if a.smoke else ""),
@@ -518,7 +533,7 @@ def main():
     p.add_argument("--again", nargs="*", default=[], choices=PARTS, help="do these parts again. What they made before is kept under another name")
     p.add_argument("--smoke", action="store_true", help="everything in small, also on a processor")
     p.add_argument("--no-game", action="store_true", help="a rehearsal of the wires in place of the game")
-    p.add_argument("--part", choices=("check", "hook", "rink", "exam", "pack"), help=SUPPRESS)
+    p.add_argument("--part", choices=("check", "hook", "rink", "lessons", "exam", "pack"), help=SUPPRESS)
     a = p.parse_args()
 
     def show(path):
@@ -527,12 +542,12 @@ def main():
     a.folder = (ROOT / a.folder).resolve()
     a.shown = show(a.folder)
     a.folder.mkdir(parents=True, exist_ok=True)
-    if a.part:
-        return dict(check=find_check, hook=find_hook, rink=find_rink, exam=find_exam, pack=find_pack)[a.part](a)
-
-    held = lock(a.folder)
     a.lessons = a.folder / "lessons" if a.smoke else ROOT / "local" / "lessons"
     a.lessons_shown = show(a.lessons)
+    if a.part:
+        return dict(check=find_check, hook=find_hook, rink=find_rink, lessons=find_lessons, exam=find_exam, pack=find_pack)[a.part](a)
+
+    held = lock(a.folder)
     a.until, a.found, done, names = time.monotonic() + 60 * a.limit_minutes, {}, {}, secrets()
     work = dict(check=check, hook=hook, rink=rink, lessons=lessons, learn=learn, exam=exam, answers=answers, pack=pack)
     learned = read(a.folder / "5-learn.json").get("state") == "done" and "learn" not in a.again

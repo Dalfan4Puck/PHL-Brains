@@ -302,7 +302,18 @@ def main():
     ask.add_argument("--smoke", action="store_true", help="Answer two seconds of a shift that lies in the checkout")
     args = ask.parse_args()
     cli.numerics()
-    team, begun, total, count = house.load(args.weights) if args.weights else house.load(), time.time(), 0., 0
+    try:
+        team = house.load(args.weights) if args.weights else house.load()
+    except ValueError as error:
+        if not args.smoke:
+            raise
+        from research.brain.see import compact      # a machine without the game: only what he sees can be tried
+        facts, get = bundled(60)
+        tape = get()
+        body, flag, hand = compact(tape["b"])
+        seen, _ = rows(tape["f"][:, 4:10], body, flag, hand[0], facts["roles"], np.full(len(tape["b"]), .03))
+        return print(f"SUMMARY {error} Built the rows of {len(seen)} moments and asked nobody. Good numbers: {bool(np.isfinite(seen).all())}")
+    begun, total, count = time.time(), 0., 0
     if args.smoke or args.tapes is None:
         work = [("smoke", *bundled(60))]
     else:

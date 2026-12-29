@@ -6,15 +6,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import numpy as np
-
 try:
+    import numpy as np
     import torch
     from research.brain import corpus
+    from research.replays import Game
 except ImportError:
     torch = None
 
-from research.replays import Game
 
 
 def made_up(rng, lengths=(200, 40, 330)):
