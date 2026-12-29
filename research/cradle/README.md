@@ -1,10 +1,10 @@
 # Why does Gather lose the puck when nobody is near?
 
-**Mostly because it stops playing it.** In 13 of 26 such losses the puck lay beside the blade and the blade did not touch it. In 8 more the skater rolled past a slower puck with the stick straight ahead. In 21 of the 26 he could still reach the puck 0.15 seconds after his last touch.
+**Mostly because it stops playing it.** In 13 of 26 such losses the puck lay beside the blade and the blade did not touch it. In 8 more the skater rolled past a slower puck with the stick straight ahead. In 21 of the 26 he could still reach the puck 0.15 seconds after his last touch. **An entry that keeps playing it had the puck 13.6 seconds a minute in the real game, almost twice as long as the Gather it played.**
 
 | | |
 |---|---|
-| Status | Answered for the published matches. The bot entry needs a run |
+| Status | Answered for the published matches. The bot entry has played six starts. 18 more are running |
 | Checked | Self-reported |
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code |
 | Needs the game | No for the tables. Yes for the entry |
@@ -43,6 +43,26 @@ A stick out to the side goes with longer carries. With the stick 0 to 15 degrees
 We also showed Cradle the recorded matches of Gather against Rush, D01 to D04. It decides and nothing it says is played. Its hands come on after 10 of 16 losses with nobody near. The other 6 are within 18 metres of the net, where we leave the puck to the house player. In 1,873 decisions with the hands on, a rival had the puck in 3, and it lay at a goalie's stick in 13. **Cradle has no rule about goalies,** so it may poke at a puck that our own goalie holds.
 
 [Its drill report](cradle.dev.json) does not say whether Cradle keeps the puck: the old drill ends when the blade reaches it. The blade ends 0.01 metres farther away than Rush's there.
+
+### What happened in the game
+
+Codex [played Cradle against Gather](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180911868) on 29 December, D01 to D06 from both sides.
+
+| | Predicted | **Cradle** | The Gather it played | Gather against Gather |
+|:--|--:|--:|--:|--:|
+| **Control, seconds per minute** | 10 (6 to 16) | **13.6** | 7.4 | 6.3 |
+| Control while moving | 8 (4 to 13) | 11.8 | 5.1 | 4.6 |
+| Waiting | 5 (1 to 9) | 3.5 | 3.5 | 9.0 |
+| [Metres closer to the net, per second held](../up_ice/README.md) | not predicted | 2.4 [1.8, 3.3] | 2.0 [0.9, 3.2] | |
+| Shots, on target | 7, 3 | 5, 3 | 7, 3 | 7, 2 |
+| Goals | no clear gain | 0 | 0 | 1 each |
+
+- **It keeps the puck.** Almost twice the control of the Gather it played, and most of it at speed. It takes the puck up the ice too, but hardly better than that Gather did.
+- **It does not shoot more.** Three shots on target, like the Gather on the other side.
+- **We were wrong about D04 red.** We said to watch it from 4 to 10 seconds. Cradle lost its first carry at 0.33 seconds, chased a puck behind its own net and had no carry in that time.
+- **Do not read the approaches.** The counter found only 14, with 12 first touches and 10 kept. It skips a skater whose blade is already at the puck when he arrives.
+- **Its hands are quiet.** In open ice the blade moves 0.35 metres a second against the body. People move it 3.0. The feet do the work.
+- **Next:** 18 public starts that nobody used to build it. [We predicted](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180951333) 11 seconds a minute (8 to 15) before seeing them.
 
 ### Prediction, written before any real match
 
@@ -107,8 +127,7 @@ python -c "from benchmarks.pond.pond import play, table; table(play('research/cr
 
 ## Limits
 
-- **It has not played a match.** The recordings show the problem. Only simulations say that this brain solves part of it.
-- **New hands gained less in a match than in a drill before.** Tempo held the puck much longer than Gather in its drill. In real 1v1 shifts it had the puck for 19.5% of the time, and the Gather it played for 17.1%.
+- **It has played six starts, and we built it while looking at the same six.** The 18 new ones will tell more.
 - **The face is open most of the time.** An earlier Cradle used the fully open face in about three quarters of its simulated decisions. The [stick recordings](../../examples/stick/README.md) hold few contacts like that.
 - **It tires him.** In simulated six-second trials with the version before this one, half of the skaters ended with less than 36% stamina. Beyond 22 metres Cradle does not let him sprint with the puck.
 - **Six starts.** The two colors of a start count as one sample. One long shift can move every number here.

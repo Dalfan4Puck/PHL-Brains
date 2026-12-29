@@ -30,16 +30,18 @@ A carry is a stretch of at least 0.17 seconds with the puck within 0.88 metres o
 
 Brackets are 95% intervals from drawing whole starts, or whole games for people. Six starts are few, so do not rank the bots by this. The last column is no goal for a bot: nine others share the puck in a full game, and one in 1v1.
 
-**Four newer entries have the same hole.** These runs came after the table above, so they stay apart from it:
+**Newer entries, and most have the same hole.** These runs came after the table above, so they stay apart from it:
 
 | Real matches, D01 to D06 | Carries | Seconds held, per minute | Metres closer, per second held | Its rival |
 |:--|--:|--:|--:|--:|
 | Patient, 1v1 against Gather | 69 | 9.9 | 0.7 [−0.7, 1.8] | 1.4 [1.0, 1.9] |
 | Advance, 1v1 against Gather. It learned to skate with the puck | 101 | 12.7 | 1.3 [0.2, 2.4] | 1.5 [−0.1, 3.0] |
 | Tempo, 1v1 against Gather. It learned to pull the puck across | 88 | 11.9 | 0.2 [−1.1, 1.6] | −0.8 [−1.3, −0.3] |
+| **[Cradle](../cradle/README.md), 1v1 against Gather** | | | **2.4 [1.8, 3.3]** | 2.0 [0.9, 3.2] |
 | Gather Lines, 2v2 against Rush | 52 | 17.0 | −0.2 [−1.3, 1.5] | 2.0 [0.5, 2.6] |
+| Gather Lines, 5v5 against Rush | | | 0.2 [−1.3, 3.3] | |
 
-Gather Lines has the puck the most and takes it nowhere. [Watch it](https://dalfan4puck.github.io/PHL-Brains/film/lines-rush.html).
+**Cradle is the first of our learned forwards to get past 2.** But the Gather it played got 2.0 in the same shifts, so part of that is the shifts. In 5v5 Edge got 3.4 [1.5, 5.5] in the same place where Gather Lines got 0.2. The rows for Cradle and 5v5 are [counted by Codex](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180911868), and their films are still to come. Gather Lines has the puck the most and takes it nowhere. [Watch it](https://dalfan4puck.github.io/PHL-Brains/film/lines-rush.html).
 
 ## Is it the pick-up or the skating?
 
@@ -79,4 +81,4 @@ python -m research.up_ice.run
 python -m research.up_ice.run local/review/mine
 ```
 
-**Next:** a forward that turns up the ice when he gets the puck with nobody near. [Cradle](../cradle/README.md) keeps the puck longer, but do not expect this from it. In one simulated set against Gather it gained 1.7 metres per second held, and Gather 1.2. On the longer carries from far out it was 0.9 against 1.2. The simulation is [too rough](../../benchmarks/pond/README.md) to tell those apart.
+**Next:** the same with teammates on the ice. Gather Lines wins the pucks there and goes nowhere with them.

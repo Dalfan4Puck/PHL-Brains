@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Status | Answered for the published films. The bot entry has played 2v2. 5v5 is still to come |
+| Status | Answered for the published films. The bot entry has played six starts of 2v2 and of 5v5 |
 | Checked | Recomputed by a reviewer from the published films. Our counter and Codex's agree on the match |
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code |
 | Needs the game | No for the tables. Yes for the entry |
@@ -72,6 +72,21 @@ Codex [played it against Rush](https://github.com/Dalfan4Puck/PHL-Brains/issues/
 - **It does nothing with them.** He took no shot at all. In his 30 carries of half a second or more, half brought the puck no more than 0.2 metres closer to the net. He spent 25 seconds against the boards. In D04 red he had a free lane down the wing, came within 8 metres of the net and skated behind it.
 
 That is the next problem: [carry the puck up the ice](../up_ice/README.md).
+
+**Then [the same six starts in 5v5](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180911868).** We only wanted to check that it does no harm. It did better than that.
+
+| 5v5 | Predicted | **Gather Lines** | Edge | Stride |
+|:--|--:|--:|--:|--:|
+| He is first | 47% (30 to 65%) | **19 of 31, 61%** | 10 of 24 | 9 of 22 |
+| Team control, seconds per minute | 8.3, give or take 2 | **12.6** | 9.1 | 8.3 |
+| Completed passes per minute | no call | 3.0 | 2.1 | |
+| Our shots, on target | no call | 9, **4** | 9, 7 | |
+| Their shots, on target | fewer than 10 shots | 4, 1 | 6, 3 | |
+| Goals | no call | 0–0 | 1–1 | 1–1 |
+
+- **The team has the puck more, and he does it.** He held it for 46 seconds in all, Edge for 21.
+- **The shots got worse.** The same number went out, and fewer were on target.
+- **Six starts settle nothing in 5v5.** The [public test](../../BENCHMARK.md#the-matchup) has 18 more, and nobody used them to build this brain. [We predicted](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180951333) that its team has the puck 23% of the time there. Edge's team had it 19.4%.
 
 ### Prediction, written before any real match
 
@@ -145,7 +160,7 @@ We tuned the brain on the games behind the 2v2 rows. The 5v5 rows use other game
 
 ## Limits
 
-- **One set of matches, against one opponent.** Nobody has repeated it, and 5v5 is not played yet.
+- **One set of matches in each format, against one opponent.** Nobody has repeated them.
 - **Few starts.** Each bot row is six starts from both sides, always against Rush.
 - **He wins pucks and does not know what comes next.** We expect no more shots.
 - **More bumping.** In the simulated 5v5 races he ran into another skater in 7% of the starts, against 2% with Stride.
