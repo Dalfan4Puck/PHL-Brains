@@ -11,8 +11,8 @@ class RinkTapes(unittest.TestCase):
         self.assertEqual(raw, (Path(__file__).resolve().parents[1] / "examples/rink.csv").read_text())
         seen = {}
         rows = list(csv.DictReader(raw.splitlines()))
-        self.assertEqual(len(rows), 60)
-        self.assertEqual(sum(int(d["check"]) for d in rows), 20)
+        self.assertEqual(len(rows), 108)
+        self.assertEqual(sum(int(d["check"]) for d in rows), 36)
         for d in rows:
             self.assertEqual(d["candidate"], "red" if int(d["leg"]) % 2 else "blue")
             self.assertEqual(d["check"], seen.setdefault(d["start"], d["check"]))
@@ -20,7 +20,7 @@ class RinkTapes(unittest.TestCase):
                 sha = d[name + "_sha256"]
                 self.assertEqual(seen.setdefault(d[name], sha), sha)
             self.assertEqual(d["house_seed"], "43")
-        self.assertEqual(sum(a[-1] for a in rink.PACKS.values()), 172788)
+        self.assertEqual(sum(a[-1] for a in rink.PACKS.values()), 311105)
 
     def test_retry_interruption_before_caching(self):
         import tempfile

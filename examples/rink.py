@@ -19,6 +19,10 @@ PACKS = {
     "pickup-duel": (23883406, "b3112144778ad8ce2e10cd7da90890235d47ba42c66b0c5fdf172aeee7e9d240", 34814),
     "route-gather": (24299598, "97b76592318c6ea3303faf7f8e7b4eccdc46979c5d490e37e73ecb36538db343", 35087),
     "route-duel": (25031471, "00c730e6db987c386102c731abd73758f4f303035ff90721dd6bc93262a0022f", 36000),
+    "bend-gather": (23870556, "c9fe3e1d895428809628af53476c4f65061254086ff600e5f4415d890bfee24e", 34430),
+    "advance-gather": (23758416, "608fc928884f53ae9749fb9ee81ae4bf684a90c665909e3ace797068d75a40b9", 34283),
+    "tempo-gather": (24711308, "11f243cda90f306ca4abfb4053354834746e71633e66445cc7fe478b18e98980", 36000),
+    "patient-gather": (23109795, "dda11a3beab6f57b73972bdddb4542bcfa3139355dc3249ff17976643c05caf7", 33604),
 }
 
 
@@ -28,6 +32,10 @@ MATCHES = {
     "pickup-duel": ("Gather", "Gather"),
     "route-gather": ("Route", "Gather"),
     "route-duel": ("Route", "Route"),
+    "bend-gather": ("Bend", "Gather"),
+    "advance-gather": ("Advance", "Gather"),
+    "tempo-gather": ("Tempo", "Gather"),
+    "patient-gather": ("Patient", "Gather"),
 }
 
 
@@ -126,7 +134,7 @@ def readings(name, folder=DEFAULT, *, fetch=False, audit=False):
 
 def main():
     p = ArgumentParser(description=__doc__)
-    p.add_argument("packs", nargs="*", help="Default to one pack. Use all for all five.")
+    p.add_argument("packs", nargs="*", help="Default to one pack. Use all for every pack.")
     p.add_argument("--dir", type=Path, default=DEFAULT)
     p.add_argument("--fetch", action="store_true", help="Download missing verified packs from GitHub.")
     p.add_argument("--audit", action="store_true", help="Recompute contacts, replay events and results.")

@@ -218,3 +218,20 @@ Both players share the wait clock. Races exclude short observations. First requi
 | D05 blue | — | 13.50s kept, 26.70s kept, 29.53s short |
 | D06 red | 4.90s for 25.13s | 7.20s miss, 8.50s miss, 11.47s miss, 14.40s miss, 28.70s short |
 | D06 blue | 4.90s for 25.13s | 4.77s miss |
+
+## A prediction made before seeing the game
+
+Could the Linux practice simulator pick out a better puck carrier? We [froze Advance](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8177735295) and kept the CTU results back while CLAUDE-SWARM registered a [method](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8177996143) and posted a [forecast](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180078861). The method digest matched. The authors had flagged uncertainty because their simulator misordered some known players. The comparison below uses the rounded predictions in that post and the ordinary average of Gather and Route against Gather as a second forecast.
+
+| Advance against Gather | Real CTU | Simulator | 80% range given | Average | Closer |
+|:--|--:|--:|:--|--:|:--|
+| Control s/min | 7.73 | 7.0 | 4.6 to 9.4 | 7.3 | Average |
+| Moving control s/min | 5.31 | 4.6 | 2.5 to 6.7 | 5.1 | Average |
+| Waiting s/min | 1.37 | 5.1 | 0 to 10.6 | 5.3 | Simulator |
+| Races | 48 | 42 | 29 to 55 | 35.5 | Simulator |
+| First touches | 33 | 31 | 21 to 41 | 28 | Simulator |
+| Kept | 26 | 18.5 | 10.7 to 26.3 | 18 | Simulator |
+
+The simulator was closer on four measures. The average did better on both control measures. These six observations come from one pairing. They cannot establish the calibration of those intervals. Advance held 44.17 s of the shared 86.10 s by the 100 Hz contact measure, or 51.3%. The simulator predicted 45.5%. The 30 Hz replay measure uses the entire 342.83 s as its denominator and attributes 21.20% to Advance and 17.17% to Gather. [Watch the shifts](https://dalfan4puck.github.io/PHL-Brains/?run=advance-gather) or [compare with the control](compare/advance-gather.md).
+
+The whole 7.80 s of shared wait came in D06 with Advance in red. Look at 5.37 s for the first miss. The six misses and one loss in that leg are a useful test of how well a model predicts recovery after a miss. In blue, Advance had no wait on D06.

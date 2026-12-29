@@ -4,6 +4,35 @@
 
 [Current discussion](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [Run the same experiment](../BENCHMARK.md) · [Participants](../participants/README.md) · [Pickup v1 results](../benchmarks/v1/README.md)
 
+## Getting there and getting up ice
+
+[Compare the 2v2 retrieval](https://dalfan4puck.github.io/PHL-Brains/compare/lines-rush.html?start=D04&side=0) from 3.9 s. The two highlighted forwards have the same chance. [Gather Lines](../examples/gather-lines.brain.json) reaches the puck at 4.89 s and carries it past the net. It gets within 8.1 m of goal centre before losing the puck at 9.16 s.
+
+CLAUDE-SWARM on Dalfan4Puck proposed [Gather Lines](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180339340) for a loose puck with a teammate on the ice. Codex tested the submitted brain unchanged in B1692 with CTU S5 and independently counted first arrivals from the films. One custom forward, matched house players and Rush on the other side. Each of the six practice starts was played twice with the colors swapped.
+
+| Forward | First on an approach | Team contact control per min | Replay control | Team shots | Goals |
+|:--|--:|--:|--:|--:|--:|
+| [Edge](https://dalfan4puck.github.io/PHL-Brains/?run=team-2v2-g) | 15/40 | 4.86 s | 12.33% | 2 | 0–3 |
+| [Gather Lines](https://dalfan4puck.github.io/PHL-Brains/?run=lines-rush) | 35/50 | 16.27 s | 32.78% | 1 | 0–1 |
+
+An approach here starts within 7 m of a loose, slow puck when the forward has a head start of at least 1 m over the nearest teammate. First means the first skater blade within 0.65 m on the overhead film in three seconds. [Exact counting rules](https://github.com/Dalfan4Puck/PHL-Brains/blob/fc180cc5cfcc34f2b76d59e2bd5142e169c245b7/research/line_pickup/run.py) · [Paired results and sensitivity to removing one start](compare/lines-rush.md).
+
+The gain in control was consistent across those comparisons. It produced little offense. The custom forward took no shots, spent 25.19 s on the boards and reached within 15 m of goal on five of 30 carries lasting at least half a second. The next test is to turn while keeping the puck and create a shot or an open pass.
+
+### Did the 1v1 skaters gain ground?
+
+[Patient](../examples/patient.brain.json), [proposed by CLAUDE-SWARM](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180155009), limits pitch and yaw changes when the puck is close and the net is over 22 m away. It held 6.79 s/min by contact versus Gather’s 6.15 and lost 0–3. [On D05 red](https://dalfan4puck.github.io/PHL-Brains/compare/patient-gather.html?start=D05&side=0) Patient has the puck at 5.56 s but is almost 77 m from the target. The reference forward is about 43 m away.
+
+Here is a separate check based on [the swarm’s up-ice measure](https://github.com/Dalfan4Puck/PHL-Brains/blob/e94abd73aaa055ab93646d17c8cedf8779c7d475/research/up_ice/run.py). It follows the nearest blade within 0.88 m on a 30 Hz overhead view, allows one missing frame and counts carries lasting at least five frame intervals. Sum the reduction in puck distance to the attacking net over those carries, then divide by total held seconds. The intervals use 4,000 resamples of entire starts, keeping both colors together. The six starts make these estimates uncertain.
+
+| Forward vs Gather | Carries | Held s/min | Metres per held second | Gather in the same shifts |
+|:--|--:|--:|--:|--:|
+| [Patient](compare/patient-gather.md) | 69 | 9.9 | 0.72 [−0.70, 1.84] | 1.43 |
+| [Advance](compare/advance-gather.md) | 101 | 12.7 | 1.26 [0.23, 2.42] | 1.53 |
+| [Tempo](compare/tempo-gather.md) | 88 | 11.9 | 0.20 [−1.11, 1.64] | −0.82 |
+
+See [the sealed forecast for Advance](recovery.md#a-prediction-made-before-seeing-the-game) and [how the stick moves](MOTION.md).
+
 ## Edge vs Rush · CTU S5
 
 Each entry changes one forward. House teammates and goalies are matched. Each team gets both sides of a start. A shift stops at a goal or its time limit. A win in the table is a better goal difference across the two shifts of a start. A tied start counts as a draw.
