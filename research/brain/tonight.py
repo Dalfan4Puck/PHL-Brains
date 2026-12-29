@@ -155,6 +155,9 @@ def check(a):
     if "card" not in found and not (a.smoke or a.allow_cpu):
         raise Halt(f"NOTHING WAS STARTED. PyTorch {found['torch']} in this Python finds no CUDA card. Needed: {NEEDED}. "
                    "With --allow-cpu it goes on without a card and learns for ten minutes")
+    if found.get("card_free_gb", 99) < 4 and not (a.smoke or a.allow_cpu):
+        raise Halt(f"NOTHING WAS STARTED. Other programs hold the graphics card, only {found['card_free_gb']} GB of its memory are free, and learning needs 4 or more. "
+                   "Close them and type the same line again")
     trouble.append(run(a, "1-smoke", ["research.brain.learn", "--smoke", "--out", f"{a.shown}/smoke", "--memory-gb", a.memory_gb], LIMIT["check"]))
     return dict(state="failed" if any(trouble) else "done", trouble=trouble, **found)
 
@@ -220,6 +223,8 @@ def learn(a):
             break
         trouble[-1] = trouble[-1] or early[0]
     there = newest(a) is not None
+    if not there and (a.folder / "brain" / "brain.npz").exists():
+        trouble.append(f"the brain has only {learned(a.folder / 'brain' / 'brain.npz')} steps of learning, so it does not play")
     return dict(state="failed" if not there else "partly" if trouble[-1] else "done", trouble=trouble, said=said)
 
 
@@ -238,8 +243,9 @@ def exam(a):
 
 
 def answers(a):
-    """What the house player would have done at every moment that our brain got into. These are lessons for the next brain."""
-    argv = ["research.brain.house", f"{a.shown}/exam", "--minutes", LIMIT["answers"] - 8, "--out", f"{a.shown}/answers"]
+    """What the house player would have done at every moment that our brain got into. These are lessons for the next brain.
+    Shifts from D01 and D02 stay out of all lessons, so that they are clean for every exam."""
+    argv = ["research.brain.house", f"{a.shown}/exam", "--minutes", LIMIT["answers"] - 8, "--out", f"{a.shown}/answers", *(["--all"] if a.smoke else [])]
     trouble = [run(a, "7-answers", argv, LIMIT["answers"])]
     n = len(list((a.folder / "answers").glob("*.npz")))
     return dict(state="done" if n and not trouble[0] else "partly" if n else "failed", trouble=trouble, sheets=n, said=tail(a.folder / "logs" / "7-answers.txt", 1, "SUMMARY"))
@@ -251,10 +257,22 @@ def pack(a):
     return dict(state="failed" if any(trouble) else "done", trouble=trouble, **read(a.folder / "found-pack.json"))
 
 
+def learned(path):
+    """How many steps of learning are in this brain. 0 if the file cannot be read. In plain Python, the file is made by net.save."""
+    import zipfile
+
+    try:
+        with zipfile.ZipFile(path) as z:
+            raw = z.read("settings.npy")
+        return int(json.loads(raw[raw.index(b'{"'):])["notes"].get("step", 0))
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+        return 0
+
+
 def newest(a):
-    """The brain that has learned, if there is one."""
+    """The brain that has learned something, if there is one. After fewer steps than this it knows nothing."""
     path = a.folder / "brain" / "brain.npz"
-    return path if path.exists() else None
+    return path if learned(path) >= (1 if a.smoke else 200) else None
 
 
 def name_of(path):
@@ -271,7 +289,7 @@ def find_check(a):
                free_gb=round(shutil.disk_usage(a.folder).free / 1e9, 1))
     if torch.cuda.is_available():
         card = torch.cuda.get_device_properties(0)
-        out.update(card=card.name, card_gb=round(card.total_memory / 2 ** 30, 1))
+        out.update(card=card.name, card_gb=round(card.total_memory / 2 ** 30, 1), card_free_gb=round(torch.cuda.mem_get_info()[0] / 2 ** 30, 1))
     if os.name == "nt":
         from phl_brains.ctu import install, series
         try:
@@ -459,7 +477,7 @@ def summary(a, names):
         commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=20).stdout.strip()[:10]
         yield f"tonight-1, commit {commit or 'unknown'}" + (". WITHOUT THE GAME, only a rehearsal of the wires" if a.no_game else "") + (". SMALL" if a.smoke else "")
         yield ", ".join(state(name, r) for name, r in parts.items())
-        yield f"Python {c.get('python')}, NumPy {c.get('numpy')}, PyTorch {c.get('torch')}, {c.get('card', 'NO CARD')} {c.get('card_gb', 0)} GB, game {c.get('game', 'not found')}"
+        yield f"Python {c.get('python')}, NumPy {c.get('numpy')}, PyTorch {c.get('torch')}, {c.get('card', 'NO CARD')} {c.get('card_gb', 0)} GB with {c.get('card_free_gb', 0)} free, game {c.get('game', 'not found')}"
 
     def speed():
         if told := [f"{r['rinks']}: " + (f"{r['rinks_a_second']:,} ({r['gb']} GB)" if "gb" in r else r["trouble"][:60]) for r in parts["rink"].get("rows", [])]:
