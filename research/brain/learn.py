@@ -295,12 +295,15 @@ class School:
         torch.manual_seed(seed)
         if self.cuda:
             self.kind = card(self.device, memory, say)
-        self.scaler = torch.amp.GradScaler("cuda", enabled=self.cuda and self.kind == torch.float16)
+        scale = getattr(torch.amp, "GradScaler", None)
+        half = self.cuda and self.kind == torch.float16
+        self.scaler = scale("cuda", enabled=half) if scale else torch.cuda.amp.GradScaler(enabled=half)
         self.book, self.exam = lessons(folder, self.device, "train"), lessons(folder, self.device, "check")
         size = size or ("middle" if self.cuda else "small")
         self.brain = net.Brain(**(net.SHAPES[size] if isinstance(size, str) else size)).to(self.device)
         self.opt = pieces(self.brain, rate)
         self.slow = copy.deepcopy(self.brain).eval().requires_grad_(False)     # the average of the last thousand steps. This is what we keep
+        self.slow.gru.flatten_parameters()
         self.now = dict(step=0, spent=0., read=0, windows=windows, skipped=0, luck=False, done=False, log=[])
         self.state = self.out / "state.pt"
         if self.state.exists():
@@ -333,7 +336,12 @@ class School:
         for n in (4, 8):
             torch.cuda.empty_cache()
             torch.cuda.reset_peak_memory_stats(self.device)
-            self.lesson(n)
+            try:
+                self.lesson(n)
+            except torch.cuda.OutOfMemoryError:
+                self.say("the card is nearly full, trying with 4 windows", flush=True)
+                self.opt.zero_grad(set_to_none=True)
+                return 4
             self.opt.zero_grad(set_to_none=True)
             use.append(torch.cuda.max_memory_allocated(self.device) / 2 ** 30)
         each = max((use[1] - use[0]) / 4, 1e-3)
@@ -391,12 +399,12 @@ class School:
                  + (f" | good moment {1 - h['miss'] / max(h['blind'], 1e-6):.2f}" if "miss" in h else "") + f" | {fast:,.0f} decisions/s {gb:.1f} GB", flush=True)
         now["log"].append(dict(step=now["step"], minutes=round(now["spent"] / 60, 2), fast=round(fast), known=k, hidden=h, learn={q: round(v, 4) for q, v in t.items()}))
 
-    def run(self, stop=None):
-        """stop: end after so many steps of this call, as if somebody pulled the plug."""
+    def run(self, stop=None, pause=None):
+        """stop: end after so many steps of this call, as if somebody pulled the plug. pause: the same after so many minutes."""
         now = self.now
         begin, base, first = time.perf_counter(), now["spent"], now["step"]
         said, saved, self.heard, self.lots, mark = base, base, {}, 0, (begin, now["read"])
-        while now["spent"] < self.total and (stop is None or now["step"] - first < stop):
+        while now["spent"] < self.total and (stop is None or now["step"] - first < stop) and (pause is None or now["spent"] - base < 60 * pause):
             self.step()
             now["spent"] = base + time.perf_counter() - begin
             if now["spent"] - said >= EVERY:
@@ -499,8 +507,9 @@ def playable(out):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--lessons", default="local/lessons", help="the folder of corpus.py, or the word toy")
-    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--out", type=Path, help="Without it local/brain, for the smoke test local/brain-smoke")
     p.add_argument("--minutes", type=float, default=60, help="in all, also over several starts")
+    p.add_argument("--pause", type=float, help="end this start after so many minutes. The same command goes on later")
     p.add_argument("--memory-gb", type=float, default=6, help="limit for the memory of the graphics card")
     p.add_argument("--size", choices=sorted(net.SHAPES), help="Without it: small on a processor, middle on a card")
     p.add_argument("--windows", type=int, default=0, help="windows in a batch. 0 finds the number that fits")
@@ -509,8 +518,7 @@ def main(argv=None):
     p.add_argument("--device", help="cuda or cpu. Without it: the card if there is one")
     p.add_argument("--smoke", action="store_true", help="three steps on made up lessons, then the file of a brain that knows nothing")
     a = p.parse_args(argv)
-    if not a.device or a.device == "cpu":
-        torch.set_num_threads(max(1, torch.get_num_threads()))
+    a.out = a.out or Path("local/brain-smoke" if a.smoke else "local/brain")
     if a.smoke:
         for old in ("state.pt", "brain.npz", "learn.json"):
             (a.out / old).unlink(missing_ok=True)
@@ -524,8 +532,9 @@ def main(argv=None):
     school = None
     try:
         school = School(a.lessons, a.out, a.minutes, a.memory_gb, a.device, a.windows, rate=a.rate, seed=a.seed, size=a.size)
-        school.run()
-        school.report()
+        school.run(pause=a.pause)
+        if school.now["done"]:
+            school.report()
     except KeyboardInterrupt:
         if school:
             school.keep()
