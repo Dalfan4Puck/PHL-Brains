@@ -43,11 +43,13 @@ def facts(clip, side, q):
     aim = q["aim"] if math.isfinite(q["aim"]) else math.nan
     past = beside(shot[0], NET - shot[2], s.gx[f], s.gout[f], aim) if math.isfinite(aim) else math.nan
     second = max(0, f - HZ)
-    return dict(crossed=min(crossed, 9.), turns=turns, pushes=int(((drop > PUSH[0]) & (drop < PUSH[1])).sum()), tank=float(s.tank[f]),
+    tank = float(s.tank[f]) if s.tank.any() else math.nan           # the attack recordings have neither stamina nor keys
+    keys = 1. if clip.flag.any() else math.nan
+    return dict(crossed=min(crossed, 9.), turns=turns, pushes=int(((drop > PUSH[0]) & (drop < PUSH[1])).sum()) + 0 * tank, tank=tank,
                 down=float(s.down[f]), wind_up=float(s.gap[had].max()) if f > first else math.nan,
                 sharp_before=float(angle[second]) if s.out[second] > 0 else 90., sharp=float(angle[f]), behind=float((s.out[:f + 1] < 0).any()),
                 far_post=float(aim * s.x[f] < 0) if abs(s.x[f]) >= SIDE and math.isfinite(aim) else math.nan, past=abs(past),
-                slid=float(s.slide[second:b + 1].any()), slid_share=float(s.slide[second:b + 1].mean()),
+                slid=keys * s.slide[second:b + 1].any(), slid_share=keys * s.slide[second:b + 1].mean(),
                 in_front=float(((np.abs(s.side[had]) < .5) & (s.ahead[had] > 1)).mean()),
                 stick=float(np.hypot(np.diff(s.blade_side[second:b + 1]), np.diff(s.blade_ahead[second:b + 1])).sum()))
 
@@ -64,12 +66,12 @@ SAYINGS = {
     "High and past the goalie": lambda s: yes((s["height"] >= .8) & (s["past"] >= .75), s["on"] > 0),
     "Through the goalie: low, within 0.25 m of his middle": lambda s: yes((s["height"] < .4) & (s["past"] < .25), s["on"] > 0),
     "No wind-up: the blade stays within 0.8 m of the puck": lambda s: yes(s["wind_up"] < .8, np.isfinite(s["wind_up"])),
-    "Makes him push twice or more in the last 3 seconds": lambda s: yes(s["pushes"] >= 2),
-    "The goalie's tank is under a half": lambda s: yes(s["tank"] < .5),
+    "Makes him push twice or more in the last 3 seconds": lambda s: yes(s["pushes"] >= 2, np.isfinite(s["pushes"])),
+    "The goalie's tank is under a half": lambda s: yes(s["tank"] < .5, np.isfinite(s["tank"])),
     "The puck turned round across the goal mouth twice or more": lambda s: yes(s["turns"] >= 2),
     "From a sharp angle: pulls it to the middle first": lambda s: yes(s["sharp"] <= s["sharp_before"] - 15, s["sharp_before"] >= 45),
     "Far post": lambda s: yes(s["far_post"] > 0, np.isfinite(s["far_post"])),
-    "Slides in the last second": lambda s: yes(s["slid"] > 0),
+    "Slides in the last second": lambda s: yes(s["slid"] > 0, np.isfinite(s["slid"])),
     "Puck in front of him, not beside": lambda s: yes(s["in_front"] >= .5),
     "Quiet stick: under 5 m of blade in the last second": lambda s: yes(s["stick"] < 5),
     "Comes from behind the net": lambda s: yes(s["behind"] > 0),
