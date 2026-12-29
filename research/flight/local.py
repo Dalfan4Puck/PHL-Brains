@@ -108,7 +108,6 @@ def collect(d, ice, actor, mode):
     results = []
     for i in range(len(d["game"])):
         result = play_one(ice, actor, d, i, mode)
-        ice.total += 55 + len(result[-1])
         results.append(result)
     y, a, o, c, e, t = zip(*results)
     return dict(
@@ -124,8 +123,8 @@ def collect(d, ice, actor, mode):
     )
 
 
-def play(d, actor, dest, mode="hold"):
-    """A local practice only. Use a fresh folder and your own game and CTU."""
+def open_ice(dest):
+    """Open a fresh local practice. Check that all resets and physics steps complete."""
     from phl_brains.ctu import install, series
     from phl_brains.ctu.rink import Ice
 
@@ -135,6 +134,16 @@ def play(d, actor, dest, mode="hold"):
         # A fresh match uses one reset. This diagnostic uses a batch of
         # independent poses, with 55 additional settling ticks on every reset.
         total = 0
+
+        def begin(self, *args, **kwargs):
+            pose = super().begin(*args, **kwargs)
+            self.total += 55
+            return pose
+
+        def interval(self, n, u, wrists=None):
+            frame, raw = super().interval(n, u, wrists)
+            self.total += len(raw)
+            return frame, raw
 
         def certify(self):
             log = self.log.read_text(encoding="utf-8", errors="replace")
@@ -160,7 +169,13 @@ def play(d, actor, dest, mode="hold"):
     runtime, _ = install.installed(version)
 
     dest.mkdir(parents=True, exist_ok=False)
-    with Practice(runtime, version.ctu, dest / "ice") as ice:
+    return Practice(runtime, version.ctu, dest / "ice")
+
+
+def play(d, actor, dest, mode="hold"):
+    """A local practice only. Use a fresh folder and your own game and CTU."""
+    dest = Path(dest)
+    with open_ice(dest) as ice:
         d = collect(d, ice, actor, mode)
     with (dest / "result.npz").open("xb") as f:
         np.savez_compressed(f, **d)
