@@ -1,0 +1,1819 @@
+{
+ "rule": "Before the run: with Cradle's feet and a sliding aim, (pocket - old) is at least half of (Touch - old) on both sides together, and pocket is not below old on either side. 240 starts, one network, one run.",
+ "passed": true,
+ "drill": {
+  "packs 1-8": {
+   "feet none, aim slides": {
+    "both sides": {
+     "starts": 240,
+     "control in the last 150 ms, %": {
+      "old": 38.4,
+      "touch": 41.2,
+      "pocket": 53.4,
+      "touch - old": [
+       2.8,
+       -3.9,
+       10.8
+      ],
+      "pocket - old": [
+       15.0,
+       9.4,
+       20.7
+      ],
+      "pocket - touch": [
+       12.2,
+       7.7,
+       16.7
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 53.9,
+      "touch": 60.4,
+      "pocket": 69.1,
+      "touch - old": [
+       6.5,
+       3.5,
+       9.7
+      ],
+      "pocket - old": [
+       15.2,
+       12.1,
+       18.4
+      ],
+      "pocket - touch": [
+       8.7,
+       5.6,
+       11.8
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 58.6,
+      "touch": 57.3,
+      "pocket": 58.7,
+      "touch - old": [
+       -1.4,
+       -5.2,
+       2.5
+      ],
+      "pocket - old": [
+       0.1,
+       -4.1,
+       4.1
+      ],
+      "pocket - touch": [
+       1.4,
+       -1.6,
+       4.2
+      ]
+     },
+     "share of Touch's gain": 5.34
+    },
+    "net on the stick side": {
+     "starts": 135,
+     "control in the last 150 ms, %": {
+      "old": 34.5,
+      "touch": 42.4,
+      "pocket": 54.6,
+      "touch - old": [
+       8.0,
+       1.2,
+       15.3
+      ],
+      "pocket - old": [
+       20.1,
+       12.1,
+       29.2
+      ],
+      "pocket - touch": [
+       12.1,
+       6.2,
+       18.2
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 52.0,
+      "touch": 60.0,
+      "pocket": 69.4,
+      "touch - old": [
+       8.0,
+       3.7,
+       12.6
+      ],
+      "pocket - old": [
+       17.4,
+       13.6,
+       21.4
+      ],
+      "pocket - touch": [
+       9.3,
+       5.9,
+       12.7
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 57.7,
+      "touch": 62.3,
+      "pocket": 62.8,
+      "touch - old": [
+       4.6,
+       0.6,
+       8.8
+      ],
+      "pocket - old": [
+       5.1,
+       1.9,
+       8.5
+      ],
+      "pocket - touch": [
+       0.5,
+       -3.2,
+       4.7
+      ]
+     },
+     "share of Touch's gain": 2.53
+    },
+    "net on the other side": {
+     "starts": 105,
+     "control in the last 150 ms, %": {
+      "old": 43.5,
+      "touch": 39.7,
+      "pocket": 51.9,
+      "touch - old": [
+       -3.8,
+       -14.5,
+       9.5
+      ],
+      "pocket - old": [
+       8.5,
+       -1.5,
+       18.0
+      ],
+      "pocket - touch": [
+       12.3,
+       1.4,
+       21.9
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 56.4,
+      "touch": 60.9,
+      "pocket": 68.8,
+      "touch - old": [
+       4.6,
+       -1.2,
+       11.2
+      ],
+      "pocket - old": [
+       12.4,
+       7.0,
+       17.1
+      ],
+      "pocket - touch": [
+       7.9,
+       2.0,
+       13.9
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 59.9,
+      "touch": 50.9,
+      "pocket": 53.5,
+      "touch - old": [
+       -9.0,
+       -13.2,
+       -3.8
+      ],
+      "pocket - old": [
+       -6.4,
+       -13.3,
+       0.8
+      ],
+      "pocket - touch": [
+       2.6,
+       -2.6,
+       7.5
+      ]
+     },
+     "share of Touch's gain": null
+    },
+    "largest step of the pocket wrist, in limits": 1.0
+   },
+   "feet none, aim jumps": {
+    "both sides": {
+     "starts": 240,
+     "control in the last 150 ms, %": {
+      "old": 34.0,
+      "touch": 36.9,
+      "pocket": 50.9,
+      "touch - old": [
+       2.9,
+       -3.6,
+       10.5
+      ],
+      "pocket - old": [
+       16.9,
+       11.5,
+       22.2
+      ],
+      "pocket - touch": [
+       14.0,
+       8.8,
+       18.6
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 50.1,
+      "touch": 55.0,
+      "pocket": 68.1,
+      "touch - old": [
+       4.9,
+       0.6,
+       9.3
+      ],
+      "pocket - old": [
+       18.0,
+       15.0,
+       21.1
+      ],
+      "pocket - touch": [
+       13.1,
+       8.3,
+       17.8
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 58.8,
+      "touch": 57.2,
+      "pocket": 59.4,
+      "touch - old": [
+       -1.5,
+       -6.1,
+       2.7
+      ],
+      "pocket - old": [
+       0.6,
+       -3.6,
+       5.1
+      ],
+      "pocket - touch": [
+       2.2,
+       -1.4,
+       5.7
+      ]
+     },
+     "share of Touch's gain": 5.74
+    },
+    "net on the stick side": {
+     "starts": 135,
+     "control in the last 150 ms, %": {
+      "old": 32.4,
+      "touch": 39.1,
+      "pocket": 52.9,
+      "touch - old": [
+       6.7,
+       -0.5,
+       14.8
+      ],
+      "pocket - old": [
+       20.5,
+       14.3,
+       26.9
+      ],
+      "pocket - touch": [
+       13.8,
+       7.8,
+       19.9
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 48.7,
+      "touch": 54.7,
+      "pocket": 69.2,
+      "touch - old": [
+       6.0,
+       0.3,
+       12.0
+      ],
+      "pocket - old": [
+       20.5,
+       16.7,
+       24.6
+      ],
+      "pocket - touch": [
+       14.6,
+       9.4,
+       19.3
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 57.7,
+      "touch": 60.8,
+      "pocket": 62.4,
+      "touch - old": [
+       3.1,
+       -1.8,
+       7.9
+      ],
+      "pocket - old": [
+       4.7,
+       0.8,
+       8.5
+      ],
+      "pocket - touch": [
+       1.6,
+       -3.3,
+       7.1
+      ]
+     },
+     "share of Touch's gain": 3.05
+    },
+    "net on the other side": {
+     "starts": 105,
+     "control in the last 150 ms, %": {
+      "old": 36.0,
+      "touch": 34.1,
+      "pocket": 48.3,
+      "touch - old": [
+       -1.9,
+       -11.1,
+       10.0
+      ],
+      "pocket - old": [
+       12.3,
+       4.0,
+       21.2
+      ],
+      "pocket - touch": [
+       14.2,
+       5.4,
+       23.2
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 51.8,
+      "touch": 55.4,
+      "pocket": 66.6,
+      "touch - old": [
+       3.6,
+       -1.6,
+       9.0
+      ],
+      "pocket - old": [
+       14.8,
+       10.0,
+       19.4
+      ],
+      "pocket - touch": [
+       11.2,
+       5.2,
+       18.1
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 60.1,
+      "touch": 52.7,
+      "pocket": 55.5,
+      "touch - old": [
+       -7.5,
+       -12.9,
+       -1.7
+      ],
+      "pocket - old": [
+       -4.6,
+       -11.8,
+       3.3
+      ],
+      "pocket - touch": [
+       2.9,
+       -0.7,
+       6.6
+      ]
+     },
+     "share of Touch's gain": null
+    },
+    "largest step of the pocket wrist, in limits": 1.0
+   },
+   "feet inside, aim slides": {
+    "both sides": {
+     "starts": 240,
+     "control in the last 150 ms, %": {
+      "old": 28.0,
+      "touch": 36.5,
+      "pocket": 40.5,
+      "touch - old": [
+       8.5,
+       1.6,
+       16.4
+      ],
+      "pocket - old": [
+       12.5,
+       6.0,
+       19.2
+      ],
+      "pocket - touch": [
+       4.0,
+       -2.6,
+       10.3
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 50.3,
+      "touch": 58.6,
+      "pocket": 62.8,
+      "touch - old": [
+       8.3,
+       4.6,
+       11.8
+      ],
+      "pocket - old": [
+       12.5,
+       8.8,
+       16.1
+      ],
+      "pocket - touch": [
+       4.2,
+       1.0,
+       7.8
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 48.5,
+      "touch": 39.7,
+      "pocket": 40.7,
+      "touch - old": [
+       -8.8,
+       -12.0,
+       -5.3
+      ],
+      "pocket - old": [
+       -7.9,
+       -10.9,
+       -4.8
+      ],
+      "pocket - touch": [
+       1.0,
+       -1.1,
+       2.9
+      ]
+     },
+     "share of Touch's gain": 1.47
+    },
+    "net on the stick side": {
+     "starts": 135,
+     "control in the last 150 ms, %": {
+      "old": 16.7,
+      "touch": 34.3,
+      "pocket": 33.5,
+      "touch - old": [
+       17.5,
+       11.6,
+       23.3
+      ],
+      "pocket - old": [
+       16.8,
+       11.1,
+       22.9
+      ],
+      "pocket - touch": [
+       -0.7,
+       -7.2,
+       5.6
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 45.7,
+      "touch": 56.9,
+      "pocket": 58.5,
+      "touch - old": [
+       11.2,
+       5.4,
+       16.2
+      ],
+      "pocket - old": [
+       12.8,
+       8.6,
+       16.2
+      ],
+      "pocket - touch": [
+       1.5,
+       -1.8,
+       5.2
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 40.1,
+      "touch": 33.1,
+      "pocket": 32.5,
+      "touch - old": [
+       -7.0,
+       -10.7,
+       -3.1
+      ],
+      "pocket - old": [
+       -7.6,
+       -9.8,
+       -5.6
+      ],
+      "pocket - touch": [
+       -0.6,
+       -4.0,
+       2.5
+      ]
+     },
+     "share of Touch's gain": 0.96
+    },
+    "net on the other side": {
+     "starts": 105,
+     "control in the last 150 ms, %": {
+      "old": 42.5,
+      "touch": 39.4,
+      "pocket": 49.4,
+      "touch - old": [
+       -3.1,
+       -14.6,
+       10.8
+      ],
+      "pocket - old": [
+       7.0,
+       -3.1,
+       16.5
+      ],
+      "pocket - touch": [
+       10.1,
+       -0.9,
+       19.5
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 56.2,
+      "touch": 60.8,
+      "pocket": 68.3,
+      "touch - old": [
+       4.6,
+       -1.3,
+       11.4
+      ],
+      "pocket - old": [
+       12.2,
+       6.9,
+       16.9
+      ],
+      "pocket - touch": [
+       7.6,
+       1.7,
+       13.5
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 59.4,
+      "touch": 48.2,
+      "pocket": 51.2,
+      "touch - old": [
+       -11.2,
+       -15.4,
+       -6.1
+      ],
+      "pocket - old": [
+       -8.2,
+       -14.6,
+       -1.3
+      ],
+      "pocket - touch": [
+       3.0,
+       -1.6,
+       7.4
+      ]
+     },
+     "share of Touch's gain": null
+    },
+    "largest step of the pocket wrist, in limits": 1.0
+   },
+   "feet inside, aim jumps": {
+    "both sides": {
+     "starts": 240,
+     "control in the last 150 ms, %": {
+      "old": 24.8,
+      "touch": 33.0,
+      "pocket": 35.5,
+      "touch - old": [
+       8.2,
+       1.2,
+       15.6
+      ],
+      "pocket - old": [
+       10.7,
+       6.2,
+       15.0
+      ],
+      "pocket - touch": [
+       2.5,
+       -4.0,
+       8.3
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 47.2,
+      "touch": 54.0,
+      "pocket": 60.8,
+      "touch - old": [
+       6.9,
+       2.3,
+       11.1
+      ],
+      "pocket - old": [
+       13.6,
+       9.9,
+       17.1
+      ],
+      "pocket - touch": [
+       6.7,
+       2.2,
+       11.9
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 48.5,
+      "touch": 39.2,
+      "pocket": 41.8,
+      "touch - old": [
+       -9.4,
+       -13.8,
+       -5.0
+      ],
+      "pocket - old": [
+       -6.8,
+       -10.9,
+       -2.6
+      ],
+      "pocket - touch": [
+       2.6,
+       1.3,
+       4.0
+      ]
+     },
+     "share of Touch's gain": 1.31
+    },
+    "net on the stick side": {
+     "starts": 135,
+     "control in the last 150 ms, %": {
+      "old": 16.5,
+      "touch": 32.0,
+      "pocket": 24.9,
+      "touch - old": [
+       15.5,
+       9.6,
+       20.6
+      ],
+      "pocket - old": [
+       8.4,
+       2.6,
+       14.0
+      ],
+      "pocket - touch": [
+       -7.1,
+       -13.3,
+       -1.1
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 43.7,
+      "touch": 53.0,
+      "pocket": 56.2,
+      "touch - old": [
+       9.3,
+       2.6,
+       14.6
+      ],
+      "pocket - old": [
+       12.6,
+       7.8,
+       17.2
+      ],
+      "pocket - touch": [
+       3.3,
+       -0.9,
+       8.2
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 40.1,
+      "touch": 30.5,
+      "pocket": 33.0,
+      "touch - old": [
+       -9.6,
+       -13.6,
+       -5.0
+      ],
+      "pocket - old": [
+       -7.1,
+       -10.1,
+       -4.0
+      ],
+      "pocket - touch": [
+       2.5,
+       -0.5,
+       5.5
+      ]
+     },
+     "share of Touch's gain": 0.54
+    },
+    "net on the other side": {
+     "starts": 105,
+     "control in the last 150 ms, %": {
+      "old": 35.3,
+      "touch": 34.2,
+      "pocket": 49.2,
+      "touch - old": [
+       -1.1,
+       -10.7,
+       11.3
+      ],
+      "pocket - old": [
+       13.8,
+       5.8,
+       22.6
+      ],
+      "pocket - touch": [
+       14.9,
+       6.2,
+       23.6
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 51.6,
+      "touch": 55.4,
+      "pocket": 66.6,
+      "touch - old": [
+       3.8,
+       -1.3,
+       9.1
+      ],
+      "pocket - old": [
+       15.0,
+       10.1,
+       19.5
+      ],
+      "pocket - touch": [
+       11.2,
+       5.2,
+       18.1
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 59.4,
+      "touch": 50.3,
+      "pocket": 53.0,
+      "touch - old": [
+       -9.1,
+       -15.0,
+       -3.0
+      ],
+      "pocket - old": [
+       -6.4,
+       -13.1,
+       0.9
+      ],
+      "pocket - touch": [
+       2.7,
+       0.2,
+       5.6
+      ]
+     },
+     "share of Touch's gain": null
+    },
+    "largest step of the pocket wrist, in limits": 1.0
+   }
+  },
+  "packs 9-12": {
+   "feet none, aim slides": {
+    "both sides": {
+     "starts": 240,
+     "control in the last 150 ms, %": {
+      "old": 42.3,
+      "touch": 50.2,
+      "pocket": 54.1,
+      "touch - old": [
+       7.9,
+       1.6,
+       14.3
+      ],
+      "pocket - old": [
+       11.8,
+       5.3,
+       18.7
+      ],
+      "pocket - touch": [
+       3.9,
+       -0.3,
+       8.2
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 55.4,
+      "touch": 66.6,
+      "pocket": 70.4,
+      "touch - old": [
+       11.2,
+       7.6,
+       15.2
+      ],
+      "pocket - old": [
+       15.0,
+       11.4,
+       19.0
+      ],
+      "pocket - touch": [
+       3.8,
+       0.4,
+       7.2
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 60.1,
+      "touch": 50.0,
+      "pocket": 50.9,
+      "touch - old": [
+       -10.2,
+       -14.7,
+       -5.5
+      ],
+      "pocket - old": [
+       -9.3,
+       -14.1,
+       -4.6
+      ],
+      "pocket - touch": [
+       0.9,
+       -2.3,
+       3.8
+      ]
+     },
+     "share of Touch's gain": 1.49
+    },
+    "net on the stick side": {
+     "starts": 119,
+     "control in the last 150 ms, %": {
+      "old": 39.1,
+      "touch": 51.4,
+      "pocket": 56.2,
+      "touch - old": [
+       12.3,
+       3.8,
+       21.0
+      ],
+      "pocket - old": [
+       17.1,
+       8.0,
+       26.4
+      ],
+      "pocket - touch": [
+       4.8,
+       -1.2,
+       10.6
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 52.8,
+      "touch": 66.6,
+      "pocket": 70.6,
+      "touch - old": [
+       13.8,
+       8.4,
+       18.9
+      ],
+      "pocket - old": [
+       17.9,
+       12.1,
+       23.9
+      ],
+      "pocket - touch": [
+       4.0,
+       -0.5,
+       8.5
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 57.1,
+      "touch": 55.2,
+      "pocket": 58.8,
+      "touch - old": [
+       -1.8,
+       -6.8,
+       3.4
+      ],
+      "pocket - old": [
+       1.7,
+       -3.8,
+       7.1
+      ],
+      "pocket - touch": [
+       3.5,
+       -0.5,
+       7.2
+      ]
+     },
+     "share of Touch's gain": 1.39
+    },
+    "net on the other side": {
+     "starts": 121,
+     "control in the last 150 ms, %": {
+      "old": 45.4,
+      "touch": 49.1,
+      "pocket": 52.1,
+      "touch - old": [
+       3.7,
+       -4.2,
+       12.2
+      ],
+      "pocket - old": [
+       6.7,
+       -1.4,
+       16.0
+      ],
+      "pocket - touch": [
+       3.0,
+       -4.1,
+       10.5
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 57.9,
+      "touch": 66.6,
+      "pocket": 70.2,
+      "touch - old": [
+       8.7,
+       3.6,
+       14.6
+      ],
+      "pocket - old": [
+       12.3,
+       7.0,
+       18.0
+      ],
+      "pocket - touch": [
+       3.6,
+       -0.8,
+       8.3
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 63.1,
+      "touch": 44.8,
+      "pocket": 43.1,
+      "touch - old": [
+       -18.3,
+       -24.4,
+       -12.4
+      ],
+      "pocket - old": [
+       -20.0,
+       -26.3,
+       -14.4
+      ],
+      "pocket - touch": [
+       -1.7,
+       -6.3,
+       2.5
+      ]
+     },
+     "share of Touch's gain": 1.82
+    },
+    "largest step of the pocket wrist, in limits": 1.0
+   },
+   "feet none, aim jumps": {
+    "both sides": {
+     "starts": 240,
+     "control in the last 150 ms, %": {
+      "old": 37.0,
+      "touch": 47.0,
+      "pocket": 52.3,
+      "touch - old": [
+       10.0,
+       4.1,
+       15.8
+      ],
+      "pocket - old": [
+       15.3,
+       8.9,
+       21.9
+      ],
+      "pocket - touch": [
+       5.3,
+       0.7,
+       10.1
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 51.4,
+      "touch": 59.8,
+      "pocket": 69.0,
+      "touch - old": [
+       8.4,
+       4.6,
+       12.4
+      ],
+      "pocket - old": [
+       17.6,
+       13.8,
+       21.8
+      ],
+      "pocket - touch": [
+       9.2,
+       5.7,
+       12.7
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 60.9,
+      "touch": 52.7,
+      "pocket": 50.9,
+      "touch - old": [
+       -8.2,
+       -12.6,
+       -3.7
+      ],
+      "pocket - old": [
+       -10.0,
+       -15.2,
+       -4.9
+      ],
+      "pocket - touch": [
+       -1.8,
+       -4.8,
+       1.1
+      ]
+     },
+     "share of Touch's gain": 1.53
+    },
+    "net on the stick side": {
+     "starts": 119,
+     "control in the last 150 ms, %": {
+      "old": 29.7,
+      "touch": 48.5,
+      "pocket": 52.7,
+      "touch - old": [
+       18.8,
+       9.5,
+       27.4
+      ],
+      "pocket - old": [
+       23.0,
+       14.7,
+       30.8
+      ],
+      "pocket - touch": [
+       4.2,
+       -2.3,
+       11.1
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 47.5,
+      "touch": 60.2,
+      "pocket": 68.7,
+      "touch - old": [
+       12.7,
+       6.7,
+       18.2
+      ],
+      "pocket - old": [
+       21.1,
+       15.2,
+       27.4
+      ],
+      "pocket - touch": [
+       8.5,
+       3.4,
+       13.9
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 57.9,
+      "touch": 57.9,
+      "pocket": 58.2,
+      "touch - old": [
+       0.0,
+       -4.9,
+       4.8
+      ],
+      "pocket - old": [
+       0.3,
+       -5.6,
+       6.5
+      ],
+      "pocket - touch": [
+       0.3,
+       -3.9,
+       4.5
+      ]
+     },
+     "share of Touch's gain": 1.22
+    },
+    "net on the other side": {
+     "starts": 121,
+     "control in the last 150 ms, %": {
+      "old": 44.2,
+      "touch": 45.5,
+      "pocket": 51.8,
+      "touch - old": [
+       1.3,
+       -5.9,
+       9.3
+      ],
+      "pocket - old": [
+       7.7,
+       0.1,
+       16.9
+      ],
+      "pocket - touch": [
+       6.3,
+       -0.5,
+       13.1
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 55.3,
+      "touch": 59.5,
+      "pocket": 69.3,
+      "touch - old": [
+       4.2,
+       -0.9,
+       10.2
+      ],
+      "pocket - old": [
+       14.0,
+       8.4,
+       20.6
+      ],
+      "pocket - touch": [
+       9.9,
+       5.3,
+       14.5
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 63.9,
+      "touch": 47.5,
+      "pocket": 43.7,
+      "touch - old": [
+       -16.4,
+       -22.7,
+       -10.2
+      ],
+      "pocket - old": [
+       -20.2,
+       -27.1,
+       -13.9
+      ],
+      "pocket - touch": [
+       -3.8,
+       -8.3,
+       0.7
+      ]
+     },
+     "share of Touch's gain": 5.74
+    },
+    "largest step of the pocket wrist, in limits": 1.0
+   },
+   "feet inside, aim slides": {
+    "both sides": {
+     "starts": 240,
+     "control in the last 150 ms, %": {
+      "old": 30.2,
+      "touch": 45.1,
+      "pocket": 41.3,
+      "touch - old": [
+       14.9,
+       9.0,
+       21.0
+      ],
+      "pocket - old": [
+       11.1,
+       4.8,
+       18.5
+      ],
+      "pocket - touch": [
+       -3.8,
+       -9.5,
+       2.2
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 51.7,
+      "touch": 65.0,
+      "pocket": 64.6,
+      "touch - old": [
+       13.3,
+       9.9,
+       16.9
+      ],
+      "pocket - old": [
+       12.9,
+       9.4,
+       16.8
+      ],
+      "pocket - touch": [
+       -0.4,
+       -3.9,
+       3.3
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 52.1,
+      "touch": 34.2,
+      "pocket": 34.6,
+      "touch - old": [
+       -17.8,
+       -21.7,
+       -13.9
+      ],
+      "pocket - old": [
+       -17.5,
+       -22.0,
+       -13.1
+      ],
+      "pocket - touch": [
+       0.3,
+       -3.0,
+       3.5
+      ]
+     },
+     "share of Touch's gain": 0.75
+    },
+    "net on the stick side": {
+     "starts": 119,
+     "control in the last 150 ms, %": {
+      "old": 15.5,
+      "touch": 41.6,
+      "pocket": 30.5,
+      "touch - old": [
+       26.1,
+       19.2,
+       33.3
+      ],
+      "pocket - old": [
+       14.9,
+       5.6,
+       24.3
+      ],
+      "pocket - touch": [
+       -11.1,
+       -20.1,
+       -2.6
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 45.6,
+      "touch": 63.8,
+      "pocket": 59.1,
+      "touch - old": [
+       18.2,
+       14.0,
+       23.0
+      ],
+      "pocket - old": [
+       13.5,
+       8.3,
+       18.8
+      ],
+      "pocket - touch": [
+       -4.7,
+       -9.5,
+       -0.1
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 41.8,
+      "touch": 26.9,
+      "pocket": 27.9,
+      "touch - old": [
+       -14.9,
+       -18.5,
+       -11.4
+      ],
+      "pocket - old": [
+       -13.8,
+       -18.7,
+       -8.9
+      ],
+      "pocket - touch": [
+       1.1,
+       -2.3,
+       4.8
+      ]
+     },
+     "share of Touch's gain": 0.57
+    },
+    "net on the other side": {
+     "starts": 121,
+     "control in the last 150 ms, %": {
+      "old": 44.6,
+      "touch": 48.5,
+      "pocket": 52.0,
+      "touch - old": [
+       3.9,
+       -4.3,
+       12.8
+      ],
+      "pocket - old": [
+       7.4,
+       -0.9,
+       16.8
+      ],
+      "pocket - touch": [
+       3.5,
+       -4.3,
+       11.9
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 57.6,
+      "touch": 66.1,
+      "pocket": 70.0,
+      "touch - old": [
+       8.5,
+       3.4,
+       14.2
+      ],
+      "pocket - old": [
+       12.4,
+       7.2,
+       18.2
+      ],
+      "pocket - touch": [
+       3.9,
+       -0.5,
+       8.7
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 62.2,
+      "touch": 41.5,
+      "pocket": 41.1,
+      "touch - old": [
+       -20.7,
+       -26.5,
+       -14.9
+      ],
+      "pocket - old": [
+       -21.2,
+       -27.1,
+       -15.8
+      ],
+      "pocket - touch": [
+       -0.4,
+       -4.9,
+       3.8
+      ]
+     },
+     "share of Touch's gain": 1.89
+    },
+    "largest step of the pocket wrist, in limits": 1.0
+   },
+   "feet inside, aim jumps": {
+    "both sides": {
+     "starts": 240,
+     "control in the last 150 ms, %": {
+      "old": 28.7,
+      "touch": 41.5,
+      "pocket": 38.5,
+      "touch - old": [
+       12.9,
+       7.2,
+       18.6
+      ],
+      "pocket - old": [
+       9.9,
+       3.4,
+       16.6
+      ],
+      "pocket - touch": [
+       -3.0,
+       -7.8,
+       2.4
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 48.6,
+      "touch": 58.8,
+      "pocket": 62.8,
+      "touch - old": [
+       10.2,
+       6.9,
+       13.7
+      ],
+      "pocket - old": [
+       14.3,
+       10.4,
+       18.5
+      ],
+      "pocket - touch": [
+       4.1,
+       0.5,
+       7.9
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 53.6,
+      "touch": 36.8,
+      "pocket": 35.8,
+      "touch - old": [
+       -16.8,
+       -20.8,
+       -12.7
+      ],
+      "pocket - old": [
+       -17.8,
+       -22.5,
+       -12.9
+      ],
+      "pocket - touch": [
+       -1.0,
+       -4.5,
+       2.3
+      ]
+     },
+     "share of Touch's gain": 0.77
+    },
+    "net on the stick side": {
+     "starts": 119,
+     "control in the last 150 ms, %": {
+      "old": 12.8,
+      "touch": 38.7,
+      "pocket": 26.0,
+      "touch - old": [
+       25.9,
+       19.8,
+       31.7
+      ],
+      "pocket - old": [
+       13.2,
+       4.6,
+       21.6
+      ],
+      "pocket - touch": [
+       -12.6,
+       -19.7,
+       -4.9
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 41.8,
+      "touch": 58.4,
+      "pocket": 56.6,
+      "touch - old": [
+       16.5,
+       12.4,
+       20.6
+      ],
+      "pocket - old": [
+       14.8,
+       8.7,
+       20.7
+      ],
+      "pocket - touch": [
+       -1.7,
+       -6.9,
+       3.5
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 43.8,
+      "touch": 28.7,
+      "pocket": 29.7,
+      "touch - old": [
+       -15.2,
+       -19.2,
+       -11.1
+      ],
+      "pocket - old": [
+       -14.1,
+       -19.1,
+       -9.2
+      ],
+      "pocket - touch": [
+       1.0,
+       -3.0,
+       4.7
+      ]
+     },
+     "share of Touch's gain": 0.51
+    },
+    "net on the other side": {
+     "starts": 121,
+     "control in the last 150 ms, %": {
+      "old": 44.2,
+      "touch": 44.3,
+      "pocket": 50.8,
+      "touch - old": [
+       0.1,
+       -7.2,
+       7.9
+      ],
+      "pocket - old": [
+       6.6,
+       -1.7,
+       16.3
+      ],
+      "pocket - touch": [
+       6.5,
+       0.1,
+       13.4
+      ]
+     },
+     "control over 1.5 s, %": {
+      "old": 55.2,
+      "touch": 59.2,
+      "pocket": 69.0,
+      "touch - old": [
+       4.0,
+       -1.2,
+       10.0
+      ],
+      "pocket - old": [
+       13.8,
+       8.1,
+       20.4
+      ],
+      "pocket - touch": [
+       9.8,
+       5.3,
+       14.4
+      ]
+     },
+     "degrees to the net at the end": {
+      "old": 63.1,
+      "touch": 44.8,
+      "pocket": 41.8,
+      "touch - old": [
+       -18.4,
+       -24.4,
+       -12.6
+      ],
+      "pocket - old": [
+       -21.4,
+       -28.1,
+       -15.4
+      ],
+      "pocket - touch": [
+       -3.0,
+       -7.1,
+       1.1
+      ]
+     },
+     "share of Touch's gain": 106.44
+    },
+    "largest step of the pocket wrist, in limits": 1.0
+   }
+  }
+ },
+ "imitation": {
+  "in the rinks, games it did not learn from": {
+   "pickup keys that differ, %": {
+    "strafe": 0.55,
+    "drive": 0.6,
+    "sprint": 0.54,
+    "pivot": 1.5,
+    "brake": 0.27
+   },
+   "all pickup keys, %": 0.69,
+   "pickup decisions": 73006,
+   "arm on the way, degrees": [
+    1.13,
+    3.93
+   ],
+   "arm with the puck, degrees": [
+    1.4,
+    1.98
+   ],
+   "carry decisions": 58314,
+   "roll steps that differ, %": 7.6
+  },
+  "recorded in the game, G089": {
+   "arm with the puck, degrees": [
+    1.33,
+    1.73
+   ],
+   "carry decisions": 29291,
+   "roll steps that differ, %": 10.0
+  }
+ },
+ "Pickup v2, train split": {
+  "alone-none, copy of the house player": {
+   "pocket": {
+    "starts": 200,
+    "points": 48.56,
+    "soft": 148,
+    "rough": 25,
+    "missed": 27,
+    "median_time_s": 0.73,
+    "waited_s": 0.13
+   },
+   "before": {
+    "starts": 200,
+    "points": 40.17,
+    "soft": 142,
+    "rough": 33,
+    "missed": 25,
+    "median_time_s": 0.97,
+    "waited_s": 0.14
+   },
+   "better_by": 8.39,
+   "interval": [
+    4.2,
+    12.7
+   ]
+  },
+  "teams-none, copy of the house player": {
+   "pocket": {
+    "starts": 200,
+    "points": 48.3,
+    "soft": 146,
+    "rough": 20,
+    "missed": 34,
+    "median_time_s": 0.67,
+    "waited_s": 0.12
+   },
+   "before": {
+    "starts": 200,
+    "points": 42.09,
+    "soft": 139,
+    "rough": 33,
+    "missed": 28,
+    "median_time_s": 0.83,
+    "waited_s": 0.1
+   },
+   "better_by": 6.21,
+   "interval": [
+    3.15,
+    9.22
+   ]
+  },
+  "alone-none, real house player": {
+   "pocket": {
+    "starts": 200,
+    "points": 42.08,
+    "soft": 133,
+    "rough": 36,
+    "missed": 31,
+    "median_time_s": 0.77,
+    "waited_s": 0.14
+   },
+   "before": {
+    "starts": 200,
+    "points": 38.47,
+    "soft": 134,
+    "rough": 43,
+    "missed": 23,
+    "median_time_s": 0.93,
+    "waited_s": 0.13
+   },
+   "better_by": 3.61,
+   "interval": [
+    -1.54,
+    8.56
+   ]
+  },
+  "teams-none, real house player": {
+   "pocket": {
+    "starts": 200,
+    "points": 43.21,
+    "soft": 131,
+    "rough": 31,
+    "missed": 38,
+    "median_time_s": 0.7,
+    "waited_s": 0.13
+   },
+   "before": {
+    "starts": 200,
+    "points": 40.39,
+    "soft": 127,
+    "rough": 48,
+    "missed": 25,
+    "median_time_s": 0.77,
+    "waited_s": 0.09
+   },
+   "better_by": 2.82,
+   "interval": [
+    -0.85,
+    6.37
+   ]
+  }
+ },
+ "Touch's contact model on recorded moments": {
+  "decisions": 7394,
+  "starts": 41,
+  "points that Touch gives": {
+   "stays": 1.62,
+   "old hands - stays": [
+    -0.046,
+    -0.16,
+    0.081
+   ],
+   "Reach - stays": [
+    0.029,
+    0.002,
+    0.054
+   ],
+   "Touch - stays": [
+    0.17,
+    0.129,
+    0.208
+   ],
+   "pocket - stays": [
+    0.087,
+    0.063,
+    0.111
+   ],
+   "share of the way from Reach to Touch": 0.41
+  },
+  "touches the puck, %": {
+   "stays": 33.152,
+   "old hands - stays": [
+    11.629,
+    8.655,
+    14.803
+   ],
+   "Reach - stays": [
+    3.541,
+    2.218,
+    4.86
+   ],
+   "Touch - stays": [
+    7.51,
+    5.696,
+    9.321
+   ],
+   "pocket - stays": [
+    4.622,
+    3.686,
+    5.536
+   ],
+   "share of the way from Reach to Touch": 0.27
+  },
+  "puck near the blade, %": {
+   "stays": 90.196,
+   "old hands - stays": [
+    0.055,
+    -1.2,
+    1.423
+   ],
+   "Reach - stays": [
+    0.275,
+    0.001,
+    0.533
+   ],
+   "Touch - stays": [
+    1.456,
+    1.057,
+    1.834
+   ],
+   "pocket - stays": [
+    0.526,
+    0.236,
+    0.811
+   ],
+   "share of the way from Reach to Touch": 0.21
+  }
+ },
+ "1v1 in the pond": {
+  "shifts": 16,
+  "seconds": 30,
+  "against": "rush",
+  "starts": "D01-D04, both colours, 2 seeds",
+  "old": {
+   "control seconds per shift": 8.74,
+   "rival": 1.68
+  },
+  "touch": {
+   "control seconds per shift": 5.2,
+   "rival": 1.64
+  },
+  "pocket": {
+   "control seconds per shift": 6.46,
+   "rival": 1.48
+  },
+  "touch - old": [
+   -3.54,
+   -5.77,
+   -1.28
+  ],
+  "pocket - old": [
+   -2.29,
+   -5.0,
+   0.5
+  ],
+  "pocket - touch": [
+   1.26,
+   -0.77,
+   3.33
+  ]
+ },
+ "five seconds alone from a loose puck, share with the puck, % (640 starts of games it did not learn from)": {
+  "alone, old hands": 39.4,
+  "alone, Touch with the puck": 33.1,
+  "alone, pocket": 41.5,
+  "teams, old hands": 30.5,
+  "teams, pocket": 32.4
+ }
+}
