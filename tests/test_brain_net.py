@@ -158,6 +158,34 @@ class NetTests(unittest.TestCase):
             told = again.report()
             self.assertEqual(set(told["notice"]), set(learn.CROWDS))
             self.assertTrue(learn.playable(Path(folder)))
+            # half a file, and the state of another network: put aside, begin anew
+            state = Path(folder) / "state.pt"
+            whole = state.read_bytes()
+            state.write_bytes(whole[:len(whole) // 2])
+            self.assertEqual(go(60).now["step"], 0)
+            self.assertTrue((Path(folder) / "state.bad.pt").exists() and not state.exists())
+            state.write_bytes(whole)
+            other = learn.School("toy", folder, 60, 6, "cpu", windows=8, length=8, size={**SMALL, "d": 48}, say=say)
+            self.assertEqual((other.now["step"], other.brain.config["d"], state.exists()), (0, 48, False))
+
+    def test_a_full_card_is_not_the_end_and_not_for_ever(self):
+        with tempfile.TemporaryDirectory() as folder:
+            school = learn.School("toy", folder, 60, 6, "cpu", windows=20, length=8, size=SMALL, say=lambda *a, **k: None)
+            lesson, full = school.lesson, []
+
+            def busy(n):
+                full.append(n)
+                if len(full) < 6:
+                    raise torch.cuda.OutOfMemoryError("full")
+                return lesson(n)
+            school.lesson = busy
+            self.assertEqual([school.step() for _ in range(6)], [False] * 5 + [True])
+            self.assertEqual(full, [20, 16, 12, 9, 7, 5])
+            full.clear()
+            school.lesson = lambda n: (_ for _ in ()).throw(torch.cuda.OutOfMemoryError("full"))
+            with self.assertRaises(MemoryError):
+                for _ in range(99):
+                    school.step()
 
     def test_the_player(self):
         x = self.scenes(n=1, length=5)

@@ -277,17 +277,20 @@ def pieces(brain, rate):
 
 
 def card(device, limit, say):
-    """The kind of half precision and the limit for the memory of the card."""
+    """The kind of half precision, and the limit for the memory of the card: what was asked for, but never more than what is free now."""
     torch.set_float32_matmul_precision("high")
-    whole = torch.cuda.get_device_properties(device).total_memory / 2 ** 30
+    free, whole = (v / 2 ** 30 for v in torch.cuda.mem_get_info(device))
+    if free < 3:
+        raise MemoryError(f"Only {free:.1f} of {whole:.1f} GB on the card are free. Another program needs it, or use --device cpu")
+    limit = min(limit, .9 * free)
     torch.cuda.set_per_process_memory_fraction(min(1., limit / whole), device)
     try:
         real = torch.cuda.is_bf16_supported(including_emulation=False)
     except TypeError:
         real = torch.cuda.is_bf16_supported()
     kind = torch.bfloat16 if real else torch.float16
-    say(f"{torch.cuda.get_device_name(device)}, {whole:.1f} GB, limit {limit:g} GB, {str(kind)[6:]}", flush=True)
-    return kind
+    say(f"{torch.cuda.get_device_name(device)}, {whole:.1f} GB, {free:.1f} GB free, limit {limit:.1f} GB, {str(kind)[6:]}", flush=True)
+    return kind, limit
 
 
 class School:
@@ -298,33 +301,50 @@ class School:
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.out, self.total, self.memory, self.length, self.rate, self.say = Path(out), minutes * 60, memory, length, rate, say
         self.out.mkdir(parents=True, exist_ok=True)
-        self.cuda = self.device.startswith("cuda")
+        self.cuda, self.state = self.device.startswith("cuda"), self.out / "state.pt"
+        self.full, self.heard, self.lots = 0, {}, 0                            # full cards in a row, and what the lessons cost since the last line
         if self.cuda:
-            self.kind = card(self.device, memory, say)
-        scale = getattr(torch.amp, "GradScaler", None)
-        half = self.cuda and self.kind == torch.float16
-        self.scaler = scale("cuda", enabled=half) if scale else torch.cuda.amp.GradScaler(enabled=half)
-        self.state = self.out / "state.pt"
-        s = torch.load(self.state, map_location=self.device, weights_only=True) if self.state.exists() else None
-        self.now = json.loads(s["now"]) if s else dict(step=0, spent=0., read=0, windows=windows, skipped=0, luck=False, done=False, log=[])
+            self.kind, self.memory = card(self.device, memory, say)
+        size = size or ("middle" if self.cuda else "small")
+        self.shape = net.SHAPES[size] if isinstance(size, str) else size
+        try:
+            old = self._begin(windows, True)
+        except (torch.cuda.OutOfMemoryError, PermissionError):
+            raise                                                              # nothing is wrong with the file
+        except Exception as e:                                                 # half a file, or the state of another network
+            net.swap(self.state, self.out / "state.bad.pt")
+            say(f"SUMMARY state.pt cannot be used ({type(e).__name__}: {str(e)[:80]!r}). It is now state.bad.pt, and the training begins anew", flush=True)
+            old = self._begin(windows, False)
+        if old:
+            say(f"going on from step {self.now['step']}, {self.now['spent'] / 60:.1f} minutes done", flush=True)
         seed = seed * 1_000_003 + self.now["step"]                             # other windows after a stop, not the first ones again
         torch.manual_seed(seed)
         self.book, self.exam = lessons(folder, self.device, "train", seed), lessons(folder, self.device, "check")
-        size = size or ("middle" if self.cuda else "small")
-        self.brain = net.Brain(**(net.SHAPES[size] if isinstance(size, str) else size)).to(self.device)
-        self.opt = pieces(self.brain, rate)
-        self.slow = copy.deepcopy(self.brain).eval().requires_grad_(False)     # the average of the last thousand steps. This is what we keep
-        self.slow.gru.flatten_parameters()
-        if s:
-            for k in ("brain", "slow", "opt", "scaler"):
-                getattr(self, k).load_state_dict(s[k])
-            say(f"going on from step {self.now['step']}, {self.now['spent'] / 60:.1f} minutes done", flush=True)
         if not self.now["windows"]:
-            self.now["windows"] = self.fit() if self.cuda else 8
+            self.now["windows"] = self.now["fit"] = self.fit() if self.cuda else 8
             say(f"{self.now['windows']} windows of {length} decisions in a batch", flush=True)
         self.quiz = [self.exam.batch(24 if self.cuda else 2, length) for _ in range(8 if self.cuda else 2)]
         self.lazy = repeat(self.quiz)
         say(f"check games. Repeating the last order: feet {self.lazy['right']:.1%} right, 0% at a change, stick {self.lazy['off']:.2f} degrees off", flush=True)
+
+    def _begin(self, windows, old):
+        """A new network, or the one in state.pt. Returns whether there was one."""
+        scale = getattr(torch.amp, "GradScaler", None)
+        half = self.cuda and self.kind == torch.float16
+        self.scaler = scale("cuda", enabled=half) if scale else torch.cuda.amp.GradScaler(enabled=half)
+        torch.manual_seed(0)
+        self.brain = net.Brain(**self.shape).to(self.device)
+        self.opt = pieces(self.brain, self.rate)
+        self.slow = copy.deepcopy(self.brain).eval().requires_grad_(False)     # the average of the last thousand steps. This is what we keep
+        self.slow.gru.flatten_parameters()
+        self.now = dict(step=0, spent=0., read=0, windows=windows, fit=windows, skipped=0, luck=False, done=False, log=[])
+        if not (old and self.state.exists()):
+            return False
+        s = torch.load(self.state, map_location="cpu", weights_only=True)
+        for k in ("brain", "slow", "opt", "scaler"):
+            getattr(self, k).load_state_dict(s[k])
+        self.now |= json.loads(s["now"])
+        return True
 
     def amp(self):
         return torch.autocast("cuda", self.kind) if self.cuda else torch.autocast("cpu", enabled=False)
@@ -368,9 +388,13 @@ class School:
         if parts is None:
             self.opt.zero_grad(set_to_none=True)
             torch.cuda.empty_cache()
+            self.full = self.full + 1 if now["windows"] == 4 else 0
+            if self.full >= 20:
+                raise MemoryError("The card is full even with 4 windows. Another program needs it")
             now["windows"] = max(4, int(now["windows"] * .8))
             self.say(f"the card was full, now {now['windows']} windows", flush=True)
             return False
+        self.full = 0
         self.scaler.unscale_(self.opt)
         size = torch.nn.utils.clip_grad_norm_(self.brain.parameters(), 1.)
         good, scale = self.scaler.is_enabled() or bool(torch.isfinite(size)), self.scaler.get_scale()
@@ -386,6 +410,8 @@ class School:
             return False
         now["step"] += 1
         now["read"] += count
+        if now["step"] % 500 == 0 and now["windows"] < now["fit"]:             # maybe the other program is gone
+            now["windows"] = min(now["fit"], int(now["windows"] * 1.25) + 1)
         now["luck"] |= "good" in parts                  # the lessons say what came after, so the mark for a good end means something
         w = min(.999, (1 + now["step"]) / (10 + now["step"]))
         with torch.no_grad():
@@ -554,6 +580,9 @@ def main(argv=None):
     except Exception as e:                              # a night must not be lost because the last part fails: the newest brain is on the disk
         traceback.print_exc()
         print(f"SUMMARY learn ended early: {type(e).__name__}: {str(e)[:200]}", flush=True)
+    if not school or not school.now["step"]:
+        print("SUMMARY nothing was learned", flush=True)
+        return 1
     try:
         return 0 if playable(a.out) else 1
     except (OSError, ValueError, KeyError):
