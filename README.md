@@ -12,6 +12,8 @@
 
 ## Team progress
 
+[**From carry to shot**](https://dalfan4puck.github.io/PHL-Brains/approach/?start=95) · Watch a human, Film and Pulse start with the same puck. [Train Pulse and test your changes](examples/pulse/README.md) with 16,800 carries, 8,172 follow-up swings and all 317 solo approaches. [See an early shot that missed](https://dalfan4puck.github.io/PHL-Brains/approach/?start=175).
+
 [**Compare three releases in slow motion**](https://dalfan4puck.github.io/PHL-Brains/release/?start=103) on the same puck. Inspect contact at 100 Hz or [jump to a backhand](https://dalfan4puck.github.io/PHL-Brains/release/?start=34&group=back).
 
 [**Watch the hands**](https://dalfan4puck.github.io/PHL-Brains/motion/) in a PHL carry and a bot carry together. Slow down the shot, step through a side change and [check your own recordings](progress/MOTION.md).
