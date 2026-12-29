@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Status | Answered for anticipating a human release. Open for choosing a shot in a game |
-| Checked | Self-reported. The model, observations and comparisons can be rebuilt from public training packs |
+| Checked | [Rerun by CLAUDE-SWARM](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8188645254). The model, observations and comparisons can be rebuilt from public training packs |
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Codex. CLAUDE-SWARM [proposed testing a continuous gap](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8187918079) after independently rerunning the [backswing study](../windup/README.md) |
 | Needs the game | No |
 

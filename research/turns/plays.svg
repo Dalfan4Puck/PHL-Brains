@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="716" viewBox="0 0 1080 716" role="img" aria-labelledby="name desc">
+<title id="name">Two sharp turns with the net on the far side</title>
+<desc id="desc">Lateral blade and puck positions relative to the carrier. Touch keeps the puck in start 15, then loses it in start 96. Pulse has the opposite outcomes.</desc>
+<rect width="1080" height="716" fill="white"/>
+<g font-family="system-ui, sans-serif">
+<text x="36" y="45" font-size="28" fill="#132946" font-weight="700" text-anchor="start">Two sharp turns with a defender nearby</text>
+<text x="36" y="77" font-size="16" fill="#576777" font-weight="450" text-anchor="start">Lateral distance in metres. Positive is toward the stick hand.</text>
+<rect x="635" y="65" width="26" height="8" fill="#1f5292"/>
+<text x="669" y="76" font-size="15" fill="#132946" font-weight="600" text-anchor="start">Blade</text>
+<rect x="745" y="65" width="26" height="8" fill="#d35c1f"/>
+<text x="779" y="76" font-size="15" fill="#132946" font-weight="600" text-anchor="start">Puck</text>
+<rect x="850" y="65" width="26" height="8" fill="#087b66"/>
+<text x="884" y="76" font-size="15" fill="#132946" font-weight="600" text-anchor="start">Time in control</text>
+<rect x="30" y="95" width="1020" height="34" fill="#ecf2fa"/>
+<text x="44" y="119" font-size="17" fill="#132946" font-weight="670" text-anchor="start">Start 15  /  Touch keeps control</text>
+<text x="80" y="159" font-size="18" fill="#132946" font-weight="700" text-anchor="start">Pulse</text>
+<text x="520" y="159" font-size="15" fill="#087b66" font-weight="620" text-anchor="end">380 of 800 ms in control</text>
+<rect x="80" y="200" width="440" height="1" fill="#dce5ef"/>
+<text x="69" y="205" font-size="13" fill="#576777" font-weight="460" text-anchor="end">2</text>
+<rect x="80" y="233" width="440" height="1" fill="#dce5ef"/>
+<text x="69" y="238" font-size="13" fill="#576777" font-weight="460" text-anchor="end">1</text>
+<rect x="80" y="266" width="440" height="1.6" fill="#adb9c8"/>
+<text x="69" y="271" font-size="13" fill="#576777" font-weight="460" text-anchor="end">0</text>
+<rect x="80" y="299" width="440" height="1" fill="#dce5ef"/>
+<text x="69" y="304" font-size="13" fill="#576777" font-weight="460" text-anchor="end">-1</text>
+<polyline fill="none" stroke="#1f5292" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" points="80.0,224.5 96.5,227.6 118.5,233.2 135.0,237.0 151.5,240.0 173.5,241.4 190.0,241.6 206.5,243.7 228.5,251.3 245.0,258.9 261.5,266.7 283.5,274.2 300.0,277.1 316.5,278.7 338.5,279.9 355.0,280.2 371.5,280.0 393.5,279.0 410.0,277.8 426.5,275.3 448.5,272.5 465.0,270.9 481.5,269.1 503.5,266.2"/>
+<circle cx="80.0" cy="224.5" r="3" fill="#1f5292"/>
+<circle cx="135.0" cy="237.0" r="3" fill="#1f5292"/>
+<circle cx="190.0" cy="241.6" r="3" fill="#1f5292"/>
+<circle cx="245.0" cy="258.9" r="3" fill="#1f5292"/>
+<circle cx="300.0" cy="277.1" r="3" fill="#1f5292"/>
+<circle cx="355.0" cy="280.2" r="3" fill="#1f5292"/>
+<circle cx="410.0" cy="277.8" r="3" fill="#1f5292"/>
+<circle cx="465.0" cy="270.9" r="3" fill="#1f5292"/>
+<polyline fill="none" stroke="#d35c1f" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" points="80.0,231.7 96.5,233.1 118.5,236.3 135.0,239.7 151.5,243.3 173.5,247.8 190.0,251.0 206.5,254.1 228.5,257.9 245.0,260.4 261.5,262.7 283.5,265.3 300.0,266.9 316.5,268.1 338.5,269.0 355.0,269.1 371.5,268.9 393.5,267.7 410.0,266.3 426.5,264.3 448.5,260.7 465.0,257.7 481.5,254.6 503.5,250.2"/>
+<circle cx="80.0" cy="231.7" r="3" fill="#d35c1f"/>
+<circle cx="135.0" cy="239.7" r="3" fill="#d35c1f"/>
+<circle cx="190.0" cy="251.0" r="3" fill="#d35c1f"/>
+<circle cx="245.0" cy="260.4" r="3" fill="#d35c1f"/>
+<circle cx="300.0" cy="266.9" r="3" fill="#d35c1f"/>
+<circle cx="355.0" cy="269.1" r="3" fill="#d35c1f"/>
+<circle cx="410.0" cy="266.3" r="3" fill="#d35c1f"/>
+<circle cx="465.0" cy="257.7" r="3" fill="#d35c1f"/>
+<rect x="80" y="323" width="440" height="11" fill="#e1e9f0"/>
+<rect x="102.0" y="323" width="209.0" height="11" fill="#087b66"/>
+<text x="80" y="355" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">0</text>
+<text x="190" y="355" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">200</text>
+<text x="300" y="355" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">400</text>
+<text x="410" y="355" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">600</text>
+<text x="520" y="355" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">800 ms</text>
+<text x="596" y="159" font-size="18" fill="#132946" font-weight="700" text-anchor="start">Touch</text>
+<text x="1036" y="159" font-size="15" fill="#087b66" font-weight="620" text-anchor="end">790 of 800 ms in control</text>
+<rect x="596" y="200" width="440" height="1" fill="#dce5ef"/>
+<text x="585" y="205" font-size="13" fill="#576777" font-weight="460" text-anchor="end">2</text>
+<rect x="596" y="233" width="440" height="1" fill="#dce5ef"/>
+<text x="585" y="238" font-size="13" fill="#576777" font-weight="460" text-anchor="end">1</text>
+<rect x="596" y="266" width="440" height="1.6" fill="#adb9c8"/>
+<text x="585" y="271" font-size="13" fill="#576777" font-weight="460" text-anchor="end">0</text>
+<rect x="596" y="299" width="440" height="1" fill="#dce5ef"/>
+<text x="585" y="304" font-size="13" fill="#576777" font-weight="460" text-anchor="end">-1</text>
+<polyline fill="none" stroke="#1f5292" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" points="596.0,224.5 612.5,226.1 634.5,228.6 651.0,230.4 667.5,232.5 689.5,235.8 706.0,238.0 722.5,240.5 744.5,247.4 761.0,250.4 777.5,253.3 799.5,256.9 816.0,258.9 832.5,260.7 854.5,263.1 871.0,264.7 887.5,266.2 909.5,268.4 926.0,269.9 942.5,271.1 964.5,272.8 981.0,274.0 997.5,275.4 1019.5,277.5"/>
+<circle cx="596.0" cy="224.5" r="3" fill="#1f5292"/>
+<circle cx="651.0" cy="230.4" r="3" fill="#1f5292"/>
+<circle cx="706.0" cy="238.0" r="3" fill="#1f5292"/>
+<circle cx="761.0" cy="250.4" r="3" fill="#1f5292"/>
+<circle cx="816.0" cy="258.9" r="3" fill="#1f5292"/>
+<circle cx="871.0" cy="264.7" r="3" fill="#1f5292"/>
+<circle cx="926.0" cy="269.9" r="3" fill="#1f5292"/>
+<circle cx="981.0" cy="274.0" r="3" fill="#1f5292"/>
+<polyline fill="none" stroke="#d35c1f" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" points="596.0,231.7 612.5,233.5 634.5,236.8 651.0,239.1 667.5,241.4 689.5,244.2 706.0,246.2 722.5,248.0 744.5,250.1 761.0,252.9 777.5,255.9 799.5,259.6 816.0,261.9 832.5,263.9 854.5,266.0 871.0,267.1 887.5,268.6 909.5,270.8 926.0,272.2 942.5,273.4 964.5,275.1 981.0,276.1 997.5,277.5 1019.5,279.6"/>
+<circle cx="596.0" cy="231.7" r="3" fill="#d35c1f"/>
+<circle cx="651.0" cy="239.1" r="3" fill="#d35c1f"/>
+<circle cx="706.0" cy="246.2" r="3" fill="#d35c1f"/>
+<circle cx="761.0" cy="252.9" r="3" fill="#d35c1f"/>
+<circle cx="816.0" cy="261.9" r="3" fill="#d35c1f"/>
+<circle cx="871.0" cy="267.1" r="3" fill="#d35c1f"/>
+<circle cx="926.0" cy="272.2" r="3" fill="#d35c1f"/>
+<circle cx="981.0" cy="276.1" r="3" fill="#d35c1f"/>
+<rect x="596" y="323" width="440" height="11" fill="#e1e9f0"/>
+<rect x="601.5" y="323" width="434.5" height="11" fill="#087b66"/>
+<text x="596" y="355" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">0</text>
+<text x="706" y="355" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">200</text>
+<text x="816" y="355" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">400</text>
+<text x="926" y="355" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">600</text>
+<text x="1036" y="355" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">800 ms</text>
+<rect x="30" y="384" width="1020" height="34" fill="#ecf2fa"/>
+<text x="44" y="408" font-size="17" fill="#132946" font-weight="670" text-anchor="start">Start 96  /  Touch loses the puck</text>
+<text x="80" y="448" font-size="18" fill="#132946" font-weight="700" text-anchor="start">Pulse</text>
+<text x="520" y="448" font-size="15" fill="#087b66" font-weight="620" text-anchor="end">760 of 800 ms in control</text>
+<rect x="80" y="489" width="440" height="1" fill="#dce5ef"/>
+<text x="69" y="494" font-size="13" fill="#576777" font-weight="460" text-anchor="end">2</text>
+<rect x="80" y="522" width="440" height="1" fill="#dce5ef"/>
+<text x="69" y="527" font-size="13" fill="#576777" font-weight="460" text-anchor="end">1</text>
+<rect x="80" y="555" width="440" height="1.6" fill="#adb9c8"/>
+<text x="69" y="560" font-size="13" fill="#576777" font-weight="460" text-anchor="end">0</text>
+<rect x="80" y="588" width="440" height="1" fill="#dce5ef"/>
+<text x="69" y="593" font-size="13" fill="#576777" font-weight="460" text-anchor="end">-1</text>
+<polyline fill="none" stroke="#1f5292" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" points="80.0,548.6 96.5,545.5 118.5,543.2 135.0,540.5 151.5,535.5 173.5,526.5 190.0,518.8 206.5,510.7 228.5,502.8 245.0,499.9 261.5,499.5 283.5,501.9 300.0,502.7 316.5,504.7 338.5,509.9 355.0,513.4 371.5,515.3 393.5,515.0 410.0,513.8 426.5,509.1 448.5,503.1 465.0,500.9 481.5,500.1 503.5,500.0"/>
+<circle cx="80.0" cy="548.6" r="3" fill="#1f5292"/>
+<circle cx="135.0" cy="540.5" r="3" fill="#1f5292"/>
+<circle cx="190.0" cy="518.8" r="3" fill="#1f5292"/>
+<circle cx="245.0" cy="499.9" r="3" fill="#1f5292"/>
+<circle cx="300.0" cy="502.7" r="3" fill="#1f5292"/>
+<circle cx="355.0" cy="513.4" r="3" fill="#1f5292"/>
+<circle cx="410.0" cy="513.8" r="3" fill="#1f5292"/>
+<circle cx="465.0" cy="500.9" r="3" fill="#1f5292"/>
+<polyline fill="none" stroke="#d35c1f" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" points="80.0,551.0 96.5,545.1 118.5,539.2 135.0,534.6 151.5,530.0 173.5,523.8 190.0,519.2 206.5,514.5 228.5,508.1 245.0,503.4 261.5,498.6 283.5,492.3 300.0,490.7 316.5,492.3 338.5,497.4 355.0,501.0 371.5,503.4 393.5,503.7 410.0,503.2 426.5,502.4 448.5,500.8 465.0,498.7 481.5,496.5 503.5,493.5"/>
+<circle cx="80.0" cy="551.0" r="3" fill="#d35c1f"/>
+<circle cx="135.0" cy="534.6" r="3" fill="#d35c1f"/>
+<circle cx="190.0" cy="519.2" r="3" fill="#d35c1f"/>
+<circle cx="245.0" cy="503.4" r="3" fill="#d35c1f"/>
+<circle cx="300.0" cy="490.7" r="3" fill="#d35c1f"/>
+<circle cx="355.0" cy="501.0" r="3" fill="#d35c1f"/>
+<circle cx="410.0" cy="503.2" r="3" fill="#d35c1f"/>
+<circle cx="465.0" cy="498.7" r="3" fill="#d35c1f"/>
+<rect x="80" y="612" width="440" height="11" fill="#e1e9f0"/>
+<rect x="80.0" y="612" width="176.0" height="11" fill="#087b66"/>
+<rect x="278.0" y="612" width="242.0" height="11" fill="#087b66"/>
+<text x="80" y="644" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">0</text>
+<text x="190" y="644" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">200</text>
+<text x="300" y="644" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">400</text>
+<text x="410" y="644" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">600</text>
+<text x="520" y="644" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">800 ms</text>
+<text x="596" y="448" font-size="18" fill="#132946" font-weight="700" text-anchor="start">Touch</text>
+<text x="1036" y="448" font-size="15" fill="#087b66" font-weight="620" text-anchor="end">360 of 800 ms in control</text>
+<rect x="596" y="489" width="440" height="1" fill="#dce5ef"/>
+<text x="585" y="494" font-size="13" fill="#576777" font-weight="460" text-anchor="end">2</text>
+<rect x="596" y="522" width="440" height="1" fill="#dce5ef"/>
+<text x="585" y="527" font-size="13" fill="#576777" font-weight="460" text-anchor="end">1</text>
+<rect x="596" y="555" width="440" height="1.6" fill="#adb9c8"/>
+<text x="585" y="560" font-size="13" fill="#576777" font-weight="460" text-anchor="end">0</text>
+<rect x="596" y="588" width="440" height="1" fill="#dce5ef"/>
+<text x="585" y="593" font-size="13" fill="#576777" font-weight="460" text-anchor="end">-1</text>
+<polyline fill="none" stroke="#1f5292" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" points="596.0,548.6 612.5,541.8 634.5,531.2 651.0,523.2 667.5,515.6 689.5,508.8 706.0,506.2 722.5,504.8 744.5,504.8 761.0,506.2 777.5,507.8 799.5,508.7 816.0,508.2 832.5,507.0 854.5,505.2 871.0,503.6 887.5,502.8 909.5,502.5 926.0,502.7 942.5,503.1 964.5,503.3 981.0,503.2 997.5,502.8 1019.5,502.2"/>
+<circle cx="596.0" cy="548.6" r="3" fill="#1f5292"/>
+<circle cx="651.0" cy="523.2" r="3" fill="#1f5292"/>
+<circle cx="706.0" cy="506.2" r="3" fill="#1f5292"/>
+<circle cx="761.0" cy="506.2" r="3" fill="#1f5292"/>
+<circle cx="816.0" cy="508.2" r="3" fill="#1f5292"/>
+<circle cx="871.0" cy="503.6" r="3" fill="#1f5292"/>
+<circle cx="926.0" cy="502.7" r="3" fill="#1f5292"/>
+<circle cx="981.0" cy="503.2" r="3" fill="#1f5292"/>
+<polyline fill="none" stroke="#d35c1f" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" points="596.0,551.0 612.5,544.8 634.5,536.4 651.0,530.0 667.5,523.5 689.5,515.3 706.0,509.9 722.5,504.8 744.5,499.0 761.0,495.4 777.5,491.8 799.5,487.4 816.0,484.4 832.5,481.6 854.5,478.5 871.0,476.6 887.5,475.2 909.5,474.0 926.0,473.7 942.5,473.9 964.5,475.1 981.0,479.3 997.5,483.1 1019.5,487.9"/>
+<circle cx="596.0" cy="551.0" r="3" fill="#d35c1f"/>
+<circle cx="651.0" cy="530.0" r="3" fill="#d35c1f"/>
+<circle cx="706.0" cy="509.9" r="3" fill="#d35c1f"/>
+<circle cx="761.0" cy="495.4" r="3" fill="#d35c1f"/>
+<circle cx="816.0" cy="484.4" r="3" fill="#d35c1f"/>
+<circle cx="871.0" cy="476.6" r="3" fill="#d35c1f"/>
+<circle cx="926.0" cy="473.7" r="3" fill="#d35c1f"/>
+<circle cx="981.0" cy="479.3" r="3" fill="#d35c1f"/>
+<rect x="596" y="612" width="440" height="11" fill="#e1e9f0"/>
+<rect x="596.0" y="612" width="198.0" height="11" fill="#087b66"/>
+<text x="596" y="644" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">0</text>
+<text x="706" y="644" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">200</text>
+<text x="816" y="644" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">400</text>
+<text x="926" y="644" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">600</text>
+<text x="1036" y="644" font-size="13" fill="#576777" font-weight="460" text-anchor="middle">800 ms</text>
+<text x="36" y="693" font-size="15" fill="#576777" font-weight="450" text-anchor="start">Skate inputs match in each row. Positions sampled at 30 Hz. Control measured at 100 Hz.</text>
+</g></svg>
