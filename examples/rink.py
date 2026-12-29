@@ -4,7 +4,9 @@ import hashlib
 import io
 import json
 from argparse import ArgumentParser
+from http.client import HTTPException
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.request import urlopen
 from zipfile import ZipFile
 
@@ -65,14 +67,30 @@ def index():
     return output.getvalue()
 
 
+def download(name, size):
+    """Retry one interrupted transfer. No partial file is ever passed to the decoder."""
+    for attempt in range(2):
+        try:
+            with urlopen(f"{BASE}/{name}.zip", timeout=90) as request:
+                body = request.read(size + 1)
+            if len(body) < size:
+                raise ConnectionError("Incomplete response")
+            return body
+        except (HTTPException, OSError) as e:
+            permanent = isinstance(e, HTTPError) and e.code < 500 and e.code not in (408, 429)
+            if attempt or permanent:
+                raise ConnectionError(
+                    f"Could not fetch {name}. Check your connection and rerun --fetch."
+                ) from None
+
+
 def verified(name, folder=DEFAULT, fetch=False):
     """Read a pinned archive before opening it. Never unpack into the checkout."""
     size, digest, _ = PACKS[name]
     file = Path(folder) / (name + ".zip")
     online = fetch and not file.exists()
     if online:
-        with urlopen(f"{BASE}/{name}.zip", timeout=90) as request:
-            body = request.read(size + 1)
+        body = download(name, size)
     else:
         with file.open("rb") as raw:
             body = raw.read(size + 1)
@@ -118,8 +136,11 @@ def main():
         p.error("Choose all or " + ", ".join(PACKS))
     for name in names:
         total = 0
-        for n, leg, tape in readings(name, args.dir, fetch=args.fetch, audit=args.audit):
-            total += len(tape["ticks"])
+        try:
+            for n, leg, tape in readings(name, args.dir, fetch=args.fetch, audit=args.audit):
+                total += len(tape["ticks"])
+        except (OSError, ValueError) as e:
+            p.error(str(e))
         if total != PACKS[name][2]:
             raise ValueError("Wrong clock")
         status = "scores verified" if args.audit else "hash verified"

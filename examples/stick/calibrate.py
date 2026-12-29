@@ -178,6 +178,11 @@ def trial(ice, j, kind, style):
             break
     if n < last + 50:
         raise ValueError("A touch too close to the end of the episode")
+    return encode(samples, actions, j, style, hand, kind, (j // 4) % 5 == 4)
+
+
+def encode(samples, actions, j, style, hand, kind, check):
+    """Save measured physics and per-tick action deltas in the stick table schema."""
     state = np.concatenate(samples)
     control = np.concatenate(actions)
     b = state[:, 19:]
@@ -188,7 +193,7 @@ def trial(ice, j, kind, style):
     impulse[middle] -= impulse[np.flatnonzero(middle) - 1]
     if impulse.min() < -1e-5:
         raise ValueError("Invalid collision difference")
-    constant = np.tile([j, (j // 4) % 5 == 4, style, hand], (len(b), 1))
+    constant = np.tile([j, check, style, hand], (len(b), 1))
     data = np.column_stack(
         (
             constant,
