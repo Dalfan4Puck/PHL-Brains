@@ -333,11 +333,13 @@ def read(mark):
     return row if isinstance(row, dict) else {}
 
 
-def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, say=print):
+def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, hide="even", say=print):
     """Play the shifts that are not there yet. Our brain takes every place of its side, the house player the other side.
 
     One shift is one folder with its tape, and one small file that is written last. So the same call goes on after a stop.
-    brain: a file of net.py, or None for a brain that has learned nothing. Returns the number of finished shifts of this brain."""
+    brain: a file of net.py, or None for a brain that has learned nothing. Returns the number of finished shifts of this brain.
+    hide: may the brain see its own last order? "no" always, "yes" never, "even" not in D02, D04 and D06. A brain that has learned
+    from films can fall in love with its last order and repeat it for ever, so one exam shows both."""
     from phl_brains.ctu import openings
     from research.brain.player import factory
 
@@ -347,7 +349,7 @@ def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, s
         leg = rehearsal
     out, code, begin, longest, broken, there = Path(out), sha(brain), time.monotonic(), 0, 0, 0
     out.mkdir(parents=True, exist_ok=True)
-    make, shifts = factory(brain), shifts or plan()
+    make, shifts = {h: factory(brain, hide=h) for h in (False, True)}, shifts or plan()
 
     def stuck(shift):
         """Two folders and no result: this shift has stopped an earlier start twice, so it comes last."""
@@ -356,8 +358,8 @@ def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, s
 
     for name, start, side in sorted(shifts, key=stuck):
         mark = out / f"{name}-{start}-{COLOURS[side]}.json"
-        old = read(mark)
-        if (old.get("brain"), old.get("seconds"), old.get("game")) == (code, seconds, game) and (out / old["folder"] / "tape.npz").exists():
+        old, hidden = read(mark), hide == "yes" or hide == "even" and int(start[1:]) % 2 == 0
+        if (old.get("brain"), old.get("seconds"), old.get("game"), old.get("hide")) == (code, seconds, game, hidden) and (out / old["folder"] / "tape.npz").exists():
             there += 1
             continue
         if minutes and time.monotonic() - begin + 1.2 * longest > 60 * minutes:
@@ -370,7 +372,7 @@ def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, s
             where = next(p for k in range(1, 1000) if not (p := out / f"{mark.stem}-{k}").exists())
             clock = time.monotonic()
             try:
-                opening, line = openings.schedule([start], mode(name))[0], make()
+                opening, line = openings.schedule([start], mode(name))[0], make[hidden]()
                 result = leg(where, opening, seconds, *((None, line) if side else (line, None)))
                 with np.load(where / "tape.npz", allow_pickle=False) as t:
                     tape = {k: t[k] for k in ("b", "commands")}
@@ -380,7 +382,7 @@ def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, s
                 continue
             still, took = jammed(tape, result["roles"]), time.monotonic() - clock
             a, b = ({k: result["teams"][s][k] for k in TOTALS} | dict(jam=still[s]) for s in (side, 1 - side))
-            write(mark, dict(format=FORMAT, lineup=name, start=start, side=side, brain=code, game=game, seconds=seconds, folder=where.name,
+            write(mark, dict(format=FORMAT, lineup=name, start=start, side=side, brain=code, hide=hidden, game=game, seconds=seconds, folder=where.name,
                              roles=result["roles"], goal=result["goal"], frames=result["frames"], mine=a, theirs=b,
                              same=same_keys(tape["commands"], [i for i in range(5 * side, 5 * side + 4) if result["roles"][i]]),
                              ms=result["callMsMedianP95Max"], took=round(took, 1)))

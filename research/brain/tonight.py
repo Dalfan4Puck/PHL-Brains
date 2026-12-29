@@ -32,7 +32,7 @@ PARTS = "check", "hook", "rink", "lessons", "learn", "exam", "answers", "pack"
 # Hard limits in minutes. Learning gets its own minutes and these on top. Normally they take 1, 2, 1, 15 to 40, 2, 45, 25 and 3
 LIMIT = dict(check=8, hook=8, rink=5, lessons=55, learn=20, exam=80, answers=45, pack=20)
 SIZE = 95e6                                     # bytes of the first zip
-FEW = 10                                        # so many games are enough to learn from
+FEW = 10                                        # so many games are enough to learn from. In the small run two
 
 
 class Halt(Exception):
@@ -181,7 +181,7 @@ def rink(a):
 
 
 def games(a, k):
-    """How many games of people are finished. A file that a stop has cut in half does not count."""
+    """How many games of people there are to learn from. Check games and files that a stop has cut in half do not count."""
     found = a.folder / "found-lessons.json"
     found.unlink(missing_ok=True)
     trouble = run(a, f"{k}-count", me(a, "lessons"), 5)
@@ -199,14 +199,14 @@ def lessons(a):
         n = count["games"]
         if not trouble[-1] or n >= 100:
             break
-    state = "failed" if n < (3 if a.smoke else FEW) else "done" if not trouble[-1] and (a.smoke or n >= 100) else "partly"
+    state = "failed" if n < (2 if a.smoke else FEW) else "done" if not trouble[-1] and (a.smoke or n >= 100) else "partly"
     return dict(state=state, **count, trouble=[wrong, *trouble], said=tail(a.folder / "logs" / "4-lessons.txt", 3, "SUMMARY"))
 
 
 def learn(a):
     """It goes on from its last state, after a stop and after a crash."""
     count, wrong = games(a, 5)
-    if count["games"] < (3 if a.smoke else FEW):
+    if count["games"] < (2 if a.smoke else FEW):
         return dict(state="failed", trouble=[wrong, f"only {count['games']} finished games of people, that is too few to learn from"])
     trouble = []
     argv = ["research.brain.learn", "--lessons", a.lessons_shown, "--out", f"{a.shown}/brain", "--minutes", a.minutes, "--memory-gb", a.memory_gb]
@@ -349,9 +349,9 @@ def find_rink(a):
 
 
 def find_lessons(a):
-    from .corpus import made
+    from .corpus import choose
 
-    names = [p.stem for p in sorted(a.lessons.glob("*.npz")) if made(p)]
+    names = choose(a.lessons, "train")          # exactly what the learning will use
     people = sum(bool(re.fullmatch(r"[GE]\d+", n)) for n in names)
     write(a.folder / "found-lessons.json", dict(games=people, bots=len(names) - people))
     print(people, "games of people,", len(names) - people, "series of bots")
@@ -501,6 +501,19 @@ def summary(a, names):
             yield "The same from D03 to D06. Lessons of other bots begin there, so these starts are not new to him. No lesson begins at D01 or D02"
             yield from exam.lines(seen, base)[1:]
 
+    def orders():
+        """Does it play better when it cannot see its own last order?"""
+        told = []
+        for hidden, word in (False, "sees its last order"), (True, "does not see it"):
+            here = [r for r in rows if r.get("hide") == hidden]
+            if here:
+                a, b = ({k: sum(r[who][k] for r in here) for k in ("gf", "shots", "controlTicks", "jam")} for who in ("mine", "theirs"))
+                minutes = sum(r["frames"] for r in here) / 1800
+                told.append(f"{word}, starts {' '.join(sorted({r['start'] for r in here}))}: {len(here)} shifts, goals {a['gf']}-{b['gf']}, shots {a['shots']}-{b['shots']}, puck "
+                            f"{a['controlTicks'] / 100 / minutes:.1f}-{b['controlTicks'] / 100 / minutes:.1f} s a minute, stuck {a['jam'] / minutes:.1f} s a minute for the side, "
+                            f"same keys {sum(r['same'] or 0 for r in here) / len(here):.0%}")
+        yield from told
+
     def foretold():
         if rows:
             told = [f"{what}: {middle} ({wide}), came {now}" for (what, middle, wide), now in zip(FORECAST, came(rows))]
@@ -510,7 +523,7 @@ def summary(a, names):
         yield from [f"WENT WRONG in {name}: {' '.join(t.split())}" for name, r in parts.items() for t in r.get("trouble", [])[-1:] if t][:5]
 
     out = []
-    for block in head, speed, learning, played, foretold, wrong:
+    for block in head, speed, learning, played, orders, foretold, wrong:
         try:
             out += block()
         except Exception as e:
