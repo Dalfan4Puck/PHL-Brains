@@ -111,5 +111,31 @@ class TestProgress(unittest.TestCase):
         for r in payload["runs"]:
             key = r["id"]
             doc = compare.read(build.DATA / (key + ".json"))
-            self.assertEqual(build.record(self.rows[key], doc), r)
+            frames = json.loads(gzip.decompress((build.DATA / (key + ".json.gz")).read_bytes()))
+            self.assertEqual(build.record(self.rows[key], doc, frames), r)
             self.assertTrue((build.SITE / "film" / (key + ".html")).is_file())
+
+    def test_controls_and_published_comparison_links(self):
+        raw = (build.SITE / "results.js").read_text(encoding="utf8")
+        data = json.loads(raw.removeprefix("window.PHL_RESULTS=").rstrip(";\n"))
+        pairs = data["comparisons"]
+        self.assertTrue(any(c["first"] == "s5-dev" and c["second"] == "s5-control" for c in pairs))
+        with (build.ROOT / "changes.csv").open(encoding="utf8", newline="") as file:
+            rows = list(csv.DictReader(file))
+        self.assertEqual({r["second"] for r in rows}, {c["second"] for c in pairs})
+        for c in pairs:
+            self.assertTrue((build.SITE / c["page"]).is_file())
+            self.assertTrue((build.ROOT / c["report"]).is_file())
+            first, second = [build.DATA / (c[key] + ".json") for key in ("first", "second")]
+            compare.compare(first, second)
+            measures = [row for row in rows if row["second"] == c["second"]]
+            self.assertTrue(
+                {"margin", "unresolved", "control", "consistency", "quality", "targetShare"}
+                <= {v["measure"] for v in measures}
+            )
+            for x in measures:
+                self.assertLessEqual(int(x["usable"]), int(x["starts"]))
+                if x["change"]:
+                    self.assertAlmostEqual(float(x["change"]), float(x["candidate"]) - float(x["baseline"]))
+                if x["omitLow"]:
+                    self.assertLessEqual(float(x["omitLow"]), float(x["omitHigh"]))

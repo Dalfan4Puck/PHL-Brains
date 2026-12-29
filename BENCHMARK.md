@@ -9,6 +9,7 @@ One custom forward per side, matched house skaters and goalies. **Edge versus Ru
 | Run | Use | Ice time |
 |---|---|---|
 | Ladder | Find failures in ten formats | 24 attempts, 12 s each at most |
+| [Practice](#choose-a-practice-set) | Check a skill across six situations in one or more formats | 12 shifts per format, 12 s solo or 30 s team cap |
 | 5v5 development | Iterate on six situations, each played from both sides | 12 shifts, at most 6 min |
 | 5v5 public test | Freeze the brain and check 18 other starts | 36 shifts, at most 18 min |
 | Identical entries | Check repeatability and bias by color | Re-run complete pairs with the same setup |
@@ -31,12 +32,55 @@ Edit the new brain. Keep the official runner unchanged. The [programming referen
 
 ```sh
 python -m phl_brains check my.brain.json
+python -m progress.opportunities local/base edge my.brain.json
 python -m phl_brains match play my.brain.json --against rush --build B1692 --set dev --tapes --out local/trial
 python -m phl_brains match audit local/trial my.brain.json --against rush
 python -m phl_brains match compare local/base local/trial
 ```
 
+The [opportunity check](progress/opportunities.py) follows the candidate from red to blue and counts command differences on the original observations, with separate memory for each entry. It keeps observation logs local. A low count can mean a skill rarely came up in that set. See [the Stride experiment](progress/STRIDE.md).
+
 A replay file named `match.brain.html` opens locally. Filter for shots, stickhandling, transfers or turnovers. Compare the same start in the same color. Make sure the candidate actually changed a decision. A rule firing can still set the same value as the house player. Use `--resume` with the original arguments if the run was interrupted.
+
+### Choose a practice set
+
+Use [the six-start table](progress/practice.md) to pick a skill and see what happened in full-line play. With Python alone, read all ten published rows or just the ones you care about.
+
+```sh
+python -m progress.practice
+python -m progress.practice --formats 1v0 1v0-g 1v1-g 2v2-g 4v4 5v5
+```
+
+With Windows and [local setup](SANDBOX.md), compare a change in a drill and a full line. Start with a copy of Edge and edit the new file before the second play command.
+
+```sh
+python -m progress.practice --play edge --formats 2v2-g 5v5 --out local/reference
+python -m progress.practice --play my.brain.json --formats 2v2-g 5v5 --out local/experiment --compare local/reference
+python -m progress.practice --view local/experiment --formats 2v2-g 5v5 --compare local/reference
+```
+
+Each run defaults to Rush and B1692. Pick the same `--against`, `--build` and formats for a local comparison. Each format covers six paired starts. Omitting `--formats` runs **120 shifts**. The two solo sets use S01–S06 with a 12 s cap. The eight contested sets use D01–D06 with a 30 s cap. The 5v5 row is the development set. Use the public test only after freezing the candidate.
+
+Practice saves all tapes, audits each format and writes `practice.md` with a link to each scorecard. Keep the console comparison or rerun it with `--view`. Use `--resume` with the original play arguments after an interruption. To find a specific turning point, pass the two individual format folders to `python -m progress.pairs local/reference/2v2-g local/experiment/2v2-g --locate`.
+
+### Repeat the baseline
+
+```sh
+python -m phl_brains match play edge --against rush --build B1692 --set dev --tapes --out local/base-again
+python -m phl_brains match audit local/base-again edge --against rush
+python -m progress.pairs local/base local/trial --repeat local/base-again --film local/comparison.html
+python -m progress.pairs local/base local/base-again --locate
+```
+
+Look at **change** alongside **control change**, which repeats the original matchup with no edits. Read **drop one start** as the smallest and largest changes after removing each pair in turn. The tool removes both colors together and recalculates the rates from the remaining counts. Missing opportunities stay blank. The range describes sensitivity to specific plays. It is not a confidence interval. One repeat cannot establish how much variation is normal.
+
+Open `local/comparison.html` for a synchronized before-and-after view. Select the starting play and color. The Δ in the list marks starts with at least one changed recording. **Jump to change** starts one second before the first different position at 30 Hz, rounded to centimetres. You can also [watch the two unmodified runs](https://dalfan4puck.github.io/PHL-Brains/repeat.html?start=D04&side=1&jump=1). The viewer and counters work offline.
+
+The [development repeat](progress/control.md) finished 1–1 both times. Ten shifts were identical. On D01 and D04 the first difference in native state came before any difference in applied controls. `--locate` compares the two local detailed tapes with NumPy. A game install is unnecessary to check the published summary.
+
+```sh
+python -m progress.pairs progress/runs/s5-dev.json progress/runs/s5-control.json --film local/repeat.html
+```
 
 ### Freeze before the public test
 

@@ -20,6 +20,8 @@ We want bots that read a play, win the puck and do something useful with it. A f
 
 You can study any of these, or bring your own. An idea can help a playmaker and hurt a shooter. Show the difference before averaging across situations. We want competing approaches and player styles.
 
+[Try these goals in ten practice formats](progress/practice.md). To see how a matchup can hide a problem, [watch a winning player get stuck](progress/STRIDE.md). The example changes one input and follows it from individual play to 5v5.
+
 ## Choose your setup
 
 - **Have Python only?** [Watch a recorded approach](PICKUP.md), analyze a game, test an existing claim or review a pull request. The small pickup task ends just before a touch and isolates one skill. You can also train an [editable entry](examples/train_pickup.py) and ask someone with the game to test it.

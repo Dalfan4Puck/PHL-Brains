@@ -1,6 +1,6 @@
 # Team progress
 
-[**Explore the scoreboard and replays**](https://dalfan4puck.github.io/PHL-Brains/) · [Results by team](results.csv) · [Human observations](human.csv) · [Catalog](experiments.csv)
+[**Explore the scoreboard and replays**](https://dalfan4puck.github.io/PHL-Brains/) · [Six-start practice](practice.md) · [Paired changes](changes.csv) · [Results by team](results.csv) · [Human observations](human.csv) · [Catalog](experiments.csv)
 
 [Current discussion](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [Run the same experiment](../BENCHMARK.md) · [Participants](../participants/README.md) · [Pickup v1 results](../benchmarks/v1/README.md)
 
@@ -10,8 +10,9 @@ Each entry changes one forward. House teammates and goalies are matched. Each te
 
 | Set | Shifts | Goals | Edge W–D–L | Time in control | Retained handles | Passes | On target | Edge or high |
 |:--|--:|--:|--:|--:|--:|--:|--:|--:|
-| [5v5 development](https://dalfan4puck.github.io/PHL-Brains/?run=s5-dev) | 12 | 1–1 | 1–4–1 | 18.2% / 19.1% | 68 / 79 | 12 / 8 | 7 of 10 / 2 of 5 | 0 of 7 / 0 of 2 |
-| [5v5 public test](https://dalfan4puck.github.io/PHL-Brains/?run=s5-test) | 36 | 4–1 | 4–13–1 | 19.2% / 17.0% | 209 / 182 | 34 / 25 | 7 of 22 / 6 of 20 | 2 of 7 / 2 of 6 |
+| [5v5 development](https://dalfan4puck.github.io/PHL-Brains/?run=s5-dev) | 12 | 1–1 | 1–4–1 | 19.7% / 19.1% | 76 / 81 | 12 / 10 | 7 of 9 / 3 of 6 | 0 of 7 / 1 of 3 |
+| [5v5 repeat](https://dalfan4puck.github.io/PHL-Brains/?run=s5-control) | 12 | 1–1 | 1–4–1 | 19.7% / 18.9% | 75 / 79 | 13 / 10 | 7 of 10 / 3 of 6 | 0 of 7 / 1 of 3 |
+| [5v5 public test](https://dalfan4puck.github.io/PHL-Brains/?run=s5-test) | 36 | 4–1 | 4–13–1 | 19.4% / 16.8% | 209 / 177 | 36 / 25 | 7 of 22 / 6 of 20 | 2 of 7 / 2 of 6 |
 
 Read paired values as **Edge / Rush**. Control, kept handles and completed passes use the human-compatible tracker at 30 Hz. Shots and locations use physics at 100 Hz. These are **team** measures. Compare the two featured forwards in the physics view on the scoreboard.
 
@@ -23,7 +24,23 @@ In the public test, two of the five goals came straight from a tracked shot. Wat
 
 On [D06 with Edge in blue](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=12&time=26.09), a shot met the goalie, then the next shot scored. The 30 Hz estimate put the goal near the edge. Contact tracking located it farther inside. Keep both readings when diagnosing aim. On [D01](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=1), look at how little control a forward can have in a recovery start.
 
+### What the comparison suggests
+
+On the public test, **63.8%** of the clock had no clear carrier and **55.6%** was loose outside completed plays. In the 1,116 comparable PHL windows the median game had 71.5% and 68.4% respectively. Both teams kept the puck through about three quarters of their qualifying handles. The median for the matched human sample was 65.4%.
+
+Possession alone could make the bots look unusually strong. **Shot placement tells a different story.** On the common replay tracker, Edge's team placed 2 of 7 on-frame attempts at an edge or high, Rush's 2 of 6. The matched PHL median was 50%. Inspect the choices under pressure before deciding to take more shots. Thirteen on-frame attempts leave considerable uncertainty.
+
+### What happens if we change nothing?
+
+The [development repeat](control.md) uses the same entries and environment. Ten of twelve shift records matched. The native state changed first on D01 (17.93 s) and D04 (21.72 s) with Edge in blue. On the D04 repeat, the blue team completed an extra transfer at 24.18 s. The next release at 24.35 s [hit the post](https://dalfan4puck.github.io/PHL-Brains/film/s5-control.html?shift=8&time=23.18). [Watch both runs on one clock](https://dalfan4puck.github.io/PHL-Brains/repeat.html?start=D04&side=1&jump=1). The 30 Hz footage first shows a different rounded position at 21.87 s. Use `--locate` to find earlier changes in the 100 Hz tapes. Keep that repeat out of the sample of distinct starts.
+
+### A skater who wins and still gets stuck
+
+In [1v1 with goalies](https://dalfan4puck.github.io/PHL-Brains/?run=team-1v1-g), Edge won 1–0 but spent 27.43 s moving slowly at the boards while the puck was far away. In [2v2](https://dalfan4puck.github.io/PHL-Brains/?run=team-2v2-g), Edge had more control and one extra completion but no shots on target in a 0–3 loss. [Follow an experiment](STRIDE.md) testing whether the same input helps across both formats and a full line.
+
 ## Ten situations to try
+
+Use the [six-start practice table](practice.md) for one row per format. It covers 120 shifts including the 5v5 development set. Each entry tries both sides of every contested situation. [Run the same practice](../BENCHMARK.md#choose-a-practice-set).
 
 | Start | What the film shows |
 |:--|:--|
@@ -33,7 +50,7 @@ On [D06 with Edge in blue](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.
 | [3v2](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-3v2-g) · [3v3](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-3v3-g) | Look for the extra pass out of pressure. Both include goalies. |
 | [4v4](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-4v4) · [5v5](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-5v5) | A [59 m goal](https://dalfan4puck.github.io/PHL-Brains/film/ladder-4v4.html?shift=1&time=4.37) by a house defender counted in 4v4. The nets were empty. Test a contribution to full-line play with both goalies on the ice. |
 
-The ladder is a short survey with a 12 s cap. Keep these 24 attempts separate from development and public test results. In solo drills the two players take turns against the same setup.
+The ladder is a separate short survey with a 12 s cap. Keep these 24 attempts separate from development and public test results. In solo drills the two players take turns against the same setup.
 
 ### Six solo starts on the same ice
 
@@ -46,13 +63,13 @@ These are 100 Hz counts for Edge / Rush. Each skater gets the same six situation
 
 ## Human hockey reference
 
-> The first archive uses the original CTU S5 reference. A correction to the fallen-player flag removed 152 frames of estimated human possession and two inferred completions across 120 games. It leaves the published B1692 medians below unchanged at their displayed precision. The updated reference and repeat runs are in review.
+> The [initial archive](https://github.com/Dalfan4Puck/PHL-Brains/tree/b4a3c8acdbb93d10ab2f541a7acf15c2c136270b/progress) remains available. CTU S5 v1.1 corrects the human fallen-player flag. It removed 152 frames of estimated human control and two inferred completions across 120 games. The B1692 medians below are unchanged at their displayed precision. We reran all 96 original shifts with the same player entries. The 4–1 public-test score held, and 33 of its 36 shift records matched exactly. Changes in bot counters reflect separate simulations. The correction affects the human reference.
 
 These are [measured ranges](../phl_brains/ctu/humans.json) over **120 full-length training games**. We kept 3,484,735 full-strength frames and grouped them by game build. Values are per game, pooled across both teams. Brackets contain the middle half of games. The other 30 games are reserved for development and public testing.
 
 | Measure | B1692 · 62 games | B1572 · 58 games |
 |:--|--:|--:|
-| No clear control | 71.6% [69.5–73.9%] | 71.7% [70.2–74.8%] |
+| No clear control | 71.6% [69.5–73.9%] | 71.8% [70.2–74.8%] |
 | Loose outside completed plays | 68.5% [66.4–70.7%] | 68.7% [66.6–70.7%] |
 | Team time in control | 14.2% [13.0–15.2%] | 14.1% [12.6–14.9%] |
 | Retained handles / team-minute | 8.41 [7.16–9.72] | 8.42 [6.91–9.28] |
@@ -73,7 +90,7 @@ Report a result in [the room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1
 
 ## Reproduce or add a measurement
 
-Follow [Windows setup](../SANDBOX.md) for the simulation. Use the [same build and commands](../BENCHMARK.md). Each replay links to a run in this catalog. On the scoreboard, **Run data** opens the counters and **Source commit** identifies the code used.
+Follow [Windows setup](../SANDBOX.md) for the simulation. Use the [same build and commands](../BENCHMARK.md). Each replay links to a run in this catalog. On the scoreboard, **Run data** opens the counters and **Source release** or **Source commit** identifies the code used. The reference series is pinned to [ctu-s5-v1.1](https://github.com/Dalfan4Puck/PHL-Brains/tree/ctu-s5-v1.1).
 
 ```sh
 python -m phl_brains match play edge --against rush --build B1692 --set dev --tapes --out local/edge-dev
@@ -84,7 +101,9 @@ python -m progress.collect my-dev local/edge-dev edge --against rush
 
 If the recorded and local setups differ, run your own local baseline before comparing a new brain. `progress.collect` reruns the audit locally and writes the scorecard and a compressed sequence of rink coordinates to `local/review`. It never posts. For a ladder, point it at one stage directory. A comment linking your branch and evidence in [the room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) is enough to propose a result.
 
-For maintainers, review the brain, the experiment and an independent run first. Check the two numeric files for unexpected data before placing them in [runs](runs). Add one row to [experiments.csv](experiments.csv) with a unique ID, UTC date, player labels, stage, public contributor and the 40-character commit used. Keep the original baseline. Use `research` for a custom schedule, `replication` for a rerun and `control` for a repeatability check. Use `development` and `public test` only for their prescribed paired sets.
+For maintainers, review the brain, the experiment and an independent run first. Check the two numeric files for unexpected data before placing them in [runs](runs). Add one row to [experiments.csv](experiments.csv) with a unique ID, UTC date, player labels, stage, public contributor and the 40-character commit used. Keep the original baseline. Use `practice` for a six-start small-team series, `research` for a custom schedule, `replication` for a rerun and `control` for a repeatability check. Use `development` and `public test` only for their prescribed paired sets.
+
+For a direct comparison, add the original ID, new ID and optional unchanged repeat ID to [comparisons.csv](comparisons.csv). Keep one row per new experiment. The build checks the opponent and schedule, generates a synchronized film, and adds the measured differences to [changes.csv](changes.csv). Its fraction rows use 0 to 1, so a change of 0.01 is one percentage point. For a control, use the same entries on both sides of the comparison.
 
 ```sh
 python -m progress.build

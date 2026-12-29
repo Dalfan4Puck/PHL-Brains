@@ -58,14 +58,16 @@ function paint(canvas,item,frame,sim){
     line(a[2],a[0],b[2],b[0],"rgba(7,35,54,"+(10-k+i)*.065+")",.35);
   }
   for(let j=0;j<10;j++){
+    if(item.roles&&!item.roles[j])continue;
     const a=3+j*4,x=f[a+1],y=f[a],tx=f[a+3],ty=f[a+2],c=colors[j<5?0:1];
     line(x,y,tx,ty,"#10273f",.24);
     dot(tx,ty,.32,c,"white",.11);
   }
   for(let j=0;j<10;j++){
+    if(item.roles&&!item.roles[j])continue;
     const a=3+j*4,x=f[a+1],y=f[a],c=colors[j<5?0:1];
     const entry=sim&&j%5===0;
-    const t=j%5===4?"G":entry?(j===side*5?"A":"B"):"";
+    const t=j%5===4?"G":entry?(d.solo||j===side*5?"A":"B"):"";
     if(entry)dot(x,y,1.75,"#ccf5eb","#087b6d",.28);
     dot(x,y,t?1.35:1.13,c,"white",.26);
     if(t){
@@ -91,7 +93,7 @@ function draw(){
   $("progress").setAttribute("aria-valuetext",seconds(frame));
   for(let n=0;n<2;n++){
     const r=duo[n], ended=frame>=r.n;
-    paint($("sheet"+n),r,frame,n===0);
+    paint($("sheet"+n),r,frame,n===0||d.comparison);
     $("elapsed"+n).textContent=timeText(Math.min(frame,r.n))+" / "+seconds(r.n);
     const e=r.events.filter(e=>e.frame+1<=frame&&e.frame+46>=frame).at(-1);
     $("message"+n).textContent=ended?"Recording ended":e?role(e.actor)+" · "+describe(e):"Red →   ·   Blue ←";
@@ -126,11 +128,23 @@ function stats(){
   const count=(a,b)=>b?a+" / "+b:"—";
   for(const [label,value] of [
     ["Time played",r=>seconds(r.n)],
+    ...(d.comparison?[
+      ["Goal",r=>r.goal>0?"For":r.goal<0?"Against":"—"],
+      ["Time in control",r=>r.control.toFixed(1)+"%"]
+    ]:[]),
     ["Loose outside completed plays",r=>r.loose.toFixed(1)+"%"],
     ["Kept / attempted handles",r=>count(r.kept,r.moves)],
-    ["Completed passes",r=>r.passes],
-    ["On frame / hard attempts",r=>count(r.targets,r.shots)],
-    ["Edge or high / on frame",r=>count(r.placed,r.targets)],
+    ...(d.solo||d.mode==="1v1"||d.mode==="1v1-g"?[]:[["Completed passes",r=>r.passes]]),
+    ...(d.comparison?[
+      ["On target / shots",r=>count(r.onTarget,r.attempts)],
+      ["Edge or high / on target",r=>count(r.located,r.onTarget)],
+      ["Forward control",r=>r.blade.toFixed(2)+" s"],
+      ["Forward best sequence",r=>r.run],
+      ["Forward stops by boards",r=>r.stops.toFixed(2)+" s"]
+    ]:[
+      ["On frame / hard attempts",r=>count(r.targets,r.shots)],
+      ["Edge or high / on frame",r=>count(r.placed,r.targets)]
+    ])
   ]){
     const line=el("tr",""),head=el("th",label);head.scope="row";
     line.append(head,...duo.map(r=>el("td",value(r))));table.append(line);
@@ -145,9 +159,14 @@ function entry(n,at){
   $("bot").textContent="A · "+d.players[0]+"   /   B · "+d.players[1];
   $("single").href="../film/"+d.id+".html?shift="+(d.pair*2+side+1);
   $("phl").textContent="PHL · "+d.game;
+  eventMenus(["Bot","Human"]);
+  stats();
+  seek(at);
+}
+function eventMenus(labels){
   for(const [j,p] of duo.entries()){
     const sel=$("events"+j);
-    const who=j===0?"Bot":"Human";
+    const who=labels[j];
     sel.replaceChildren(new Option(who+" events · "+p.events.length,""));
     for(const e of p.events){
       const f=e.frame+1;
@@ -159,11 +178,74 @@ function entry(n,at){
       sel.selectedIndex=0;
     };
   }
+}
+function pairedSheet(n,at){
+  side=n;
+  const shift=d.shifts[d.pair*2+side];
+  duo=shift.pair;
+  for(const p of duo)if(!p.points)unpack(p);
+  limit=Math.max(...duo.map(i=>i.n));
+  $("scene").value=d.schedule[d.pair][0];
+  $("progress").max=limit;
+  $("side").value=side;
+  const rival=d.players[2],replay=d.solo&&side;
+  const team=d.solo?"Solo":side?"Blue":"Red";
+  const name=i=>d.solo?"A · "+(replay?rival:d.players[i]):"A · "+d.players[i]+"   /   B · "+rival;
+  $("bot").textContent=name(0);
+  $("phl").textContent=name(1);
+  $("team").textContent=team+(d.solo?" attempts":" · A's team");
+  $("origin").textContent=shift.changed==null?
+    "All recorded positions match at 30 Hz. Inputs and sub-frame physics can still differ.":
+    "First different recorded frame at "+seconds(shift.changed)+". Jump to one second before it.";
+  $("jump").disabled=shift.changed==null;
+  $("jump").onclick=()=>seek(shift.changed-30);
+  $("find").disabled=d.shifts.every((p,i)=>p.changed==null||i===d.pair*2+side);
+  $("find").onclick=()=>{
+    for(let k=1;k<d.shifts.length;k++){
+      const j=(d.pair*2+side+k)%d.shifts.length;
+      if(d.shifts[j].changed!=null){
+        d.pair=Math.floor(j/2);
+        pairedSheet(j%2,d.shifts[j].changed-30);
+        return;
+      }
+    }
+  };
+  try{
+    const href=new URL(location.href);
+    href.searchParams.set("side",side);
+    href.searchParams.set("start",$("scene").value);
+    history.replaceState(null,"",href);
+  }catch{}
+  eventMenus(["First","Second"]);
   stats();
   seek(at);
 }
-function init(){
-  d=JSON.parse($("archive").textContent);
+function prepareComparison(){
+  $("edition").textContent=d.mode+"  /  "+d.build+"  /  CTU S5";
+  $("title").textContent=d.repeat?"Replay the same matchup":"Compare two entries";
+  $("explain").textContent=d.repeat?
+    "Identical entries and starts. Look for variation between runs.":
+    (d.solo?"Each player takes a separate attempt.":"A changes. B and the house lineup stay fixed.")+" Compare both sides of the same start.";
+  for(const [i,[id,kind]] of d.schedule.entries()){
+    const different=d.shifts.slice(i*2,i*2+2).some(p=>p.changed!=null);
+    $("scene").append(new Option(id+" · "+kind+(different?" · Δ":""),id));
+  }
+  for(const n of [0,1]){
+    const label=d.solo?(n?"Fixed opponent":"Test skater"):"A in "+(n?"blue":"red");
+    $("side").append(new Option(label,String(n)));
+  }
+  $("scene").onchange=()=>{
+    d.pair=$("scene").selectedIndex;
+    pairedSheet(side,0);
+  };
+  $("side").onchange=()=>pairedSheet(Number($("side").value),Math.floor(step));
+  const found=d.schedule.findIndex(([id])=>id===query.get("start"));
+  const changed=d.shifts.findIndex(p=>p.changed!=null);
+  d.pair=found>=0?found:changed>=0?Math.floor(changed/2):0;
+  const n=query.has("side")?Number(query.get("side")==="1"):found<0&&changed>=0?changed%2:0;
+  pairedSheet(n,query.get("jump")==="1"?(d.shifts[2*d.pair+n].changed||0)-30:0);
+}
+function human(){
   for(const p of [...d.plays,d.other])unpack(p);
   $("back").href="../index.html?run="+d.id;
   $("origin").textContent="Human example · "+d.game+", interval "+d.interval+", frame "+d.frame+
@@ -185,6 +267,12 @@ function init(){
       history.replaceState(null,"",href);
     }catch{}
   };
+  entry(query.get("side")==="1"?1:0,0);
+}
+function init(){
+  d=JSON.parse($("archive").textContent);
+  if(d.comparison)prepareComparison();
+  else human();
   $("progress").oninput=()=>seek(Number($("progress").value));
   $("play").onclick=()=>playing(!active);
   $("prev").onclick=()=>seek(Math.floor(step)-1);
@@ -201,7 +289,6 @@ function init(){
       if(!e.repeat)playing(!active);
     }
   });
-  entry(query.get("side")==="1"?1:0,0);
   $("study").hidden=false;
 }
 try{init()}catch(error){

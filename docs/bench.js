@@ -23,9 +23,32 @@ const data=window.PHL_RESULTS;
 function film(n=0,time=0){
   return "film/"+active.id+".html?shift="+(n+1)+"&time="+Math.max(0,time-1).toFixed(2);
 }
+function partner(r){
+  return !r.solo&&r.mode!=="1v1"&&r.mode!=="1v1-g";
+}
+function promptFor(r){
+  if(r.stage==="control")return "How much changes when the same two players repeat the same starts?";
+  const question={
+    "1v0":"Can the skater keep control through a turn and release from both wings?",
+    "1v0-g":"Can the skater move the goalie and find space high or wide?",
+    "1v1":"Can the skater win the puck and protect it through the first challenge?",
+    "1v1-g":"Can the skater shield the puck from a stick and create a shot?",
+    "2v1-g":"Can the extra skater draw the defender and create an open shot?",
+    "2v2-g":"Can a pass beat pressure and leave a teammate in control?",
+    "3v2-g":"Can the short side close a lane without leaving the far post open?",
+    "3v3-g":"Can the third skater get open and help a teammate escape pressure?",
+    "4v4":"Can the team protect an empty net after losing the puck?"
+  };
+  return question[r.mode]||"How well do the bots control the puck, create chances and finish?";
+}
 function showScore(){
   const r=active,[a,b]=r.goals;
-  set("format",r.mode+"  /  "+r.stage);
+  set("question",promptFor(r));
+  for(const a of document.querySelectorAll("[data-match]")){
+    if(a.dataset.match===r.id)a.setAttribute("aria-current","page");
+    else a.removeAttribute("aria-current");
+  }
+  set("format",lineup(r)+"  /  "+(r.stage==="control"?"repeat":r.stage));
   set("sample",r.shifts+(r.solo?" attempts":" shifts")+" · "+r.seconds.toFixed(1)+" s");
   $("teams").replaceChildren(make("span","name a",r.candidate),
     add(make("span","goals"),String(a),make("i","","–"),String(b)),make("span","name b",r.opponent));
@@ -35,13 +58,14 @@ function showScore(){
   for(const [name,values] of [
     ["Time in control",r.common.map(m=>pct(m.rates.control))],
     ["Retained handles",r.common.map(m=>m.counts.kept)],
-    [r.solo?"Shots from 8+ m on target":"Passes completed",r.solo?r.teams.map(x=>x.longTargets):r.common.map(m=>m.counts.passes)],
+    [!partner(r)?"Shots from 8+ m on target":"Passes completed",!partner(r)?r.teams.map(x=>x.longTargets):r.common.map(m=>m.counts.passes)],
     ["On target / attempts",r.teams.map(m=>ratio(m.targets,m.shots))]
   ]){
     $("facts").append(add(make("div","fact"),make("b","",values[0]),make("span","",name),make("b","",values[1])));
   }
   $("watch").href=film();
-  $("across").hidden=!!windows;
+  $("repeat").hidden=r.id!=="s5-control";
+  $("across").hidden=!!windows||!$("repeat").hidden;
   $("peer").hidden=!windows;
   if(windows)$("peer").href=peerLink(active.pairs[0]);
 }
@@ -154,7 +178,7 @@ function showMetrics(){
   $("rows").replaceChildren();
   $("legend").replaceChildren(...labels.map(badge));
   if(physics){
-    set("flowHelp","Actual simulation contacts. A keeper interception counts on target only if the incoming path was inside the goal. Forward rows cover the two featured players.");
+    set("flowHelp","Actual simulation contacts. A keeper interception counts on target only if the incoming path was inside the goal. From forward control down, rows cover the two featured players. Backhand and forehand count only time with a clear blade face. Board and net time includes brief bumps.");
     const team=active.teams,players=active.players;
     const addRow=(name,source,key,den,fmt=String)=>{
       const values=source.map(t=>den?(t[den]?t[key]/t[den]:null):t[key]);
@@ -162,7 +186,7 @@ function showMetrics(){
       row(name,values,texts,den?1:Math.max(1,...values)*1.07);
     };
     addRow("Team contact control",team,"controlTicks",null,secs);
-    if(!active.solo)addRow("Clean transfers",team,"transfers");
+    if(partner(active))addRow("Clean transfers",team,"transfers");
     addRow("On target / attempts",team,"targets","shots");
     addRow("Edge or high / on target",team,"placed","targets");
     addRow("High corners",team,"corners");
@@ -174,12 +198,19 @@ function showMetrics(){
     addRow("Forward control",players,"controlTicks",null,secs);
     addRow("Forward moving with control",players,"movingTicks",null,secs);
     addRow("Longest forward carry",players,"longestTicks",null,secs);
+    if(!active.solo)addRow("Forward control under pressure",players,"pressureTicks",null,secs);
     addRow("Forward kept after a move",players,"keptMoves","moves");
+    addRow("Longest retained sequence",players,"longestSequence");
+    addRow("Backhand contact time",players,"backhandTicks",null,secs);
+    addRow("Forehand contact time",players,"forehandTicks",null,secs);
     if(!active.solo){
       addRow("Forward kept under pressure",players,"keptPressuredMoves","pressuredMoves");
       addRow("Forward turnovers",players,"turnovers");
     }
     addRow("Forward on target",players,"targets","shots");
+    addRow("Forward sprint time",players,"sprintTicks",null,secs);
+    addRow("Forward on boards",players,"wallTicks",null,secs);
+    addRow("Forward on net frame",players,"netTicks",null,secs);
     addRow("Commands changed",players,"changed","decisions");
   }else{
     let context="Full-strength human ranges are omitted for this format.";
@@ -191,7 +222,7 @@ function showMetrics(){
     }
     set("flowHelp","One motion tracker for both teams. "+context);
     for(const [key,name,percent] of measures){
-      if(active.solo&&key==="passesPerMinute")continue;
+      if(!partner(active)&&key==="passesPerMinute")continue;
       const values=active.common.map(m=>m.rates[key]);
       const band=human?human.ranges[key]:null;
       const limit=percent?1:Math.max(.01,...values,band?band.p75:0)*1.1;
@@ -204,6 +235,24 @@ function showMetrics(){
 }
 
 function showPairs(){
+  const stops=$("stops");
+  stops.replaceChildren();
+  stops.hidden=!active.stops;
+  if(active.stops){
+    stops.append("Long stops by the boards, away from the puck · ");
+    for(const [i,episodes] of active.stops.entries()){
+      const total=episodes.reduce((s,e)=>s+e.frames,0)/30;
+      if(i)stops.append("  /  ");
+      const text=labels[i]+" "+total.toFixed(2)+" s";
+      if(!episodes.length){stops.append(text);continue}
+      const top=episodes.reduce((a,b)=>a.frames>=b.frames?a:b);
+      const link=make("a","",text+" ↗");
+      link.href=film(top.shift,top.frame/30);
+      link.title="Watch the longest stop ("+(top.frames/30).toFixed(2)+" s)";
+      stops.append(link);
+    }
+    if(active.stops.some(row=>row.length))stops.append(". Select a time to see the longest stop.");
+  }
   set("caseHelp","Numbers read "+labels.join(" / ")+". "+(active.solo?"Each skater gets a separate attempt.":"Choose the color "+labels[0]+" wore."+ (windows?" Choose PHL for the human comparison.":"")));
   $("pairs").replaceChildren();
   for(const [i,p] of active.pairs.entries()){
@@ -233,16 +282,66 @@ function showPairs(){
 function showSource(){
   const r=active;
   const cmd=r.stage==="ladder"?"ladder":"play";
-  const schedule=r.stage==="development"?"dev":r.stage==="public test"?"test":r.stage==="skills"?"skills":null;
+  const schedule=["development","practice"].includes(r.stage)?"dev":r.stage==="public test"?"test":r.stage==="skills"?"skills":null;
   let options=cmd==="ladder"?"":" --format "+r.mode+(schedule?" --set "+schedule:" --starts "+r.pairs.map(x=>x.start).join(" "));
   options+=" --seconds "+r.cap;
   const action="python -m phl_brains match "+cmd+" "+r.entries[0]+" --against "+r.entries[1];
   $("command").textContent=action+options+" --build "+r.game+" --tapes --out local/"+r.id;
   $("details").textContent=r.date+" · "+r.contributor+" · Puck "+r.game+" · CTU "+r.ctu+" S5. "+
       r.actions.toLocaleString("en-US")+" entrant decisions. "+(cmd==="ladder"?"This runs all ten stages. ":"")+
-      "Follow the local setup guide first."+(r.entries.some(n=>n.endsWith(".json"))?" Save each custom entry from its source commit using the filename below.":"");
-  $("source").href=url+"/commit/"+r.commit;
+      "Follow the local setup guide first."+(r.entries.some(n=>n.endsWith(".json")&&!n.startsWith("examples/"))?" Save each custom entry from its source commit using the filename below.":"");
+  const released=r.commit.startsWith("ctu-s5-");
+  $("source").href=url+(released?"/tree/":"/commit/")+r.commit;
+  set("source",released?"Source release":"Source commit");
   $("report").href=url+"/blob/main/progress/runs/"+r.id+".json";
+}
+function checkComparison(){
+  const options=(data.comparisons||[]).filter(c=>c.first===active.id||c.second===active.id);
+  $("check").hidden=!options.length;
+  if(!options.length)return;
+  const order=options.slice().sort((a,b)=>Number(a.second==="s5-control")-Number(b.second==="s5-control"));
+  const get=id=>data.runs.find(r=>r.id===id);
+  const same=(a,b)=>a.brains[0]===b.brains[0];
+  const name=c=>{
+    const a=get(c.first),b=get(c.second);
+    return same(a,b)?"Repeat "+a.candidate+" vs "+a.opponent:a.candidate+" → "+b.candidate+" vs "+a.opponent;
+  };
+  $("compareSelect").hidden=order.length<2;
+  $("contrast").replaceChildren(...order.map((c,i)=>new Option(name(c),String(i))));
+  const display=()=>{
+    const c=order[Number($("contrast").value)];
+    const a=get(c.first),b=get(c.second),cloned=same(a,b);
+    set("checkTitle",cloned?"How much did an identical matchup vary?":"Did "+b.candidate+" improve on "+a.candidate+"?");
+    set("checkNote",name(c)+". "+a.pairs.length+" paired starts. "+
+      (cloned?"Both entries stayed fixed.":"Only the featured entry changes.")+
+      (a.solo?" Each player gets a separate attempt.":" The opponent stays "+b.opponent+".")+
+      " Control, handling, passes and slow stops use 30 Hz. Shot and contact counts use 100 Hz.");
+    const heading=add(make("tr"),th("Measure"),th(cloned?"First":a.candidate),th(cloned?"Repeat":b.candidate));
+    $("checkHead").replaceChildren(heading);
+    const score=r=>r.common[0],team=r=>r.teams[0],player=r=>r.players[0];
+    const tbody=$("checkRows");
+    tbody.replaceChildren();
+    const addStat=(label,val)=>{
+      const h=make("th","",label);h.scope="row";
+      tbody.append(add(make("tr"),h,make("td","",val(a)),make("td","",val(b))));
+    };
+    addStat(a.solo?"Goals":"Goals for – against",r=>a.solo?r.goals[0]:r.goals.join(" – "));
+    addStat("No clear control",r=>pct(score(r).rates.free));
+    addStat("Loose outside plays",r=>pct(score(r).rates.unresolved));
+    addStat("Team control",r=>pct(score(r).rates.control));
+    addStat("Retained handles / moves",r=>ratio(score(r).counts.kept,score(r).counts.moves));
+    if(partner(a))addStat("Passes completed",r=>score(r).counts.passes);
+    addStat("On target / shots",r=>ratio(team(r).targets,team(r).shots));
+    addStat("Edge or high / on target",r=>ratio(team(r).placed,team(r).targets));
+    if(!a.solo)addStat("Opposing shots on target",r=>r.teams[1].targets);
+    addStat("Forward control",r=>secs(player(r).controlTicks));
+    addStat("Forward on boards",r=>secs(player(r).wallTicks));
+    addStat("Forward slow stops by boards",r=>(r.stops[0].reduce((s,t)=>s+t.frames,0)/30).toFixed(2)+" s");
+    $("dual").href=c.page+"?jump=1";
+    $("paired").href=url+"/blob/main/progress/"+c.report;
+  };
+  $("contrast").onchange=display;
+  display();
 }
 function select(id){
   active=data.runs.find(r=>r.id===id)||data.runs.find(r=>r.id===data.featured)||data.runs[0];
@@ -251,21 +350,35 @@ function select(id){
   windows=reference&&pool&&pool.build===active.game?pool:null;
   labels=[active.candidate,active.opponent];
   $("run").value=active.id;
-  showScore();showShots();showMetrics();showPairs();showSource();
+  showScore();showShots();showMetrics();showPairs();showSource();checkComparison();
+}
+function lineup(r){
+  if(r.mode.endsWith("-g"))return r.mode.slice(0,-2)+" + goalie"+(r.solo?"":"s");
+  return r.mode+(r.mode==="5v5"?"":r.solo?" · empty net":" · open nets");
 }
 function launch(){
   const choices=new Map();
   for(const r of data.runs){
-    const group=r.stage==="ladder"?"Drill ladder":r.stage==="skills"?"Solo challenges":"Paired experiments";
+    const group=r.stage==="ladder"?"Drill ladder":r.stage==="skills"?"Solo challenges":r.stage==="practice"?"Small teams · six starts":"Paired experiments";
     if(!choices.has(group)){
       const label=make("optgroup"); label.label=group;
       choices.set(group,label);
       $("run").append(label);
     }
-    const mode=r.mode.endsWith("-g")?r.mode.slice(0,-2)+" + goalie"+(r.solo?"":"s"):r.mode;
+    const mode=lineup(r);
     const label=r.stage==="ladder"?mode+" · "+r.pairs.map(p=>p.kind).join(" / "):
-      mode+" · "+(r.stage==="skills"?"Six starts":title(r.stage))+" · "+r.candidate+" vs "+r.opponent;
+      mode+" · "+(r.stage==="skills"?"Six starts":r.stage==="practice"?"30 s cap":r.stage==="control"?"Repeat":title(r.stage))+" · "+r.candidate+" vs "+r.opponent;
     choices.get(group).append(new Option(label,r.id));
+  }
+  for(const a of document.querySelectorAll("[data-match]")){
+    a.onclick=event=>{
+      if(event.button!==0||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+      event.preventDefault();
+      if(active.id!==a.dataset.match){
+        $("run").value=a.dataset.match;
+        $("run").onchange();
+      }
+    };
   }
   const reflect=()=>select(new URL(location.href).searchParams.get("run"));
   $("run").onchange=()=>{

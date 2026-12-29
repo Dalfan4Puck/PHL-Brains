@@ -179,16 +179,6 @@ def coordinates(source, row):
     return np.rint(np.column_stack([p[window, :3], players]) * 100).astype(int).tolist()
 
 
-def arrays(segment):
-    """Convert only the scaled physical fields. The last player fields are flags and event counts."""
-    import numpy as np
-
-    puck = np.asarray([p[0] for p in segment], "f") / 1000
-    players = np.asarray([p[1:] for p in segment], "f")
-    players[:, :, :16] /= 1000
-    return puck, players
-
-
 def generate(directory):
     bank = games()
     lines = []
@@ -199,7 +189,7 @@ def generate(directory):
         for key, group in stream:
             if key not in bank:
                 continue
-            source = [arrays(s) for s in reference.intervals(group)]
+            source = [reference.arrays(s) for s in reference.intervals(group)]
             pool = candidates(source)
             for stage, ids, span in zip(PUBLIC, STARTS, (slice(None, 6), slice(6, None)), strict=True):
                 matches = choose(pool, (target[span], classes[span]), ids)

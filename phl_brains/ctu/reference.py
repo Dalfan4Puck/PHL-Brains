@@ -36,9 +36,17 @@ def intervals(stream):
         yield frames
 
 
-def measure(directory, number):
+def arrays(segment):
+    """Convert only the scaled physical fields. The last player fields are flags and event counts."""
     import numpy as np
 
+    puck = np.asarray([p[0] for p in segment], "f") / 1000
+    players = np.asarray([p[1:] for p in segment], "f")
+    players[:, :, :16] /= 1000
+    return puck, players
+
+
+def measure(directory, number):
     from .tracking import track
 
     if number not in PACKS:
@@ -49,8 +57,7 @@ def measure(directory, number):
         totals = [Counter(), Counter()]
         n = 0
         for segment in intervals(group):
-            puck = np.asarray([p[0] for p in segment], "f") / 1000
-            b = np.asarray([p[1:] for p in segment], "f") / 1000
+            puck, b = arrays(segment)
             track30 = track(puck, b, [1, 1, 2, 2, 3] * 2)
             for side in (0, 1):
                 totals[side].update(hockey.totals(track30, side))

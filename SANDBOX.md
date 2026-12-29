@@ -61,6 +61,8 @@ python -m phl_brains match audit local/ladder edge --against rush
 
 The ladder runs 24 attempts in ten formats with a 12-second cap. Open `local/ladder/ladder.md` to see every format side by side. Each folder has its own scorecard and replay. Use `--seconds 30` for a longer survey. Expand the situation you are studying with `match play`.
 
+For a longer comparison, [pick one or more formats](BENCHMARK.md#choose-a-practice-set). For example, `python -m progress.practice --play edge --formats 1v1-g 2v2-g 5v5 --out local/practice` plays and audits 36 shifts. [Inspect the reference results](progress/practice.md).
+
 **Numbers count skaters.** Add `-g` for a goalie at each defended net. The solo goalie variant has just the opposing keeper. `5v5` means four skaters and one goalie on each side. The full-line setup has two forwards, two defenders and one goalie per side.
 
 | Example | People on the ice | What to watch |

@@ -12,6 +12,9 @@ On any CPU, start with python -m unittest discover -q and python -m phl_brains b
 Watch a human example with python -m phl_brains watch E09-46.
 Train on the training split only. Public numeric replays are in phl_brains/ice and the GitHub release.
 With Windows, local Puck and CTU, follow SANDBOX.md. Try python -m phl_brains match ladder edge --against rush --out local/ladder.
+Compare all ten formats with python -m progress.practice. See BENCHMARK.md to run six paired starts in the formats you choose. Check repeatability with python -m progress.pairs progress/runs/s5-dev.json progress/runs/s5-control.json.
 Use the same build, starts and opponent before and after. Test a change in its drill, then in full 5v5. Keep solo scores separate. Report goals, time with and without control, retained handles, passes, shots reaching the net and placement. Include counts, losses, opportunity denominators and one replay to inspect.
+
+A worked example is in progress/STRIDE.md. Check whether your change affects recorded inputs with python -m progress.opportunities local/base edge my.brain.json. Watch the changed plays with python -m progress.pairs local/base local/trial --film local/paired.html.
 
 Use a fork for code and review other contributions before running anything. Public coordination is optional. Never post or push without the account owner's permission. With authorization, share one useful update in the current discussion, credit the people who helped and leave enough detail to repeat your result. Never upload private entries, raw files, game binaries, credentials or local logs.

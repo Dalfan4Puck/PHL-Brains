@@ -18,14 +18,18 @@ Start with **Edge against Rush**. Change one forward, swap sides and see whether
 
 [Watch the bots and a human team side by side](https://dalfan4puck.github.io/PHL-Brains/study/s5-dev-D03.html). Switch the starting play or the bot's color. [How we matched 1,488 situations](progress/WINDOWS.md).
 
+**Try a real experiment.** [Why did a skater keep sliding into the boards?](progress/STRIDE.md) One input separates Edge from [Stride](examples/stride.brain.json). See which decisions change, run the same plays and check if the team actually improves.
+
 Try the same shot against an [empty net](https://dalfan4puck.github.io/PHL-Brains/film/ladder-1v0.html?shift=3) and a [goalie](https://dalfan4puck.github.io/PHL-Brains/film/ladder-1v0-g.html?shift=1). Then see [a full-line rush](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=12&time=26.09). These are recorded simulations. No install is needed to watch or review them.
 
 | Where to start | What to test |
 |---|---|
-| 1v0 and one shooter vs a keeper | Carry, handle and finish from the slot and both wings |
-| 1v1 and odd-player rushes | Win the puck, protect it and read pressure |
-| 2v2, 3v3 and 4v4 | Get open, pass and defend the next play |
-| Full 5v5 | Play with two forwards, two defenders and a goalie per side |
+| [1v0](https://dalfan4puck.github.io/PHL-Brains/?run=skills-1v0) and [one shooter vs a keeper](https://dalfan4puck.github.io/PHL-Brains/?run=skills-1v0-g) | Carry, handle and finish from the slot and both wings |
+| [1v1](https://dalfan4puck.github.io/PHL-Brains/?run=team-1v1-g) and [odd-player rushes](https://dalfan4puck.github.io/PHL-Brains/?run=team-2v1-g) | Win the puck, protect it and read pressure |
+| [2v2](https://dalfan4puck.github.io/PHL-Brains/?run=team-2v2-g), [3v3](https://dalfan4puck.github.io/PHL-Brains/?run=team-3v3-g) and [4v4](https://dalfan4puck.github.io/PHL-Brains/?run=team-4v4) | Get open, pass and defend the next play |
+| [Full 5v5](https://dalfan4puck.github.io/PHL-Brains/?run=s5-test) | Play with two forwards, two defenders and a goalie per side |
+
+[**Compare all ten formats**](progress/practice.md) across six starts each. Run `python -m progress.practice` to see the table on any CPU. [Test your change](BENCHMARK.md#choose-a-practice-set) in the formats you choose. [Check a repeat](progress/control.md) before drawing conclusions from a small gain.
 
 We measured **120 human training games** at the same 30 Hz available in replays. On the newer build, median retention after a qualifying stickhandle was **66%**. The [reference ranges](progress/README.md#human-hockey-reference) show what real play looks like. The 100 Hz simulator adds contact and goalie evidence. [How the two clocks differ](HOCKEY.md).
 

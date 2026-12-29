@@ -1,15 +1,23 @@
 id,date,candidate,opponent,stage,contributor,commit
-s5-dev,2026-12-29,Edge,Rush,development,Dalfan4Puck,877e34f1b4e0dead148959d5ad1bde4a06b6feb5
-ladder-1v0,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,877e34f1b4e0dead148959d5ad1bde4a06b6feb5
-ladder-1v0-g,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,877e34f1b4e0dead148959d5ad1bde4a06b6feb5
-ladder-1v1,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,877e34f1b4e0dead148959d5ad1bde4a06b6feb5
-ladder-1v1-g,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,877e34f1b4e0dead148959d5ad1bde4a06b6feb5
-ladder-2v1-g,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,877e34f1b4e0dead148959d5ad1bde4a06b6feb5
-ladder-2v2-g,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,877e34f1b4e0dead148959d5ad1bde4a06b6feb5
-ladder-3v2-g,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,877e34f1b4e0dead148959d5ad1bde4a06b6feb5
-ladder-3v3-g,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,877e34f1b4e0dead148959d5ad1bde4a06b6feb5
-ladder-4v4,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,877e34f1b4e0dead148959d5ad1bde4a06b6feb5
-ladder-5v5,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,877e34f1b4e0dead148959d5ad1bde4a06b6feb5
-skills-1v0,2026-12-29,Edge,Rush,skills,Dalfan4Puck,877e34f1b4e0dead148959d5ad1bde4a06b6feb5
-skills-1v0-g,2026-12-29,Edge,Rush,skills,Dalfan4Puck,877e34f1b4e0dead148959d5ad1bde4a06b6feb5
-s5-test,2026-12-29,Edge,Rush,public test,Dalfan4Puck,877e34f1b4e0dead148959d5ad1bde4a06b6feb5
+s5-dev,2026-12-29,Edge,Rush,development,Dalfan4Puck,ctu-s5-v1.1
+s5-test,2026-12-29,Edge,Rush,public test,Dalfan4Puck,ctu-s5-v1.1
+s5-control,2026-12-29,Edge,Rush,control,Dalfan4Puck,ctu-s5-v1.1
+skills-1v0,2026-12-29,Edge,Rush,skills,Dalfan4Puck,ctu-s5-v1.1
+skills-1v0-g,2026-12-29,Edge,Rush,skills,Dalfan4Puck,ctu-s5-v1.1
+team-1v1,2026-12-29,Edge,Rush,practice,Dalfan4Puck,ctu-s5-v1.1
+team-1v1-g,2026-12-29,Edge,Rush,practice,Dalfan4Puck,ctu-s5-v1.1
+team-2v1-g,2026-12-29,Edge,Rush,practice,Dalfan4Puck,ctu-s5-v1.1
+team-2v2-g,2026-12-29,Edge,Rush,practice,Dalfan4Puck,ctu-s5-v1.1
+team-3v2-g,2026-12-29,Edge,Rush,practice,Dalfan4Puck,ctu-s5-v1.1
+team-3v3-g,2026-12-29,Edge,Rush,practice,Dalfan4Puck,ctu-s5-v1.1
+team-4v4,2026-12-29,Edge,Rush,practice,Dalfan4Puck,ctu-s5-v1.1
+ladder-1v0,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,ctu-s5-v1.1
+ladder-1v0-g,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,ctu-s5-v1.1
+ladder-1v1,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,ctu-s5-v1.1
+ladder-1v1-g,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,ctu-s5-v1.1
+ladder-2v1-g,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,ctu-s5-v1.1
+ladder-2v2-g,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,ctu-s5-v1.1
+ladder-3v2-g,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,ctu-s5-v1.1
+ladder-3v3-g,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,ctu-s5-v1.1
+ladder-4v4,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,ctu-s5-v1.1
+ladder-5v5,2026-12-29,Edge,Rush,ladder,Dalfan4Puck,ctu-s5-v1.1

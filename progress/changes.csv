@@ -1,0 +1,21 @@
+first,second,repeat,measure,unit,baseline,candidate,change,controlChange,omitLow,omitHigh,usable,starts
+s5-dev,s5-control,,margin,Goal difference / pair,0.0,0.0,0.0,,0.0,0.0,6,6
+s5-dev,s5-control,,free,fraction,0.611746,0.61472,0.002974000000000032,,0.0,0.0035960000000000436,6,6
+s5-dev,s5-control,,unresolved,fraction,0.520775,0.520583,-0.00019199999999996997,,-0.00023200000000000998,0.0,6,6
+s5-dev,s5-control,,control,fraction,0.19691,0.196814,-9.600000000001274e-05,,-0.00011600000000000499,0.0,6,6
+s5-dev,s5-control,,keptControl,fraction,0.333333,0.323944,-0.00938899999999998,,-0.012068999999999996,0.0,6,6
+s5-dev,s5-control,,keptPerMinute,Retained handles / min,13.127339,12.954611,-0.17272799999999933,,-0.208793,0.0,6,6
+s5-dev,s5-control,,consistency,fraction,0.745098,0.75,0.004901999999999962,,0.0,0.006753000000000009,6,6
+s5-dev,s5-control,,passesPerMinute,Completed passes / min,2.072738,2.245466,0.17272799999999977,,0.0,0.208793,6,6
+s5-dev,s5-control,,targetRate,On target / team-minute,1.209120221096269,1.209120221096269,0.0,,0.0,0.0,6,6
+s5-dev,s5-control,,targetShare,fraction,0.777778,0.7,-0.07777800000000001,,-0.13333300000000003,0.0,6,6
+s5-dev,s5-control,,quality,fraction,0.0,0.0,0.0,,0.0,0.0,6,6
+s5-dev,s5-control,,cornerRate,High corners / team-minute,0.0,0.0,0.0,,0.0,0.0,6,6
+s5-dev,s5-control,,distanceRate,8+ m on target / team-minute,0.8636573007830494,0.8636573007830494,0.0,,0.0,0.0,6,6
+s5-dev,s5-control,,allowed,Opposing targets / minute,0.5181943804698296,0.5181943804698296,0.0,,0.0,0.0,6,6
+s5-dev,s5-control,,forwardTime,Forward seconds in control / start,3.4883333333333333,3.4883333333333333,0.0,,0.0,0.0,6,6
+s5-dev,s5-control,,forwardMoving,Forward moving in control (s / start),3.275,3.1816666666666666,-0.09333333333333327,,-0.11200000000000054,0.0,6,6
+s5-dev,s5-control,,forwardWall,Forward on boards (s / start),0.08,0.08,0.0,,0.0,0.0,6,6
+s5-dev,s5-control,,forwardNet,Forward on net frame (s / start),0.0,0.0,0.0,,0.0,0.0,6,6
+s5-dev,s5-control,,forwardHands,fraction,0.725,0.736842,0.01184200000000002,,0.0,0.02243600000000001,6,6
+s5-dev,s5-control,,forwardPressure,fraction,0.647059,0.647059,0.0,,0.0,0.0,6,6

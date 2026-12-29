@@ -42,6 +42,10 @@ On the [scoreboard](https://dalfan4puck.github.io/PHL-Brains/), switch between s
 
 On B1692 the median game had **68.5%** loose time outside completed plays by this strict definition, **8.41** retained handles per team-minute and **66.0%** retention per qualifying handle. **33.0%** of hard attempts were tracked on frame. Continuous games have more neutral time than selected attacking starts. Use ranges to ask questions, not as quotas. Zero corners in a short sample says little about placement skill.
 
+### Long stops by the boards
+
+The [movement check](progress/movement.py) measures one forward per entry on the recorded 30 Hz positions. Count at least 30 consecutive samples within 1.5 m of the rounded boards, over 4 m from the puck, moving slower than 1.5 m/s over the previous 0.1 s. Count the entire qualifying interval. It excludes short turns and most battles near the puck. It can flag a deliberate wait or a fall. Click the seconds under **Review the starts** to see the longest such stop. Check the 100 Hz view for actual board contact. These times can differ.
+
 ### Rebuild the reference
 
 ```sh
@@ -60,6 +64,8 @@ The simulator has information the human recording lacks. Keep these counters sep
 - [Retention](phl_brains/ctu/possession.py) requires eight consecutive controlled ticks to confirm a spell. It bridges up to 0.25 s of uncontested close recovery. A one-second hold requires at least 60 of 100 ticks in control. Pressure means an opposing blade within 1.25 m of the puck or a body within 3 m of the skater. A retained sweep needs at least 15 of the next 30 controlled ticks within the spell. The forward's pressure and motion counters help distinguish a moving carry from standing still.
 - [Shots on target](phl_brains/ctu/finish.py) start from an isolated impulse and a separated puck moving at least 9 m/s with a material velocity change. Follow the flight to the scoring box, goal or obstruction. An intercepted puck counts when the opposing keeper is the only contact near the goal and its last incoming trajectory projects inside. This estimates a save. A skater block, wide attempt or bare post is off target. A post followed by a direct goal still counts. Close shoves can score on the scoreboard without qualifying as shots.
 - [Hard releases](phl_brains/ctu/release.py) provide an additional speed diagnostic. An initial horizontal projection toward the net does not establish where the puck finished.
+- **Blade face time** uses [contact normals and the rolled blade axis](phl_brains/ctu/host/Lineup.cs) with the skater's handedness. At 100 Hz we count ticks with an impulse over 0.001 and one clear face. Ambiguous contacts stay unclassified. These are seconds of contact. A single touch can span many ticks. Neither puck side nor where the player aimed proves a backhand.
+- **Movement** shows control at 4 m/s or faster and active sprint time. Board and net time counts ticks when the body touched those obstacles. A glancing bump counts too. Review the replay before calling it a stall. Longest sequence counts consecutive retained blade moves in one control spell.
 - [Team transfers](phl_brains/ctu/score.py) use actual contact control, travel of at least 2 m, a two-second window and no intervening opposing contact. Counts differ from replay-based pass estimates.
 
 All event extraction happens after play. Outcome labels, upcoming frames and reference scores are unavailable to the competing brain.

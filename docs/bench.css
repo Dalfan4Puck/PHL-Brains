@@ -132,9 +132,31 @@ footer span{margin-left:auto}
 
 #modepick{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap;font-size:13px;margin:0 0 16px}
 #modepick .switch button{font-size:13px;padding:6px 10px}
-#peer{color:var(--mint);text-align:right}
+#peer,#repeat{color:var(--mint);text-align:right}
 .cases-table .compare-link{background:#e4f7f3;border-color:#c1e9dd}
 .cases-table td:last-child{white-space:nowrap}
 @media(max-width:940px){.cases-table{min-width:696px}.score>.bar{gap:6px}.play{font-size:13px;padding:11px 12px}#peer{font-size:13px}}
 @media(max-width:735px){#modepick .switch{width:100%}#modepick .switch button{font-size:12px;padding:7px 4px}.cases-table th:first-child{z-index:1}}
 @media(max-width:365px){.score>.bar:last-child{align-items:stretch;flex-direction:column;gap:10px}.play{justify-content:center}#peer{text-align:center}}
+
+.practice{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:-6px 0 19px;font-size:13px}
+.practice a{display:flex;justify-content:center;align-items:center;padding:7px 15px;border:1px solid #c8d7df;border-radius:8px;color:#315169;line-height:1.5}
+.practice a:hover{color:#035950;background:#e3f4f0;text-decoration:none;border-color:#8fbcb9}
+.practice a[aria-current]{background:#dbf5ef;color:#035950;border-color:#78c5b8}
+.practice a.all{margin-left:auto;color:#006f66;padding-right:0;border-color:transparent}
+.practice a.all:hover{background:transparent;text-decoration:underline}
+@media(max-width:1050px){.practice a{padding:7px 10px}.practice{gap:6px}}
+@media(max-width:940px){.practice{display:grid;grid-template-columns:repeat(4,1fr)}.practice a.all{grid-column:span 2;justify-self:end;margin:0}}
+@media(max-width:735px){.practice{grid-template-columns:repeat(3,1fr);margin:0 0 12px;gap:5px}.practice a{padding:8px 1px;font-size:clamp(11px,3vw,13px);white-space:nowrap}.practice a.all{grid-column:span 3;padding:4px 1px}}
+@media(max-width:365px){.practice{grid-template-columns:repeat(2,1fr)}.practice a.all{grid-column:span 2}}
+
+.check{margin-top:18px;padding-block:17px}
+.check summary{font-size:16px;font-weight:700;letter-spacing:-.2px;color:#075d58}
+.check .bar{flex-wrap:wrap;font-size:14px;margin-top:17px}
+.check p,#compareSelect{margin:13px 0}
+#compareSelect{max-width:400px}
+.check td,.check thead th{text-align:right}
+.check table th:first-child{text-align:left}
+.check th:first-child{width:52%}
+#stops{margin:-5px 0 15px;color:#354f67}
+@media(max-width:735px){.check{padding-block:15px;margin-top:15px}.check summary{font-size:14px}.check .bar{gap:9px}}

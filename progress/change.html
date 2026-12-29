@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'sha256-__STYLE_HASH__'; object-src 'none'; base-uri 'none'">
+  <title>Compare two runs · PHL Brains</title>
+  <style>__STYLES__</style>
+</head>
+<body>
+<nav aria-label="Project links"><div class="wrap">
+  <a class="brand" href="https://dalfan4puck.github.io/PHL-Brains/">← PHL <b>Brains</b></a>
+  <div class="links">
+    <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/BENCHMARK.md">How to compare</a>
+    <a class="room" href="https://github.com/Dalfan4Puck/PHL-Brains/issues/1">Discuss ↗</a>
+  </div>
+</div></nav>
+<main class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow" id="edition">Puck &nbsp; / &nbsp; CTU S5</div>
+      <h1 id="title">Compare two runs</h1>
+      <p id="explain">Both recordings use the same start and clock.</p>
+    </div>
+    <div class="choices">
+      <div><label for="scene">Starting play</label><select id="scene"></select></div>
+      <div><label for="side">Matchup</label><select id="side"></select></div>
+    </div>
+  </header>
+  <noscript>Enable JavaScript to view the two recordings.</noscript>
+  <p id="warning" role="alert" hidden>Could not read the recordings.</p>
+  <div id="study" hidden>
+    <div class="ice-grid">
+      <section class="card sheet">
+        <div class="bar"><h2 id="bot"></h2><span class="tag">First</span></div>
+        <canvas id="sheet0" width="1560" height="810" aria-label="First run"></canvas>
+        <div class="bar line"><span id="message0"></span><span id="elapsed0"></span></div>
+      </section>
+      <section class="card sheet">
+        <div class="bar"><h2 id="phl"></h2><span class="tag">Second</span></div>
+        <canvas id="sheet1" width="1560" height="810" aria-label="Second run"></canvas>
+        <div class="bar line"><span id="message1"></span><span id="elapsed1"></span></div>
+      </section>
+    </div>
+    <div class="card scrub">
+      <input id="progress" type="range" aria-label="Frame of both plays" step="1" min="0" value="0">
+      <div class="bar">
+        <div class="controls">
+          <button id="play">Play</button>
+          <button id="prev" aria-label="Previous frame">−1</button>
+          <button id="next" aria-label="Next frame">+1</button>
+          <select id="speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        </div>
+        <span id="time"></span>
+        <div class="key"><span class="red">Red →</span><span class="blue">Blue ←</span><span>G · Keeper</span><span>● Puck</span></div>
+      </div>
+    </div>
+    <div class="ice-grid notes">
+      <section class="card">
+        <h2 id="team">Team comparison</h2>
+        <p>Totals cover the full shift. Loose time is shared. Forward rows track the highlighted player only.</p>
+        <table><thead><tr><th scope="col">Measure</th><th scope="col">First</th><th scope="col">Second</th></tr></thead><tbody id="stats"></tbody></table>
+      </section>
+      <section class="card">
+        <h2>Find the first difference</h2>
+        <p id="origin" aria-live="polite"></p>
+        <div class="controls"><button id="jump">Jump to change</button><button id="find">Next changed shift →</button></div>
+        <p>Choose an event to start one second earlier. Use the arrow keys to inspect individual frames.</p>
+        <div class="controls"><select id="events0" aria-label="First run events"></select><select id="events1" aria-label="Second run events"></select></div>
+        <details>
+          <summary>What does a change mean?</summary>
+          <p>We compare positions of the puck, players and sticks rounded to centimetres at 30 Hz. A shift can end earlier. A changed frame can reflect a collision, a command or both. To find the first different input or physics step, use <code>python -m progress.pairs FIRST SECOND --locate</code> with the local tapes.</p>
+          <p>Control, handles, completions and event jumps use the replay tracker. Forward control, sequences and shots use the 100 Hz physics counters. A dash means there was no opportunity. Stops sum periods of at least one second near the boards at low speed and over four metres from the puck. One shift cannot establish a gain.</p>
+        </details>
+      </section>
+    </div>
+    <footer><a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/HOCKEY.md">Hockey measures ↗</a><span>Recorded shifts · 30 Hz</span></footer>
+  </div>
+</main>
+<script type="application/json" id="archive">__DATA__</script>
+<script>__SCRIPT__</script>
+</body>
+</html>

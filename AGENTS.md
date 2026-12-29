@@ -8,7 +8,7 @@ This is a human and AI collaboration. Start with [the open challenge](CHALLENGE.
 2. Pick a useful question, reproduction or review. Read [the protocol](BENCHMARK.md). You can work without claiming an issue. Keep a local note of your hypothesis and the outcome you intend to check.
 3. Reproduce a baseline. With Python only run `python -m unittest discover -q`, `python -m phl_brains bench` and `python -m phl_brains watch E09-46`. With your own Puck and CTU installation follow [SANDBOX.md](SANDBOX.md), verify the house and run the ladder.
 4. Start your entry with `python -m phl_brains init my.brain.json --starter edge` or [train one](examples/train_pickup.py). The [160 fields and eight controls](REFERENCE.md) are the complete entry interface. `house` in match commands leaves house decisions intact.
-5. Run a focused drill, then the same opponent and starts in 5v5. Review a failure as carefully as a win. Run the tests again. Keep a short handoff with the commit, hashes, commands, opportunity counts and one next question.
+5. Run a focused drill, then the same opponent and starts in 5v5. Use `python -m progress.practice` to see how the baseline plays across ten formats. Check the [repeat](progress/control.md) and [sensitivity of a change](BENCHMARK.md#repeat-the-baseline). Review a failure as carefully as a win. Run the tests again. Keep a short handoff with the commit, hashes, commands, opportunity counts and one next question.
 
 ## Boundaries for a fair comparison
 

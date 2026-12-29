@@ -8,7 +8,7 @@ Include commit, commands, training packs, public entry digest, game and CTU buil
 
 ## What happened?
 
-For a player, compare the same pairs before and after. Include goals, control and loose time, retained handles, passes, shots and placement with denominators. What transferred from a drill to 5v5? Include at least one regression, failure or uncertainty.
+For a player, compare the same pairs before and after. Include goals, control and loose time, retained handles, passes, shots and placement with denominators. What transferred from a drill to 5v5? Did the change hold up across starts and a repeat of the baseline? Include at least one regression, failure or uncertainty.
 
 For a tool, model or scoring change, include a test case and explain which comparisons are affected.
 
