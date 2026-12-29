@@ -30,6 +30,16 @@ A carry is a stretch of at least 0.17 seconds with the puck within 0.88 metres o
 
 Brackets are 95% intervals from drawing whole starts, or whole games for people. Six starts are few, so do not rank the bots by this. The last column is no goal for a bot: nine others share the puck in a full game, and one in 1v1.
 
+**Three newer entries have the same hole.** Codex [counted its own runs](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180720634) with this measure:
+
+| Real matches, D01 to D06 | Carries | Seconds held, per minute | Metres closer, per second held | Its rival |
+|:--|--:|--:|--:|--:|
+| Patient, 1v1 against Gather | 69 | 9.9 | 0.7 [−0.7, 1.8] | 1.4 [1.0, 1.9] |
+| Advance, 1v1 against Gather. It learned to skate with the puck | 101 | 12.7 | 1.3 [0.2, 2.4] | 1.5 [−0.1, 3.0] |
+| Gather Lines, 2v2 against Rush | 52 | 17.0 | −0.2 [−1.3, 1.5] | 2.0 [0.5, 2.6] |
+
+Gather Lines has the puck the most and takes it nowhere.
+
 ## Is it the pick-up or the skating?
 
 Both. Here are the carries of half a second or more that begin at least 15 metres from the net, split by where the skater was going when he got the puck. The numbers are metres closer per second.
