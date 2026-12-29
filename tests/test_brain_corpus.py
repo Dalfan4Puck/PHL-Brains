@@ -137,20 +137,45 @@ class CorpusTests(unittest.TestCase):
                 mock.patch("phl_brains.challenge.archive.fetch", fetch), mock.patch.object(corpus.time, "sleep"), \
                 mock.patch("research.replays.ARRAYS", Path(box) / "none"), mock.patch("builtins.print"):
             out = Path(box) / "lessons"
-            count, missing = corpus.build(out, box, games=wanted[:12] + ["G113", "G131"])
+            count, missing = corpus.build(out, box, only=wanted[:12] + ["G113", "G131"])
             self.assertEqual((count, len(missing), asked), (2, 10, [9, 8, 8, 8]))
             self.assertEqual(sorted(f.name for f in out.iterdir()), ["G081.npz", "G082.npz"], "Closed games or halves of files")
             (out / "G081.npz").write_bytes(b"half a file")
             before = (out / "G082.npz").stat().st_mtime_ns
-            count, missing = corpus.build(out, box, games=wanted[10:])
+            count, missing = corpus.build(out, box, only=wanted[10:])
             self.assertEqual((count, missing), (10, []))
             self.assertEqual(before, (out / "G082.npz").stat().st_mtime_ns, "A finished game was made again")
-            count, missing = corpus.build(Path(box) / "late", box, limit=1e-9, games=wanted[10:])
+            count, missing = corpus.build(Path(box) / "late", box, limit=1e-9, only=wanted[10:])
             self.assertEqual((count, missing), (0, wanted[10:]))
+
+    def test_same_as_the_hook(self):
+        """The bundled shifts of bots: the picture is the one that the hook gives in the game, the orders are the real ones."""
+        from phl_brains.ctu import openings, verify
+        from research.teamplay import observe
+        with np.load(Path(verify.__file__).with_name("reference.npz"), allow_pickle=False) as z:
+            b, f, orders, ends = (z[k] for k in ("b", "f", "commands", "ends"))
+        role = openings.schedule(["D01"])[0].roles
+        with tempfile.TemporaryDirectory() as box:
+            corpus.save(Path(box) / "T01.npz", corpus.bundled())
+            lessons = corpus.Corpus(box)
+        rng, at = np.random.default_rng(0), []
+        for k, (a, z) in enumerate(zip([0, *ends], ends)):
+            at += [(k, a, t) for t in rng.choice(np.arange(3, z - a - 1), 5, replace=False)]
+        first = torch.tensor([a - k + t for k, a, t in at])             # each shift is one tick shorter in the lessons
+        w = lessons.window(first, torch.tensor([k for k, *_ in at]), torch.ones(30), 1, torch.zeros(30, dtype=bool))
+        w.time = torch.tensor([[t / 30] for *_, t in at])
+        w.remaining = 30 - w.time
+        want = np.array([[observe(b[a + t], b[a + t - 3], f[a + t, 4:10], role, side, t, 900)[0] for side in (0, 1)] for _, a, t in at])
+        off = np.abs(w.look()[:, 0].numpy() - want)
+        self.assertLess(off.max(), .01, np.unravel_index(off.argmax(), off.shape))
+        self.assertLess(np.median(off), 5e-4)
+        real = np.array([orders[a + t][list(corpus.SKATERS), :8] for _, a, t in at])
+        self.assertLess(np.abs(w.controls[:, 0].flatten(1, 2).numpy() - real).max(), .0051)
+        self.assertEqual({corpus.WHO[k] for k in w.who.flatten().tolist()}, {"house"})
 
     def test_smoke(self):
         """Lessons from the clips in the checkout, in the same shapes, with a part for checks."""
-        with tempfile.TemporaryDirectory() as box, mock.patch.dict(corpus.SMOKE, {"E01": "train", "E08": "dev"}, clear=True):
+        with tempfile.TemporaryDirectory() as box, mock.patch.dict(corpus.SMOKE, {"E01": "train", "E08": "dev"}, clear=True), mock.patch("builtins.print"):
             corpus.build(box, smoke=True)
             for games, name in (("train", "E01"), ("check", "E08")):
                 lessons = corpus.Corpus(box, games=games)
