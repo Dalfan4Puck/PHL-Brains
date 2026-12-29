@@ -102,9 +102,8 @@ class FinishTests(unittest.TestCase):
         self.assertTrue(any(self.run_film(always, 3)))
         self.assertFalse(any(self.run_film(never, 3)))
         same = player.Finish(self.coach, least=None, drill=True)
-        for i in (0, 3):
-            self.assertEqual(self.run_film(same, i, (0., 1.4)).index(True) if any(self.run_film(same, i, (0., 1.4))) else -1,
-                             self.run_film(self.drive, i, (0., 1.4)).index(True) if any(self.run_film(self.drive, i, (0., 1.4))) else -1)
+        for i in (0, 3, 4, 8, 235):
+            self.assertEqual(self.run_film(same, i, (0., 1.4)), self.run_film(self.drive, i, (0., 1.4)))
         self.assertEqual(len({p.digest for p in (always, never, same, self.drive)}), 4)
 
     def test_waits_for_a_chance(self):
@@ -113,11 +112,12 @@ class FinishTests(unittest.TestCase):
         swing, hope = chance.best(self.w, self.drive, x, old)
         self.assertEqual(swing.shape, (13, 3))
         self.assertTrue(0 <= hope <= 1)
-        self.assertIsNotNone(player.Finish(self.coach, least=hope * .99, drill=True).wants(x, old))
-        far = dict(x, threat=9., time=20.)
+        self.assertEqual(player.Finish(self.coach, least=hope * .99, drill=True).wants(x, old)[0], player.START)
+        far = dict(x, threat=9., time=.2, remaining=20.)
+        self.assertTrue(player.hurry(dict(far, time=20., remaining=.2)))
         if not player.hurry(far):
-            self.assertIsNone(player.Finish(self.coach, least=hope * 1.01 + 1e-6, drill=True).wants(far, old))
-        self.assertIsNone(player.Finish(self.coach, least=0., drill=True).wants(dict(x, fallen=1.), old))
+            self.assertEqual(player.Finish(self.coach, least=hope * 1.01 + 1e-6, drill=True).wants(far, old)[0], player.AGAIN)
+        self.assertEqual(player.Finish(self.coach, least=0., drill=True).wants(dict(x, fallen=1.), old)[0], player.AGAIN)
 
 
 if __name__ == "__main__":

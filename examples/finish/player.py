@@ -19,7 +19,8 @@ from phl_brains.ctu import cli, series
 from . import ROOT, WEIGHTS, weights
 from .chance import best
 
-AGE = 31                                    # place of the swing's age in the memory: 0 is ready, 1 starts one, below 0 waits
+AGE = 31                                    # place of the swing's age in Drive's memory
+START, AGAIN, REST = 1., -1., -2.           # start a swing, look again at the next decision, or skip one as Drive does
 LEAST, HURRY = .25, .4                      # the chance that is good enough, and the share of it that will do when time is short
 REACH = 1.5, 16                             # metres from the goal between which he looks for a shot
 
@@ -32,7 +33,7 @@ def may(x):
 
 def hurry(x):
     """It will not get better: a stick is near the puck, the goal is close or the shift ends."""
-    return x["threat"] < 1.5 or x["goal.distance"] < 4.5 or x["time"] < 1
+    return x["threat"] < 1.5 or x["goal.distance"] < 4.5 or x["remaining"] < 1
 
 
 class Finish(Drive):
@@ -49,25 +50,26 @@ class Finish(Drive):
         self.digest = sha256(json.dumps(self.manifest, sort_keys=True).encode()).hexdigest()
 
     def wants(self, x, old):
-        """The swing to start now, or None to keep the puck."""
+        """What to do now, and the swing if he shoots."""
         if self.least is None:
             armed = x if player.aperture(x) >= 5 else dict(x, close_control=0.0)
-            if x["fallen"] or x["time"] <= 0 or not player.window(armed, self.style) or selection(armed, old, self.base, self.strike) is None:
-                return None
-            return best(self.w, self, x, old)[0]
+            if x["fallen"] or x["time"] <= 0 or not player.window(armed, self.style):
+                return AGAIN, None
+            if selection(armed, old, self.base, self.strike) is None:
+                return REST, None
+            return START, best(self.w, self, x, old)[0]
         if not may(x):
-            return None
+            return AGAIN, None
         swing, hope = best(self.w, self, x, old)
-        return swing if hope >= self.least * (HURRY if hurry(x) else 1) else None
+        return (START, swing) if hope >= self.least * (HURRY if hurry(x) else 1) else (AGAIN, None)
 
     def step(self, x, memory=handoff.ZERO):
         if memory == handoff.ZERO:
             memory = self.reset((x["attack_right"], x["attack_ahead"], 9.0, x["base.pitch"], x["base.yaw"], 0.0, 0.0, x["base.roll"]))
         if memory[AGE] == 0:
-            swing = self.wants(x, memory[26:34])
-            # Drive carries on with a swing that has begun, and keeps the puck while the age is below 0.
+            age, swing = self.wants(x, memory[26:34])
             plan = memory[34:] if swing is None else tuple(map(float, swing.ravel()))
-            memory = memory[:AGE] + (-1.0 if swing is None else 1.0,) + memory[AGE + 1:34] + plan
+            memory = memory[:AGE] + (age,) + memory[AGE + 1:34] + plan
         return super().step(x, memory)
 
 
