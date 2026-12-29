@@ -1,12 +1,13 @@
 """The school book: people's games in the shapes of README.md, and the loader that the training uses.
 
     python -m research.brain.corpus build                 # from nothing to finished lessons in local/lessons
-    python -m research.brain.corpus build --packs 1       # a first taste: ten games
+    python -m research.brain.corpus build --smoke         # tiny lessons from the clips in this checkout, no download
 
-It fetches the public packs, checks their SHA-256 and skips what is already there. After a stop, type it again.
+It fetches the public packs, checks their SHA-256 and writes one file for each game. After a stop, type it again: finished
+games stay. --out FOLDER, --packs FOLDER with packs that are already on the disk, --limit-minutes 40, --games G061 G062.
 
     from research.brain.corpus import Corpus
-    lessons = Corpus("local/lessons", "cuda")             # games="train", "check" (G085 to G089) or a list of names
+    lessons = Corpus("local/lessons", "cuda")             # games="train", "check" (G085 to G089), "all" or a list of names
     b = lessons.batch(256, 32)                            # n = 256 windows of T = 32 ticks, 30 ticks a second
     obs = b.look()                                        # n, T, 2, 4, 152: what the eight skaters see
 
@@ -41,9 +42,12 @@ from pathlib import Path
 import numpy as np
 
 FORMAT = 1
-FOLDER = Path("local/lessons")
+FOLDER, PACKS = Path("local/lessons"), Path("local/replays")
 PEOPLE = tuple(f"G{i:03d}" for i in range(1, 113))      # G113 to G120 stay closed, pack 13 is for checks, 14 and 15 are never opened
-CHECK = tuple(f"G{i:03d}" for i in range(85, 90))
+CHECK = (*(f"G{i:03d}" for i in range(85, 90)), "E08")   # never in "train"
+SMOKE = dict(E01="train", E02="train", E08="dev")       # clips of 3 and 8 s that lie in the checkout
+ORDER = (9, 8, 7, 10, 11, 6, 4, 1, 2, 5, 3, 12)         # packs: the newest build of the game first, then those with top games
+ENOUGH = 10                                             # games that make the lessons worth training on
 WHO = ("nobody", "elite", "ranked")                     # only ever add at the end
 SKATERS = (0, 1, 2, 3, 5, 6, 7, 8)
 SHIFT = 30.0                                            # seconds of a shift in the game with bots
@@ -113,21 +117,31 @@ def lesson(name, stretches, **info):
         info=np.array(json.dumps(dict(name=name, format=FORMAT, **info))))
 
 
+def stretch(puck, body, flag, hand, tick, who):
+    """One unbroken piece of a recording. The orders of its last ticks are not known, so they go."""
+    up = body[:, :, 1] * np.where(np.arange(10) < 5, 1, -1)
+    aim = angles(body, flag, np.broadcast_to(hand, body.shape[:2]).astype("f4"))
+    return dict(puck=puck[:-END], body=body[:-END], flag=flag[:-END], order=flag[1:1 - END], aim=aim[:-END], tick=tick[:-END],
+                hand=hand, who=[WHO.index(who)] * 10, roles=[*positions(up[:, :4]), 3, *positions(up[:, 5:9]), 3])
+
+
 def person(name, tier, packs):
-    """A game of people as a lesson."""
+    """A full game of people."""
     from research.replays import load
     g = load(name, packs)
-    out = []
-    for k, s in enumerate(g.stretches()):
-        if s.stop - s.start < 30 + END:
-            continue
-        puck, body, flag, hand = g.puck[s], g.body[s], g.flag[s], g.hand[k].astype("f4")
-        up = body[:, :, 1] * np.where(np.arange(10) < 5, 1, -1)
-        aim = angles(body, flag, np.broadcast_to(hand, body.shape[:2]))
-        out.append(dict(puck=puck[:-END], body=body[:-END], flag=flag[:-END], order=flag[1:1 - END], aim=aim[:-END],
-                        tick=g.offset[s][:-END], hand=hand, who=[WHO.index(tier)] * 10,
-                        roles=[*positions(up[:, :4]), 3, *positions(up[:, 5:9]), 3]))
-    return lesson(name, out, source="people", build=g.build, tier=tier)
+    pieces = [stretch(g.puck[s], g.body[s], g.flag[s], g.hand[k], g.offset[s], tier)
+              for k, s in enumerate(g.stretches()) if s.stop - s.start >= 30 + END]
+    return lesson(name, pieces, source="people", build=g.build, tier=tier)
+
+
+def sample(name, split):
+    """The short clips of one bundled game, for a test without a download."""
+    from phl_brains.challenge.data import clips
+    pieces = []
+    for c in clips(split, "all", game=name):
+        puck, rows = np.array([f[0] for f in c.packed]) / 1000, np.array([f[1:] for f in c.packed])
+        pieces.append(stretch(puck, rows[..., :13] / 1000, rows[..., 16:23], np.array(c.hands), np.arange(len(puck)), "elite"))
+    return lesson(name, pieces, source="clips", build="1572", tier="elite")
 
 
 def save(path, arrays):
@@ -139,45 +153,61 @@ def save(path, arrays):
 
 
 def done(path):
-    """True if this file was made by this version."""
+    """True if this file was finished by this version."""
     try:
         with np.load(path, allow_pickle=False) as z:
             return json.loads(str(z["info"]))["format"] == FORMAT
-    except (OSError, ValueError, KeyError):
+    except Exception:                                   # missing, broken or old: it is made again
         return False
 
 
-def fetched(number, folder, tries=8):
+def fetched(number, folder, tries=3):
     """A pack from the public release with the right SHA-256. Waits and asks again when the line breaks."""
     from phl_brains.challenge.archive import fetch
     for k in range(tries):
         try:
             return fetch(number, folder)
         except (OSError, ValueError) as e:
+            print(f"  pack {number}, try {k + 1} of {tries}: {e}", flush=True)
             if k == tries - 1:
                 raise
-            print(f"  pack {number}: {e}. Again in {5 * 2 ** k} s", flush=True)
-            time.sleep(5 * 2 ** k)
+            time.sleep(5 * 3 ** k)
 
 
-def build(folder=FOLDER, numbers=range(1, 13), packs=Path("local/replays")):
-    """Every open game of these packs, one after another."""
+def build(out=FOLDER, packs=PACKS, limit=None, games=PEOPLE, smoke=False):
+    """Every open game, one file each. Gives the number of finished games and what is still missing."""
     from phl_brains.challenge.archive import catalog
     from research.replays import ARRAYS
-    folder = Path(folder)
-    folder.mkdir(parents=True, exist_ok=True)
-    clock = time.perf_counter()
-    for part in catalog()["packs"]:
-        games = [g for g in part["games"] if g["id"] in PEOPLE and part["pack"] in numbers]
-        games = [g for g in games if not done(folder / f"{g['id']}.npz")]
-        if any(not (ARRAYS / f"{g['id']}.npz").exists() for g in games):
-            print(f"Pack {part['pack']}: fetching or checking {part['bytes'] / 1e6:.0f} MB", flush=True)
-            fetched(part["pack"], packs)
-        for g in games:
-            a = person(g["id"], g["tier"], packs)
-            save(folder / f"{g['id']}.npz", a)
-            print(f"{g['id']}  {len(a['puck']) / 1800:5.1f} min  {time.perf_counter() - clock:6.0f} s", flush=True)
-    print(f"Lessons are in {folder}: {len(list(folder.glob('*.npz')))} files")
+    out, clock = Path(out), time.perf_counter()
+    out.mkdir(parents=True, exist_ok=True)
+    spent = lambda: (time.perf_counter() - clock) / 60
+    if smoke:
+        for name, split in SMOKE.items():
+            save(out / f"{name}.npz", sample(name, split))
+        return len(SMOKE), []
+    parts, missing = {p["pack"]: p for p in catalog()["packs"]}, []
+    for number in ORDER:
+        todo = [g for g in parts[number]["games"] if g["id"] in games and g["id"] in PEOPLE and not done(out / f"{g['id']}.npz")]
+        if not todo:
+            continue
+        if limit and spent() > limit:
+            missing += [g["id"] for g in todo]
+            continue
+        try:
+            if not all((ARRAYS / f"{g['id']}.npz").exists() for g in todo):
+                print(f"Pack {number}: {parts[number]['bytes'] / 1e6:.0f} MB, fetching or checking", flush=True)
+                fetched(number, packs)
+            for g in todo:
+                if limit and spent() > limit:
+                    missing.append(g["id"])
+                    continue
+                a = person(g["id"], g["tier"], packs)
+                save(out / f"{g['id']}.npz", a)
+                print(f"{g['id']}  {len(a['puck']) / 1800:5.1f} min of play, after {spent():5.1f} min", flush=True)
+        except (OSError, ValueError) as e:              # the other packs can still be used
+            print(f"Pack {number} is left out: {e}", flush=True)
+            missing += [g["id"] for g in todo if not done(out / f"{g['id']}.npz")]
+    return sum(done(out / f"{g}.npz") for g in PEOPLE), sorted(set(missing))
 
 
 # ---- the loader ----------------------------------------------------------------------------------------------------
@@ -227,7 +257,7 @@ class Corpus:
     def __init__(self, folder=FOLDER, device="cpu", games="train", seed=0):
         folder, self.device = Path(folder), torch.device(device)
         names = sorted(p.stem for p in folder.glob("*.npz")) if isinstance(games, str) else list(games)
-        if games in ("train", "check"):
+        if games in ("train", "check"):                     # "all" is for counting, not for training
             names = [n for n in names if (n in CHECK) == (games == "check")]
         if not names:
             raise ValueError(f"No lessons in {folder}. Make them with python -m research.brain.corpus build")
@@ -329,25 +359,37 @@ class Corpus:
 
 
 def main():
-    p = ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("do", choices=["build", "try"])
-    p.add_argument("--folder", type=Path, default=FOLDER)
-    p.add_argument("--packs", type=int, nargs="*", default=range(1, 13), choices=range(1, 13), metavar="1..12")
-    p.add_argument("--replays", type=Path, default=Path("local/replays"), help="where the downloaded packs lie")
+    p = ArgumentParser(description="Make the lessons, or look at them")
+    p.add_argument("do", choices=["build", "show"])
+    p.add_argument("--out", type=Path, default=FOLDER, help="the folder of the lessons")
+    p.add_argument("--packs", type=Path, default=PACKS, help="the folder for the downloaded packs, or where they already lie")
+    p.add_argument("--games", nargs="*", default=PEOPLE, help="only these games")
+    p.add_argument("--limit-minutes", type=float, help="begin no further game after this time")
+    p.add_argument("--smoke", action="store_true", help="tiny lessons from the clips in the checkout, for a test")
     p.add_argument("--device", default="cpu")
     a = p.parse_args()
+    missing, count = [], 0
     if a.do == "build":
-        build(a.folder, a.packs, a.replays)
+        count, missing = build(a.out, a.packs, a.limit_minutes, a.games, a.smoke)
+    names = sorted(f.stem for f in a.out.glob("*.npz"))
     clock = time.perf_counter()
-    lessons = Corpus(a.folder, a.device)
-    print(f"{len(lessons.names)} games, {lessons.ticks / 108000:.1f} hours, read in {time.perf_counter() - clock:.1f} s")
-    clock = time.perf_counter()
-    b = lessons.batch(64, 32)
+    lessons = Corpus(a.out, a.device, names[:3] if a.do == "build" else "all")
+    b = lessons.batch(16, 32)
     seen = b.look()
-    print(f"A batch of 64 windows of 32 ticks and what the skaters see: {time.perf_counter() - clock:.2f} s")
-    for f in fields(b):
-        print(f"  {f.name:10} {tuple(getattr(b, f.name).shape)}")
-    print(f"  look()     {tuple(seen.shape)}")
+    if a.do == "show":
+        for f in fields(b):
+            print(f"  {f.name:10} {tuple(getattr(b, f.name).shape)}")
+        print(f"  look()     {tuple(seen.shape)}")
+    size, ticks = sum(f.stat().st_size for f in a.out.glob("*.npz")), 0
+    for n in names:
+        with np.load(a.out / f"{n}.npz", allow_pickle=False) as z:
+            ticks += int(z["start"][-1])
+    print(f"SUMMARY lessons: {len(names)} files, {ticks / 108000:.1f} hours of play, {size / 1e6:.0f} MB in {a.out.as_posix()}")
+    print(f"SUMMARY lessons: a batch of 16 windows of 32 ticks was drawn and seen, {time.perf_counter() - clock:.1f} s with reading")
+    if missing:
+        print(f"SUMMARY lessons: {len(missing)} games are still missing. The same line again goes on")
+    if a.do == "build" and not a.smoke and count < min(ENOUGH, len(a.games)):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

@@ -126,6 +126,37 @@ class CorpusTests(unittest.TestCase):
         self.assertTrue((b.roles[:, 0].sort(-1).values == torch.tensor([1, 1, 1, 1, 2, 2, 2, 2, 3, 3])).all())
         self.assertTrue((b.roles[:, :, [4, 9]] == 3).all())
 
+    def test_build_goes_on(self):
+        """A pack that never arrives, a stop by the clock and a broken file: the rest is built, the same call again goes on."""
+        def fetch(number, folder):
+            asked.append(number)
+            if number == 8:
+                raise ValueError("The download is incomplete")
+        asked, wanted = [], [f"G{i:03d}" for i in range(71, 91)]
+        with tempfile.TemporaryDirectory() as box, mock.patch("research.replays.load", lambda name, folder: self.game), \
+                mock.patch("phl_brains.challenge.archive.fetch", fetch), mock.patch.object(corpus.time, "sleep"), \
+                mock.patch("research.replays.ARRAYS", Path(box) / "none"), mock.patch("builtins.print"):
+            out = Path(box) / "lessons"
+            count, missing = corpus.build(out, box, games=wanted[:12] + ["G113", "G131"])
+            self.assertEqual((count, len(missing), asked), (2, 10, [9, 8, 8, 8]))
+            self.assertEqual(sorted(f.name for f in out.iterdir()), ["G081.npz", "G082.npz"], "Closed games or halves of files")
+            (out / "G081.npz").write_bytes(b"half a file")
+            before = (out / "G082.npz").stat().st_mtime_ns
+            count, missing = corpus.build(out, box, games=wanted[10:])
+            self.assertEqual((count, missing), (10, []))
+            self.assertEqual(before, (out / "G082.npz").stat().st_mtime_ns, "A finished game was made again")
+            count, missing = corpus.build(Path(box) / "late", box, limit=1e-9, games=wanted[10:])
+            self.assertEqual((count, missing), (0, wanted[10:]))
+
+    def test_smoke(self):
+        """Lessons from the clips in the checkout, in the same shapes, with a part for checks."""
+        with tempfile.TemporaryDirectory() as box, mock.patch.dict(corpus.SMOKE, {"E01": "train", "E08": "dev"}, clear=True):
+            corpus.build(box, smoke=True)
+            for games, name in (("train", "E01"), ("check", "E08")):
+                lessons = corpus.Corpus(box, games=games)
+                self.assertEqual(lessons.names, [name])
+                self.assertEqual(tuple(lessons.batch(3, 16).look().shape), (3, 16, 2, 4, 152))
+
 
 if __name__ == "__main__":
     unittest.main()
