@@ -66,6 +66,27 @@ class StudiesTest(TestCase):
         games = [v["after"] - v["before"] for v in study["check"]["by_game"].values()]
         self.assertEqual((sum(g > 0 for g in games), sum(g < 0 for g in games), len(games)), (5, 1, 9))
 
+    def test_approach(self):
+        study = load("approach")
+        table = {k: study["the second before the line"][k]["points"]["all"] for k in ("any hard shot", "on target", "lost to a rival")}
+        for name, habit in (("Speed toward the net at the line", "net_speed"), ("Body turns to the net", "body"),
+                            ("Path turns to the net", "path"), ("Forward key", "forward"), ("Speeds up", "speeds_up"),
+                            ("Pivot key", "pivot"), ("Strafe key", "strafe"), ("Turning, either way", "turning")):
+            cells = ("{:+.1f} [{:.1f}, {:.1f}]".format(*(v + 0.0 for v in t[habit])).replace("+0.0 ", "0.0 ").replace("-", "−")
+                     for t in table.values())
+            self.has("approach", f"| {name} | {' | '.join(cells)} |")
+        people, bots = study["chances"]["people"], study["chances"]["bots"]
+        for name, cell in (("A chance for the shooter", lambda r: r["shooter, any pressure"]["1+"]),
+                           ("A chance with 5 degrees of net or more", lambda r: r["net in view"]["share"]),
+                           ("A chance with a rival blade within 3 m", lambda r: r["shooter, under pressure"]["1+"]),
+                           ("Our main measure", lambda r: r["main measure"])):
+            self.has("approach", f"| {name} | " + " | ".join(
+                "{:.0f}% [{:.0f}, {:.0f}]".format(*(100 * v for v in cell(r))) for r in (people, bots)) + " |")
+        tapes = study["shooter on recordings"]
+        rows = [[r[k] for k in ("chances", "net_in_view", "would_shoot")] for r in tapes.values()]
+        self.has("approach", "| All eleven series | {:.1f} | {} | {} | {} |".format(
+            sum(r["minutes"] for r in tapes.values()), *map(sum, zip(*rows))))
+
     def test_cradle_lines(self):
         for r in load("cradle_lines")["runs"].values():
             self.has("cradle_lines", "| {} | {:.0f}% [{:.0f}, {:.0f}] | {:.1f} | {:.1f} | {}, {} |".format(
