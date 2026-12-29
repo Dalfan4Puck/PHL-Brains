@@ -427,7 +427,8 @@ def lines(rows, base=None):
         a, z = r["mine"], r["house"]
         cell = lambda f: f(a) + (f" ({f(z)})" if z else "")
         both = lambda k, over=1: cell(lambda c: "-".join(f"{v / over:.0f}" for v in c[k]))
-        cells = (f"{r['lineup']} as {r['men']}", str(r["shifts"]), cell(lambda c: f"{c['gf'][0]:.0f}-{c['ga'][0]:.0f}"), both("shots"),
+        name = r["lineup"]
+        cells = (name if name[0] == name[2] else f"{name} as {r['men']}", str(r["shifts"]), cell(lambda c: f"{c['gf'][0]:.0f}-{c['ga'][0]:.0f}"), both("shots"),
                  cell(lambda c: f"{c['shots'][0] / max(c['controlTicks'][0] / 6000, 1 / 60):.1f}"), both("targets"), both("transfers"), both("controlTicks", 100),
                  cell(lambda c: f"{c['jam'][0] / r['minutes'] / r['men']:.1f}"), f"{r['same']:.0%}")
         out.append("".join(f"{c:{'<' if k == 0 else '>'}{w}}" for k, (c, (_, w)) in enumerate(zip(cells, heads))))

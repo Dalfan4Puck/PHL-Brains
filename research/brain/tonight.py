@@ -437,7 +437,9 @@ def summary(a, names):
         ms = sorted(r["ms"][0] for r in rows)
         out += [("exam: the brain" if newest(a) else "exam: A BRAIN THAT KNOWS NOTHING") + " in every place of its side, the house player on the other. "
                 "In brackets the house player in our place in the same shifts", *exam.lines(rows, json.loads((exam.HERE / "zero.json").read_text(encoding="utf-8")))]
-        out += [f"forecast: {what}: {middle} ({wide}), came {now}" for (what, middle, wide), now in zip(FORECAST, came(rows))]
+        told = [f"{what}: {middle} ({wide}), came {now}" for (what, middle, wide), now in zip(FORECAST, came(rows))]
+        out += ["forecast: " + " | ".join(told[k:k + 2]) for k in range(0, len(told), 2)]
+        out.append("The bots' shifts in the lessons begin at D01 to D06, the same starts as this exam. So this exam finds holes, it proves no gain")
         out += [f"one decision for a whole line takes {ms[len(ms) // 2]:.1f} ms in the middle"]
     wrong = [f"WENT WRONG in {name}: {' '.join(t.split())}" for name, r in parts.items() for t in r.get("trouble", [])[-1:] if t]
     out = out[:39 - min(len(wrong), 6)] + wrong[:6]
