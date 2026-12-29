@@ -36,6 +36,7 @@ LINES = {
     "lines-rush": (33902407, "08f17482f345280f1bd920714c34187a5fbe6394d9f9e170ec05974a4d5fba4f", 34217),
     "lines-full": (56845539, "49edba6186e34c02f807cb4fc50082a15064b3ab60cb97b7cc096248a54a0db6", 36000),
     "cradle-gather": (25003930, "c900134719cae3fdf20fb6e0bf2fec6e230d3e058759cc30a17f5aa2db67e87a", 36000),
+    "cradle-full": (56828841, "4260eb08c820f593b0e49b8b83a9ecfe1cb9d29cc9d5754311dd3f31eced40a1", 36000),
     "cradle-lines": (33914926, "9890ac6d153fbdaacdc6fadab7098ae9601d7450db0fc12f044c8680f6791f29", 34217),
 }
 
@@ -53,6 +54,7 @@ MATCHES = {
     "lines-full": ("Gather Lines", "Rush"),
     "cradle-gather": ("Cradle", "Gather"),
     "cradle-lines": ("Cradle Lines", "Rush"),
+    "cradle-full": ("Cradle Lines", "Rush"),
     "team-1v1-g": ("Edge", "Rush"),
     "gather-1v1": ("Gather", "Rush"),
     "pickup-duel": ("Gather", "Gather"),
