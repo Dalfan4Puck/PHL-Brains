@@ -153,7 +153,7 @@ def find(g):
 
 # ---------------------------------------------------------------- how many arrive
 
-BINS = {"metres": (3, 8, 15, 35), "speed": (5, 12, 18, 60), "pressure": (0, 1.5, 3, 100), "room": (0, 1.5, 3, 100), "lane": (0, .5, 1.5, 100)}
+BINS = {"metres": (3, 8, 15, 35), "speed": (8, 12, 18, 60), "pressure": (0, 1.5, 3, 100), "room": (0, 1.5, 3, 100), "lane": (0, .5, 1.5, 100)}
 SAYS = {"metres": "metres to the mate", "speed": "speed of the pass, m/s", "pressure": "nearest rival to the passer, m", "room": "nearest rival to the mate, m",
         "lane": "rivals' blades stay away from the way of the puck, m"}
 
