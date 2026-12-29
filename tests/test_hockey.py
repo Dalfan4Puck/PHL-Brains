@@ -209,9 +209,9 @@ class Measures(unittest.TestCase):
         touches[34, 9] = True
         self.assertEqual(result()["result"], "keeper")
         self.assertTrue(result()["onTarget"])
-        touches[16, 6] = True
+        touches[33, 6] = True
         self.assertFalse(result()["onTarget"])
-        touches[16, 6] = False
+        touches[33, 6] = False
         p[:, 0] = 2.0
         self.assertFalse(result()["onTarget"])
         iron[10] = True

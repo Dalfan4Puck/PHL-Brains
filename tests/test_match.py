@@ -1,6 +1,7 @@
 """Portable CTU checks. No Unity install, network, weights, or credentials required."""
 
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -151,13 +152,24 @@ class Pairing(unittest.TestCase):
                 doc = dict(spec=spec, legs=legs, summary=report.summarize(spec, legs))
                 path.write_text(json.dumps(dict(doc, **changes)), encoding="utf8")
 
+            legs[1]["goal"] = 1
             save(a)
-            legs[1]["goal"] = -1
+            # A new entry no longer scores on red, and holds the puck for longer on blue.
+            spec["brains"][0] = legs[0]["players"][0]["brain"] = legs[1]["players"][1]["brain"] = "new"
+            legs[0]["goal"] = 0
             legs[1]["metrics"][5]["controlTicks"] = 50
             save(b)
             text = compare.compare(a, b)
-            self.assertIn("| Goal difference | +1 | +2 |", text)
-            self.assertIn("| D01 recover | +1 | +0.50 s |", text)
+            for line in (
+                "| Goal difference | +0 | -1 |",
+                "| Forward control | 1.20 s | 1.70 s |",
+                "| Time in control (30 Hz) | 16.7% | 16.7% |",
+                "| D01 recover | -1 | +0.50 s |",
+                "Short diagnostic comparison.",
+            ):
+                self.assertIn(line, text)
+            self.assertNotIn("Identical entry", text)
+            self.assertIn("| D01 recover | +1 | -0.50 s |", compare.compare(b, a))
             legs[0]["initial"] = legs[1]["initial"] = "moved"
             save(b)
             with self.assertRaisesRegex(ValueError, "starting positions"):
@@ -212,6 +224,15 @@ class Lineups(unittest.TestCase):
                     for key in ("threat", "pressure", "mate_gap", "our_goalie.distance", "rival1.distance"):
                         self.assertEqual(view[key], 120.0)
                     self.assertEqual(view["goalie.distance"] == 120, mode == "1v0")
+
+    def test_compare_checks_every_setting_of_a_series(self):
+        """The compare test loops over the fixture, so it needs every setting of a real series."""
+        from phl_brains.ctu import openings
+
+        deck, brains = openings.schedule(["D03"]), [cli.entry("house")] * 2
+        with patch.dict(sys.modules, torch=SimpleNamespace(__version__="0")):
+            spec = series.specification(dict(game="B1692", ctu="trial"), deck, brains, 90, True, True)
+        self.assertEqual(spec.keys(), fixture()[0].keys() | {"traces", "tapes"})
 
     def test_invalid_schedules(self):
         from phl_brains.ctu import openings

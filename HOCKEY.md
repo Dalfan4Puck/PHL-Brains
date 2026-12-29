@@ -71,9 +71,9 @@ This recalculates all 120 games and compares them with the saved reference. NumP
 
 The simulator records contacts that human games lack. Keep these counts apart from the 30 Hz ones. They use different rules.
 
-- [Contact control](phl_brains/ctu/score.py) follows one skater's blade contact with an impulse above 0.003 for up to 0.30 s. The puck must stay close, move with the skater and the skater must stay up. A body, a pad or another blade can end it.
+- [Contact control](phl_brains/ctu/score.py) follows one skater's blade contact with an impulse above 0.003 for up to 0.30 s. The puck must stay close, below 0.50 m and moving with the skater, and the skater must stay up. A body, a pad or another blade can end it.
 - [Holding the puck](phl_brains/ctu/possession.py) needs eight controlled ticks in a row and bridges gaps of up to 0.25 s if nobody else touches the puck and the skater's blade stays within 1.75 m. A one-second hold needs control in 60 of 100 ticks. Pressure means a rival blade within 1.25 m of the puck or a rival body within 3 m of the skater. A kept sweep needs 15 controlled ticks out of the next 30.
-- [Shots on target](phl_brains/ctu/finish.py) start from a contact that sends the puck off at 9 m/s or more. The shot counts if it reaches the box, or if the goalie alone stops it on a path into the box. A block by a skater, a wide shot and a bare post do not count. A post followed directly by a goal does.
+- [Shots on target](phl_brains/ctu/finish.py) start from a contact that sends the puck off at 9 m/s or more. The shot counts if it reaches the box, or if the goalie alone stops it within 6 m and 0.5 s of the goal line, on a path into the box. A block by a skater, a wide shot and a bare post do not count. A post followed directly by a goal does.
 - [Hard releases](phl_brains/ctu/release.py) only show speed and first direction.
 - [First touches](progress/retrieval.py) count approaches in 1v1. One starts when a skater comes within 3 m of a low, slow, free puck. It is won if that skater's blade is the next to hit it, within 1.25 s. It is kept if 0.20 s of control follows within half a second.
 - Blade face time counts ticks of contact on one clear side of the blade. A single touch can last many ticks, and neither side proves a backhand.

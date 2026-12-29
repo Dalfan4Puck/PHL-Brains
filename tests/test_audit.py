@@ -4,14 +4,11 @@ import gzip
 import io
 import json
 import shutil
-import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 from hashlib import sha256
 from pathlib import Path
-from types import SimpleNamespace
-from unittest.mock import patch
 
 from phl_brains import FORMAT, MEMORY, Result, blank, compile_brain
 from phl_brains.ctu import record, report, series
@@ -218,7 +215,7 @@ class Tapes(unittest.TestCase):
         folder = self.home / "run"
         save(folder, measured=self.measured, tape=self.tape)
         self.assertIn("Recomputed both clocks", audit(folder))
-        put(folder, "shift-02.json", 118, "result", "metrics", 0, "controlTicks")
+        put(folder, "shift-02.json", 8, "result", "metrics", 0, "contacts")
         with self.assertRaisesRegex(ValueError, "disagrees with the physics tape"):
             audit(folder)
         flip(folder, "shift-01-made-up/tape.npz")
@@ -237,7 +234,7 @@ class Tapes(unittest.TestCase):
             with self.subTest(field=[*change]):
                 self.rejects("physics tape", change)
         ticks = self.tape["ticks"].copy()
-        ticks[:3, 19 + 50 : 19 + 58] = 0  # Remove the first touch.
+        ticks[0, 19 + 19] = 1  # Slot 0 sprints for one tick that no 30 Hz frame shows.
         self.rejects("physics tape", ticks=ticks)
 
     def test_tape_must_be_complete(self):
@@ -247,12 +244,3 @@ class Tapes(unittest.TestCase):
         b = self.tape["b"].copy()
         b[40, 0, 4] += 0.01
         self.rejects("Misaligned", b=b)
-
-    def test_fixture_has_every_setting_of_a_real_series(self):
-        """test_match compares each of these, so a new setting has to be compared as well."""
-        from phl_brains.ctu import openings
-
-        deck = openings.schedule(["D03"])
-        with patch.dict(sys.modules, torch=SimpleNamespace(__version__="0")):
-            spec = series.specification(dict(game="B1692", ctu="trial"), deck, BRAINS, 90, True, True)
-        self.assertEqual(spec.keys(), fixture()[0].keys() | {"traces", "tapes"})
