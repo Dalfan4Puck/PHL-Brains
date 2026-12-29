@@ -51,6 +51,7 @@ These came with an entry or a data set, so they live elsewhere. Read them for th
 | [Does one changed swing make a better shot?](../examples/STRIKES.md) | No single change helped on both sets of shots |
 | [What do the stick and the puck do between two decisions?](../examples/stick/README.md) | Tables measured in the game |
 | [Does the forward get back into the play?](../progress/STRIDE.md) | Better once it stops braking at the boards |
+| [Does a pass across the slot beat the goalie?](pass_across/README.md) | Not in people's games: they miss the net more often. Our house goalie comes 1.1 m late, a forecast without the game |
 
 ## Rerun one
 

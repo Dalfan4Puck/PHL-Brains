@@ -3,9 +3,9 @@
     python -m research.pass_across.drill --play local/pass-ten --count 10       needs Windows, Puck B1692, CTU S5 and the house weights
     python -m research.pass_across.drill --read local/pass-ten/result.npz       needs NumPy
 
-Nobody has to pass or shoot well here. The puck slides from place A to place B on its own, a perfect pass, and flies at the net on its
-own, a perfect shot. Only the goalie plays. The rink can change the speed of the puck only at a reset, so every step below is a new
-reset that gets the last 34 frames as its history:
+Not played yet. house.py says without the game what should come out. Nobody has to pass or shoot well here. The puck slides from place
+A to place B on its own, a perfect pass, and flies at the net on its own, a perfect shot. Only the goalie plays. The rink can change
+the speed of the puck only at a reset, so every step below is a new reset that gets the last 34 frames as its history:
 
     settle    the puck lies at A for two seconds, and the goalie finds his place
     slide     it slides to B: 8 m/s is a fast carry, 12 and 18 m/s are passes
@@ -23,7 +23,7 @@ import numpy as np
 
 from examples.finish.goalie import STANDS, TURNS, fly
 from phl_brains.ctu import openings
-from phl_brains.ctu.geometry import NET, body_axes, flat
+from phl_brains.ctu.geometry import NET, body_axes
 from phl_brains.ctu.openings import Opening
 from phl_brains.ctu.protocol import timing
 
@@ -141,9 +141,8 @@ def over(frame):
     return bool(frame.f[11]) or frame.f[6] > NET + 1.2 or frame.f[9] < 1.
 
 
-def one(ice, team, case, note, flight=FLIGHT):
-    """All resets of one case. note(kind, speed, wait, aim, track) keeps a row. With flight=1 nobody follows a shot, and the ten of a
-    menu share one reset: the goalie stands at the same place when they leave."""
+def one(ice, team, case, note):
+    """All resets of one case. note(kind, speed, wait, aim, track) keeps a row."""
     a, b = case[:2], case[2:4]
     way = np.hypot(*(b - a))
     toward = (b - a) / way
@@ -153,10 +152,7 @@ def one(ice, team, case, note, flight=FLIGHT):
 
     def menu(moment, speed, wait):
         for i, (_, vx, vy, vout) in enumerate(shots):
-            new = i == 0 or flight > 1
-            if new:
-                track = follow(ice, team, moment, (b[0], FLOOR, b[1], vx, vy, vout), flight, over)[1]
-            note("shot", speed, wait, i, track, new)
+            note("shot", speed, wait, i, follow(ice, team, moment, (b[0], FLOOR, b[1], vx, vy, vout), FLIGHT, over)[1])
 
     pose = POSES[int(case[4])]
     for speed, start in ((0., b), *((v, a) for v in SPEEDS)):
@@ -189,8 +185,8 @@ def one(ice, team, case, note, flight=FLIGHT):
             menu(arrived.after(seen[:wait + 1]), speed, wait)
 
 
-def play(folder, rows, ice=None, team=None, said=print, flight=FLIGHT):
-    """Play these cases and keep everything in folder/result.npz. On paper nobody follows the shots: flight=1."""
+def play(folder, rows, ice=None, team=None, said=print):
+    """Play these cases and keep everything in folder/result.npz. A test can bring its own rink."""
     if ice is None:
         import torch
         from phl_brains.ctu import cli, house
@@ -200,12 +196,11 @@ def play(folder, rows, ice=None, team=None, said=print, flight=FLIGHT):
             return play(folder, rows, real, house.load(), said)
     places, notes, tracks, steps = cases(), [], [], []
     for c in rows:
-        def note(kind, speed, wait, aim, track, new=True):
+        def note(kind, speed, wait, aim, track):
             notes.append((c, KINDS.index(kind), speed, wait, aim))
             tracks.append(track)
-            if new:
-                steps.append(55 + len(track))
-        one(ice, team, places[c], note, flight)
+            steps.append(55 + len(track))                      # the game lets everybody settle for 55 steps after a reset
+        one(ice, team, places[c], note)
         said("case", c, "resets", len(steps))
     if ice.total != sum(steps):
         raise ValueError("Missing physics steps")
@@ -267,7 +262,6 @@ def read(path):
 def main():
     p = ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--play", type=Path, help="a new folder. Plays in the game")
-    p.add_argument("--paper", type=Path, help="a new folder. Plays the same resets without the game, see paper.py")
     p.add_argument("--read", type=Path, help="a result.npz. Counts the goals")
     p.add_argument("--offset", type=int, default=0)
     p.add_argument("--count", type=int, default=CASES)
@@ -275,21 +269,13 @@ def main():
     rows = range(args.offset, min(args.offset + args.count, CASES))
     if args.play:
         d = play(args.play, rows)
-    elif args.paper:
-        import torch
-        from phl_brains.ctu import house
-        from .paper import Paper
-        with torch.inference_mode():
-            team = house.load()
-            d = play(args.paper, rows, Paper(team.recovery.glide), team, flight=1)
     elif args.read:
         d = read(args.read)
     else:
-        p.error("Say --play, --paper or --read")
+        p.error("Say --play or --read")
     s = shots(d)
-    if not args.paper:
-        show(table(s, "goal"))
-        print("\nWhat the save rule says about the same shots, from where the goalie stood when they left:")
+    show(table(s, "goal"))
+    print("\nWhat the save rule says about the same shots, from where the goalie stood when they left:")
     show(table(s, "says"))
 
 
