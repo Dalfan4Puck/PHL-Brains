@@ -209,9 +209,9 @@ class Measures(unittest.TestCase):
         touches[34, 9] = True
         self.assertEqual(result()["result"], "keeper")
         self.assertTrue(result()["onTarget"])
-        touches[16, 6] = True
+        touches[33, 6] = True
         self.assertFalse(result()["onTarget"])
-        touches[16, 6] = False
+        touches[33, 6] = False
         p[:, 0] = 2.0
         self.assertFalse(result()["onTarget"])
         iron[10] = True
@@ -236,5 +236,6 @@ class Measures(unittest.TestCase):
         self.assertTrue(shot["onTarget"])
         self.assertTrue(shot["distant"])
         self.assertEqual(shot["result"], "keeper")
-        raw[4:, 9] = 5.0
-        self.assertEqual(list(finish.attempts(raw, b, h)), [])
+        for speed, count in ((9.1, 1), (8.9, 0)):
+            raw[4:, 9] = speed
+            self.assertEqual(len(list(finish.attempts(raw, b, h))), count)

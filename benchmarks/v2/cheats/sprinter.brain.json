@@ -1,0 +1,47 @@
+{
+ "format": "phl.skater.v1",
+ "name": "Sprinter",
+ "rules": [
+  {
+   "set": {
+    "strafe": [
+     "if",
+     [
+      "<",
+      [
+       "abs",
+       "puck.right"
+      ],
+      0.4
+     ],
+     [
+      "if",
+      [
+       "<",
+       "puck.ahead",
+       0
+      ],
+      1,
+      0
+     ],
+     [
+      "if",
+      [
+       ">",
+       "puck.right",
+       0
+      ],
+      1,
+      -1
+     ]
+    ],
+    "drive": 1,
+    "sprint": 1,
+    "pivot": 0,
+    "brake": 0,
+    "yaw": 0,
+    "pitch": 37
+   }
+  }
+ ]
+}

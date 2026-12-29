@@ -1,0 +1,93 @@
+{
+ "games": 120,
+ "windows": 3440,
+ "goals": 552,
+ "minutes": 1948.3,
+ "goals_per_minute": 0.2833,
+ "measures": {
+  "On-frame paths": {
+   "team_mean": 0.1177,
+   "window_variance": 0.236,
+   "game_variance_per_window": 0.375,
+   "link_to_goals_whole_game": [
+    0.3,
+    0.16,
+    0.45
+   ],
+   "link_to_goals_without_the_last_seconds": [
+    -0.05,
+    -0.2,
+    0.11
+   ]
+  },
+  "Hard shot attempts": {
+   "team_mean": 0.4513,
+   "window_variance": 0.99,
+   "game_variance_per_window": 1.345,
+   "link_to_goals_whole_game": [
+    0.1,
+    -0.06,
+    0.27
+   ],
+   "link_to_goals_without_the_last_seconds": [
+    -0.12,
+    -0.28,
+    0.04
+   ]
+  },
+  "Completed passes": {
+   "team_mean": 0.2703,
+   "window_variance": 0.614,
+   "game_variance_per_window": 0.863,
+   "link_to_goals_whole_game": [
+    0.34,
+    0.17,
+    0.48
+   ],
+   "link_to_goals_without_the_last_seconds": [
+    0.25,
+    0.07,
+    0.42
+   ]
+  },
+  "Retained handles": {
+   "team_mean": 4.1106,
+   "window_variance": 38.921,
+   "game_variance_per_window": 91.509,
+   "link_to_goals_whole_game": [
+    0.19,
+    0.03,
+    0.34
+   ],
+   "link_to_goals_without_the_last_seconds": [
+    0.09,
+    -0.08,
+    0.24
+   ]
+  },
+  "Control time (frames)": {
+   "team_mean": 126.911,
+   "window_variance": 21267.819,
+   "game_variance_per_window": 42403.675,
+   "link_to_goals_whole_game": [
+    0.22,
+    0.07,
+    0.37
+   ],
+   "link_to_goals_without_the_last_seconds": [
+    0.09,
+    -0.06,
+    0.24
+   ]
+  }
+ },
+ "loose_time": [
+  0.689427,
+  0.013034,
+  0.030453
+ ],
+ "best_of_six_false_alarms": {
+  "promising_12_shifts": 0.27,
+  "supported_36_shifts": 0.091
+ }
+}

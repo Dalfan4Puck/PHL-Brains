@@ -125,7 +125,7 @@ Use the [six-start practice table](practice.md) for one row per format. It cover
 | [1v1](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-1v1) · [1v1 with goalies](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-1v1-g) | Can the first touch become a controlled carry and a shot? The two formats use different starts. |
 | [2v1](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-2v1-g) · [2v2](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-2v2-g) | Who takes away the passing lane? Who can still shoot? Both include goalies. |
 | [3v2](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-3v2-g) · [3v3](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-3v3-g) | Look for the extra pass out of pressure. Both include goalies. |
-| [4v4](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-4v4) · [5v5](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-5v5) | A [59 m goal](https://dalfan4puck.github.io/PHL-Brains/film/ladder-4v4.html?shift=1&time=4.37) by a house defender counted in 4v4. The nets were empty. Test a contribution to full-line play with both goalies on the ice. |
+| [4v4](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-4v4) · [5v5](https://dalfan4puck.github.io/PHL-Brains/?run=ladder-5v5) | A [59 m goal](https://dalfan4puck.github.io/PHL-Brains/film/ladder-4v4.html?shift=1&time=4.37) by a house forward counted in 4v4. The nets were empty. Test a contribution to full-line play with both goalies on the ice. |
 
 The ladder is a separate short survey with a 12 s cap. Keep these 24 attempts separate from development and public test results. In solo drills the two players take turns against the same setup.
 
@@ -159,7 +159,7 @@ These conservative estimates use close blade control and sustained receptions. L
 
 ## Release checks
 
-- **House inference** — The CPU export matched the original 16,800 player commands and 826 wrist targets on 1,680 recorded observations. [Run it yourself](../HOUSE.md).
+- **House inference** — The CPU export matched the original 16,800 player commands and 826 wrist targets on 1,680 recorded observations. [Run it yourself](../guide/house.md).
 - **Game evidence** — Use `match audit` on your local run. With detailed tapes it also recalculates 30 Hz tracking and 100 Hz contacts. A scored entry should be tested by a second participant before treating a gain as reproduced.
 - **First negative result** — [Better route, worse pickup](https://github.com/Dalfan4Puck/PHL-Brains/issues/6). Following the body path more closely did not ensure that the blade could receive the puck.
 
@@ -176,7 +176,9 @@ python -m phl_brains match compare progress/runs/s5-dev.json local/edge-dev
 python -m progress.collect my-dev local/edge-dev edge --against rush
 ```
 
-If the recorded and local setups differ, run your own local baseline before comparing a new brain. `progress.collect` reruns the audit locally and writes the scorecard and a compressed sequence of rink coordinates to `local/review`. It never posts. For a ladder, point it at one stage directory. A comment linking your branch and evidence in [the room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) is enough to propose a result.
+**`match compare` needs exactly the setup of the published run:** Python 3.13.14, NumPy 2.3.5, CPU PyTorch 2.11.0 and the same host build. The host is compiled on your computer, so it can differ too. If you see `Cannot pair runs with different environment` or `engine`, compare your brain with your own baseline run instead. `progress.collect` reruns the audit locally and writes the scorecard and a compressed sequence of rink coordinates to `local/review`. It never posts. For a ladder, point it at one stage directory. A comment linking your branch and evidence in [the room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) is enough to propose a result.
+
+The front page and the chart show the most recent 5v5 public test. If two have the same date, the first row in the catalog stays. Keep a new player's brain in `examples/` or `research/<folder>/`, so its run can link to the file, and add its name to [roster.py](roster.py).
 
 For maintainers, review the brain, the experiment and an independent run first. Check the two numeric files for unexpected data before placing them in [runs](runs). Add one row to [experiments.csv](experiments.csv) with a unique ID, UTC date, player labels, stage, public contributor and the 40-character commit used. Keep the original baseline. Use `practice` for a six-start small-team series, `research` for a custom schedule, `replication` for a rerun and `control` for a repeatability check. Use `development` and `public test` only for their prescribed paired sets.
 

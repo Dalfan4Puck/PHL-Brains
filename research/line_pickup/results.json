@@ -1,0 +1,354 @@
+{
+ "people": {
+  "games": 120,
+  "untouched": 0.17049881464870928,
+  "chances": 70770,
+  "approaches": 50348,
+  "first": 25836,
+  "mate": 2560,
+  "rival": 21451,
+  "nobody": 501,
+  "share": 0.5131484865337252,
+  "wait": 0.6355922777468817
+ },
+ "formats": {
+  "1v1-g": {
+   "run": "team-1v1-g",
+   "forward_shifts": 24,
+   "untouched": 10.808611057599691,
+   "later_than_a_person": 5.408784434598343,
+   "chances": 140,
+   "over_a_second_late": 69,
+   "body_within_2_m": 38,
+   "body_2_to_3_5_m": 30
+  },
+  "2v2-g": {
+   "run": "team-2v2-g",
+   "forward_shifts": 24,
+   "untouched": 3.3941952506596307,
+   "later_than_a_person": 3.247321899736147,
+   "chances": 91,
+   "over_a_second_late": 41,
+   "body_within_2_m": 25,
+   "body_2_to_3_5_m": 14
+  },
+  "3v3-g": {
+   "run": "team-3v3-g",
+   "forward_shifts": 24,
+   "untouched": 1.8869970719010953,
+   "later_than_a_person": 2.217912916169613,
+   "chances": 70,
+   "over_a_second_late": 24,
+   "body_within_2_m": 15,
+   "body_2_to_3_5_m": 7
+  },
+  "5v5": {
+   "run": "s5-dev",
+   "forward_shifts": 24,
+   "untouched": 0.5377168599635771,
+   "later_than_a_person": 0.6428160644110035,
+   "chances": 61,
+   "over_a_second_late": 12,
+   "body_within_2_m": 7,
+   "body_2_to_3_5_m": 4
+  }
+ },
+ "matches": [
+  {
+   "format": "1v1-g",
+   "brain": "Edge",
+   "run": "team-1v1-g",
+   "approaches": 62,
+   "first": 14,
+   "mate": 0,
+   "rival": 24,
+   "nobody": 24,
+   "share": 0.22580645161290322,
+   "wait": 1.7860215053763442,
+   "starts": {
+    "D01": [
+     10,
+     1
+    ],
+    "D02": [
+     10,
+     3
+    ],
+    "D03": [
+     8,
+     1
+    ],
+    "D04": [
+     12,
+     5
+    ],
+    "D05": [
+     11,
+     1
+    ],
+    "D06": [
+     11,
+     3
+    ]
+   },
+   "seconds": 345.7,
+   "control_seconds": {
+    "he": 18.0,
+    "mates": 0.0,
+    "rivals": 18.7
+   },
+   "team_control_per_minute": 3.1191899710703965,
+   "team_shots": 6,
+   "shots_against": 4
+  },
+  {
+   "format": "1v1-g",
+   "brain": "Gather",
+   "run": "gather-1v1",
+   "approaches": 79,
+   "first": 57,
+   "mate": 0,
+   "rival": 14,
+   "nobody": 8,
+   "share": 0.7215189873417721,
+   "wait": 1.2945147679324895,
+   "starts": {
+    "D01": [
+     11,
+     9
+    ],
+    "D02": [
+     18,
+     12
+    ],
+    "D03": [
+     13,
+     9
+    ],
+    "D04": [
+     9,
+     9
+    ],
+    "D05": [
+     11,
+     6
+    ],
+    "D06": [
+     17,
+     12
+    ]
+   },
+   "seconds": 323.2,
+   "control_seconds": {
+    "he": 54.1,
+    "mates": 0.0,
+    "rivals": 21.8
+   },
+   "team_control_per_minute": 10.045173267326732,
+   "team_shots": 7,
+   "shots_against": 2
+  },
+  {
+   "format": "2v2-g",
+   "brain": "Edge",
+   "run": "team-2v2-g",
+   "approaches": 40,
+   "first": 15,
+   "mate": 0,
+   "rival": 13,
+   "nobody": 12,
+   "share": 0.375,
+   "wait": 1.5158333333333334,
+   "starts": {
+    "D01": [
+     4,
+     1
+    ],
+    "D02": [
+     5,
+     1
+    ],
+    "D03": [
+     5,
+     2
+    ],
+    "D04": [
+     3,
+     1
+    ],
+    "D05": [
+     11,
+     6
+    ],
+    "D06": [
+     12,
+     4
+    ]
+   },
+   "seconds": 315.4,
+   "control_seconds": {
+    "he": 14.0,
+    "mates": 11.5,
+    "rivals": 21.9
+   },
+   "team_control_per_minute": 4.8580788333509455,
+   "team_shots": 2,
+   "shots_against": 3
+  },
+  {
+   "format": "2v2-g",
+   "brain": "Stride",
+   "run": "stride-2v2",
+   "approaches": 40,
+   "first": 16,
+   "mate": 0,
+   "rival": 13,
+   "nobody": 11,
+   "share": 0.4,
+   "wait": 1.4849999999999999,
+   "starts": {
+    "D01": [
+     4,
+     1
+    ],
+    "D02": [
+     5,
+     2
+    ],
+    "D03": [
+     5,
+     2
+    ],
+    "D04": [
+     3,
+     1
+    ],
+    "D05": [
+     11,
+     6
+    ],
+    "D06": [
+     12,
+     4
+    ]
+   },
+   "seconds": 315.4,
+   "control_seconds": {
+    "he": 14.0,
+    "mates": 11.5,
+    "rivals": 20.6
+   },
+   "team_control_per_minute": 4.865687414139279,
+   "team_shots": 3,
+   "shots_against": 2
+  },
+  {
+   "format": "5v5",
+   "brain": "Edge",
+   "run": "s5-dev",
+   "approaches": 24,
+   "first": 10,
+   "mate": 1,
+   "rival": 13,
+   "nobody": 0,
+   "share": 0.4166666666666667,
+   "wait": 0.8361111111111111,
+   "starts": {
+    "D01": [
+     4,
+     2
+    ],
+    "D02": [
+     2,
+     1
+    ],
+    "D03": [
+     7,
+     3
+    ],
+    "D04": [
+     5,
+     1
+    ],
+    "D05": [
+     2,
+     1
+    ],
+    "D06": [
+     4,
+     2
+    ]
+   },
+   "seconds": 347.4,
+   "control_seconds": {
+    "he": 20.9,
+    "mates": 31.7,
+    "rivals": 51.5
+   },
+   "team_control_per_minute": 9.09759140197678,
+   "team_shots": 9,
+   "shots_against": 6
+  },
+  {
+   "format": "5v5",
+   "brain": "Stride",
+   "run": "stride-dev",
+   "approaches": 22,
+   "first": 9,
+   "mate": 1,
+   "rival": 12,
+   "nobody": 0,
+   "share": 0.4090909090909091,
+   "wait": 0.75,
+   "starts": {
+    "D01": [
+     4,
+     2
+    ],
+    "D02": [
+     2,
+     1
+    ],
+    "D03": [
+     5,
+     2
+    ],
+    "D04": [
+     5,
+     1
+    ],
+    "D05": [
+     2,
+     1
+    ],
+    "D06": [
+     4,
+     2
+    ]
+   },
+   "seconds": 347.4,
+   "control_seconds": {
+    "he": 20.2,
+    "mates": 27.9,
+    "rivals": 50.6
+   },
+   "team_control_per_minute": 8.304769216006141,
+   "team_shots": 10,
+   "shots_against": 5
+  }
+ ],
+ "power": {
+  "2v2-g, 20 points": {
+   "6": 0.43,
+   "12": 0.69225,
+   "18": 0.8365,
+   "24": 0.92875
+  },
+  "5v5, 10 points": {
+   "6": 0.125,
+   "24": 0.2555,
+   "48": 0.44175,
+   "96": 0.75675
+  }
+ }
+}

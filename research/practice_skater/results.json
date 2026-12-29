@@ -1,0 +1,3992 @@
+{
+ "constants": {
+  "used": {
+   "Stick": {
+    "OFF": 0.5,
+    "AHEAD": 0.3,
+    "TOP": 1.5,
+    "LENGTH": 2.5,
+    "LEAN": [
+     0.016,
+     0.0075
+    ],
+    "SHARE": [
+     0.3,
+     0.5,
+     0.2
+    ],
+    "FLOOR": 0.03
+   },
+   "Chaser": {
+    "PULL": 0.37,
+    "CARRY": 0.35,
+    "LATE": 0
+   },
+   "Spring": {
+    "PULL": 0.1,
+    "CARRY": 0.625,
+    "LATE": 0
+   },
+   "LateSpring": {
+    "PULL": 0.175,
+    "CARRY": 0.5,
+    "LATE": 1
+   }
+  },
+  "all_six_shifts": {
+   "grip": {
+    "OFF": 0.5017607331280268,
+    "TOP": 1.4998255079171572,
+    "AHEAD": 0.29801928500851693,
+    "LENGTH": 2.5019055798321643,
+    "LEAN": [
+     0.015871526085170753,
+     0.007455320616600603
+    ]
+   },
+   "Stick": {
+    "SHARE": [
+     0.2888895552612056,
+     0.5553489938321938,
+     0.1557614509066006
+    ]
+   },
+   "Chaser": {
+    "PULL": 0.3827640151585059,
+    "CARRY": 0.338421618196376
+   },
+   "Spring": {
+    "PULL": 0.10118774302986439,
+    "CARRY": 0.6244584065791562
+   },
+   "LateSpring": {
+    "PULL": 0.17654118625822174,
+    "CARRY": 0.4961455065385113
+   }
+  },
+  "shifts_1_3_5": {
+   "grip": {
+    "OFF": 0.5013434779580459,
+    "TOP": 1.4998007900503745,
+    "AHEAD": 0.2962029034472979,
+    "LENGTH": 2.5037407906838514,
+    "LEAN": [
+     0.015871109363347943,
+     0.007557342660226426
+    ]
+   },
+   "Stick": {
+    "SHARE": [
+     0.2842499540419028,
+     0.5588525911230993,
+     0.15689745483499792
+    ]
+   },
+   "Chaser": {
+    "PULL": 0.37979887001903256,
+    "CARRY": 0.3471819718669508
+   },
+   "Spring": {
+    "PULL": 0.09964766815251293,
+    "CARRY": 0.6309232762747832
+   },
+   "LateSpring": {
+    "PULL": 0.1739114146330764,
+    "CARRY": 0.5032986605032074
+   }
+  },
+  "shifts_2_4_6": {
+   "grip": {
+    "OFF": 0.5019676559148145,
+    "TOP": 1.4997493400131297,
+    "AHEAD": 0.29868256125797976,
+    "LENGTH": 2.501244475749744,
+    "LEAN": [
+     0.015871881447175936,
+     0.0073761607277471695
+    ]
+   },
+   "Stick": {
+    "SHARE": [
+     0.2947588403037724,
+     0.5494856023556043,
+     0.15575555734062332
+    ]
+   },
+   "Chaser": {
+    "PULL": 0.3861985197351961,
+    "CARRY": 0.32864415621415477
+   },
+   "Spring": {
+    "PULL": 0.10309186305703659,
+    "CARRY": 0.616469885665526
+   },
+   "LateSpring": {
+    "PULL": 0.18002651018028937,
+    "CARRY": 0.48641869027424633
+   }
+  }
+ },
+ "stick": {
+  "Today's drill": {
+   "one_tick": {
+    "mean": 0.4154,
+    "moments": 2522,
+    "by_shift": [
+     0.4274,
+     0.4207,
+     0.4192,
+     0.4083,
+     0.4087,
+     0.4152
+    ]
+   },
+   "after_18": {
+    "mean": 1.0382,
+    "moments": 2502,
+    "by_shift": [
+     1.0733,
+     1.0534,
+     1.0494,
+     1.0165,
+     1.0284,
+     1.0325
+    ]
+   },
+   "near_the_puck": {
+    "mean": 1.0235,
+    "moments": 151,
+    "by_shift": [
+     1.0677,
+     1.0023,
+     1.0793,
+     0.9699,
+     0.9858,
+     1.0024
+    ]
+   },
+   "any_height": {
+    "mean": 1.0623,
+    "moments": 6288,
+    "by_shift": [
+     1.1101,
+     1.0595,
+     1.0833,
+     1.0524,
+     1.0486,
+     1.0402
+    ]
+   },
+   "to_the_stick_side": {
+    "mean": 0.9977,
+    "moments": 2502,
+    "by_shift": [
+     1.0184,
+     1.0029,
+     1.0078,
+     0.9834,
+     0.9955,
+     0.9911
+    ]
+   },
+   "along_travel": {
+    "mean": -0.2653,
+    "moments": 2502,
+    "by_shift": [
+     -0.3672,
+     -0.2856,
+     -0.2408,
+     -0.2388,
+     -0.2481,
+     -0.2717
+    ]
+   }
+  },
+  "Today's drill, held on the correct side": {
+   "one_tick": {
+    "mean": 0.1148,
+    "moments": 2522,
+    "by_shift": [
+     0.1272,
+     0.1209,
+     0.11,
+     0.1076,
+     0.11,
+     0.1198
+    ]
+   },
+   "after_18": {
+    "mean": 0.2807,
+    "moments": 2502,
+    "by_shift": [
+     0.3163,
+     0.2987,
+     0.2635,
+     0.2614,
+     0.2724,
+     0.2943
+    ]
+   },
+   "near_the_puck": {
+    "mean": 0.2938,
+    "moments": 151,
+    "by_shift": [
+     0.2807,
+     0.2065,
+     0.3213,
+     0.3508,
+     0.2238,
+     0.3632
+    ]
+   },
+   "any_height": {
+    "mean": 0.3948,
+    "moments": 6288,
+    "by_shift": [
+     0.4537,
+     0.4626,
+     0.3473,
+     0.368,
+     0.4023,
+     0.3599
+    ]
+   },
+   "to_the_stick_side": {
+    "mean": 0.0008,
+    "moments": 2502,
+    "by_shift": [
+     0.0215,
+     0.0061,
+     0.0103,
+     -0.0127,
+     -0.0013,
+     -0.0058
+    ]
+   },
+   "along_travel": {
+    "mean": -0.2705,
+    "moments": 2502,
+    "by_shift": [
+     -0.3077,
+     -0.2827,
+     -0.2541,
+     -0.2506,
+     -0.2641,
+     -0.2837
+    ]
+   }
+  },
+  "New grip, upright, exactly as aimed": {
+   "one_tick": {
+    "mean": 0.0733,
+    "moments": 2522,
+    "by_shift": [
+     0.0393,
+     0.0679,
+     0.0791,
+     0.0868,
+     0.0903,
+     0.0631
+    ]
+   },
+   "after_18": {
+    "mean": 0.0736,
+    "moments": 2502,
+    "by_shift": [
+     0.038,
+     0.0638,
+     0.0839,
+     0.0828,
+     0.0925,
+     0.0626
+    ]
+   },
+   "near_the_puck": {
+    "mean": 0.0814,
+    "moments": 151,
+    "by_shift": [
+     0.3792,
+     0.0583,
+     0.0823,
+     0.0371,
+     0.1748,
+     0.0726
+    ]
+   },
+   "any_height": {
+    "mean": 0.1172,
+    "moments": 6288,
+    "by_shift": [
+     0.1243,
+     0.144,
+     0.1091,
+     0.1055,
+     0.1314,
+     0.092
+    ]
+   },
+   "to_the_stick_side": {
+    "mean": 0.0031,
+    "moments": 2502,
+    "by_shift": [
+     -0.0127,
+     -0.0051,
+     -0.0012,
+     0.0036,
+     0.0206,
+     0.0027
+    ]
+   },
+   "along_travel": {
+    "mean": 0.0388,
+    "moments": 2502,
+    "by_shift": [
+     0.0113,
+     0.0179,
+     0.0357,
+     0.0564,
+     0.0561,
+     0.0348
+    ]
+   }
+  },
+  "New grip, upright, last three aims": {
+   "one_tick": {
+    "mean": 0.0529,
+    "moments": 2522,
+    "by_shift": [
+     0.0204,
+     0.0381,
+     0.0524,
+     0.0709,
+     0.0716,
+     0.0464
+    ]
+   },
+   "after_18": {
+    "mean": 0.0547,
+    "moments": 2502,
+    "by_shift": [
+     0.022,
+     0.039,
+     0.0537,
+     0.0722,
+     0.0735,
+     0.0486
+    ]
+   },
+   "near_the_puck": {
+    "mean": 0.0331,
+    "moments": 151,
+    "by_shift": [
+     0.0975,
+     0.0264,
+     0.0249,
+     0.0204,
+     0.0651,
+     0.041
+    ]
+   },
+   "any_height": {
+    "mean": 0.1059,
+    "moments": 6288,
+    "by_shift": [
+     0.117,
+     0.1353,
+     0.0914,
+     0.097,
+     0.1192,
+     0.0801
+    ]
+   },
+   "to_the_stick_side": {
+    "mean": 0.0013,
+    "moments": 2502,
+    "by_shift": [
+     -0.0094,
+     -0.0017,
+     -0.0036,
+     0.0017,
+     0.0153,
+     0.0005
+    ]
+   },
+   "along_travel": {
+    "mean": 0.0376,
+    "moments": 2502,
+    "by_shift": [
+     0.0091,
+     0.0115,
+     0.0368,
+     0.0539,
+     0.0576,
+     0.0326
+    ]
+   }
+  },
+  "New stick: Spring": {
+   "one_tick": {
+    "mean": 0.0093,
+    "moments": 2522,
+    "by_shift": [
+     0.0074,
+     0.0129,
+     0.0095,
+     0.0089,
+     0.0093,
+     0.009
+    ]
+   },
+   "after_18": {
+    "mean": 0.0155,
+    "moments": 2502,
+    "by_shift": [
+     0.0113,
+     0.0205,
+     0.0162,
+     0.0141,
+     0.016,
+     0.0154
+    ]
+   },
+   "near_the_puck": {
+    "mean": 0.0167,
+    "moments": 151,
+    "by_shift": [
+     0.0115,
+     0.0224,
+     0.0131,
+     0.0081,
+     0.0244,
+     0.0152
+    ]
+   },
+   "any_height": {
+    "mean": 0.0217,
+    "moments": 6288,
+    "by_shift": [
+     0.0262,
+     0.0256,
+     0.0194,
+     0.0193,
+     0.0227,
+     0.0189
+    ]
+   },
+   "to_the_stick_side": {
+    "mean": 0.0006,
+    "moments": 2502,
+    "by_shift": [
+     -0.0027,
+     0.003,
+     -0.0002,
+     0.0005,
+     0.003,
+     0.0002
+    ]
+   },
+   "along_travel": {
+    "mean": -0.0009,
+    "moments": 2502,
+    "by_shift": [
+     -0.0014,
+     0.0001,
+     -0.0004,
+     -0.0018,
+     0.0011,
+     -0.0021
+    ]
+   }
+  },
+  "New stick: Spring, 0.01 s later": {
+   "one_tick": {
+    "mean": 0.0114,
+    "moments": 2522,
+    "by_shift": [
+     0.0087,
+     0.0163,
+     0.0113,
+     0.0111,
+     0.0115,
+     0.011
+    ]
+   },
+   "after_18": {
+    "mean": 0.0161,
+    "moments": 2502,
+    "by_shift": [
+     0.011,
+     0.0216,
+     0.0176,
+     0.0142,
+     0.0172,
+     0.0156
+    ]
+   },
+   "near_the_puck": {
+    "mean": 0.0191,
+    "moments": 151,
+    "by_shift": [
+     0.0128,
+     0.0248,
+     0.0159,
+     0.0101,
+     0.0271,
+     0.0172
+    ]
+   },
+   "any_height": {
+    "mean": 0.0218,
+    "moments": 6288,
+    "by_shift": [
+     0.0259,
+     0.0257,
+     0.02,
+     0.0192,
+     0.0229,
+     0.019
+    ]
+   },
+   "to_the_stick_side": {
+    "mean": 0.0006,
+    "moments": 2502,
+    "by_shift": [
+     -0.0027,
+     0.0034,
+     -0.0,
+     0.0005,
+     0.0027,
+     0.0002
+    ]
+   },
+   "along_travel": {
+    "mean": -0.0004,
+    "moments": 2502,
+    "by_shift": [
+     -0.0006,
+     0.0006,
+     0.0001,
+     -0.0013,
+     0.0017,
+     -0.0017
+    ]
+   }
+  },
+  "New stick: Mix of the last three aims": {
+   "one_tick": {
+    "mean": 0.0169,
+    "moments": 2522,
+    "by_shift": [
+     0.0107,
+     0.0249,
+     0.0173,
+     0.0161,
+     0.0177,
+     0.0163
+    ]
+   },
+   "after_18": {
+    "mean": 0.0164,
+    "moments": 2502,
+    "by_shift": [
+     0.0115,
+     0.023,
+     0.0181,
+     0.0141,
+     0.0177,
+     0.0153
+    ]
+   },
+   "near_the_puck": {
+    "mean": 0.021,
+    "moments": 151,
+    "by_shift": [
+     0.0561,
+     0.0243,
+     0.0189,
+     0.0113,
+     0.0324,
+     0.0178
+    ]
+   },
+   "any_height": {
+    "mean": 0.0215,
+    "moments": 6288,
+    "by_shift": [
+     0.0255,
+     0.0254,
+     0.02,
+     0.0186,
+     0.0228,
+     0.0186
+    ]
+   },
+   "to_the_stick_side": {
+    "mean": 0.0006,
+    "moments": 2502,
+    "by_shift": [
+     -0.0033,
+     0.0027,
+     0.0004,
+     0.0002,
+     0.003,
+     0.0002
+    ]
+   },
+   "along_travel": {
+    "mean": 0.0003,
+    "moments": 2502,
+    "by_shift": [
+     -0.0001,
+     0.0018,
+     0.0006,
+     -0.0009,
+     0.0028,
+     -0.0011
+    ]
+   }
+  },
+  "New stick: 37% of the way, 35% of the last move": {
+   "one_tick": {
+    "mean": 0.0118,
+    "moments": 2522,
+    "by_shift": [
+     0.0092,
+     0.0159,
+     0.0138,
+     0.0104,
+     0.0114,
+     0.011
+    ]
+   },
+   "after_18": {
+    "mean": 0.0167,
+    "moments": 2502,
+    "by_shift": [
+     0.0132,
+     0.0212,
+     0.0179,
+     0.0155,
+     0.0172,
+     0.0161
+    ]
+   },
+   "near_the_puck": {
+    "mean": 0.0184,
+    "moments": 151,
+    "by_shift": [
+     0.0318,
+     0.0218,
+     0.0164,
+     0.0096,
+     0.0282,
+     0.016
+    ]
+   },
+   "any_height": {
+    "mean": 0.0226,
+    "moments": 6288,
+    "by_shift": [
+     0.0272,
+     0.0261,
+     0.0204,
+     0.0201,
+     0.0237,
+     0.0197
+    ]
+   },
+   "to_the_stick_side": {
+    "mean": 0.0006,
+    "moments": 2502,
+    "by_shift": [
+     -0.0027,
+     0.002,
+     -0.0003,
+     0.0003,
+     0.0036,
+     0.0002
+    ]
+   },
+   "along_travel": {
+    "mean": -0.0013,
+    "moments": 2502,
+    "by_shift": [
+     -0.0023,
+     0.0001,
+     -0.0011,
+     -0.0022,
+     0.0007,
+     -0.0023
+    ]
+   }
+  },
+  "New stick: Where it was aimed one tick ago": {
+   "one_tick": {
+    "mean": 0.0196,
+    "moments": 2522,
+    "by_shift": [
+     0.0142,
+     0.028,
+     0.0212,
+     0.0184,
+     0.0196,
+     0.0184
+    ]
+   },
+   "after_18": {
+    "mean": 0.0213,
+    "moments": 2502,
+    "by_shift": [
+     0.0146,
+     0.0276,
+     0.0265,
+     0.0178,
+     0.0231,
+     0.0186
+    ]
+   },
+   "near_the_puck": {
+    "mean": 0.0289,
+    "moments": 151,
+    "by_shift": [
+     0.0503,
+     0.0324,
+     0.0293,
+     0.0121,
+     0.047,
+     0.022
+    ]
+   },
+   "any_height": {
+    "mean": 0.0249,
+    "moments": 6288,
+    "by_shift": [
+     0.0279,
+     0.0278,
+     0.0253,
+     0.0213,
+     0.0266,
+     0.0218
+    ]
+   },
+   "to_the_stick_side": {
+    "mean": 0.0004,
+    "moments": 2502,
+    "by_shift": [
+     -0.0018,
+     0.004,
+     -0.0005,
+     0.0006,
+     0.0014,
+     0.0
+    ]
+   },
+   "along_travel": {
+    "mean": 0.0001,
+    "moments": 2502,
+    "by_shift": [
+     0.0007,
+     0.0003,
+     0.001,
+     -0.0013,
+     0.0021,
+     -0.0013
+    ]
+   }
+  },
+  "New stick with rounded constants": {
+   "one_tick": {
+    "mean": 0.0092,
+    "moments": 2522,
+    "by_shift": [
+     0.0073,
+     0.0128,
+     0.0095,
+     0.0087,
+     0.0094,
+     0.0089
+    ]
+   },
+   "after_18": {
+    "mean": 0.0153,
+    "moments": 2502,
+    "by_shift": [
+     0.0109,
+     0.0204,
+     0.016,
+     0.0137,
+     0.0163,
+     0.0152
+    ]
+   },
+   "near_the_puck": {
+    "mean": 0.0169,
+    "moments": 151,
+    "by_shift": [
+     0.0164,
+     0.0225,
+     0.0132,
+     0.0077,
+     0.0248,
+     0.0155
+    ]
+   },
+   "any_height": {
+    "mean": 0.0218,
+    "moments": 6288,
+    "by_shift": [
+     0.0262,
+     0.0258,
+     0.0194,
+     0.0195,
+     0.0228,
+     0.019
+    ]
+   },
+   "to_the_stick_side": {
+    "mean": 0.0019,
+    "moments": 2502,
+    "by_shift": [
+     -0.0008,
+     0.0028,
+     0.0015,
+     0.0016,
+     0.0043,
+     0.0015
+    ]
+   },
+   "along_travel": {
+    "mean": 0.0003,
+    "moments": 2502,
+    "by_shift": [
+     -0.0011,
+     0.002,
+     0.0002,
+     0.0001,
+     0.0015,
+     -0.0004
+    ]
+   }
+  },
+  "Check: aim turned left for right": {
+   "one_tick": {
+    "mean": 0.8154,
+    "moments": 2522,
+    "by_shift": [
+     0.981,
+     1.1847,
+     0.812,
+     0.5396,
+     0.8891,
+     0.7778
+    ]
+   },
+   "after_18": {
+    "mean": 1.7099,
+    "moments": 2502,
+    "by_shift": [
+     2.0889,
+     2.5155,
+     1.7213,
+     1.1347,
+     1.8231,
+     1.6184
+    ]
+   },
+   "near_the_puck": {
+    "mean": 2.4394,
+    "moments": 151,
+    "by_shift": [
+     2.2007,
+     2.6118,
+     2.965,
+     1.6448,
+     2.6754,
+     1.6897
+    ]
+   },
+   "any_height": {
+    "mean": 1.7643,
+    "moments": 6288,
+    "by_shift": [
+     2.1266,
+     1.9334,
+     1.3933,
+     1.6488,
+     2.0059,
+     1.6322
+    ]
+   },
+   "to_the_stick_side": {
+    "mean": -0.8931,
+    "moments": 2502,
+    "by_shift": [
+     -1.4368,
+     -2.0471,
+     -0.9641,
+     -0.3943,
+     -1.7908,
+     -0.0537
+    ]
+   },
+   "along_travel": {
+    "mean": 0.0428,
+    "moments": 2502,
+    "by_shift": [
+     0.1057,
+     0.019,
+     0.0433,
+     0.0859,
+     0.0009,
+     0.0286
+    ]
+   }
+  },
+  "Check: aim used one tick late": {
+   "one_tick": {
+    "mean": 0.0243,
+    "moments": 2522,
+    "by_shift": [
+     0.0178,
+     0.0376,
+     0.0306,
+     0.0196,
+     0.0238,
+     0.0208
+    ]
+   },
+   "after_18": {
+    "mean": 0.0419,
+    "moments": 2502,
+    "by_shift": [
+     0.0262,
+     0.0625,
+     0.0583,
+     0.0299,
+     0.0455,
+     0.0331
+    ]
+   },
+   "near_the_puck": {
+    "mean": 0.089,
+    "moments": 151,
+    "by_shift": [
+     0.3095,
+     0.0904,
+     0.09,
+     0.0245,
+     0.1716,
+     0.0665
+    ]
+   },
+   "any_height": {
+    "mean": 0.0417,
+    "moments": 6288,
+    "by_shift": [
+     0.0398,
+     0.0443,
+     0.0475,
+     0.0342,
+     0.046,
+     0.0374
+    ]
+   },
+   "to_the_stick_side": {
+    "mean": 0.0014,
+    "moments": 2502,
+    "by_shift": [
+     0.0026,
+     0.0038,
+     0.0021,
+     -0.0003,
+     0.0022,
+     0.0003
+    ]
+   },
+   "along_travel": {
+    "mean": 0.0017,
+    "moments": 2502,
+    "by_shift": [
+     -0.0054,
+     0.0008,
+     0.0029,
+     0.0007,
+     0.0082,
+     -0.0003
+    ]
+   }
+  },
+  "Check: top hand on the stick side": {
+   "one_tick": {
+    "mean": 0.4773,
+    "moments": 2522,
+    "by_shift": [
+     0.4774,
+     0.478,
+     0.4767,
+     0.4766,
+     0.4777,
+     0.4776
+    ]
+   },
+   "after_18": {
+    "mean": 1.001,
+    "moments": 2502,
+    "by_shift": [
+     0.9981,
+     1.0024,
+     1.0009,
+     1.0006,
+     1.0033,
+     1.0006
+    ]
+   },
+   "near_the_puck": {
+    "mean": 1.0021,
+    "moments": 151,
+    "by_shift": [
+     1.0064,
+     1.0072,
+     1.0003,
+     0.9979,
+     1.0042,
+     0.9992
+    ]
+   },
+   "any_height": {
+    "mean": 0.9981,
+    "moments": 6288,
+    "by_shift": [
+     0.9978,
+     0.9963,
+     0.9997,
+     0.9977,
+     0.9983,
+     0.9989
+    ]
+   },
+   "to_the_stick_side": {
+    "mean": 1.001,
+    "moments": 2502,
+    "by_shift": [
+     0.9981,
+     1.0021,
+     1.0009,
+     1.0005,
+     1.0032,
+     1.0005
+    ]
+   },
+   "along_travel": {
+    "mean": 0.0046,
+    "moments": 2502,
+    "by_shift": [
+     -0.0422,
+     0.0059,
+     0.0304,
+     0.0013,
+     -0.0072,
+     0.009
+    ]
+   }
+  }
+ },
+ "measured_stick": {
+  "Today's drill": {
+   "all": {
+    "mean": 0.988,
+    "worst_tenth": 1.19,
+    "by_trial": [
+     0.988,
+     0.983,
+     0.994
+    ],
+    "moments": 11520
+   },
+   "fast": {
+    "mean": 0.964,
+    "worst_tenth": 1.266,
+    "by_trial": [
+     0.95,
+     0.937,
+     0.963
+    ],
+    "moments": 3789
+   }
+  },
+  "Today's drill, held on the correct side": {
+   "all": {
+    "mean": 0.251,
+    "worst_tenth": 0.424,
+    "by_trial": [
+     0.251,
+     0.241,
+     0.261
+    ],
+    "moments": 11520
+   },
+   "fast": {
+    "mean": 0.294,
+    "worst_tenth": 0.478,
+    "by_trial": [
+     0.289,
+     0.279,
+     0.3
+    ],
+    "moments": 3789
+   }
+  },
+  "New grip, upright, exactly as aimed": {
+   "all": {
+    "mean": 0.17,
+    "worst_tenth": 0.495,
+    "by_trial": [
+     0.17,
+     0.16,
+     0.182
+    ],
+    "moments": 11520
+   },
+   "fast": {
+    "mean": 0.412,
+    "worst_tenth": 0.618,
+    "by_trial": [
+     0.407,
+     0.389,
+     0.425
+    ],
+    "moments": 3789
+   }
+  },
+  "New grip, upright, last three aims": {
+   "all": {
+    "mean": 0.049,
+    "worst_tenth": 0.101,
+    "by_trial": [
+     0.049,
+     0.047,
+     0.051
+    ],
+    "moments": 11520
+   },
+   "fast": {
+    "mean": 0.061,
+    "worst_tenth": 0.114,
+    "by_trial": [
+     0.058,
+     0.055,
+     0.061
+    ],
+    "moments": 3789
+   }
+  },
+  "New stick: Spring": {
+   "all": {
+    "mean": 0.032,
+    "worst_tenth": 0.064,
+    "by_trial": [
+     0.032,
+     0.031,
+     0.033
+    ],
+    "moments": 11520
+   },
+   "fast": {
+    "mean": 0.04,
+    "worst_tenth": 0.07,
+    "by_trial": [
+     0.041,
+     0.038,
+     0.043
+    ],
+    "moments": 3789
+   }
+  },
+  "New stick: Spring, 0.01 s later": {
+   "all": {
+    "mean": 0.035,
+    "worst_tenth": 0.073,
+    "by_trial": [
+     0.035,
+     0.034,
+     0.036
+    ],
+    "moments": 11520
+   },
+   "fast": {
+    "mean": 0.045,
+    "worst_tenth": 0.081,
+    "by_trial": [
+     0.045,
+     0.043,
+     0.048
+    ],
+    "moments": 3789
+   }
+  },
+  "New stick: Mix of the last three aims": {
+   "all": {
+    "mean": 0.042,
+    "worst_tenth": 0.091,
+    "by_trial": [
+     0.042,
+     0.04,
+     0.043
+    ],
+    "moments": 11520
+   },
+   "fast": {
+    "mean": 0.057,
+    "worst_tenth": 0.106,
+    "by_trial": [
+     0.056,
+     0.053,
+     0.059
+    ],
+    "moments": 3789
+   }
+  },
+  "New stick: 37% of the way, 35% of the last move": {
+   "all": {
+    "mean": 0.041,
+    "worst_tenth": 0.09,
+    "by_trial": [
+     0.041,
+     0.039,
+     0.043
+    ],
+    "moments": 11520
+   },
+   "fast": {
+    "mean": 0.06,
+    "worst_tenth": 0.111,
+    "by_trial": [
+     0.058,
+     0.055,
+     0.062
+    ],
+    "moments": 3789
+   }
+  },
+  "New stick: Where it was aimed one tick ago": {
+   "all": {
+    "mean": 0.06,
+    "worst_tenth": 0.145,
+    "by_trial": [
+     0.06,
+     0.057,
+     0.063
+    ],
+    "moments": 11520
+   },
+   "fast": {
+    "mean": 0.11,
+    "worst_tenth": 0.201,
+    "by_trial": [
+     0.111,
+     0.107,
+     0.115
+    ],
+    "moments": 3789
+   }
+  },
+  "Check: top hand on the stick side": {
+   "all": {
+    "mean": 0.986,
+    "worst_tenth": 1.042,
+    "by_trial": [
+     0.986,
+     0.985,
+     0.987
+    ],
+    "moments": 11520
+   },
+   "fast": {
+    "mean": 0.976,
+    "worst_tenth": 1.051,
+    "by_trial": [
+     0.977,
+     0.972,
+     0.982
+    ],
+    "moments": 3789
+   }
+  }
+ },
+ "stick_by_speed": {
+  "Today's drill": {
+   "0 to 4 m/s": {
+    "n": 196,
+    "miss": 1.017,
+    "ahead": -0.145
+   },
+   "4 to 6 m/s": {
+    "n": 729,
+    "miss": 1.017,
+    "ahead": -0.229
+   },
+   "6 to 7.5 m/s": {
+    "n": 567,
+    "miss": 1.04,
+    "ahead": -0.288
+   },
+   "over 7.5 m/s": {
+    "n": 1010,
+    "miss": 1.056,
+    "ahead": -0.303
+   }
+  },
+  "Today's drill, held on the correct side": {
+   "0 to 4 m/s": {
+    "n": 196,
+    "miss": 0.161,
+    "ahead": -0.144
+   },
+   "4 to 6 m/s": {
+    "n": 729,
+    "miss": 0.246,
+    "ahead": -0.234
+   },
+   "6 to 7.5 m/s": {
+    "n": 567,
+    "miss": 0.298,
+    "ahead": -0.29
+   },
+   "over 7.5 m/s": {
+    "n": 1010,
+    "miss": 0.319,
+    "ahead": -0.311
+   }
+  }
+ },
+ "body": {
+  "Today's drill": {
+   "one_tick": {
+    "mean": 0.0045,
+    "moments": 6288,
+    "by_shift": [
+     0.0059,
+     0.0049,
+     0.0036,
+     0.004,
+     0.0043,
+     0.0046
+    ]
+   },
+   "after_18": {
+    "mean": 0.1674,
+    "moments": 6288,
+    "by_shift": [
+     0.1914,
+     0.1778,
+     0.1625,
+     0.1474,
+     0.1636,
+     0.1721
+    ]
+   },
+   "mean_turn_deg": 32.5,
+   "turned_too_far_deg": -2.1
+  },
+  "Check: turns left for right": {
+   "one_tick": {
+    "mean": 0.0045,
+    "moments": 6288,
+    "by_shift": [
+     0.0059,
+     0.005,
+     0.0037,
+     0.0041,
+     0.0044,
+     0.0047
+    ]
+   },
+   "after_18": {
+    "mean": 0.6642,
+    "moments": 6288,
+    "by_shift": [
+     0.7416,
+     0.8221,
+     0.5463,
+     0.5217,
+     0.6973,
+     0.689
+    ]
+   },
+   "mean_turn_deg": 32.5,
+   "turned_too_far_deg": -42.8
+  },
+  "Check: controls used one tick late": {
+   "one_tick": {
+    "mean": 0.0045,
+    "moments": 6288,
+    "by_shift": [
+     0.0059,
+     0.0049,
+     0.0036,
+     0.004,
+     0.0043,
+     0.0046
+    ]
+   },
+   "after_18": {
+    "mean": 0.1662,
+    "moments": 6288,
+    "by_shift": [
+     0.1883,
+     0.18,
+     0.161,
+     0.1438,
+     0.1634,
+     0.1701
+    ]
+   },
+   "mean_turn_deg": 32.5,
+   "turned_too_far_deg": -1.8
+  }
+ },
+ "body_by_speed": {
+  "0 to 4 m/s": {
+   "n": 502,
+   "miss": 0.113,
+   "ahead": 0.026
+  },
+  "4 to 6 m/s": {
+   "n": 1691,
+   "miss": 0.131,
+   "ahead": -0.026
+  },
+  "6 to 7.5 m/s": {
+   "n": 1481,
+   "miss": 0.219,
+   "ahead": -0.099
+  },
+  "over 7.5 m/s": {
+   "n": 2614,
+   "miss": 0.172,
+   "ahead": -0.016
+  }
+ },
+ "stick_and_body": {
+  "Today's drill": {
+   "mean": 1.0574,
+   "moments": 2502,
+   "by_shift": [
+    1.2365,
+    1.146,
+    1.0824,
+    1.0014,
+    0.9627,
+    1.046
+   ]
+  },
+  "New stick on the drill's feet": {
+   "mean": 0.2725,
+   "moments": 2502,
+   "by_shift": [
+    0.3357,
+    0.2654,
+    0.2659,
+    0.2214,
+    0.255,
+    0.3004
+   ]
+  }
+ },
+ "sprint": {
+  "sprinting": -0.714285671710968,
+  "resting": 0.09999871253967285,
+  "lowest_bar_at_a_start": 0.24871361255645752
+ },
+ "aim_in_a_match": {
+  "aims": 16740,
+  "in_force": 16740,
+  "moved_over_1_deg": 2854,
+  "set_by_a_brain": 41,
+  "largest_move_deg": 33.0
+ },
+ "drill": {
+  "train": {
+   "Old drill": {
+    "Rush": {
+     "gap_m": 0.496,
+     "clean": 263,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.513,
+     "aim_moves_over_33_deg": 0.006,
+     "against_rush": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Edge": {
+     "gap_m": 0.511,
+     "clean": 259,
+     "blocked": 6,
+     "races": 336,
+     "route_m": 0.533,
+     "aim_moves_over_33_deg": 0.005,
+     "against_rush": [
+      0.015,
+      0.008,
+      0.022
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Outlet": {
+     "gap_m": 0.507,
+     "clean": 257,
+     "blocked": 10,
+     "races": 336,
+     "route_m": 0.495,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.011,
+      0.005,
+      0.016
+     ],
+     "games_better": 1,
+     "games": 7
+    },
+    "Race Line": {
+     "gap_m": 0.532,
+     "clean": 238,
+     "blocked": 12,
+     "races": 336,
+     "route_m": 0.418,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.036,
+      0.022,
+      0.052
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Soft Hands": {
+     "gap_m": 0.3,
+     "clean": 282,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.513,
+     "aim_moves_over_33_deg": 0.013,
+     "against_rush": [
+      -0.196,
+      -0.208,
+      -0.182
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "Stick Side": {
+     "gap_m": 0.369,
+     "clean": 283,
+     "blocked": 8,
+     "races": 336,
+     "route_m": 0.485,
+     "aim_moves_over_33_deg": 0.008,
+     "against_rush": [
+      -0.127,
+      -0.143,
+      -0.11
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "Give and Go": {
+     "gap_m": 0.183,
+     "clean": 313,
+     "blocked": 5,
+     "races": 336,
+     "route_m": 0.457,
+     "aim_moves_over_33_deg": 0.01,
+     "against_rush": [
+      -0.313,
+      -0.327,
+      -0.298
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "Quick Feet": {
+     "gap_m": 0.185,
+     "clean": 309,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.494,
+     "aim_moves_over_33_deg": 0.011,
+     "against_rush": [
+      -0.311,
+      -0.325,
+      -0.297
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "First Touch": {
+     "gap_m": 0.185,
+     "clean": 309,
+     "blocked": 8,
+     "races": 336,
+     "route_m": 0.436,
+     "aim_moves_over_33_deg": 0.01,
+     "against_rush": [
+      -0.311,
+      -0.325,
+      -0.296
+     ],
+     "games_better": 7,
+     "games": 7
+    }
+   },
+   "New stick, brain as written": {
+    "Rush": {
+     "gap_m": 0.262,
+     "clean": 307,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.513,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Edge": {
+     "gap_m": 0.282,
+     "clean": 305,
+     "blocked": 6,
+     "races": 336,
+     "route_m": 0.533,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.02,
+      0.011,
+      0.029
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Outlet": {
+     "gap_m": 0.274,
+     "clean": 304,
+     "blocked": 10,
+     "races": 336,
+     "route_m": 0.495,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.012,
+      0.007,
+      0.016
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Race Line": {
+     "gap_m": 0.28,
+     "clean": 302,
+     "blocked": 12,
+     "races": 336,
+     "route_m": 0.416,
+     "aim_moves_over_33_deg": 0.002,
+     "against_rush": [
+      0.018,
+      0.002,
+      0.036
+     ],
+     "games_better": 2,
+     "games": 7
+    },
+    "Soft Hands": {
+     "gap_m": 0.495,
+     "clean": 299,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.513,
+     "aim_moves_over_33_deg": 0.019,
+     "against_rush": [
+      0.233,
+      0.224,
+      0.245
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Stick Side": {
+     "gap_m": 0.502,
+     "clean": 242,
+     "blocked": 8,
+     "races": 336,
+     "route_m": 0.483,
+     "aim_moves_over_33_deg": 0.008,
+     "against_rush": [
+      0.24,
+      0.217,
+      0.262
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Give and Go": {
+     "gap_m": 0.49,
+     "clean": 281,
+     "blocked": 5,
+     "races": 336,
+     "route_m": 0.47,
+     "aim_moves_over_33_deg": 0.013,
+     "against_rush": [
+      0.228,
+      0.205,
+      0.254
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Quick Feet": {
+     "gap_m": 0.5,
+     "clean": 273,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.494,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      0.238,
+      0.214,
+      0.261
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "First Touch": {
+     "gap_m": 0.466,
+     "clean": 293,
+     "blocked": 8,
+     "races": 336,
+     "route_m": 0.423,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      0.204,
+      0.188,
+      0.225
+     ],
+     "games_better": 0,
+     "games": 7
+    }
+   },
+   "Opposite hand: Spring": {
+    "Rush": {
+     "gap_m": 0.262,
+     "clean": 307,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.513,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Edge": {
+     "gap_m": 0.282,
+     "clean": 305,
+     "blocked": 6,
+     "races": 336,
+     "route_m": 0.533,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.02,
+      0.011,
+      0.029
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Outlet": {
+     "gap_m": 0.274,
+     "clean": 304,
+     "blocked": 10,
+     "races": 336,
+     "route_m": 0.495,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.012,
+      0.007,
+      0.016
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Race Line": {
+     "gap_m": 0.28,
+     "clean": 302,
+     "blocked": 12,
+     "races": 336,
+     "route_m": 0.416,
+     "aim_moves_over_33_deg": 0.002,
+     "against_rush": [
+      0.018,
+      0.002,
+      0.036
+     ],
+     "games_better": 2,
+     "games": 7
+    },
+    "Soft Hands": {
+     "gap_m": 0.226,
+     "clean": 313,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.513,
+     "aim_moves_over_33_deg": 0.018,
+     "against_rush": [
+      -0.036,
+      -0.043,
+      -0.028
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "Stick Side": {
+     "gap_m": 0.228,
+     "clean": 316,
+     "blocked": 6,
+     "races": 336,
+     "route_m": 0.481,
+     "aim_moves_over_33_deg": 0.009,
+     "against_rush": [
+      -0.033,
+      -0.053,
+      -0.015
+     ],
+     "games_better": 6,
+     "games": 7
+    },
+    "Give and Go": {
+     "gap_m": 0.197,
+     "clean": 323,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.449,
+     "aim_moves_over_33_deg": 0.016,
+     "against_rush": [
+      -0.064,
+      -0.083,
+      -0.046
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "Quick Feet": {
+     "gap_m": 0.185,
+     "clean": 320,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.484,
+     "aim_moves_over_33_deg": 0.015,
+     "against_rush": [
+      -0.077,
+      -0.098,
+      -0.058
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "First Touch": {
+     "gap_m": 0.187,
+     "clean": 318,
+     "blocked": 13,
+     "races": 336,
+     "route_m": 0.501,
+     "aim_moves_over_33_deg": 0.015,
+     "against_rush": [
+      -0.075,
+      -0.094,
+      -0.057
+     ],
+     "games_better": 7,
+     "games": 7
+    }
+   },
+   "Opposite hand: Spring, 0.01 s later": {
+    "Rush": {
+     "gap_m": 0.258,
+     "clean": 307,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.513,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Edge": {
+     "gap_m": 0.278,
+     "clean": 306,
+     "blocked": 6,
+     "races": 336,
+     "route_m": 0.533,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.021,
+      0.012,
+      0.03
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Outlet": {
+     "gap_m": 0.27,
+     "clean": 304,
+     "blocked": 10,
+     "races": 336,
+     "route_m": 0.495,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.012,
+      0.007,
+      0.017
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Race Line": {
+     "gap_m": 0.276,
+     "clean": 301,
+     "blocked": 12,
+     "races": 336,
+     "route_m": 0.415,
+     "aim_moves_over_33_deg": 0.002,
+     "against_rush": [
+      0.019,
+      0.002,
+      0.036
+     ],
+     "games_better": 1,
+     "games": 7
+    },
+    "Soft Hands": {
+     "gap_m": 0.244,
+     "clean": 310,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.513,
+     "aim_moves_over_33_deg": 0.032,
+     "against_rush": [
+      -0.013,
+      -0.02,
+      -0.007
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "Stick Side": {
+     "gap_m": 0.235,
+     "clean": 316,
+     "blocked": 6,
+     "races": 336,
+     "route_m": 0.481,
+     "aim_moves_over_33_deg": 0.009,
+     "against_rush": [
+      -0.022,
+      -0.041,
+      -0.004
+     ],
+     "games_better": 5,
+     "games": 7
+    },
+    "Give and Go": {
+     "gap_m": 0.225,
+     "clean": 320,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.448,
+     "aim_moves_over_33_deg": 0.032,
+     "against_rush": [
+      -0.033,
+      -0.051,
+      -0.014
+     ],
+     "games_better": 6,
+     "games": 7
+    },
+    "Quick Feet": {
+     "gap_m": 0.217,
+     "clean": 319,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.484,
+     "aim_moves_over_33_deg": 0.029,
+     "against_rush": [
+      -0.04,
+      -0.057,
+      -0.025
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "First Touch": {
+     "gap_m": 0.225,
+     "clean": 315,
+     "blocked": 13,
+     "races": 336,
+     "route_m": 0.501,
+     "aim_moves_over_33_deg": 0.031,
+     "against_rush": [
+      -0.033,
+      -0.049,
+      -0.017
+     ],
+     "games_better": 7,
+     "games": 7
+    }
+   },
+   "Opposite hand: Mix of the last three aims": {
+    "Rush": {
+     "gap_m": 0.263,
+     "clean": 305,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.513,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Edge": {
+     "gap_m": 0.283,
+     "clean": 305,
+     "blocked": 6,
+     "races": 336,
+     "route_m": 0.533,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.02,
+      0.011,
+      0.029
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Outlet": {
+     "gap_m": 0.275,
+     "clean": 303,
+     "blocked": 10,
+     "races": 336,
+     "route_m": 0.495,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.012,
+      0.006,
+      0.017
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Race Line": {
+     "gap_m": 0.279,
+     "clean": 301,
+     "blocked": 12,
+     "races": 336,
+     "route_m": 0.415,
+     "aim_moves_over_33_deg": 0.002,
+     "against_rush": [
+      0.016,
+      -0.0,
+      0.034
+     ],
+     "games_better": 2,
+     "games": 7
+    },
+    "Soft Hands": {
+     "gap_m": 0.22,
+     "clean": 314,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.513,
+     "aim_moves_over_33_deg": 0.016,
+     "against_rush": [
+      -0.042,
+      -0.05,
+      -0.035
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "Stick Side": {
+     "gap_m": 0.223,
+     "clean": 316,
+     "blocked": 6,
+     "races": 336,
+     "route_m": 0.481,
+     "aim_moves_over_33_deg": 0.009,
+     "against_rush": [
+      -0.04,
+      -0.058,
+      -0.021
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "Give and Go": {
+     "gap_m": 0.195,
+     "clean": 322,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.449,
+     "aim_moves_over_33_deg": 0.015,
+     "against_rush": [
+      -0.068,
+      -0.089,
+      -0.049
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "Quick Feet": {
+     "gap_m": 0.185,
+     "clean": 319,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.484,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      -0.078,
+      -0.095,
+      -0.062
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "First Touch": {
+     "gap_m": 0.185,
+     "clean": 316,
+     "blocked": 13,
+     "races": 336,
+     "route_m": 0.503,
+     "aim_moves_over_33_deg": 0.015,
+     "against_rush": [
+      -0.078,
+      -0.1,
+      -0.057
+     ],
+     "games_better": 7,
+     "games": 7
+    }
+   },
+   "Opposite hand: 37% of the way, 35% of the last move": {
+    "Rush": {
+     "gap_m": 0.27,
+     "clean": 305,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.513,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Edge": {
+     "gap_m": 0.289,
+     "clean": 303,
+     "blocked": 6,
+     "races": 336,
+     "route_m": 0.533,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.019,
+      0.011,
+      0.029
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Outlet": {
+     "gap_m": 0.281,
+     "clean": 302,
+     "blocked": 10,
+     "races": 336,
+     "route_m": 0.495,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.011,
+      0.006,
+      0.016
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Race Line": {
+     "gap_m": 0.286,
+     "clean": 302,
+     "blocked": 12,
+     "races": 336,
+     "route_m": 0.415,
+     "aim_moves_over_33_deg": 0.002,
+     "against_rush": [
+      0.016,
+      -0.001,
+      0.034
+     ],
+     "games_better": 3,
+     "games": 7
+    },
+    "Soft Hands": {
+     "gap_m": 0.208,
+     "clean": 313,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.513,
+     "aim_moves_over_33_deg": 0.015,
+     "against_rush": [
+      -0.061,
+      -0.069,
+      -0.055
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "Stick Side": {
+     "gap_m": 0.222,
+     "clean": 316,
+     "blocked": 6,
+     "races": 336,
+     "route_m": 0.481,
+     "aim_moves_over_33_deg": 0.009,
+     "against_rush": [
+      -0.048,
+      -0.067,
+      -0.029
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "Give and Go": {
+     "gap_m": 0.18,
+     "clean": 323,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.449,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      -0.089,
+      -0.11,
+      -0.067
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "Quick Feet": {
+     "gap_m": 0.168,
+     "clean": 322,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.484,
+     "aim_moves_over_33_deg": 0.012,
+     "against_rush": [
+      -0.102,
+      -0.12,
+      -0.084
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "First Touch": {
+     "gap_m": 0.168,
+     "clean": 318,
+     "blocked": 13,
+     "races": 336,
+     "route_m": 0.503,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      -0.102,
+      -0.122,
+      -0.083
+     ],
+     "games_better": 7,
+     "games": 7
+    }
+   },
+   "Opposite hand: Where it was aimed one tick ago": {
+    "Rush": {
+     "gap_m": 0.245,
+     "clean": 308,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.513,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Edge": {
+     "gap_m": 0.267,
+     "clean": 305,
+     "blocked": 6,
+     "races": 336,
+     "route_m": 0.533,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.022,
+      0.013,
+      0.032
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Outlet": {
+     "gap_m": 0.259,
+     "clean": 304,
+     "blocked": 10,
+     "races": 336,
+     "route_m": 0.495,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.014,
+      0.008,
+      0.019
+     ],
+     "games_better": 1,
+     "games": 7
+    },
+    "Race Line": {
+     "gap_m": 0.266,
+     "clean": 302,
+     "blocked": 12,
+     "races": 336,
+     "route_m": 0.415,
+     "aim_moves_over_33_deg": 0.002,
+     "against_rush": [
+      0.021,
+      0.003,
+      0.039
+     ],
+     "games_better": 1,
+     "games": 7
+    },
+    "Soft Hands": {
+     "gap_m": 0.662,
+     "clean": 219,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.513,
+     "aim_moves_over_33_deg": 0.108,
+     "against_rush": [
+      0.417,
+      0.373,
+      0.457
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Stick Side": {
+     "gap_m": 0.275,
+     "clean": 313,
+     "blocked": 6,
+     "races": 336,
+     "route_m": 0.482,
+     "aim_moves_over_33_deg": 0.012,
+     "against_rush": [
+      0.031,
+      0.004,
+      0.058
+     ],
+     "games_better": 2,
+     "games": 7
+    },
+    "Give and Go": {
+     "gap_m": 0.629,
+     "clean": 233,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.45,
+     "aim_moves_over_33_deg": 0.104,
+     "against_rush": [
+      0.384,
+      0.318,
+      0.447
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Quick Feet": {
+     "gap_m": 0.628,
+     "clean": 231,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.484,
+     "aim_moves_over_33_deg": 0.105,
+     "against_rush": [
+      0.383,
+      0.338,
+      0.424
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "First Touch": {
+     "gap_m": 0.617,
+     "clean": 237,
+     "blocked": 13,
+     "races": 336,
+     "route_m": 0.496,
+     "aim_moves_over_33_deg": 0.099,
+     "against_rush": [
+      0.372,
+      0.311,
+      0.433
+     ],
+     "games_better": 0,
+     "games": 7
+    }
+   },
+   "Opposite hand: mix and new sprint": {
+    "Rush": {
+     "gap_m": 0.265,
+     "clean": 304,
+     "blocked": 10,
+     "races": 336,
+     "route_m": 0.51,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Edge": {
+     "gap_m": 0.286,
+     "clean": 305,
+     "blocked": 6,
+     "races": 336,
+     "route_m": 0.53,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.021,
+      0.012,
+      0.03
+     ],
+     "games_better": 1,
+     "games": 7
+    },
+    "Outlet": {
+     "gap_m": 0.275,
+     "clean": 303,
+     "blocked": 10,
+     "races": 336,
+     "route_m": 0.495,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.01,
+      0.005,
+      0.015
+     ],
+     "games_better": 1,
+     "games": 7
+    },
+    "Race Line": {
+     "gap_m": 0.279,
+     "clean": 301,
+     "blocked": 12,
+     "races": 336,
+     "route_m": 0.415,
+     "aim_moves_over_33_deg": 0.002,
+     "against_rush": [
+      0.014,
+      -0.002,
+      0.032
+     ],
+     "games_better": 2,
+     "games": 7
+    },
+    "Soft Hands": {
+     "gap_m": 0.223,
+     "clean": 313,
+     "blocked": 10,
+     "races": 336,
+     "route_m": 0.51,
+     "aim_moves_over_33_deg": 0.016,
+     "against_rush": [
+      -0.042,
+      -0.049,
+      -0.034
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "Stick Side": {
+     "gap_m": 0.224,
+     "clean": 316,
+     "blocked": 6,
+     "races": 336,
+     "route_m": 0.476,
+     "aim_moves_over_33_deg": 0.009,
+     "against_rush": [
+      -0.041,
+      -0.059,
+      -0.021
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "Give and Go": {
+     "gap_m": 0.206,
+     "clean": 321,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.44,
+     "aim_moves_over_33_deg": 0.016,
+     "against_rush": [
+      -0.059,
+      -0.079,
+      -0.04
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "Quick Feet": {
+     "gap_m": 0.194,
+     "clean": 319,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.476,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      -0.071,
+      -0.089,
+      -0.052
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "First Touch": {
+     "gap_m": 0.195,
+     "clean": 314,
+     "blocked": 13,
+     "races": 336,
+     "route_m": 0.491,
+     "aim_moves_over_33_deg": 0.016,
+     "against_rush": [
+      -0.07,
+      -0.093,
+      -0.048
+     ],
+     "games_better": 7,
+     "games": 7
+    }
+   },
+   "Only the stick changed": {
+    "Rush": {
+     "gap_m": 1.027,
+     "clean": 3,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.513,
+     "aim_moves_over_33_deg": 0.006,
+     "against_rush": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "games_better": 0,
+     "games": 7
+    },
+    "Edge": {
+     "gap_m": 1.03,
+     "clean": 3,
+     "blocked": 6,
+     "races": 336,
+     "route_m": 0.533,
+     "aim_moves_over_33_deg": 0.005,
+     "against_rush": [
+      0.003,
+      -0.001,
+      0.007
+     ],
+     "games_better": 2,
+     "games": 7
+    },
+    "Outlet": {
+     "gap_m": 1.029,
+     "clean": 2,
+     "blocked": 10,
+     "races": 336,
+     "route_m": 0.495,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.002,
+      -0.0,
+      0.004
+     ],
+     "games_better": 1,
+     "games": 7
+    },
+    "Race Line": {
+     "gap_m": 0.984,
+     "clean": 8,
+     "blocked": 13,
+     "races": 336,
+     "route_m": 0.409,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      -0.043,
+      -0.056,
+      -0.029
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "Soft Hands": {
+     "gap_m": 0.495,
+     "clean": 299,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.513,
+     "aim_moves_over_33_deg": 0.019,
+     "against_rush": [
+      -0.532,
+      -0.538,
+      -0.525
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "Stick Side": {
+     "gap_m": 0.781,
+     "clean": 155,
+     "blocked": 8,
+     "races": 336,
+     "route_m": 0.483,
+     "aim_moves_over_33_deg": 0.009,
+     "against_rush": [
+      -0.246,
+      -0.276,
+      -0.216
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "Give and Go": {
+     "gap_m": 0.49,
+     "clean": 281,
+     "blocked": 5,
+     "races": 336,
+     "route_m": 0.47,
+     "aim_moves_over_33_deg": 0.013,
+     "against_rush": [
+      -0.537,
+      -0.555,
+      -0.518
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "Quick Feet": {
+     "gap_m": 0.5,
+     "clean": 273,
+     "blocked": 9,
+     "races": 336,
+     "route_m": 0.494,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      -0.527,
+      -0.542,
+      -0.513
+     ],
+     "games_better": 7,
+     "games": 7
+    },
+    "First Touch": {
+     "gap_m": 0.466,
+     "clean": 293,
+     "blocked": 8,
+     "races": 336,
+     "route_m": 0.423,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      -0.561,
+      -0.573,
+      -0.548
+     ],
+     "games_better": 7,
+     "games": 7
+    }
+   }
+  },
+  "dev": {
+   "Old drill": {
+    "Rush": {
+     "gap_m": 0.497,
+     "clean": 444,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.491,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Edge": {
+     "gap_m": 0.511,
+     "clean": 431,
+     "blocked": 12,
+     "races": 576,
+     "route_m": 0.502,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.014,
+      0.005,
+      0.023
+     ],
+     "games_better": 1,
+     "games": 12
+    },
+    "Outlet": {
+     "gap_m": 0.516,
+     "clean": 430,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.482,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.019,
+      0.016,
+      0.022
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Race Line": {
+     "gap_m": 0.566,
+     "clean": 389,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.403,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.069,
+      0.052,
+      0.088
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Soft Hands": {
+     "gap_m": 0.297,
+     "clean": 481,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.491,
+     "aim_moves_over_33_deg": 0.008,
+     "against_rush": [
+      -0.2,
+      -0.207,
+      -0.192
+     ],
+     "games_better": 12,
+     "games": 12
+    },
+    "Stick Side": {
+     "gap_m": 0.348,
+     "clean": 486,
+     "blocked": 12,
+     "races": 576,
+     "route_m": 0.485,
+     "aim_moves_over_33_deg": 0.008,
+     "against_rush": [
+      -0.148,
+      -0.158,
+      -0.139
+     ],
+     "games_better": 12,
+     "games": 12
+    },
+    "Give and Go": {
+     "gap_m": 0.191,
+     "clean": 529,
+     "blocked": 9,
+     "races": 576,
+     "route_m": 0.495,
+     "aim_moves_over_33_deg": 0.013,
+     "against_rush": [
+      -0.306,
+      -0.324,
+      -0.292
+     ],
+     "games_better": 12,
+     "games": 12
+    },
+    "Quick Feet": {
+     "gap_m": 0.189,
+     "clean": 527,
+     "blocked": 11,
+     "races": 576,
+     "route_m": 0.507,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      -0.307,
+      -0.327,
+      -0.293
+     ],
+     "games_better": 12,
+     "games": 12
+    },
+    "First Touch": {
+     "gap_m": 0.207,
+     "clean": 523,
+     "blocked": 12,
+     "races": 576,
+     "route_m": 0.523,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      -0.29,
+      -0.31,
+      -0.275
+     ],
+     "games_better": 12,
+     "games": 12
+    }
+   },
+   "New stick, brain as written": {
+    "Rush": {
+     "gap_m": 0.241,
+     "clean": 536,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.491,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Edge": {
+     "gap_m": 0.26,
+     "clean": 527,
+     "blocked": 12,
+     "races": 576,
+     "route_m": 0.502,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.02,
+      0.009,
+      0.031
+     ],
+     "games_better": 2,
+     "games": 12
+    },
+    "Outlet": {
+     "gap_m": 0.255,
+     "clean": 525,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.482,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.015,
+      0.011,
+      0.018
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Race Line": {
+     "gap_m": 0.254,
+     "clean": 521,
+     "blocked": 16,
+     "races": 576,
+     "route_m": 0.41,
+     "aim_moves_over_33_deg": 0.002,
+     "against_rush": [
+      0.013,
+      0.005,
+      0.022
+     ],
+     "games_better": 2,
+     "games": 12
+    },
+    "Soft Hands": {
+     "gap_m": 0.472,
+     "clean": 531,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.491,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      0.232,
+      0.221,
+      0.242
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Stick Side": {
+     "gap_m": 0.477,
+     "clean": 404,
+     "blocked": 12,
+     "races": 576,
+     "route_m": 0.484,
+     "aim_moves_over_33_deg": 0.008,
+     "against_rush": [
+      0.236,
+      0.218,
+      0.253
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Give and Go": {
+     "gap_m": 0.493,
+     "clean": 481,
+     "blocked": 9,
+     "races": 576,
+     "route_m": 0.509,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      0.252,
+      0.238,
+      0.265
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Quick Feet": {
+     "gap_m": 0.485,
+     "clean": 485,
+     "blocked": 11,
+     "races": 576,
+     "route_m": 0.507,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      0.244,
+      0.229,
+      0.26
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "First Touch": {
+     "gap_m": 0.458,
+     "clean": 521,
+     "blocked": 11,
+     "races": 576,
+     "route_m": 0.483,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      0.217,
+      0.199,
+      0.235
+     ],
+     "games_better": 0,
+     "games": 12
+    }
+   },
+   "Opposite hand: Spring": {
+    "Rush": {
+     "gap_m": 0.241,
+     "clean": 536,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.491,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Edge": {
+     "gap_m": 0.26,
+     "clean": 527,
+     "blocked": 12,
+     "races": 576,
+     "route_m": 0.502,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.02,
+      0.009,
+      0.031
+     ],
+     "games_better": 2,
+     "games": 12
+    },
+    "Outlet": {
+     "gap_m": 0.255,
+     "clean": 525,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.482,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.015,
+      0.011,
+      0.018
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Race Line": {
+     "gap_m": 0.254,
+     "clean": 521,
+     "blocked": 16,
+     "races": 576,
+     "route_m": 0.41,
+     "aim_moves_over_33_deg": 0.002,
+     "against_rush": [
+      0.013,
+      0.005,
+      0.022
+     ],
+     "games_better": 2,
+     "games": 12
+    },
+    "Soft Hands": {
+     "gap_m": 0.204,
+     "clean": 543,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.491,
+     "aim_moves_over_33_deg": 0.012,
+     "against_rush": [
+      -0.037,
+      -0.044,
+      -0.029
+     ],
+     "games_better": 12,
+     "games": 12
+    },
+    "Stick Side": {
+     "gap_m": 0.197,
+     "clean": 547,
+     "blocked": 10,
+     "races": 576,
+     "route_m": 0.444,
+     "aim_moves_over_33_deg": 0.006,
+     "against_rush": [
+      -0.044,
+      -0.054,
+      -0.033
+     ],
+     "games_better": 12,
+     "games": 12
+    },
+    "Give and Go": {
+     "gap_m": 0.195,
+     "clean": 559,
+     "blocked": 11,
+     "races": 576,
+     "route_m": 0.411,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      -0.045,
+      -0.057,
+      -0.033
+     ],
+     "games_better": 11,
+     "games": 12
+    },
+    "Quick Feet": {
+     "gap_m": 0.191,
+     "clean": 554,
+     "blocked": 13,
+     "races": 576,
+     "route_m": 0.441,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      -0.05,
+      -0.062,
+      -0.037
+     ],
+     "games_better": 11,
+     "games": 12
+    },
+    "First Touch": {
+     "gap_m": 0.181,
+     "clean": 549,
+     "blocked": 19,
+     "races": 576,
+     "route_m": 0.465,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      -0.059,
+      -0.07,
+      -0.047
+     ],
+     "games_better": 12,
+     "games": 12
+    }
+   },
+   "Opposite hand: Spring, 0.01 s later": {
+    "Rush": {
+     "gap_m": 0.237,
+     "clean": 536,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.491,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Edge": {
+     "gap_m": 0.257,
+     "clean": 527,
+     "blocked": 12,
+     "races": 576,
+     "route_m": 0.502,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.02,
+      0.009,
+      0.032
+     ],
+     "games_better": 2,
+     "games": 12
+    },
+    "Outlet": {
+     "gap_m": 0.252,
+     "clean": 525,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.482,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.015,
+      0.011,
+      0.018
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Race Line": {
+     "gap_m": 0.251,
+     "clean": 520,
+     "blocked": 16,
+     "races": 576,
+     "route_m": 0.41,
+     "aim_moves_over_33_deg": 0.002,
+     "against_rush": [
+      0.014,
+      0.005,
+      0.023
+     ],
+     "games_better": 2,
+     "games": 12
+    },
+    "Soft Hands": {
+     "gap_m": 0.217,
+     "clean": 542,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.491,
+     "aim_moves_over_33_deg": 0.021,
+     "against_rush": [
+      -0.02,
+      -0.028,
+      -0.011
+     ],
+     "games_better": 11,
+     "games": 12
+    },
+    "Stick Side": {
+     "gap_m": 0.202,
+     "clean": 546,
+     "blocked": 10,
+     "races": 576,
+     "route_m": 0.444,
+     "aim_moves_over_33_deg": 0.007,
+     "against_rush": [
+      -0.035,
+      -0.047,
+      -0.023
+     ],
+     "games_better": 11,
+     "games": 12
+    },
+    "Give and Go": {
+     "gap_m": 0.224,
+     "clean": 552,
+     "blocked": 11,
+     "races": 576,
+     "route_m": 0.41,
+     "aim_moves_over_33_deg": 0.025,
+     "against_rush": [
+      -0.014,
+      -0.026,
+      -0.0
+     ],
+     "games_better": 9,
+     "games": 12
+    },
+    "Quick Feet": {
+     "gap_m": 0.218,
+     "clean": 552,
+     "blocked": 13,
+     "races": 576,
+     "route_m": 0.441,
+     "aim_moves_over_33_deg": 0.025,
+     "against_rush": [
+      -0.019,
+      -0.033,
+      -0.005
+     ],
+     "games_better": 10,
+     "games": 12
+    },
+    "First Touch": {
+     "gap_m": 0.21,
+     "clean": 544,
+     "blocked": 19,
+     "races": 576,
+     "route_m": 0.464,
+     "aim_moves_over_33_deg": 0.023,
+     "against_rush": [
+      -0.028,
+      -0.039,
+      -0.015
+     ],
+     "games_better": 10,
+     "games": 12
+    }
+   },
+   "Opposite hand: Mix of the last three aims": {
+    "Rush": {
+     "gap_m": 0.241,
+     "clean": 535,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.491,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Edge": {
+     "gap_m": 0.261,
+     "clean": 526,
+     "blocked": 12,
+     "races": 576,
+     "route_m": 0.502,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.02,
+      0.009,
+      0.031
+     ],
+     "games_better": 2,
+     "games": 12
+    },
+    "Outlet": {
+     "gap_m": 0.256,
+     "clean": 524,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.482,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.015,
+      0.012,
+      0.019
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Race Line": {
+     "gap_m": 0.255,
+     "clean": 520,
+     "blocked": 16,
+     "races": 576,
+     "route_m": 0.41,
+     "aim_moves_over_33_deg": 0.002,
+     "against_rush": [
+      0.014,
+      0.006,
+      0.023
+     ],
+     "games_better": 2,
+     "games": 12
+    },
+    "Soft Hands": {
+     "gap_m": 0.2,
+     "clean": 544,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.491,
+     "aim_moves_over_33_deg": 0.012,
+     "against_rush": [
+      -0.042,
+      -0.048,
+      -0.035
+     ],
+     "games_better": 12,
+     "games": 12
+    },
+    "Stick Side": {
+     "gap_m": 0.19,
+     "clean": 547,
+     "blocked": 10,
+     "races": 576,
+     "route_m": 0.444,
+     "aim_moves_over_33_deg": 0.007,
+     "against_rush": [
+      -0.051,
+      -0.061,
+      -0.04
+     ],
+     "games_better": 12,
+     "games": 12
+    },
+    "Give and Go": {
+     "gap_m": 0.191,
+     "clean": 557,
+     "blocked": 11,
+     "races": 576,
+     "route_m": 0.411,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      -0.05,
+      -0.063,
+      -0.036
+     ],
+     "games_better": 11,
+     "games": 12
+    },
+    "Quick Feet": {
+     "gap_m": 0.188,
+     "clean": 554,
+     "blocked": 13,
+     "races": 576,
+     "route_m": 0.441,
+     "aim_moves_over_33_deg": 0.015,
+     "against_rush": [
+      -0.054,
+      -0.065,
+      -0.04
+     ],
+     "games_better": 11,
+     "games": 12
+    },
+    "First Touch": {
+     "gap_m": 0.178,
+     "clean": 546,
+     "blocked": 20,
+     "races": 576,
+     "route_m": 0.467,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      -0.063,
+      -0.074,
+      -0.05
+     ],
+     "games_better": 12,
+     "games": 12
+    }
+   },
+   "Opposite hand: 37% of the way, 35% of the last move": {
+    "Rush": {
+     "gap_m": 0.248,
+     "clean": 536,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.491,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Edge": {
+     "gap_m": 0.267,
+     "clean": 525,
+     "blocked": 12,
+     "races": 576,
+     "route_m": 0.502,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.019,
+      0.009,
+      0.03
+     ],
+     "games_better": 2,
+     "games": 12
+    },
+    "Outlet": {
+     "gap_m": 0.263,
+     "clean": 523,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.482,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.015,
+      0.011,
+      0.018
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Race Line": {
+     "gap_m": 0.261,
+     "clean": 522,
+     "blocked": 16,
+     "races": 576,
+     "route_m": 0.41,
+     "aim_moves_over_33_deg": 0.002,
+     "against_rush": [
+      0.013,
+      0.005,
+      0.022
+     ],
+     "games_better": 1,
+     "games": 12
+    },
+    "Soft Hands": {
+     "gap_m": 0.191,
+     "clean": 545,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.491,
+     "aim_moves_over_33_deg": 0.008,
+     "against_rush": [
+      -0.057,
+      -0.062,
+      -0.051
+     ],
+     "games_better": 12,
+     "games": 12
+    },
+    "Stick Side": {
+     "gap_m": 0.189,
+     "clean": 547,
+     "blocked": 10,
+     "races": 576,
+     "route_m": 0.444,
+     "aim_moves_over_33_deg": 0.007,
+     "against_rush": [
+      -0.059,
+      -0.069,
+      -0.05
+     ],
+     "games_better": 12,
+     "games": 12
+    },
+    "Give and Go": {
+     "gap_m": 0.176,
+     "clean": 560,
+     "blocked": 11,
+     "races": 576,
+     "route_m": 0.411,
+     "aim_moves_over_33_deg": 0.011,
+     "against_rush": [
+      -0.072,
+      -0.085,
+      -0.058
+     ],
+     "games_better": 12,
+     "games": 12
+    },
+    "Quick Feet": {
+     "gap_m": 0.172,
+     "clean": 557,
+     "blocked": 13,
+     "races": 576,
+     "route_m": 0.441,
+     "aim_moves_over_33_deg": 0.011,
+     "against_rush": [
+      -0.076,
+      -0.088,
+      -0.062
+     ],
+     "games_better": 12,
+     "games": 12
+    },
+    "First Touch": {
+     "gap_m": 0.164,
+     "clean": 547,
+     "blocked": 20,
+     "races": 576,
+     "route_m": 0.466,
+     "aim_moves_over_33_deg": 0.011,
+     "against_rush": [
+      -0.084,
+      -0.096,
+      -0.071
+     ],
+     "games_better": 12,
+     "games": 12
+    }
+   },
+   "Opposite hand: Where it was aimed one tick ago": {
+    "Rush": {
+     "gap_m": 0.227,
+     "clean": 536,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.491,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Edge": {
+     "gap_m": 0.248,
+     "clean": 527,
+     "blocked": 12,
+     "races": 576,
+     "route_m": 0.502,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.022,
+      0.011,
+      0.033
+     ],
+     "games_better": 1,
+     "games": 12
+    },
+    "Outlet": {
+     "gap_m": 0.242,
+     "clean": 525,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.482,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.015,
+      0.011,
+      0.019
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Race Line": {
+     "gap_m": 0.242,
+     "clean": 521,
+     "blocked": 15,
+     "races": 576,
+     "route_m": 0.41,
+     "aim_moves_over_33_deg": 0.002,
+     "against_rush": [
+      0.015,
+      0.006,
+      0.025
+     ],
+     "games_better": 2,
+     "games": 12
+    },
+    "Soft Hands": {
+     "gap_m": 0.568,
+     "clean": 415,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.491,
+     "aim_moves_over_33_deg": 0.081,
+     "against_rush": [
+      0.342,
+      0.299,
+      0.388
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Stick Side": {
+     "gap_m": 0.237,
+     "clean": 535,
+     "blocked": 10,
+     "races": 576,
+     "route_m": 0.444,
+     "aim_moves_over_33_deg": 0.01,
+     "against_rush": [
+      0.011,
+      -0.006,
+      0.029
+     ],
+     "games_better": 4,
+     "games": 12
+    },
+    "Give and Go": {
+     "gap_m": 0.577,
+     "clean": 424,
+     "blocked": 11,
+     "races": 576,
+     "route_m": 0.411,
+     "aim_moves_over_33_deg": 0.077,
+     "against_rush": [
+      0.35,
+      0.306,
+      0.398
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Quick Feet": {
+     "gap_m": 0.583,
+     "clean": 415,
+     "blocked": 13,
+     "races": 576,
+     "route_m": 0.441,
+     "aim_moves_over_33_deg": 0.081,
+     "against_rush": [
+      0.356,
+      0.309,
+      0.406
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "First Touch": {
+     "gap_m": 0.545,
+     "clean": 423,
+     "blocked": 19,
+     "races": 576,
+     "route_m": 0.467,
+     "aim_moves_over_33_deg": 0.073,
+     "against_rush": [
+      0.318,
+      0.27,
+      0.37
+     ],
+     "games_better": 0,
+     "games": 12
+    }
+   },
+   "Opposite hand: mix and new sprint": {
+    "Rush": {
+     "gap_m": 0.244,
+     "clean": 532,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.488,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Edge": {
+     "gap_m": 0.263,
+     "clean": 522,
+     "blocked": 12,
+     "races": 576,
+     "route_m": 0.5,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.019,
+      0.008,
+      0.03
+     ],
+     "games_better": 2,
+     "games": 12
+    },
+    "Outlet": {
+     "gap_m": 0.256,
+     "clean": 524,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.482,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.012,
+      0.009,
+      0.015
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Race Line": {
+     "gap_m": 0.256,
+     "clean": 520,
+     "blocked": 16,
+     "races": 576,
+     "route_m": 0.41,
+     "aim_moves_over_33_deg": 0.002,
+     "against_rush": [
+      0.011,
+      0.003,
+      0.021
+     ],
+     "games_better": 3,
+     "games": 12
+    },
+    "Soft Hands": {
+     "gap_m": 0.202,
+     "clean": 544,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.488,
+     "aim_moves_over_33_deg": 0.012,
+     "against_rush": [
+      -0.043,
+      -0.049,
+      -0.036
+     ],
+     "games_better": 12,
+     "games": 12
+    },
+    "Stick Side": {
+     "gap_m": 0.193,
+     "clean": 546,
+     "blocked": 10,
+     "races": 576,
+     "route_m": 0.439,
+     "aim_moves_over_33_deg": 0.007,
+     "against_rush": [
+      -0.051,
+      -0.061,
+      -0.041
+     ],
+     "games_better": 12,
+     "games": 12
+    },
+    "Give and Go": {
+     "gap_m": 0.201,
+     "clean": 556,
+     "blocked": 11,
+     "races": 576,
+     "route_m": 0.41,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      -0.044,
+      -0.056,
+      -0.03
+     ],
+     "games_better": 11,
+     "games": 12
+    },
+    "Quick Feet": {
+     "gap_m": 0.198,
+     "clean": 552,
+     "blocked": 12,
+     "races": 576,
+     "route_m": 0.44,
+     "aim_moves_over_33_deg": 0.015,
+     "against_rush": [
+      -0.047,
+      -0.058,
+      -0.034
+     ],
+     "games_better": 11,
+     "games": 12
+    },
+    "First Touch": {
+     "gap_m": 0.187,
+     "clean": 545,
+     "blocked": 18,
+     "races": 576,
+     "route_m": 0.458,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      -0.057,
+      -0.067,
+      -0.045
+     ],
+     "games_better": 12,
+     "games": 12
+    }
+   },
+   "Only the stick changed": {
+    "Rush": {
+     "gap_m": 1.002,
+     "clean": 6,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.491,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "games_better": 0,
+     "games": 12
+    },
+    "Edge": {
+     "gap_m": 1.01,
+     "clean": 5,
+     "blocked": 12,
+     "races": 576,
+     "route_m": 0.502,
+     "aim_moves_over_33_deg": 0.004,
+     "against_rush": [
+      0.008,
+      0.002,
+      0.013
+     ],
+     "games_better": 4,
+     "games": 12
+    },
+    "Outlet": {
+     "gap_m": 1.005,
+     "clean": 5,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.482,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      0.002,
+      0.001,
+      0.004
+     ],
+     "games_better": 3,
+     "games": 12
+    },
+    "Race Line": {
+     "gap_m": 0.931,
+     "clean": 34,
+     "blocked": 18,
+     "races": 576,
+     "route_m": 0.404,
+     "aim_moves_over_33_deg": 0.003,
+     "against_rush": [
+      -0.071,
+      -0.086,
+      -0.057
+     ],
+     "games_better": 12,
+     "games": 12
+    },
+    "Soft Hands": {
+     "gap_m": 0.472,
+     "clean": 531,
+     "blocked": 14,
+     "races": 576,
+     "route_m": 0.491,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      -0.53,
+      -0.54,
+      -0.519
+     ],
+     "games_better": 12,
+     "games": 12
+    },
+    "Stick Side": {
+     "gap_m": 0.75,
+     "clean": 265,
+     "blocked": 12,
+     "races": 576,
+     "route_m": 0.484,
+     "aim_moves_over_33_deg": 0.008,
+     "against_rush": [
+      -0.253,
+      -0.275,
+      -0.229
+     ],
+     "games_better": 12,
+     "games": 12
+    },
+    "Give and Go": {
+     "gap_m": 0.493,
+     "clean": 481,
+     "blocked": 9,
+     "races": 576,
+     "route_m": 0.509,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      -0.51,
+      -0.526,
+      -0.49
+     ],
+     "games_better": 12,
+     "games": 12
+    },
+    "Quick Feet": {
+     "gap_m": 0.485,
+     "clean": 485,
+     "blocked": 11,
+     "races": 576,
+     "route_m": 0.507,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      -0.518,
+      -0.532,
+      -0.502
+     ],
+     "games_better": 12,
+     "games": 12
+    },
+    "First Touch": {
+     "gap_m": 0.458,
+     "clean": 521,
+     "blocked": 11,
+     "races": 576,
+     "route_m": 0.483,
+     "aim_moves_over_33_deg": 0.014,
+     "against_rush": [
+      -0.544,
+      -0.559,
+      -0.528
+     ],
+     "games_better": 12,
+     "games": 12
+    }
+   }
+  }
+ },
+ "human_stick_length_error": {
+  "top hand on the off side": {
+   "mean": 0.023,
+   "lowest_game": 0.02,
+   "highest_game": 0.025
+  },
+  "top hand on the stick side": {
+   "mean": 0.449,
+   "lowest_game": 0.316,
+   "highest_game": 0.645
+  }
+ }
+}

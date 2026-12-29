@@ -1,0 +1,19 @@
+{"weights, newest aim first": {"3 ticks": [0.26, 0.515, 0.225, 0.093, -0.094], "4 ticks": [0.34, 0.523, 0.147, 0.075, -0.085]},
+ "reserved episodes": [
+  {"table": "free", "style": "all", "only fast aims": false, "moments": 2048, "three aims, median and 90% (cm)": [3.38, 9.31], "five aims, median and 90% (cm)": [2.63, 6.42]},
+  {"table": "free", "style": "all", "only fast aims": true, "moments": 640, "three aims, median and 90% (cm)": [5.36, 10.96], "five aims, median and 90% (cm)": [3.82, 7.14]},
+  {"table": "free", "style": "random", "only fast aims": false, "moments": 1024, "three aims, median and 90% (cm)": [4.82, 10.11], "five aims, median and 90% (cm)": [3.51, 6.93]},
+  {"table": "free", "style": "random", "only fast aims": true, "moments": 457, "three aims, median and 90% (cm)": [5.62, 11.49], "five aims, median and 90% (cm)": [4.01, 7.52]},
+  {"table": "free", "style": "sweep", "only fast aims": false, "moments": 1024, "three aims, median and 90% (cm)": [1.27, 7.69], "five aims, median and 90% (cm)": [1.25, 5.23]},
+  {"table": "free", "style": "sweep", "only fast aims": true, "moments": 183, "three aims, median and 90% (cm)": [4.95, 10.06], "five aims, median and 90% (cm)": [3.23, 6.36]},
+  {"table": "contact", "style": "all", "only fast aims": false, "moments": 4096, "three aims, median and 90% (cm)": [2.52, 8.23], "five aims, median and 90% (cm)": [2.14, 5.94]},
+  {"table": "contact", "style": "all", "only fast aims": true, "moments": 1057, "three aims, median and 90% (cm)": [4.94, 10.65], "five aims, median and 90% (cm)": [3.48, 7.1]},
+  {"table": "contact", "style": "random", "only fast aims": false, "moments": 1024, "three aims, median and 90% (cm)": [4.33, 9.32], "five aims, median and 90% (cm)": [3.33, 6.79]},
+  {"table": "contact", "style": "random", "only fast aims": true, "moments": 429, "three aims, median and 90% (cm)": [4.95, 11.06], "five aims, median and 90% (cm)": [3.62, 7.12]},
+  {"table": "contact", "style": "sweep", "only fast aims": false, "moments": 1024, "three aims, median and 90% (cm)": [1.5, 7.59], "five aims, median and 90% (cm)": [1.45, 5.73]},
+  {"table": "contact", "style": "sweep", "only fast aims": true, "moments": 154, "three aims, median and 90% (cm)": [4.96, 10.3], "five aims, median and 90% (cm)": [3.49, 8.1]},
+  {"table": "contact", "style": "reception", "only fast aims": false, "moments": 1024, "three aims, median and 90% (cm)": [3.47, 8.73], "five aims, median and 90% (cm)": [2.9, 6.46]},
+  {"table": "contact", "style": "reception", "only fast aims": true, "moments": 367, "three aims, median and 90% (cm)": [5.08, 10.43], "five aims, median and 90% (cm)": [3.52, 6.72]},
+  {"table": "contact", "style": "house", "only fast aims": false, "moments": 1024, "three aims, median and 90% (cm)": [1.18, 4.32], "five aims, median and 90% (cm)": [1.0, 3.47]},
+  {"table": "contact", "style": "house", "only fast aims": true, "moments": 107, "three aims, median and 90% (cm)": [4.1, 10.66], "five aims, median and 90% (cm)": [2.53, 7.12]}
+ ]}

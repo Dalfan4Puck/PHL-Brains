@@ -73,7 +73,7 @@ class TestPractice(unittest.TestCase):
 
     def test_runner_routes_both_sides_with_saved_tapes_and_audit(self):
         with TemporaryDirectory() as td:
-            root = Path(td) / "results"
+            root = Path(td).resolve() / "results"    # Windows may give a short name
             modes = ["1v0-g", "3v2-g", "5v5"]
             # Substitute the platform variable in this module alone.
             with (

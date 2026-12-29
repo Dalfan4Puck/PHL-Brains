@@ -1,0 +1,21 @@
+name: Report a bug
+description: Something in the tools, the setup or a measurement is wrong.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Never attach Unity logs, account details, private entries or game files."
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and what happened?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Smallest way to see it
+      description: The commit, your system, the command and the full message. For a wrong measurement, a race ID or a clip and time.
+    validations:
+      required: true

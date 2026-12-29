@@ -19,6 +19,7 @@ from .roster import ROSTER, digest_of
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT.parent / "docs"
 DATA = ROOT / "runs"
+BRAIN = re.compile(r"(?:examples|research/[A-Za-z0-9._-]+)/[A-Za-z0-9._-]+\.brain\.json")
 THIRTY = (
     "unresolved",
     "control",
@@ -89,6 +90,25 @@ def ledger():
     if {p.name[:-8] for p in DATA.glob("*.json.gz")} != seen:
         raise ValueError("Match every run to exactly one coordinate film.")
     return rows
+
+
+def source(digest, who):
+    """The named entry from the roster, or any other committed brain, with this digest."""
+    for player in ROSTER.values():
+        if digest_of(player) == digest:
+            return player
+    home = ROOT.parent
+    files = [*home.glob("examples/*.brain.json"), *home.glob("research/*/*.brain.json")]
+    for name in sorted(filter(BRAIN.fullmatch, (p.relative_to(home).as_posix() for p in files))):
+        try:
+            if digest_of(str(home / name)) == digest:
+                return name
+        except ValueError:
+            continue
+    raise ValueError(
+        f"Add the brain for {who} as research/<folder>/<name>.brain.json. No public brain has digest "
+        f"{digest[:12]}. Use letters, digits, - and _ in both names."
+    )
 
 
 def record(meta, doc, movies=None):
@@ -165,7 +185,10 @@ def record(meta, doc, movies=None):
     row = dict(
         meta,
         direct=direct,
-        entries=[ROSTER.get(meta[key], key + ".brain.json") for key in ("candidate", "opponent")],
+        entries=[
+            source(s["brains"][i], f"{meta[key]} in {meta['id']}")
+            for i, key in enumerate(("candidate", "opponent"))
+        ],
         mode=s["mode"],
         game=s["game"],
         ctu=s["ctu"],
@@ -284,23 +307,40 @@ requestAnimationFrame(advance);"""
     ).encode()
 
 
+def width(text):
+    """Rough length of bold sans text, measured in font sizes."""
+    return sum(
+        0.3 if c in "fijlrt .-" else 0.9 if c in "mwMW" else 0.72 if c.isupper() else 0.6 for c in text
+    )
+
+
+def shorten(text, room):
+    if width(text) <= room:
+        return text
+    while width(text) > room - 1:
+        text = text[:-1]
+    return text.rstrip(" ._-") + "…"
+
+
 def chart(r, ranges):
     esc = html.escape
     a, b = (x["rates"] for x in r["common"])
-    title = esc(f"{r['candidate']}  {r['goals'][0]} – {r['goals'][1]}  {r['opponent']}")
+    title = f"{r['candidate']}  {r['goals'][0]} – {r['goals'][1]}  {r['opponent']}"
+    size = min(26, int(540 / width(title)))
+    title = esc(title)
     desc = esc(f"{r['mode']} · {r['game']} · {r['shifts']} shifts · {r['stage']}")
     lines = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="984" height="474" viewBox="0 0 984 474" role="img" aria-labelledby="heading desc">',
         f'<title id="heading">{title}</title><desc id="desc">{desc}. Hockey results with human reference bands.</desc>',
         '<rect width="984" height="474" rx="17" fill="#101d30"/>',
         '<g fill="#edf5fa" font-family="Segoe UI,Arial,sans-serif" font-size="17">',
-        f'<text x="34" y="48" font-size="26" font-weight="700">{title}</text>',
+        f'<text x="34" y="48" font-size="{size}" font-weight="700">{title}</text>',
         f'<text x="951" y="46" text-anchor="end" fill="#aec2dc">{desc}</text>',
     ]
     for x, title, color in (
         (34, "Team measure at 30 Hz", "#b7cae1"),
-        (620, r["candidate"], "#68e2ce"),
-        (739, r["opponent"], "#ffbf6a"),
+        (620, shorten(r["candidate"], 17), "#68e2ce"),
+        (739, shorten(r["opponent"], 6), "#ffbf6a"),
         (951, "PHL middle half", "#b7cae1"),
     ):
         align = "start" if x == 34 else "end"
@@ -415,12 +455,21 @@ def comparisons(runs, emit):
     return indexes
 
 
+def featured(runs):
+    """The most recent 5v5 public test, or development run. The first catalog row wins a tie."""
+    for stage in ("public test", "development"):
+        rows = [r for r in runs if r["stage"] == stage and r["mode"] == "5v5"]
+        if rows:
+            return max(rows, key=lambda r: date.fromisoformat(r["date"]))
+
+
 def build(check):
     human, human_csv = public_humans()
     contexts, clips = windows.read()
-    pending = []
+    pending, made = [], set()
 
     def emit(path, content):
+        made.add(path)
         if path.exists() and path.read_bytes() == content:
             return
         if check:
@@ -448,29 +497,47 @@ def build(check):
     checks = comparisons(runs, emit)
     emit(ROOT / "human.csv", human_csv)
     emit(ROOT / "results.csv", summary_csv(runs))
-    alternate = next((r for r in runs if r["stage"] == "development"), None)
-    featured = next((r for r in runs if r["stage"] == "public test"), alternate)
-    if featured:
-        emit(ROOT / "hockey.svg", chart(featured, human[featured["game"]]["ranges"]))
+    front = featured(runs)
+    if front:
+        emit(ROOT / "hockey.svg", chart(front, human[front["game"]]["ranges"]))
     payload = dict(
         human=human,
         windows=contexts,
         runs=runs,
         comparisons=checks,
-        featured=featured["id"] if featured else runs[0]["id"],
+        featured=(front or runs[0])["id"],
     )
     data = json.dumps(payload, sort_keys=True, ensure_ascii=True, separators=(",", ":"), allow_nan=False)
     emit(SITE / "results.js", ("window.PHL_RESULTS=" + data.replace("<", "\\u003c") + ";\n").encode("utf8"))
+    from examples.release import duels    # it reads this module too
+
+    for name, content in duels.pages():
+        emit(SITE / name, content)
+    pages = {p for name in ("film", "study", "compare") for p in (SITE / name).glob("*.html")}
+    extra = sorted(p.relative_to(SITE).as_posix() for p in pages - made)
+    problems = []
     if pending:
-        raise ValueError("Regenerate the changed files first: " + ", ".join(pending))
+        problems.append("Regenerate the changed files first: " + ", ".join(pending) + ".")
+    if extra:
+        problems.append("Delete the pages with no run: " + ", ".join(extra) + ".")
+    if problems:
+        raise ValueError(" ".join(problems))
     print(
         f"Verified {len(runs)} series, {sum(r['shifts'] for r in runs)} shifts and {sum(r['actions'] for r in runs):,} player decisions."
     )
 
 
-if __name__ == "__main__":
+def main():
     p = ArgumentParser(description=__doc__)
     p.add_argument(
         "--check", action="store_true", help="Check the committed artifacts without writing files"
     )
-    build(p.parse_args().check)
+    args = p.parse_args()
+    try:
+        build(args.check)
+    except (OSError, ValueError) as exc:
+        p.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()

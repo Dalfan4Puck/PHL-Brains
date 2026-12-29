@@ -48,4 +48,8 @@ def build():
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=Path("gate.brain.json"))
-    write(parser.parse_args().out, build().canonical)
+    args = parser.parse_args()
+    try:
+        write(args.out, build().canonical)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))

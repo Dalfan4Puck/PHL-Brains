@@ -1,0 +1,91 @@
+{
+ "about": "Speeding up and slowing down, read off starts D01-D04 of ten match packs. m/s, m/s2, rad/s, fades per second, lean per 10 ms. Pairs are: on his feet, in a slide. back: without and with sprint. turn: gain in the first 0.15 s of a slide comes third, settle is in steps of 10 ms, recoil is per rad/s of the stick. start: a sprint from a slow pace gains start[0] - start[1] x speed, but at least sprint.",
+ "skater": {
+  "ahead": 2.0,
+  "sprint": 4.0,
+  "start": [
+   9.65,
+   3.06
+  ],
+  "back": [
+   2.0,
+   3.0
+  ],
+  "brake_turning": 2.1,
+  "fade": 0.016,
+  "slide": 0.16,
+  "brake": 5.0,
+  "top": 7.5,
+  "sprint_over": 1.0,
+  "stop": 2.5,
+  "slide_stop": 2.45,
+  "grip": 12.5,
+  "turn": {
+   "gain": [
+    2.0,
+    4.2,
+    5.25
+   ],
+   "brake": [
+    8.0,
+    16.8
+   ],
+   "fade": 0.29,
+   "rest": 3.12,
+   "over": 2.5,
+   "top": [
+    1.5,
+    3.1
+   ],
+   "settle": 29,
+   "recoil": 0.29
+  }
+ },
+ "goalie": {
+  "ahead": 2.0,
+  "sprint": 4.75,
+  "start": [
+   0,
+   0
+  ],
+  "back": [
+   1.8,
+   2.0
+  ],
+  "brake_turning": 5.0,
+  "fade": 0.02,
+  "slide": 1.0,
+  "lean": 0.05,
+  "dash": 5.6,
+  "dash_fade": [
+   5.0,
+   2.9
+  ],
+  "brake": 5.0,
+  "top": 7.5,
+  "sprint_over": 1.0,
+  "stop": 2.5,
+  "slide_stop": 2.45,
+  "grip": 12.5,
+  "turn": {
+   "gain": [
+    1.81,
+    3.82,
+    3.82
+   ],
+   "brake": [
+    5.8,
+    12.0
+   ],
+   "fade": 0.29,
+   "rest": 3.15,
+   "over": 2.5,
+   "top": [
+    1.5,
+    3.1
+   ],
+   "settle": 29,
+   "recoil": 0.29
+  }
+ }
+}

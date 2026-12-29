@@ -1,0 +1,41 @@
+name: Ask for a run
+description: You have a brain and no game. Ask someone with Windows, Puck and CTU to play it.
+title: "[Run] "
+labels: ["help wanted"]
+body:
+  - type: markdown
+    attributes:
+      value: "Volunteers do these runs, so they can take a while. Everything here is public. Do not attach a private league entry."
+  - type: input
+    id: brain
+    attributes:
+      label: Public link to the brain
+      description: A file in your fork or in research/ at a fixed commit.
+    validations:
+      required: true
+  - type: input
+    id: digest
+    attributes:
+      label: SHA-256
+      description: Printed by python -m phl_brains check
+    validations:
+      required: true
+  - type: textarea
+    id: commands
+    attributes:
+      label: Exact commands
+      description: The control and the trial, with the same opponent, starts and build.
+      value: |
+        python -m phl_brains match play edge --against rush --build B1692 --set dev --tapes --out local/edge-dev
+        python -m phl_brains match play FILE --against rush --build B1692 --set dev --tapes --out local/trial-dev
+        python -m phl_brains match compare local/edge-dev local/trial-dev
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: prediction
+    attributes:
+      label: What do you expect?
+      description: One main measure and which way it should move. Write this before anyone plays it.
+    validations:
+      required: true

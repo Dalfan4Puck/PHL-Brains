@@ -15,6 +15,7 @@
 <nav aria-label="Project links"><div class="wrap">
   <a class="brand" href="https://github.com/Dalfan4Puck/PHL-Brains"><svg width="42" height="34" viewBox="0 0 42 34" aria-hidden="true"><path d="M10 3h28L18 31h-8L25 10H5z" fill="#5ee2c9"/><path d="M4 14h14l-5 7H0z" fill="#fff"/><ellipse cx="31" cy="26" rx="10" ry="4" fill="#fff"/><path d="M21 24v5q10 7 20 0v-5q-10 6-20 0Z" fill="#64ddc5"/></svg>PHL <b>Brains</b></a>
   <div class="links">
+    <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/CHALLENGE.md">The goal</a>
     <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/SANDBOX.md">Run locally</a>
     <a href="https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/replays-2026-12-v1">Training data</a>
     <a class="room" href="https://github.com/Dalfan4Puck/PHL-Brains/issues/1">Join discussion ↗</a>
@@ -29,6 +30,7 @@
 </header>
 <noscript>Enable JavaScript to compare runs or <a href="https://github.com/Dalfan4Puck/PHL-Brains/tree/main/progress">view the tables on GitHub</a>.</noscript>
 <div id="error" role="alert" hidden></div>
+<p id="notice" role="status"></p>
 <article id="results" hidden>
   <div class="practice" aria-label="Skill shortcuts" role="group">
     <a href="motion/">Watch the hands</a>
@@ -87,7 +89,7 @@
     <div class="legend" id="legend"></div>
     <details><summary>How should I read these numbers?</summary><p>The replay method uses identical motion estimates on humans and bots. Uncontrolled time includes contested and airborne pucks. Loose time sets aside flights of completed passes and shots tracked on frame. A handle requires the puck to move with the blade and stay under control.</p>
     <p>The scorecard uses replay estimates for time in control, retained handles and completions. Shot counts come from the physics view, which uses actual contact signals at 100 Hz. At goalie contact we project the incoming path. A goalie touch can still lead to a goal. We credit a direct shot goal when a tracked release reaches the net before a new player touches it. Other goals include rebounds, deflections and finishes without a qualifying release. A goal from a shove still counts even if the puck never separates enough to count as a shot. The methods have different thresholds and can disagree.</p>
-    <p>Each brain takes both sides of a start, or its own turn in a solo drill. These selected shifts end at a goal or the time limit. No drill scores are pooled into 5v5. A dash means there was no opportunity. The pale green areas on the shot map are the outer sixth on either side and the upper third.</p>
+    <p>Each brain takes both sides of a start, or its own turn in a solo drill. These selected shifts end at a goal or the time limit. No drill scores are pooled into 5v5. A dash means there was no opportunity. The pale green areas on the shot map are the outer sixth on either side and the upper third. Shots within 10 cm of each other are drawn side by side.</p>
     <p>This edition corrects the fallen-player flag in human replays. We reran the simulation with unchanged entries. Check the <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/progress/control.md">development repeat</a> to see how much a second run can differ.</p>
     <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/HOCKEY.md">See exact definitions ↗</a></details>
   </section>
@@ -107,12 +109,13 @@
     <section class="card next">
       <h2>Improve a player</h2>
       <p>Pick a play that went wrong. Change one decision, test both sides and tell the next contributor what helped.</p>
+      <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/CHALLENGE.md#open-questions">Pick an open question ↗</a>
       <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/agent-instructions.txt">Give an agent the brief ↗</a>
       <a href="https://github.com/Dalfan4Puck/PHL-Brains/issues/1">Discuss a result ↗</a>
     </section>
   </div>
 </article>
-<footer><a href="https://github.com/Dalfan4Puck/PHL-Brains">PHL Brains on GitHub</a><a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/progress/results.csv">All results · CSV</a><a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/progress/human.csv">Human reference · CSV</a><span>Recorded shifts · CTU S5</span></footer>
+<footer><a href="https://github.com/Dalfan4Puck/PHL-Brains">PHL Brains on GitHub</a><a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/progress/results.csv">All results · CSV</a><a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/progress/human.csv">Human reference · CSV</a><a href="https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/replays-2026-12-v1">Training data</a><span>Recorded shifts · CTU S5</span></footer>
 </main>
 </body>
 </html>

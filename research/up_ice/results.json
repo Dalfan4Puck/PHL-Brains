@@ -1,0 +1,611 @@
+{
+ "bots": {
+  "Edge": {
+   "all": {
+    "carries": 35,
+    "minutes": 5.8,
+    "held": 5.0,
+    "per_minute": [
+     1.56,
+     -1.54,
+     4.81
+    ],
+    "per_second_held": [
+     0.31,
+     -0.36,
+     0.95
+    ]
+   },
+   "longer": {
+    "carries": 11,
+    "pace": 1.01,
+    "away": {
+     "share": 0.545,
+     "pace": -1.78
+    },
+    "across": {
+     "share": 0.091,
+     "pace": -1.44
+    },
+    "toward": {
+     "share": 0.364,
+     "pace": 5.8
+    }
+   }
+  },
+  "Rush": {
+   "all": {
+    "carries": 122,
+    "minutes": 18.9,
+    "held": 5.0,
+    "per_minute": [
+     11.06,
+     4.98,
+     17.8
+    ],
+    "per_second_held": [
+     2.21,
+     1.07,
+     3.12
+    ]
+   },
+   "longer": {
+    "carries": 46,
+    "pace": 2.22,
+    "away": {
+     "share": 0.413,
+     "pace": -0.24
+    },
+    "across": {
+     "share": 0.239,
+     "pace": 1.18
+    },
+    "toward": {
+     "share": 0.348,
+     "pace": 5.86
+    }
+   }
+  },
+  "Stride": {
+   "all": {
+    "carries": 41,
+    "minutes": 5.8,
+    "held": 6.2,
+    "per_minute": [
+     1.04,
+     -7.69,
+     8.51
+    ],
+    "per_second_held": [
+     0.17,
+     -1.12,
+     1.59
+    ]
+   },
+   "longer": {
+    "carries": 13,
+    "pace": 1.05,
+    "away": {
+     "share": 0.462,
+     "pace": -1.78
+    },
+    "across": {
+     "share": 0.154,
+     "pace": -2.46
+    },
+    "toward": {
+     "share": 0.385,
+     "pace": 5.84
+    }
+   }
+  },
+  "Glide": {
+   "all": {
+    "carries": 77,
+    "minutes": 5.7,
+    "held": 12.8,
+    "per_minute": [
+     2.52,
+     -3.83,
+     8.09
+    ],
+    "per_second_held": [
+     0.2,
+     -0.26,
+     0.72
+    ]
+   },
+   "longer": {
+    "carries": 47,
+    "pace": 0.52,
+    "away": {
+     "share": 0.234,
+     "pace": -0.48
+    },
+    "across": {
+     "share": 0.66,
+     "pace": 0.2
+    },
+    "toward": {
+     "share": 0.106,
+     "pace": 4.67
+    }
+   }
+  },
+  "Gather": {
+   "all": {
+    "carries": 259,
+    "minutes": 19.8,
+    "held": 11.5,
+    "per_minute": [
+     10.21,
+     -1.04,
+     21.51
+    ],
+    "per_second_held": [
+     0.88,
+     -0.09,
+     1.75
+    ]
+   },
+   "longer": {
+    "carries": 129,
+    "pace": 0.72,
+    "away": {
+     "share": 0.442,
+     "pace": -1.34
+    },
+    "across": {
+     "share": 0.31,
+     "pace": 0.96
+    },
+    "toward": {
+     "share": 0.248,
+     "pace": 4.11
+    }
+   }
+  },
+  "Route": {
+   "all": {
+    "carries": 91,
+    "minutes": 5.9,
+    "held": 13.4,
+    "per_minute": [
+     6.95,
+     -9.34,
+     26.54
+    ],
+    "per_second_held": [
+     0.52,
+     -0.72,
+     1.79
+    ]
+   },
+   "longer": {
+    "carries": 44,
+    "pace": 0.37,
+    "away": {
+     "share": 0.5,
+     "pace": -1.47
+    },
+    "across": {
+     "share": 0.295,
+     "pace": 0.77
+    },
+    "toward": {
+     "share": 0.205,
+     "pace": 4.29
+    }
+   }
+  },
+  "Bend": {
+   "all": {
+    "carries": 95,
+    "minutes": 5.7,
+    "held": 15.0,
+    "per_minute": [
+     25.37,
+     5.52,
+     50.32
+    ],
+    "per_second_held": [
+     1.69,
+     0.48,
+     2.6
+    ]
+   },
+   "longer": {
+    "carries": 48,
+    "pace": 1.26,
+    "away": {
+     "share": 0.396,
+     "pace": -0.68
+    },
+    "across": {
+     "share": 0.333,
+     "pace": 0.99
+    },
+    "toward": {
+     "share": 0.271,
+     "pace": 4.42
+    }
+   }
+  }
+ },
+ "people": {
+  "all": {
+   "carries": 48665,
+   "minutes": 15487.6,
+   "held": 2.2,
+   "per_minute": [
+    8.23,
+    8.02,
+    8.43
+   ],
+   "per_second_held": [
+    3.74,
+    3.67,
+    3.81
+   ]
+  },
+  "longer": {
+   "carries": 19358,
+   "pace": 3.84,
+   "away": {
+    "share": 0.292,
+    "pace": -0.23
+   },
+   "across": {
+    "share": 0.21,
+    "pace": 3.52
+   },
+   "toward": {
+    "share": 0.498,
+    "pace": 6.37
+   }
+  }
+ },
+ "later": {
+  "patient-gather: Patient": {
+   "carries": 69,
+   "minutes": 5.6,
+   "held": 9.9,
+   "per_minute": [
+    7.13,
+    -5.82,
+    22.7
+   ],
+   "per_second_held": [
+    0.72,
+    -0.7,
+    1.84
+   ]
+  },
+  "patient-gather: Gather": {
+   "carries": 82,
+   "minutes": 5.6,
+   "held": 10.4,
+   "per_minute": [
+    14.92,
+    8.83,
+    20.45
+   ],
+   "per_second_held": [
+    1.43,
+    1.01,
+    1.86
+   ]
+  },
+  "advance-gather: Advance": {
+   "carries": 101,
+   "minutes": 5.7,
+   "held": 12.7,
+   "per_minute": [
+    16.04,
+    3.43,
+    28.53
+   ],
+   "per_second_held": [
+    1.26,
+    0.23,
+    2.42
+   ]
+  },
+  "advance-gather: Gather": {
+   "carries": 62,
+   "minutes": 5.7,
+   "held": 10.3,
+   "per_minute": [
+    15.76,
+    -0.76,
+    31.74
+   ],
+   "per_second_held": [
+    1.53,
+    -0.07,
+    2.97
+   ]
+  },
+  "tempo-gather: Tempo": {
+   "carries": 88,
+   "minutes": 6.0,
+   "held": 11.9,
+   "per_minute": [
+    2.36,
+    -13.96,
+    17.56
+   ],
+   "per_second_held": [
+    0.2,
+    -1.11,
+    1.64
+   ]
+  },
+  "tempo-gather: Gather": {
+   "carries": 70,
+   "minutes": 6.0,
+   "held": 10.4,
+   "per_minute": [
+    -8.53,
+    -14.63,
+    -2.47
+   ],
+   "per_second_held": [
+    -0.82,
+    -1.27,
+    -0.33
+   ]
+  },
+  "cradle-gather: Cradle": {
+   "carries": 61,
+   "minutes": 6.0,
+   "held": 18.0,
+   "per_minute": [
+    43.81,
+    26.51,
+    58.93
+   ],
+   "per_second_held": [
+    2.43,
+    1.78,
+    3.25
+   ]
+  },
+  "cradle-gather: Gather": {
+   "carries": 69,
+   "minutes": 6.0,
+   "held": 11.8,
+   "per_minute": [
+    23.98,
+    9.64,
+    38.55
+   ],
+   "per_second_held": [
+    2.03,
+    0.89,
+    3.24
+   ]
+  },
+  "lines-rush: Gather Lines, 2v2": {
+   "carries": 52,
+   "minutes": 5.7,
+   "held": 17.0,
+   "per_minute": [
+    -3.41,
+    -27.79,
+    15.35
+   ],
+   "per_second_held": [
+    -0.2,
+    -1.28,
+    1.51
+   ]
+  },
+  "lines-rush: Rush": {
+   "carries": 24,
+   "minutes": 5.7,
+   "held": 3.5,
+   "per_minute": [
+    7.18,
+    0.76,
+    14.32
+   ],
+   "per_second_held": [
+    2.02,
+    0.48,
+    2.59
+   ]
+  },
+  "lines-full: Gather Lines, 5v5": {
+   "carries": 34,
+   "minutes": 6.0,
+   "held": 8.9,
+   "per_minute": [
+    1.99,
+    -16.72,
+    17.77
+   ],
+   "per_second_held": [
+    0.22,
+    -1.34,
+    3.32
+   ]
+  },
+  "lines-full: Rush": {
+   "carries": 34,
+   "minutes": 6.0,
+   "held": 4.1,
+   "per_minute": [
+    5.87,
+    -6.81,
+    19.85
+   ],
+   "per_second_held": [
+    1.42,
+    -1.41,
+    3.9
+   ]
+  },
+  "s5-dev: Edge, 5v5": {
+   "carries": 23,
+   "minutes": 5.8,
+   "held": 4.7,
+   "per_minute": [
+    16.1,
+    6.6,
+    25.22
+   ],
+   "per_second_held": [
+    3.41,
+    1.45,
+    5.51
+   ]
+  },
+  "s5-dev: Rush": {
+   "carries": 32,
+   "minutes": 5.8,
+   "held": 5.5,
+   "per_minute": [
+    23.81,
+    3.89,
+    47.05
+   ],
+   "per_second_held": [
+    4.34,
+    2.1,
+    4.96
+   ]
+  },
+  "cradle-test: Cradle, 18 other starts": {
+   "carries": 189,
+   "minutes": 17.4,
+   "held": 20.9,
+   "per_minute": [
+    40.79,
+    24.93,
+    57.98
+   ],
+   "per_second_held": [
+    1.95,
+    1.2,
+    2.73
+   ]
+  },
+  "cradle-test: Gather": {
+   "carries": 170,
+   "minutes": 17.4,
+   "held": 9.7,
+   "per_minute": [
+    20.35,
+    12.92,
+    28.14
+   ],
+   "per_second_held": [
+    2.11,
+    1.38,
+    2.85
+   ]
+  },
+  "lines-test: Gather Lines, 5v5, 18 other starts": {
+   "carries": 82,
+   "minutes": 16.7,
+   "held": 4.7,
+   "per_minute": [
+    -0.95,
+    -8.16,
+    5.2
+   ],
+   "per_second_held": [
+    -0.2,
+    -1.6,
+    1.18
+   ]
+  },
+  "lines-test: Rush": {
+   "carries": 61,
+   "minutes": 16.7,
+   "held": 3.1,
+   "per_minute": [
+    8.22,
+    2.31,
+    17.06
+   ],
+   "per_second_held": [
+    2.68,
+    1.06,
+    3.82
+   ]
+  },
+  "s5-test: Edge, 5v5, 18 other starts": {
+   "carries": 57,
+   "minutes": 16.8,
+   "held": 3.2,
+   "per_minute": [
+    9.56,
+    2.4,
+    17.89
+   ],
+   "per_second_held": [
+    3.02,
+    1.07,
+    4.54
+   ]
+  },
+  "s5-test: Rush": {
+   "carries": 63,
+   "minutes": 16.8,
+   "held": 3.1,
+   "per_minute": [
+    7.55,
+    2.15,
+    13.05
+   ],
+   "per_second_held": [
+    2.41,
+    0.84,
+    3.6
+   ]
+  }
+ },
+ "same_headings_as_people": {
+  "Rush": [
+   3.1,
+   1.96,
+   4.36
+  ],
+  "Glide": [
+   2.23,
+   1.59,
+   3.05
+  ],
+  "Gather": [
+   1.85,
+   1.08,
+   2.59
+  ],
+  "Route": [
+   1.87,
+   1.32,
+   2.57
+  ],
+  "Bend": [
+   2.21,
+   1.39,
+   2.91
+  ]
+ },
+ "goal_within_10_s": {
+  "lost ground": [
+   9778,
+   0.0195
+  ],
+  "gained 0 to 5 m": [
+   25358,
+   0.0469
+  ],
+  "gained 5 m or more": [
+   8512,
+   0.0794
+  ]
+ }
+}

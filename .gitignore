@@ -18,10 +18,12 @@ local/
 !phl_brains/ice/manifest.json
 !phl_brains/ice/E[0-9][0-9].jsonl.gz
 !phl_brains/ice/matches.json
-!benchmarks/v1/*.json
+!benchmarks/**/*.json
+!research/**/*.json
 *.brain.html
 .ruff_cache/
 *.npz
+!benchmarks/v2/starts.npz
 *.pt
 *.pth
 *.onnx

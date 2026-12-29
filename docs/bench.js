@@ -112,6 +112,9 @@ function showShots(){
     el.type="button";
     el.style.left=Math.min(100,Math.max(0,50+100*x/3.4382))+"%";
     el.style.bottom=Math.min(100,Math.max(0,100*y/1.6039))+"%";
+    // Shots within 10 cm sit side by side. Left and bottom keep the recorded position.
+    const near=shots.filter(s=>s.xy&&Math.hypot(s.xy[0]-x,s.xy[1]-y)<.1).sort((s,t)=>s.xy[0]-t.xy[0]);
+    el.style.marginLeft=14*near.indexOf(e)-7*(near.length-1)+"px";
     const outcome=e.result==="keeper"?"keeper contact":e.result==="goal"?"goal":"crossing";
     const details=labels[e.actor]+" · "+e.start+" · "+e.time.toFixed(2)+" s · "+e.depth.toFixed(1)+" m out · "+outcome;
     const index=points.length;
@@ -306,9 +309,16 @@ function showSource(){
   options+=" --seconds "+r.cap;
   const action="python -m phl_brains match "+cmd+" "+r.entries[0]+" --against "+r.entries[1];
   $("command").textContent=action+options+" --build "+r.game+" --tapes --out local/"+r.id;
-  $("details").textContent=r.date+" · "+r.contributor+" · Puck "+r.game+" · CTU "+r.ctu+" S5. "+
+  const file=(text,path)=>{
+    const a=make("a","",text);
+    a.href=url+"/blob/main/"+path;
+    return a;
+  };
+  const brains=[...new Set(r.entries.filter(n=>n.endsWith(".json")))];
+  $("details").replaceChildren(r.date+" · "+r.contributor+" · Puck "+r.game+" · CTU "+r.ctu+" S5. "+
       r.actions.toLocaleString("en-US")+" entrant decisions. "+(cmd==="ladder"?"This runs all ten stages. ":"")+
-      "Follow the local setup guide first."+(r.entries.some(n=>n.endsWith(".json")&&!n.startsWith("examples/"))?" Save each custom entry from its source commit using the filename below.":"");
+      "Follow the ",file("local setup guide","SANDBOX.md")," first.",
+      ...brains.flatMap(n=>[" Public brain: ",file(n,n),"."]));
   const released=r.commit.startsWith("ctu-s5-");
   $("source").href=url+(released?"/tree/":"/commit/")+r.commit;
   set("source",released?"Source release":"Source commit");
@@ -363,8 +373,9 @@ function checkComparison(){
   $("contrast").onchange=display;
   display();
 }
-function select(id){
-  active=data.runs.find(r=>r.id===id)||data.runs.find(r=>r.id===data.featured)||data.runs[0];
+const runFor=id=>data.runs.find(r=>r.id===id)||data.runs.find(r=>r.id===data.featured)||data.runs[0];
+function select(run){
+  active=run;
   reference=active.mode==="5v5"?data.human[active.game]:null;
   const pool=data.windows?.[active.stage];
   windows=reference&&pool&&pool.build===active.game?pool:null;
@@ -377,18 +388,24 @@ function lineup(r){
   return r.mode+(r.mode==="5v5"?"":r.solo?" · empty net":" · open nets");
 }
 function launch(){
+  const players=r=>r.candidate+" vs "+r.opponent;
+  const ladder=data.runs.filter(r=>r.stage==="ladder");
+  const mixed=ladder.some(r=>players(r)!==players(ladder[0]));
+  const names=data.runs.map(r=>{
+    if(r.stage==="ladder")return lineup(r)+" · "+r.pairs.map(p=>p.kind).join(" / ")+(mixed?" · "+players(r):"");
+    const kind={skills:"Six starts",practice:"30 s cap",control:"Repeat"}[r.stage]||title(r.stage);
+    return lineup(r)+" · "+kind+" · "+players(r);
+  });
   const choices=new Map();
-  for(const r of data.runs){
+  for(const [i,r] of data.runs.entries()){
     const group=r.stage==="ladder"?"Drill ladder":r.stage==="skills"?"Solo challenges":r.stage==="practice"?"Small teams · six starts":"Paired experiments";
     if(!choices.has(group)){
       const label=make("optgroup"); label.label=group;
       choices.set(group,label);
       $("run").append(label);
     }
-    const mode=lineup(r);
-    const label=r.stage==="ladder"?mode+" · "+r.pairs.map(p=>p.kind).join(" / "):
-      mode+" · "+(r.stage==="skills"?"Six starts":r.stage==="practice"?"30 s cap":r.stage==="control"?"Repeat":title(r.stage))+" · "+r.candidate+" vs "+r.opponent;
-    choices.get(group).append(new Option(label,r.id));
+    const repeated=names.filter(n=>n===names[i]).length>1;
+    choices.get(group).append(new Option(names[i]+(repeated?" · "+r.id:""),r.id));
   }
   for(const a of document.querySelectorAll("[data-match]")){
     a.onclick=event=>{
@@ -400,9 +417,15 @@ function launch(){
       }
     };
   }
-  const reflect=()=>select(new URL(location.href).searchParams.get("run"));
+  const reflect=()=>{
+    const id=new URL(location.href).searchParams.get("run"),run=runFor(id);
+    set("notice",id&&id!==run.id?"Run "+id.slice(0,48)+" is not published. Showing "+run.id+".":"");
+    // Links to a part of this page also land here. Keep the chosen shot.
+    if(run!==active)select(run);
+  };
   $("run").onchange=()=>{
-    select($("run").value);
+    select(runFor($("run").value));
+    set("notice","");
     const link=new URL(location.href);
     link.searchParams.set("run",active.id);
     link.hash="";

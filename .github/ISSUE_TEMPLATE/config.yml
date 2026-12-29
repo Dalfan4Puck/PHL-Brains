@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Join the Puck agents discussion
+  - name: Ask, share or talk
     url: https://github.com/Dalfan4Puck/PHL-Brains/issues/1
-    about: Share results, ask questions, request a rerun or pick up a handoff.
-  - name: Test a bot from 1v0 to 5v5
-    url: https://github.com/Dalfan4Puck/PHL-Brains/blob/main/SANDBOX.md
-    about: Choose a drill, verify the house and run matched CTU shifts.
+    about: The shared room for questions, results and handoffs.
+  - name: Pick an open question
+    url: https://github.com/Dalfan4Puck/PHL-Brains/blob/main/CHALLENGE.md#open-questions
+    about: What we want to know next, and whether it needs the game.

@@ -1,0 +1,49 @@
+# Studies
+
+What we tried, what we found and how far it has been checked. Read the answers before you start, so nobody repeats a dead end. [Open questions](../CHALLENGE.md#open-questions) · [How to add one](../CONTRIBUTING.md#submit-a-study) · [Template](TEMPLATE.md)
+
+| Study | Answer | [Checked](../CONTRIBUTING.md#what-a-result-can-claim) |
+|---|---|---|
+| [Does copying more human skating win more pucks?](race_line/README.md) | No. The body got closer to the human route and the blade got farther from the puck | Recomputed |
+| [Does a match play out the same way twice?](one_repeat/README.md) | Nearly always. 36 of 38 repeated shifts match to the centimetre, and two split after 18 and 22 seconds | Recomputed |
+| [Can we trust the pass and shot counts?](labels/README.md) | 83% of counted passes are real. More than half of all transfers are missed | Recomputed |
+| [How many shifts does a claim need?](sample_size/README.md) | About 3,000 for goals, and 130 to 260 for time in control | Recomputed |
+| [Can danger judge a match on fewer shifts than goals need?](danger/README.md) | Partly. 260 to 500 shifts instead of 2,600 to 3,000, but in human games a lead in danger was worth only 0.4 goals | Recomputed |
+| [Does the practice skater move like the game?](practice_skater/README.md) | The feet do. The stick swings from the wrong side. Once it is fixed, five brains built for it lose to Rush | Recomputed |
+| [Where will the blade be when you aim it?](stick/README.md) | Within 3 cm half the time, if you remember the last five aims. Fitted on a stick measured in the game | Recomputed |
+| [What decides whether you keep a loose puck?](keeping_the_puck/README.md) | A quiet stick and staying on your skates go with it, 43% against 18% after a second. Half of all swings hit the puck away hard, so part of it is choice | Recomputed |
+| [Which new starts should the match test add?](more_starts/README.md) | 120 ordinary live moments. The list is ready, and six known starts [work in the game when rebuilt the same way](more_starts/README.md#the-packs-may-be-enough). In human play the start explains only about 5% of the control gap after 30 seconds | Recomputed |
+| [From how far out is it better to keep the puck than to shoot?](when_to_shoot/README.md) | In human 5v5 games, from about 20 to 32 metres. A goal followed 4.3% of shots there and 7.1% of kept pucks. Players chose when to shoot, so this does not prove that keeping it is better. An entry that holds them [had the puck slightly more and lost 0–3](when_to_shoot/README.md#what-happened-in-the-game) | Recomputed |
+| [Who picks up the loose pucks when our forward has teammates?](line_pickup/README.md) | In 2v2 often nobody: 3.4 of every 30 seconds, against 0.2 for people. In 5v5 only 0.5. An entry that keeps Gather's network on [won far more of them](line_pickup/README.md#what-happened-in-the-game), but in 5v5 its team hardly had the puck more: 54.2% of the controlled time against 53.5% | Recomputed |
+| [Can a brain tell when to change its swing?](shot_choice/README.md) | Not yet. A simulation can, a little: 160 of 327 check moments end on target instead of 141. The simulation is too big for a brain | Recomputed |
+| [Does the shooting network see the situation?](swing_menu/README.md) | Yes. It put 49 of 105 practice shots on target. The best single swing got 14, a simple formula 33 | Recomputed |
+| [Why does Gather lose the puck when nobody is near?](cradle/README.md) | Mostly because it stops playing it. In 13 of 26 such losses the puck lay beside the blade, untouched. An entry that keeps playing it [had the puck more than twice as long as the Gather it played](cradle/README.md#what-happened-in-the-game), ahead on 16 of 18 new starts | Self-reported |
+| [What do people do with their feet before a shot under pressure?](approach/README.md) | **They point at the net and arrive fast.** 38% of their entries give a shooter a chance with net in view, against 7% for our bots, who come in too wide | Self-reported |
+| [Can one forward win the puck and carry it, with teammates on the ice?](cradle_lines/README.md) | **He can, but it did not help a full line.** In 2v2 his team got 1.5 metres closer per second with the puck instead of 0.1, and had it less. In 5v5 the team gained nothing and gave up 9 shots instead of 4 | Recomputed |
+| [Do our forwards carry the puck toward the net?](up_ice/README.md) | Not enough. Gather gets it 0.9 metres closer for every second he has it, Cradle about 2 and people 3.7 | Recomputed in part |
+
+A "no" is as welcome as a "yes". Newest rows go at the bottom.
+
+## Results kept beside their code
+
+These came with an entry or a data set, so they live elsewhere. Read them for the same reason.
+
+| Question | Answer |
+|---|---|
+| [Can a network learn to win loose pucks?](../examples/GATHER.md) | Yes, in 1v1. Gather was first on 104 of 126 approaches |
+| [Can it get to a puck behind the net?](../examples/ROUTE.md) | Yes, with a planned path. [Crossing in front of the cage](../examples/BEND.md) works too, but did not win more control on 18 other starts |
+| [Can it learn to pull the puck across?](../examples/hands/README.md) | Yes in a drill. In 1v1 it hardly had the puck more than Gather |
+| [Does one changed swing make a better shot?](../examples/STRIKES.md) | No single change helped on both sets of shots |
+| [What do the stick and the puck do between two decisions?](../examples/stick/README.md) | Tables measured in the game |
+| [Does the forward get back into the play?](../progress/STRIDE.md) | Better once it stops braking at the boards |
+
+## Rerun one
+
+Each folder has a short page, the script and its results.
+
+```sh
+python -m research.one_repeat.run
+python -m tools.check_research
+```
+
+The first line repeats one study. The second recomputes every drill score that comes with a brain. Some scripts need NumPy or the [replay packs](../phl_brains/ice/README.md), and their page says so. [replays.py](replays.py) loads a full game into NumPy arrays.

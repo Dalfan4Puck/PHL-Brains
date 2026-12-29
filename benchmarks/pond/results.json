@@ -1,0 +1,1984 @@
+{
+ "about": "Every number of the pond on the page beside this file. None of them is a match result. Control and moving are seconds per minute played. Middle carry is a median.",
+ "version": 6,
+ "repeat": {
+  "big_table": "play(A, B, 'D01-D06', seeds=[0, 1]) in benchmarks.pond.pond",
+  "pieces": "python -m benchmarks.pond.fit score --tapes local/rink --check 1 --packs tempo-gather advance-gather patient-gather bend-gather cradle-gather, or --packs team-1v1-g gather-1v1 pickup-duel route-gather route-duel",
+  "busy_hands": "python -m benchmarks.pond.hands",
+  "note": "The pond 5 rows need the files of version 5, which are in the history of this repository."
+ },
+ "big_table": [
+  {
+   "pairing": "Edge against Rush",
+   "starts": "D01-D06, both sides, 30 s",
+   "pond_6": [
+    {
+     "seed": 0,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 3.22,
+      "Moving s/min": 2.84,
+      "Share": 0.499,
+      "Wait s/min": 8.76,
+      "Approaches": 34,
+      "First": 11,
+      "Kept": 3,
+      "Carries/min": 3.33,
+      "Middle carry s": 0.49,
+      "Shots": 1,
+      "On target": 0,
+      "Goals": "0-0"
+     },
+     "rival": {
+      "Control s/min": 3.24,
+      "Moving s/min": 2.46,
+      "Share": 0.501,
+      "Wait s/min": 8.76,
+      "Approaches": 41,
+      "First": 14,
+      "Kept": 8,
+      "Carries/min": 5.5,
+      "Middle carry s": 0.41,
+      "Shots": 2,
+      "On target": 1,
+      "Goals": "0-0"
+     }
+    },
+    {
+     "seed": 1,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 2.99,
+      "Moving s/min": 2.61,
+      "Share": 0.517,
+      "Wait s/min": 8.95,
+      "Approaches": 40,
+      "First": 17,
+      "Kept": 10,
+      "Carries/min": 4.0,
+      "Middle carry s": 0.48,
+      "Shots": 1,
+      "On target": 0,
+      "Goals": "0-0"
+     },
+     "rival": {
+      "Control s/min": 2.79,
+      "Moving s/min": 2.44,
+      "Share": 0.483,
+      "Wait s/min": 8.95,
+      "Approaches": 49,
+      "First": 15,
+      "Kept": 7,
+      "Carries/min": 4.0,
+      "Middle carry s": 0.36,
+      "Shots": 4,
+      "On target": 0,
+      "Goals": "0-0"
+     }
+    }
+   ],
+   "pond_5": [
+    {
+     "seed": 0,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 2.14,
+      "Moving s/min": 1.8,
+      "Share": 0.434,
+      "Wait s/min": 9.08,
+      "Approaches": 35,
+      "First": 12,
+      "Kept": 4,
+      "Carries/min": 3.66,
+      "Middle carry s": 0.37,
+      "Shots": 1,
+      "On target": 1,
+      "Goals": "0-1"
+     },
+     "rival": {
+      "Control s/min": 2.79,
+      "Moving s/min": 2.17,
+      "Share": 0.566,
+      "Wait s/min": 9.08,
+      "Approaches": 43,
+      "First": 13,
+      "Kept": 7,
+      "Carries/min": 3.83,
+      "Middle carry s": 0.72,
+      "Shots": 1,
+      "On target": 1,
+      "Goals": "1-0"
+     }
+    }
+   ],
+   "control_per_start": {
+    "game": [
+     {
+      "D01": 2.73,
+      "D02": 3.99,
+      "D03": 5.41,
+      "D04": 2.78,
+      "D05": 2.92,
+      "D06": 0.79
+     },
+     {
+      "D01": 0.63,
+      "D02": 3.5,
+      "D03": 5.42,
+      "D04": 3.04,
+      "D05": 4.87,
+      "D06": 1.39
+     }
+    ],
+    "pond 6": [
+     {
+      "D01": 1.66,
+      "D02": 3.27,
+      "D03": 2.06,
+      "D04": 4.21,
+      "D05": 5.83,
+      "D06": 1.6
+     },
+     {
+      "D01": 1.75,
+      "D02": 1.97,
+      "D03": 5.51,
+      "D04": 2.25,
+      "D05": 4.15,
+      "D06": 2.46
+     }
+    ]
+   }
+  },
+  {
+   "pairing": "Stride against Rush",
+   "starts": "D01-D06, both sides, 30 s",
+   "pond_6": [
+    {
+     "seed": 0,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 3.56,
+      "Moving s/min": 3.06,
+      "Share": 0.534,
+      "Wait s/min": 5.87,
+      "Approaches": 44,
+      "First": 16,
+      "Kept": 6,
+      "Carries/min": 4.0,
+      "Middle carry s": 0.41,
+      "Shots": 1,
+      "On target": 0,
+      "Goals": "0-0"
+     },
+     "rival": {
+      "Control s/min": 3.11,
+      "Moving s/min": 2.48,
+      "Share": 0.466,
+      "Wait s/min": 5.87,
+      "Approaches": 35,
+      "First": 12,
+      "Kept": 6,
+      "Carries/min": 5.33,
+      "Middle carry s": 0.41,
+      "Shots": 2,
+      "On target": 1,
+      "Goals": "0-0"
+     }
+    },
+    {
+     "seed": 1,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 3.05,
+      "Moving s/min": 2.66,
+      "Share": 0.506,
+      "Wait s/min": 7.63,
+      "Approaches": 46,
+      "First": 19,
+      "Kept": 11,
+      "Carries/min": 4.17,
+      "Middle carry s": 0.4,
+      "Shots": 1,
+      "On target": 0,
+      "Goals": "0-0"
+     },
+     "rival": {
+      "Control s/min": 2.98,
+      "Moving s/min": 2.79,
+      "Share": 0.494,
+      "Wait s/min": 7.63,
+      "Approaches": 48,
+      "First": 16,
+      "Kept": 9,
+      "Carries/min": 4.67,
+      "Middle carry s": 0.36,
+      "Shots": 4,
+      "On target": 0,
+      "Goals": "0-0"
+     }
+    }
+   ],
+   "pond_5": [
+    {
+     "seed": 0,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 2.35,
+      "Moving s/min": 1.98,
+      "Share": 0.471,
+      "Wait s/min": 11.61,
+      "Approaches": 39,
+      "First": 13,
+      "Kept": 5,
+      "Carries/min": 4.18,
+      "Middle carry s": 0.33,
+      "Shots": 1,
+      "On target": 1,
+      "Goals": "0-1"
+     },
+     "rival": {
+      "Control s/min": 2.64,
+      "Moving s/min": 2.03,
+      "Share": 0.529,
+      "Wait s/min": 11.61,
+      "Approaches": 44,
+      "First": 12,
+      "Kept": 7,
+      "Carries/min": 4.01,
+      "Middle carry s": 0.53,
+      "Shots": 1,
+      "On target": 1,
+      "Goals": "1-0"
+     }
+    }
+   ],
+   "control_per_start": {
+    "game": [
+     {
+      "D01": 4.95,
+      "D02": 3.99,
+      "D03": 5.41,
+      "D04": 6.2,
+      "D05": 2.92,
+      "D06": 1.03
+     },
+     {
+      "D01": 0.63,
+      "D02": 3.5,
+      "D03": 5.42,
+      "D04": 3.05,
+      "D05": 4.87,
+      "D06": 2.68
+     }
+    ],
+    "pond 6": [
+     {
+      "D01": 1.66,
+      "D02": 3.43,
+      "D03": 2.21,
+      "D04": 4.4,
+      "D05": 5.66,
+      "D06": 2.48
+     },
+     {
+      "D01": 1.75,
+      "D02": 2.65,
+      "D03": 5.43,
+      "D04": 2.02,
+      "D05": 4.1,
+      "D06": 2.32
+     }
+    ]
+   }
+  },
+  {
+   "pairing": "Glide against Rush",
+   "starts": "D01-D06, both sides, 30 s",
+   "pond_6": [
+    {
+     "seed": 0,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 6.92,
+      "Moving s/min": 3.23,
+      "Share": 0.776,
+      "Wait s/min": 5.43,
+      "Approaches": 36,
+      "First": 22,
+      "Kept": 18,
+      "Carries/min": 9.33,
+      "Middle carry s": 0.44,
+      "Shots": 4,
+      "On target": 0,
+      "Goals": "0-0"
+     },
+     "rival": {
+      "Control s/min": 2.0,
+      "Moving s/min": 1.95,
+      "Share": 0.224,
+      "Wait s/min": 5.43,
+      "Approaches": 34,
+      "First": 6,
+      "Kept": 3,
+      "Carries/min": 2.83,
+      "Middle carry s": 0.6,
+      "Shots": 2,
+      "On target": 1,
+      "Goals": "0-0"
+     }
+    },
+    {
+     "seed": 1,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 6.4,
+      "Moving s/min": 3.37,
+      "Share": 0.719,
+      "Wait s/min": 4.22,
+      "Approaches": 36,
+      "First": 20,
+      "Kept": 19,
+      "Carries/min": 9.5,
+      "Middle carry s": 0.46,
+      "Shots": 3,
+      "On target": 0,
+      "Goals": "0-0"
+     },
+     "rival": {
+      "Control s/min": 2.5,
+      "Moving s/min": 2.21,
+      "Share": 0.281,
+      "Wait s/min": 4.22,
+      "Approaches": 33,
+      "First": 9,
+      "Kept": 4,
+      "Carries/min": 4.33,
+      "Middle carry s": 0.36,
+      "Shots": 3,
+      "On target": 1,
+      "Goals": "0-0"
+     }
+    }
+   ],
+   "pond_5": [
+    {
+     "seed": 0,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 4.12,
+      "Moving s/min": 1.37,
+      "Share": 0.734,
+      "Wait s/min": 5.97,
+      "Approaches": 35,
+      "First": 16,
+      "Kept": 12,
+      "Carries/min": 8.67,
+      "Middle carry s": 0.36,
+      "Shots": 2,
+      "On target": 1,
+      "Goals": "0-0"
+     },
+     "rival": {
+      "Control s/min": 1.49,
+      "Moving s/min": 1.43,
+      "Share": 0.266,
+      "Wait s/min": 5.97,
+      "Approaches": 38,
+      "First": 17,
+      "Kept": 3,
+      "Carries/min": 3.83,
+      "Middle carry s": 0.29,
+      "Shots": 1,
+      "On target": 1,
+      "Goals": "0-0"
+     }
+    }
+   ],
+   "control_per_start": {
+    "game": [
+     {
+      "D01": 3.62,
+      "D02": 2.49,
+      "D03": 9.36,
+      "D04": 4.99,
+      "D05": 5.49,
+      "D06": 4.42
+     },
+     {
+      "D01": 4.03,
+      "D02": 6.34,
+      "D03": 2.18,
+      "D04": 0.78,
+      "D05": 1.86,
+      "D06": 2.23
+     }
+    ],
+    "pond 6": [
+     {
+      "D01": 6.94,
+      "D02": 7.7,
+      "D03": 5.59,
+      "D04": 6.51,
+      "D05": 7.58,
+      "D06": 5.62
+     },
+     {
+      "D01": 1.13,
+      "D02": 2.1,
+      "D03": 3.12,
+      "D04": 1.02,
+      "D05": 4.16,
+      "D06": 1.99
+     }
+    ]
+   }
+  },
+  {
+   "pairing": "Gather against Rush",
+   "starts": "D01-D06, both sides, 30 s",
+   "pond_6": [
+    {
+     "seed": 0,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 8.78,
+      "Moving s/min": 5.02,
+      "Share": 0.626,
+      "Wait s/min": 1.02,
+      "Approaches": 36,
+      "First": 32,
+      "Kept": 27,
+      "Carries/min": 12.17,
+      "Middle carry s": 0.49,
+      "Shots": 5,
+      "On target": 1,
+      "Goals": "2-0"
+     },
+     "rival": {
+      "Control s/min": 5.26,
+      "Moving s/min": 4.95,
+      "Share": 0.374,
+      "Wait s/min": 1.02,
+      "Approaches": 20,
+      "First": 10,
+      "Kept": 6,
+      "Carries/min": 6.52,
+      "Middle carry s": 0.46,
+      "Shots": 2,
+      "On target": 1,
+      "Goals": "0-2"
+     }
+    },
+    {
+     "seed": 1,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 8.94,
+      "Moving s/min": 4.53,
+      "Share": 0.764,
+      "Wait s/min": 1.61,
+      "Approaches": 43,
+      "First": 38,
+      "Kept": 31,
+      "Carries/min": 14.85,
+      "Middle carry s": 0.4,
+      "Shots": 6,
+      "On target": 1,
+      "Goals": "0-1"
+     },
+     "rival": {
+      "Control s/min": 2.76,
+      "Moving s/min": 2.6,
+      "Share": 0.236,
+      "Wait s/min": 1.61,
+      "Approaches": 27,
+      "First": 8,
+      "Kept": 2,
+      "Carries/min": 3.89,
+      "Middle carry s": 0.35,
+      "Shots": 5,
+      "On target": 1,
+      "Goals": "1-0"
+     }
+    }
+   ],
+   "pond_5": [
+    {
+     "seed": 0,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 6.86,
+      "Moving s/min": 2.92,
+      "Share": 0.791,
+      "Wait s/min": 0.94,
+      "Approaches": 47,
+      "First": 40,
+      "Kept": 31,
+      "Carries/min": 13.42,
+      "Middle carry s": 0.37,
+      "Shots": 5,
+      "On target": 1,
+      "Goals": "1-0"
+     },
+     "rival": {
+      "Control s/min": 1.81,
+      "Moving s/min": 1.58,
+      "Share": 0.209,
+      "Wait s/min": 0.94,
+      "Approaches": 24,
+      "First": 6,
+      "Kept": 2,
+      "Carries/min": 4.36,
+      "Middle carry s": 0.32,
+      "Shots": 0,
+      "On target": 0,
+      "Goals": "0-1"
+     }
+    }
+   ],
+   "control_per_start": {
+    "game": [
+     {
+      "D01": 15.29,
+      "D02": 13.6,
+      "D03": 8.22,
+      "D04": 6.12,
+      "D05": 6.12,
+      "D06": 10.88
+     },
+     {
+      "D01": 0.5,
+      "D02": 2.0,
+      "D03": 2.34,
+      "D04": 2.29,
+      "D05": 12.01,
+      "D06": 3.58
+     }
+    ],
+    "pond 6": [
+     {
+      "D01": 9.9,
+      "D02": 6.38,
+      "D03": 8.54,
+      "D04": 6.27,
+      "D05": 12.94,
+      "D06": 8.99
+     },
+     {
+      "D01": 2.35,
+      "D02": 5.59,
+      "D03": 2.74,
+      "D04": 4.72,
+      "D05": 3.58,
+      "D06": 5.14
+     }
+    ]
+   }
+  },
+  {
+   "pairing": "Gather against Gather",
+   "starts": "D01-D06, both sides, 30 s",
+   "pond_6": [
+    {
+     "seed": 0,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 6.99,
+      "Moving s/min": 4.54,
+      "Share": 0.5,
+      "Wait s/min": 1.91,
+      "Approaches": 35,
+      "First": 27,
+      "Kept": 21,
+      "Carries/min": 13.64,
+      "Middle carry s": 0.42,
+      "Shots": 1,
+      "On target": 1,
+      "Goals": "1-1"
+     },
+     "rival": {
+      "Control s/min": 6.99,
+      "Moving s/min": 4.54,
+      "Share": 0.5,
+      "Wait s/min": 1.91,
+      "Approaches": 35,
+      "First": 27,
+      "Kept": 21,
+      "Carries/min": 13.64,
+      "Middle carry s": 0.42,
+      "Shots": 1,
+      "On target": 1,
+      "Goals": "1-1"
+     }
+    },
+    {
+     "seed": 1,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 5.29,
+      "Moving s/min": 3.48,
+      "Share": 0.5,
+      "Wait s/min": 0.34,
+      "Approaches": 43,
+      "First": 32,
+      "Kept": 22,
+      "Carries/min": 10.33,
+      "Middle carry s": 0.33,
+      "Shots": 4,
+      "On target": 0,
+      "Goals": "0-0"
+     },
+     "rival": {
+      "Control s/min": 5.29,
+      "Moving s/min": 3.48,
+      "Share": 0.5,
+      "Wait s/min": 0.34,
+      "Approaches": 43,
+      "First": 32,
+      "Kept": 22,
+      "Carries/min": 10.33,
+      "Middle carry s": 0.33,
+      "Shots": 4,
+      "On target": 0,
+      "Goals": "0-0"
+     }
+    }
+   ],
+   "pond_5": [
+    {
+     "seed": 0,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 6.26,
+      "Moving s/min": 3.9,
+      "Share": 0.5,
+      "Wait s/min": 0.0,
+      "Approaches": 40,
+      "First": 33,
+      "Kept": 25,
+      "Carries/min": 11.5,
+      "Middle carry s": 0.37,
+      "Shots": 2,
+      "On target": 0,
+      "Goals": "0-0"
+     },
+     "rival": {
+      "Control s/min": 6.26,
+      "Moving s/min": 3.9,
+      "Share": 0.5,
+      "Wait s/min": 0.0,
+      "Approaches": 40,
+      "First": 33,
+      "Kept": 25,
+      "Carries/min": 11.5,
+      "Middle carry s": 0.37,
+      "Shots": 2,
+      "On target": 0,
+      "Goals": "0-0"
+     }
+    }
+   ],
+   "control_per_start": {
+    "game": [
+     {
+      "D01": 6.03,
+      "D02": 6.41,
+      "D03": 5.91,
+      "D04": 6.3,
+      "D05": 12.71,
+      "D06": 0.55
+     },
+     {
+      "D01": 6.03,
+      "D02": 6.41,
+      "D03": 5.91,
+      "D04": 6.3,
+      "D05": 12.71,
+      "D06": 0.55
+     }
+    ],
+    "pond 6": [
+     {
+      "D01": 8.01,
+      "D02": 5.95,
+      "D03": 4.29,
+      "D04": 6.06,
+      "D05": 7.84,
+      "D06": 4.41
+     },
+     {
+      "D01": 8.01,
+      "D02": 5.95,
+      "D03": 4.29,
+      "D04": 6.06,
+      "D05": 7.84,
+      "D06": 4.41
+     }
+    ]
+   }
+  },
+  {
+   "pairing": "Tempo against Gather",
+   "starts": "D01-D06, both sides, 30 s",
+   "pond_6": [
+    {
+     "seed": 0,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 5.49,
+      "Moving s/min": 3.14,
+      "Share": 0.477,
+      "Wait s/min": 1.22,
+      "Approaches": 35,
+      "First": 24,
+      "Kept": 18,
+      "Carries/min": 11.53,
+      "Middle carry s": 0.35,
+      "Shots": 2,
+      "On target": 1,
+      "Goals": "1-0"
+     },
+     "rival": {
+      "Control s/min": 6.02,
+      "Moving s/min": 3.5,
+      "Share": 0.523,
+      "Wait s/min": 1.22,
+      "Approaches": 28,
+      "First": 23,
+      "Kept": 21,
+      "Carries/min": 11.7,
+      "Middle carry s": 0.39,
+      "Shots": 1,
+      "On target": 1,
+      "Goals": "0-1"
+     }
+    },
+    {
+     "seed": 1,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 6.01,
+      "Moving s/min": 3.97,
+      "Share": 0.465,
+      "Wait s/min": 0.47,
+      "Approaches": 49,
+      "First": 38,
+      "Kept": 30,
+      "Carries/min": 13.5,
+      "Middle carry s": 0.34,
+      "Shots": 1,
+      "On target": 0,
+      "Goals": "0-0"
+     },
+     "rival": {
+      "Control s/min": 6.92,
+      "Moving s/min": 4.85,
+      "Share": 0.535,
+      "Wait s/min": 0.47,
+      "Approaches": 39,
+      "First": 32,
+      "Kept": 23,
+      "Carries/min": 12.0,
+      "Middle carry s": 0.34,
+      "Shots": 4,
+      "On target": 1,
+      "Goals": "0-0"
+     }
+    }
+   ],
+   "pond_5": [
+    {
+     "seed": 0,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 6.31,
+      "Moving s/min": 4.24,
+      "Share": 0.493,
+      "Wait s/min": 0.47,
+      "Approaches": 47,
+      "First": 38,
+      "Kept": 32,
+      "Carries/min": 13.46,
+      "Middle carry s": 0.4,
+      "Shots": 2,
+      "On target": 2,
+      "Goals": "1-0"
+     },
+     "rival": {
+      "Control s/min": 6.48,
+      "Moving s/min": 3.53,
+      "Share": 0.507,
+      "Wait s/min": 0.47,
+      "Approaches": 38,
+      "First": 25,
+      "Kept": 18,
+      "Carries/min": 13.8,
+      "Middle carry s": 0.34,
+      "Shots": 3,
+      "On target": 1,
+      "Goals": "0-1"
+     }
+    },
+    {
+     "seed": 1,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 5.89,
+      "Moving s/min": 3.33,
+      "Share": 0.491,
+      "Wait s/min": 0.41,
+      "Approaches": 36,
+      "First": 34,
+      "Kept": 27,
+      "Carries/min": 12.83,
+      "Middle carry s": 0.37,
+      "Shots": 1,
+      "On target": 1,
+      "Goals": "0-0"
+     },
+     "rival": {
+      "Control s/min": 6.11,
+      "Moving s/min": 3.33,
+      "Share": 0.509,
+      "Wait s/min": 0.41,
+      "Approaches": 34,
+      "First": 27,
+      "Kept": 20,
+      "Carries/min": 12.33,
+      "Middle carry s": 0.36,
+      "Shots": 2,
+      "On target": 1,
+      "Goals": "0-0"
+     }
+    }
+   ],
+   "control_per_start": {
+    "game": [
+     {
+      "D01": 11.32,
+      "D02": 5.59,
+      "D03": 7.48,
+      "D04": 11.66,
+      "D05": 14.99,
+      "D06": 0.55
+     },
+     {
+      "D01": 4.64,
+      "D02": 11.58,
+      "D03": 7.92,
+      "D04": 7.4,
+      "D05": 11.35,
+      "D06": 0.55
+     }
+    ],
+    "pond 6": [
+     {
+      "D01": 4.24,
+      "D02": 5.11,
+      "D03": 7.28,
+      "D04": 7.74,
+      "D05": 5.57,
+      "D06": 4.53
+     },
+     {
+      "D01": 7.25,
+      "D02": 7.45,
+      "D03": 4.27,
+      "D04": 4.17,
+      "D05": 7.63,
+      "D06": 8.17
+     }
+    ]
+   }
+  },
+  {
+   "pairing": "Advance against Gather",
+   "starts": "D01-D06, both sides, 30 s",
+   "pond_6": [
+    {
+     "seed": 0,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 5.18,
+      "Moving s/min": 3.4,
+      "Share": 0.453,
+      "Wait s/min": 1.22,
+      "Approaches": 44,
+      "First": 33,
+      "Kept": 26,
+      "Carries/min": 12.34,
+      "Middle carry s": 0.33,
+      "Shots": 2,
+      "On target": 1,
+      "Goals": "1-0"
+     },
+     "rival": {
+      "Control s/min": 6.26,
+      "Moving s/min": 3.98,
+      "Share": 0.547,
+      "Wait s/min": 1.22,
+      "Approaches": 30,
+      "First": 22,
+      "Kept": 18,
+      "Carries/min": 13.23,
+      "Middle carry s": 0.35,
+      "Shots": 2,
+      "On target": 1,
+      "Goals": "0-1"
+     }
+    },
+    {
+     "seed": 1,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 4.93,
+      "Moving s/min": 3.35,
+      "Share": 0.423,
+      "Wait s/min": 2.09,
+      "Approaches": 38,
+      "First": 26,
+      "Kept": 16,
+      "Carries/min": 9.67,
+      "Middle carry s": 0.32,
+      "Shots": 4,
+      "On target": 2,
+      "Goals": "0-0"
+     },
+     "rival": {
+      "Control s/min": 6.73,
+      "Moving s/min": 5.09,
+      "Share": 0.577,
+      "Wait s/min": 2.09,
+      "Approaches": 33,
+      "First": 23,
+      "Kept": 17,
+      "Carries/min": 10.0,
+      "Middle carry s": 0.52,
+      "Shots": 4,
+      "On target": 1,
+      "Goals": "0-0"
+     }
+    }
+   ],
+   "pond_5": null,
+   "control_per_start": {
+    "game": [
+     {
+      "D01": 7.16,
+      "D02": 9.55,
+      "D03": 12.27,
+      "D04": 8.53,
+      "D05": 7.58,
+      "D06": 1.81
+     },
+     {
+      "D01": 9.38,
+      "D02": 9.72,
+      "D03": 3.83,
+      "D04": 5.81,
+      "D05": 7.79,
+      "D06": 8.18
+     }
+    ],
+    "pond 6": [
+     {
+      "D01": 5.84,
+      "D02": 4.37,
+      "D03": 6.57,
+      "D04": 5.13,
+      "D05": 3.96,
+      "D06": 4.45
+     },
+     {
+      "D01": 6.03,
+      "D02": 7.0,
+      "D03": 4.98,
+      "D04": 3.45,
+      "D05": 8.09,
+      "D06": 8.85
+     }
+    ]
+   }
+  },
+  {
+   "pairing": "Cradle against Gather",
+   "starts": "D01-D06, both sides, 30 s",
+   "pond_6": [
+    {
+     "seed": 0,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 12.14,
+      "Moving s/min": 10.45,
+      "Share": 0.685,
+      "Wait s/min": 0.0,
+      "Approaches": 39,
+      "First": 32,
+      "Kept": 29,
+      "Carries/min": 12.44,
+      "Middle carry s": 0.43,
+      "Shots": 8,
+      "On target": 6,
+      "Goals": "1-0"
+     },
+     "rival": {
+      "Control s/min": 5.58,
+      "Moving s/min": 3.7,
+      "Share": 0.315,
+      "Wait s/min": 0.0,
+      "Approaches": 23,
+      "First": 20,
+      "Kept": 15,
+      "Carries/min": 10.19,
+      "Middle carry s": 0.36,
+      "Shots": 6,
+      "On target": 2,
+      "Goals": "0-1"
+     }
+    },
+    {
+     "seed": 1,
+     "shifts": 12,
+     "forward": {
+      "Control s/min": 12.19,
+      "Moving s/min": 10.15,
+      "Share": 0.727,
+      "Wait s/min": 0.95,
+      "Approaches": 26,
+      "First": 17,
+      "Kept": 17,
+      "Carries/min": 10.17,
+      "Middle carry s": 0.61,
+      "Shots": 6,
+      "On target": 2,
+      "Goals": "0-0"
+     },
+     "rival": {
+      "Control s/min": 4.58,
+      "Moving s/min": 2.48,
+      "Share": 0.273,
+      "Wait s/min": 0.95,
+      "Approaches": 29,
+      "First": 21,
+      "Kept": 16,
+      "Carries/min": 9.17,
+      "Middle carry s": 0.38,
+      "Shots": 3,
+      "On target": 1,
+      "Goals": "0-0"
+     }
+    }
+   ],
+   "pond_5": null,
+   "control_per_start": {
+    "game": [
+     {
+      "D01": 16.43,
+      "D02": 3.57,
+      "D03": 14.0,
+      "D04": 15.08,
+      "D05": 19.61,
+      "D06": 12.8
+     },
+     {
+      "D01": 7.28,
+      "D02": 4.03,
+      "D03": 5.51,
+      "D04": 6.84,
+      "D05": 11.66,
+      "D06": 9.14
+     }
+    ],
+    "pond 6": [
+     {
+      "D01": 11.97,
+      "D02": 9.23,
+      "D03": 17.96,
+      "D04": 7.51,
+      "D05": 12.32,
+      "D06": 13.66
+     },
+     {
+      "D01": 5.26,
+      "D02": 4.21,
+      "D03": 3.84,
+      "D04": 6.32,
+      "D05": 6.95,
+      "D06": 3.78
+     }
+    ]
+   }
+  }
+ ],
+ "other_seeds_of_version_5": {
+  "what": "control s/min of the first forward against Rush",
+  "edge": {
+   "0": 2.14,
+   "1": 2.95,
+   "2": 1.73,
+   "3": 2.17
+  },
+  "stride": {
+   "0": 2.35,
+   "1": 2.94,
+   "2": 1.94
+  },
+  "gather": {
+   "0": 6.9,
+   "1": 7.3
+  }
+ },
+ "cradle_against_gather_version_5": {
+  "seed": 17,
+  "control": 10.0,
+  "rival": 5.3
+ },
+ "goalies": {
+  "what": "distance from the middle of the goal line in all shifts of the big table",
+  "pond_6": {
+   "minutes": 189.0,
+   "beyond4": 0.0,
+   "farthest": 3.59,
+   "behind": 0.0
+  },
+  "pond_5": {
+   "minutes": 70.2,
+   "beyond4": 0.1288,
+   "farthest": 11.73,
+   "behind": 0.0262
+  }
+ },
+ "pieces": {
+  "pond_6": {
+   "matches D05-D06, five newer packs": {
+    "moments_10ms": 17997,
+    "touches_missed": 0.099,
+    "touches_invented": 0.038,
+    "after": {
+     "0.10 s": {
+      "moments": 1200,
+      "puck_off_m": 0.006,
+      "kept_game": 0.986,
+      "kept_pond": 0.985,
+      "same_answer": 0.999,
+      "touches_game": 5.7,
+      "touches_pond": 5.6
+     },
+     "0.33 s": {
+      "moments": 1157,
+      "puck_off_m": 0.031,
+      "kept_game": 0.927,
+      "kept_pond": 0.916,
+      "same_answer": 0.984,
+      "touches_game": 17.2,
+      "touches_pond": 17.1
+     },
+     "0.60 s": {
+      "moments": 1117,
+      "puck_off_m": 0.091,
+      "kept_game": 0.851,
+      "kept_pond": 0.809,
+      "same_answer": 0.949,
+      "touches_game": 29.8,
+      "touches_pond": 29.2
+     },
+     "1.00 s": {
+      "moments": 1078,
+      "puck_off_m": 0.244,
+      "kept_game": 0.786,
+      "kept_pond": 0.629,
+      "same_answer": 0.828,
+      "touches_game": 47.0,
+      "touches_pond": 43.8
+     }
+    }
+   },
+   "matches D05-D06, five older packs": {
+    "moments_10ms": 8300,
+    "touches_missed": 0.159,
+    "touches_invented": 0.044,
+    "after": {
+     "0.10 s": {
+      "moments": 432,
+      "puck_off_m": 0.01,
+      "kept_game": 0.981,
+      "kept_pond": 0.981,
+      "same_answer": 1.0,
+      "touches_game": 4.5,
+      "touches_pond": 4.3
+     },
+     "0.33 s": {
+      "moments": 412,
+      "puck_off_m": 0.058,
+      "kept_game": 0.932,
+      "kept_pond": 0.927,
+      "same_answer": 0.976,
+      "touches_game": 13.4,
+      "touches_pond": 12.5
+     },
+     "0.60 s": {
+      "moments": 403,
+      "puck_off_m": 0.19,
+      "kept_game": 0.824,
+      "kept_pond": 0.734,
+      "same_answer": 0.861,
+      "touches_game": 23.0,
+      "touches_pond": 20.9
+     },
+     "1.00 s": {
+      "moments": 395,
+      "puck_off_m": 0.511,
+      "kept_game": 0.694,
+      "kept_pond": 0.448,
+      "same_answer": 0.699,
+      "touches_game": 34.0,
+      "touches_pond": 29.0
+     }
+    }
+   },
+   "stick table, contact trials": {
+    "moments_10ms": 3649,
+    "touches_missed": 0.12,
+    "touches_invented": 0.021,
+    "after": {
+     "0.10 s": {
+      "moments": 274,
+      "puck_off_m": 0.013,
+      "kept_game": 0.898,
+      "kept_pond": 0.894,
+      "same_answer": 0.996,
+      "touches_game": 4.1,
+      "touches_pond": 3.9
+     },
+     "0.33 s": {
+      "moments": 272,
+      "puck_off_m": 0.061,
+      "kept_game": 0.463,
+      "kept_pond": 0.452,
+      "same_answer": 0.989,
+      "touches_game": 6.9,
+      "touches_pond": 6.6
+     },
+     "0.60 s": {
+      "moments": 267,
+      "puck_off_m": 0.144,
+      "kept_game": 0.172,
+      "kept_pond": 0.161,
+      "same_answer": 0.989,
+      "touches_game": 7.9,
+      "touches_pond": 7.6
+     },
+     "1.00 s": {
+      "moments": 160,
+      "puck_off_m": 0.331,
+      "kept_game": 0.113,
+      "kept_pond": 0.113,
+      "same_answer": 1.0,
+      "touches_game": 10.0,
+      "touches_pond": 10.2
+     }
+    }
+   },
+   "stick table, holds": {
+    "moments_10ms": 4784,
+    "touches_missed": 0.222,
+    "touches_invented": 0.055,
+    "after": {
+     "0.10 s": {
+      "moments": 520,
+      "puck_off_m": 0.0,
+      "kept_game": 0.99,
+      "kept_pond": 0.988,
+      "same_answer": 0.998,
+      "touches_game": 1.9,
+      "touches_pond": 2.2
+     },
+     "0.33 s": {
+      "moments": 490,
+      "puck_off_m": 0.0,
+      "kept_game": 0.969,
+      "kept_pond": 0.967,
+      "same_answer": 0.99,
+      "touches_game": 4.9,
+      "touches_pond": 5.6
+     },
+     "0.60 s": {
+      "moments": 448,
+      "puck_off_m": 0.0,
+      "kept_game": 0.917,
+      "kept_pond": 0.915,
+      "same_answer": 0.989,
+      "touches_game": 7.6,
+      "touches_pond": 9.7
+     },
+     "1.00 s": {
+      "moments": 372,
+      "puck_off_m": 0.0,
+      "kept_game": 0.72,
+      "kept_pond": 0.707,
+      "same_answer": 0.97,
+      "touches_game": 10.8,
+      "touches_pond": 13.7
+     }
+    }
+   }
+  },
+  "pond_5": {
+   "matches D05-D06, five newer packs": {
+    "moments_10ms": 17997,
+    "touches_missed": 0.627,
+    "touches_invented": 0.063,
+    "after": {
+     "0.10 s": {
+      "moments": 1200,
+      "puck_off_m": 0.017,
+      "kept_game": 0.986,
+      "kept_pond": 0.986,
+      "same_answer": 0.998,
+      "touches_game": 5.7,
+      "touches_pond": 2.8
+     },
+     "0.33 s": {
+      "moments": 1157,
+      "puck_off_m": 0.052,
+      "kept_game": 0.927,
+      "kept_pond": 0.913,
+      "same_answer": 0.981,
+      "touches_game": 17.2,
+      "touches_pond": 11.9
+     },
+     "0.60 s": {
+      "moments": 1117,
+      "puck_off_m": 0.121,
+      "kept_game": 0.851,
+      "kept_pond": 0.796,
+      "same_answer": 0.93,
+      "touches_game": 29.8,
+      "touches_pond": 22.1
+     },
+     "1.00 s": {
+      "moments": 1078,
+      "puck_off_m": 0.305,
+      "kept_game": 0.786,
+      "kept_pond": 0.585,
+      "same_answer": 0.77,
+      "touches_game": 47.0,
+      "touches_pond": 34.1
+     }
+    }
+   },
+   "matches D05-D06, five older packs": {
+    "moments_10ms": 8300,
+    "touches_missed": 0.511,
+    "touches_invented": 0.096,
+    "after": {
+     "0.10 s": {
+      "moments": 432,
+      "puck_off_m": 0.025,
+      "kept_game": 0.981,
+      "kept_pond": 0.984,
+      "same_answer": 0.998,
+      "touches_game": 4.5,
+      "touches_pond": 3.6
+     },
+     "0.33 s": {
+      "moments": 412,
+      "puck_off_m": 0.091,
+      "kept_game": 0.932,
+      "kept_pond": 0.913,
+      "same_answer": 0.961,
+      "touches_game": 13.4,
+      "touches_pond": 11.0
+     },
+     "0.60 s": {
+      "moments": 403,
+      "puck_off_m": 0.258,
+      "kept_game": 0.824,
+      "kept_pond": 0.705,
+      "same_answer": 0.841,
+      "touches_game": 23.0,
+      "touches_pond": 17.9
+     },
+     "1.00 s": {
+      "moments": 395,
+      "puck_off_m": 0.666,
+      "kept_game": 0.694,
+      "kept_pond": 0.413,
+      "same_answer": 0.658,
+      "touches_game": 34.0,
+      "touches_pond": 24.3
+     }
+    }
+   },
+   "stick table, contact trials": {
+    "moments_10ms": 3649,
+    "touches_missed": 0.356,
+    "touches_invented": 0.031,
+    "after": {
+     "0.10 s": {
+      "moments": 274,
+      "puck_off_m": 0.026,
+      "kept_game": 0.898,
+      "kept_pond": 0.901,
+      "same_answer": 0.989,
+      "touches_game": 4.1,
+      "touches_pond": 3.4
+     },
+     "0.33 s": {
+      "moments": 272,
+      "puck_off_m": 0.095,
+      "kept_game": 0.463,
+      "kept_pond": 0.452,
+      "same_answer": 0.982,
+      "touches_game": 6.9,
+      "touches_pond": 5.7
+     },
+     "0.60 s": {
+      "moments": 267,
+      "puck_off_m": 0.2,
+      "kept_game": 0.172,
+      "kept_pond": 0.18,
+      "same_answer": 0.97,
+      "touches_game": 7.9,
+      "touches_pond": 6.2
+     },
+     "1.00 s": {
+      "moments": 160,
+      "puck_off_m": 0.481,
+      "kept_game": 0.113,
+      "kept_pond": 0.113,
+      "same_answer": 0.988,
+      "touches_game": 10.0,
+      "touches_pond": 7.7
+     }
+    }
+   },
+   "stick table, holds": {
+    "moments_10ms": 4784,
+    "touches_missed": 0.586,
+    "touches_invented": 0.031,
+    "after": {
+     "0.10 s": {
+      "moments": 520,
+      "puck_off_m": 0.0,
+      "kept_game": 0.99,
+      "kept_pond": 0.988,
+      "same_answer": 0.998,
+      "touches_game": 1.9,
+      "touches_pond": 1.4
+     },
+     "0.33 s": {
+      "moments": 490,
+      "puck_off_m": 0.0,
+      "kept_game": 0.969,
+      "kept_pond": 0.967,
+      "same_answer": 0.994,
+      "touches_game": 4.9,
+      "touches_pond": 5.1
+     },
+     "0.60 s": {
+      "moments": 448,
+      "puck_off_m": 0.0,
+      "kept_game": 0.917,
+      "kept_pond": 0.906,
+      "same_answer": 0.984,
+      "touches_game": 7.6,
+      "touches_pond": 8.6
+     },
+     "1.00 s": {
+      "moments": 372,
+      "puck_off_m": 0.0,
+      "kept_game": 0.72,
+      "kept_pond": 0.699,
+      "same_answer": 0.962,
+      "touches_game": 10.8,
+      "touches_pond": 12.1
+     }
+    }
+   }
+  }
+ },
+ "whole_player": {
+  "pond_6": {
+   "0.1 s": {
+    "moments": 138,
+    "kept_game": 0.94,
+    "kept_pond": 0.95,
+    "same_answer": 0.99,
+    "puck_off_m": 0.011,
+    "blade_off_m": 0.037,
+    "body_off_m": 0.007
+   },
+   "0.3 s": {
+    "moments": 138,
+    "kept_game": 0.83,
+    "kept_pond": 0.83,
+    "same_answer": 0.96,
+    "puck_off_m": 0.08,
+    "blade_off_m": 0.092,
+    "body_off_m": 0.017
+   },
+   "0.5 s": {
+    "moments": 138,
+    "kept_game": 0.77,
+    "kept_pond": 0.7,
+    "same_answer": 0.92,
+    "puck_off_m": 0.251,
+    "blade_off_m": 0.237,
+    "body_off_m": 0.031
+   },
+   "1.0 s": {
+    "moments": 138,
+    "kept_game": 0.64,
+    "kept_pond": 0.54,
+    "same_answer": 0.75,
+    "puck_off_m": 1.202,
+    "blade_off_m": 0.679,
+    "body_off_m": 0.141
+   }
+  },
+  "pond_5": {
+   "0.1 s": {
+    "kept_pond": 0.94,
+    "same_answer": 1.0,
+    "puck_off_m": 0.01,
+    "blade_off_m": 0.03,
+    "body_off_m": 0.02
+   },
+   "0.3 s": {
+    "kept_pond": 0.85,
+    "same_answer": 0.97,
+    "puck_off_m": 0.11,
+    "blade_off_m": 0.12,
+    "body_off_m": 0.04
+   },
+   "0.5 s": {
+    "kept_pond": 0.72,
+    "same_answer": 0.91,
+    "puck_off_m": 0.32,
+    "blade_off_m": 0.29,
+    "body_off_m": 0.06
+   },
+   "1.0 s": {
+    "kept_pond": 0.55,
+    "same_answer": 0.71,
+    "puck_off_m": 1.25,
+    "blade_off_m": 0.87,
+    "body_off_m": 0.3
+   }
+  }
+ },
+ "busy_hands": {
+  "pond_6": {
+   "Game, recorded": {
+    "held_s": 1.42,
+    "across": 127,
+    "across_and_back": 119
+   },
+   "Pond, recorded wrists, random part off": {
+    "held_s": 1.07,
+    "across": 127,
+    "across_and_back": 70,
+    "after": {
+     "0.1 s": {
+      "puck_off_m": 0.015,
+      "nine_in_ten_m": 0.03,
+      "held_game": 1.0,
+      "held_pond": 1.0
+     },
+     "0.3 s": {
+      "puck_off_m": 0.072,
+      "nine_in_ten_m": 0.11,
+      "held_game": 1.0,
+      "held_pond": 1.0
+     },
+     "0.5 s": {
+      "puck_off_m": 0.132,
+      "nine_in_ten_m": 0.27,
+      "held_game": 1.0,
+      "held_pond": 0.97
+     },
+     "1.0 s": {
+      "puck_off_m": 0.577,
+      "nine_in_ten_m": 2.48,
+      "held_game": 0.9,
+      "held_pond": 0.61
+     },
+     "1.5 s": {
+      "puck_off_m": 2.267,
+      "nine_in_ten_m": 4.96,
+      "held_game": 0.97,
+      "held_pond": 0.27
+     }
+    }
+   },
+   "Pond, recorded wrists, random part on": {
+    "held_s": 0.98,
+    "across": 127,
+    "across_and_back": 55,
+    "after": {
+     "0.1 s": {
+      "puck_off_m": 0.02,
+      "nine_in_ten_m": 0.03,
+      "held_game": 1.0,
+      "held_pond": 1.0
+     },
+     "0.3 s": {
+      "puck_off_m": 0.084,
+      "nine_in_ten_m": 0.15,
+      "held_game": 1.0,
+      "held_pond": 1.0
+     },
+     "0.5 s": {
+      "puck_off_m": 0.171,
+      "nine_in_ten_m": 0.38,
+      "held_game": 1.0,
+      "held_pond": 0.96
+     },
+     "1.0 s": {
+      "puck_off_m": 0.872,
+      "nine_in_ten_m": 2.91,
+      "held_game": 0.9,
+      "held_pond": 0.45
+     },
+     "1.5 s": {
+      "puck_off_m": 2.718,
+      "nine_in_ten_m": 5.3,
+      "held_game": 0.97,
+      "held_pond": 0.19
+     }
+    }
+   },
+   "Pond, wrists held still, random part off": {
+    "held_s": 0.94,
+    "across": 0,
+    "across_and_back": 0
+   },
+   "Pond, wrists held still, random part on": {
+    "held_s": 0.95,
+    "across": 0,
+    "across_and_back": 0
+   },
+   "Pond, Tempo plays live, random part off": {
+    "held_s": 1.39,
+    "across": 127,
+    "across_and_back": 113
+   },
+   "Pond, Tempo plays live, random part on": {
+    "held_s": 1.35,
+    "across": 127,
+    "across_and_back": 110
+   }
+  },
+  "pond_6_first_look": {
+   "Game, recorded": {
+    "held_s": 1.42,
+    "across": 127,
+    "across_and_back": 119
+   },
+   "Pond, recorded wrists, random part off": {
+    "held_s": 0.98,
+    "across": 128,
+    "across_and_back": 55,
+    "after": {
+     "0.1 s": {
+      "puck_off_m": 0.013,
+      "nine_in_ten_m": 0.02,
+      "held_game": 1.0,
+      "held_pond": 1.0
+     },
+     "0.3 s": {
+      "puck_off_m": 0.128,
+      "nine_in_ten_m": 0.22,
+      "held_game": 1.0,
+      "held_pond": 1.0
+     },
+     "0.5 s": {
+      "puck_off_m": 0.247,
+      "nine_in_ten_m": 0.39,
+      "held_game": 1.0,
+      "held_pond": 0.98
+     },
+     "1.0 s": {
+      "puck_off_m": 1.298,
+      "nine_in_ten_m": 2.43,
+      "held_game": 0.9,
+      "held_pond": 0.34
+     },
+     "1.5 s": {
+      "puck_off_m": 2.57,
+      "nine_in_ten_m": 4.21,
+      "held_game": 0.97,
+      "held_pond": 0.13
+     }
+    }
+   },
+   "Pond, recorded wrists, random part on": {
+    "held_s": 0.89,
+    "across": 127,
+    "across_and_back": 44,
+    "after": {
+     "0.1 s": {
+      "puck_off_m": 0.021,
+      "nine_in_ten_m": 0.04,
+      "held_game": 1.0,
+      "held_pond": 1.0
+     },
+     "0.3 s": {
+      "puck_off_m": 0.143,
+      "nine_in_ten_m": 0.28,
+      "held_game": 1.0,
+      "held_pond": 1.0
+     },
+     "0.5 s": {
+      "puck_off_m": 0.28,
+      "nine_in_ten_m": 0.58,
+      "held_game": 1.0,
+      "held_pond": 0.91
+     },
+     "1.0 s": {
+      "puck_off_m": 1.512,
+      "nine_in_ten_m": 3.49,
+      "held_game": 0.9,
+      "held_pond": 0.3
+     },
+     "1.5 s": {
+      "puck_off_m": 2.965,
+      "nine_in_ten_m": 5.15,
+      "held_game": 0.97,
+      "held_pond": 0.12
+     }
+    }
+   },
+   "Pond, wrists held still, random part off": {
+    "held_s": 0.93,
+    "across": 0,
+    "across_and_back": 0
+   },
+   "Pond, wrists held still, random part on": {
+    "held_s": 0.94,
+    "across": 0,
+    "across_and_back": 0
+   },
+   "Pond, Tempo plays live, random part off": {
+    "held_s": 1.2,
+    "across": 128,
+    "across_and_back": 92
+   },
+   "Pond, Tempo plays live, random part on": {
+    "held_s": 1.15,
+    "across": 128,
+    "across_and_back": 88
+   }
+  },
+  "pond_6_second_look": {
+   "Game, recorded": {
+    "held_s": 1.42,
+    "across": 127,
+    "across_and_back": 119
+   },
+   "Pond, recorded wrists, random part off": {
+    "held_s": 0.96,
+    "across": 128,
+    "across_and_back": 62,
+    "after": {
+     "0.1 s": {
+      "puck_off_m": 0.013,
+      "nine_in_ten_m": 0.02,
+      "held_game": 1.0,
+      "held_pond": 1.0
+     },
+     "0.3 s": {
+      "puck_off_m": 0.124,
+      "nine_in_ten_m": 0.21,
+      "held_game": 1.0,
+      "held_pond": 1.0
+     },
+     "0.5 s": {
+      "puck_off_m": 0.184,
+      "nine_in_ten_m": 0.35,
+      "held_game": 1.0,
+      "held_pond": 0.98
+     },
+     "1.0 s": {
+      "puck_off_m": 0.973,
+      "nine_in_ten_m": 2.29,
+      "held_game": 0.9,
+      "held_pond": 0.43
+     },
+     "1.5 s": {
+      "puck_off_m": 3.347,
+      "nine_in_ten_m": 4.74,
+      "held_game": 0.97,
+      "held_pond": 0.11
+     }
+    }
+   },
+   "Pond, recorded wrists, random part on": {
+    "held_s": 0.89,
+    "across": 128,
+    "across_and_back": 48,
+    "after": {
+     "0.1 s": {
+      "puck_off_m": 0.021,
+      "nine_in_ten_m": 0.04,
+      "held_game": 1.0,
+      "held_pond": 1.0
+     },
+     "0.3 s": {
+      "puck_off_m": 0.139,
+      "nine_in_ten_m": 0.27,
+      "held_game": 1.0,
+      "held_pond": 1.0
+     },
+     "0.5 s": {
+      "puck_off_m": 0.271,
+      "nine_in_ten_m": 0.56,
+      "held_game": 1.0,
+      "held_pond": 0.92
+     },
+     "1.0 s": {
+      "puck_off_m": 1.19,
+      "nine_in_ten_m": 3.98,
+      "held_game": 0.9,
+      "held_pond": 0.34
+     },
+     "1.5 s": {
+      "puck_off_m": 3.303,
+      "nine_in_ten_m": 5.92,
+      "held_game": 0.97,
+      "held_pond": 0.1
+     }
+    }
+   },
+   "Pond, wrists held still, random part off": {
+    "held_s": 0.95,
+    "across": 0,
+    "across_and_back": 0
+   },
+   "Pond, wrists held still, random part on": {
+    "held_s": 0.95,
+    "across": 0,
+    "across_and_back": 0
+   },
+   "Pond, Tempo plays live, random part off": {
+    "held_s": 1.2,
+    "across": 128,
+    "across_and_back": 85
+   },
+   "Pond, Tempo plays live, random part on": {
+    "held_s": 1.15,
+    "across": 128,
+    "across_and_back": 79
+   }
+  },
+  "touches_in_1_5_s": {
+   "game": 62.6,
+   "pond_6": 46.8,
+   "pond_5": 17
+  },
+  "pond_5": {
+   "recorded wrists, random part off": {
+    "held_s": 0.87,
+    "across": 127,
+    "across_and_back": 67,
+    "after": {
+     "0.1 s": {
+      "puck_off_m": 0.02,
+      "held_pond": 1.0
+     },
+     "0.3 s": {
+      "puck_off_m": 0.11,
+      "held_pond": 1.0
+     },
+     "0.5 s": {
+      "puck_off_m": 0.14,
+      "held_pond": 0.14
+     },
+     "1.0 s": {
+      "puck_off_m": 0.7,
+      "held_pond": 0.57
+     }
+    }
+   },
+   "recorded wrists, random part on": {
+    "held_s": 0.73,
+    "across": 118,
+    "across_and_back": 34
+   },
+   "wrists held still, random part off": {
+    "held_s": 0.92
+   },
+   "wrists held still, random part on": {
+    "held_s": 0.89
+   },
+   "Tempo plays live, random part off": {
+    "held_s": 1.32,
+    "across": 123,
+    "across_and_back": 105
+   },
+   "Tempo plays live, random part on": {
+    "held_s": 1.18,
+    "across": 115,
+    "across_and_back": 68
+   }
+  }
+ },
+ "skating_alone": {
+  "what": "on recorded keys and wrists, D01-D04, nobody near, middle miss in metres",
+  "pond_6": {
+   "0.3 s": 0.01,
+   "1.0 s": 0.025,
+   "2.0 s": 0.094
+  },
+  "pond_5": {
+   "0.3 s": 0.031,
+   "1.0 s": 0.15,
+   "2.0 s": 0.502
+  },
+  "goalie_whole_shift": {
+   "pond_6": 0.06,
+   "pond_5": 0.64
+  },
+  "fastest_backwards_m_s": {
+   "pond_6": 7.53,
+   "pond_5": 11.88
+  }
+ },
+ "sealed_prediction": {
+  "version": 3,
+  "pairing": "Advance against Gather",
+  "seeds": 4,
+  "control": [
+   7.0,
+   4.6,
+   9.4
+  ],
+  "moving": [
+   4.6,
+   2.5,
+   6.7
+  ],
+  "wait": [
+   5.1,
+   0,
+   10.6
+  ],
+  "approaches": [
+   42,
+   29,
+   55
+  ],
+  "first": [
+   31,
+   21,
+   41
+  ],
+  "kept": [
+   18.5,
+   10.7,
+   26.3
+  ]
+ }
+}

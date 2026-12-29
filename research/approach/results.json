@@ -1,0 +1,1969 @@
+{
+ "endings": {
+  "people": {
+   "all": {
+    "n": 3674,
+    "on target": 0.137,
+    "off target": 0.183,
+    "lost to a rival": 0.242,
+    "goalie": 0.052,
+    "teammate": 0.13,
+    "taken back out": 0.015,
+    "loose": 0.233,
+    "still going": 0.0,
+    "whistle": 0.007
+   },
+   "rival blade within 1.25 m": {
+    "n": 194,
+    "on target": 0.036,
+    "off target": 0.103,
+    "lost to a rival": 0.412,
+    "goalie": 0.067,
+    "teammate": 0.113,
+    "taken back out": 0.0,
+    "loose": 0.263,
+    "still going": 0.0,
+    "whistle": 0.005
+   },
+   "1.25 to 3 m": {
+    "n": 842,
+    "on target": 0.113,
+    "off target": 0.138,
+    "lost to a rival": 0.261,
+    "goalie": 0.05,
+    "teammate": 0.128,
+    "taken back out": 0.02,
+    "loose": 0.28,
+    "still going": 0.0,
+    "whistle": 0.01
+   },
+   "3 to 6 m": {
+    "n": 1443,
+    "on target": 0.136,
+    "off target": 0.202,
+    "lost to a rival": 0.23,
+    "goalie": 0.054,
+    "teammate": 0.137,
+    "taken back out": 0.018,
+    "loose": 0.221,
+    "still going": 0.0,
+    "whistle": 0.003
+   },
+   "over 6 m": {
+    "n": 1195,
+    "on target": 0.172,
+    "off target": 0.206,
+    "lost to a rival": 0.216,
+    "goalie": 0.049,
+    "teammate": 0.126,
+    "taken back out": 0.011,
+    "loose": 0.209,
+    "still going": 0.001,
+    "whistle": 0.01
+   },
+   "near, lane under 20 degrees": {
+    "n": 322,
+    "on target": 0.165,
+    "off target": 0.199,
+    "lost to a rival": 0.273,
+    "goalie": 0.053,
+    "teammate": 0.078,
+    "taken back out": 0.009,
+    "loose": 0.217,
+    "still going": 0.0,
+    "whistle": 0.006
+   },
+   "near, lane 20 to 40": {
+    "n": 276,
+    "on target": 0.112,
+    "off target": 0.152,
+    "lost to a rival": 0.261,
+    "goalie": 0.047,
+    "teammate": 0.112,
+    "taken back out": 0.022,
+    "loose": 0.275,
+    "still going": 0.0,
+    "whistle": 0.018
+   },
+   "near, lane over 40": {
+    "n": 438,
+    "on target": 0.041,
+    "off target": 0.068,
+    "lost to a rival": 0.32,
+    "goalie": 0.057,
+    "teammate": 0.169,
+    "taken back out": 0.018,
+    "loose": 0.322,
+    "still going": 0.0,
+    "whistle": 0.005
+   },
+   "near, his body between": {
+    "n": 410,
+    "on target": 0.146,
+    "off target": 0.168,
+    "lost to a rival": 0.293,
+    "goalie": 0.049,
+    "teammate": 0.095,
+    "taken back out": 0.022,
+    "loose": 0.22,
+    "still going": 0.0,
+    "whistle": 0.007
+   },
+   "near, rival on the puck's side": {
+    "n": 626,
+    "on target": 0.067,
+    "off target": 0.107,
+    "lost to a rival": 0.288,
+    "goalie": 0.056,
+    "teammate": 0.145,
+    "taken back out": 0.013,
+    "loose": 0.315,
+    "still going": 0.0,
+    "whistle": 0.01
+   }
+  },
+  "bots": {
+   "all": {
+    "n": 58,
+    "on target": 0.172,
+    "off target": 0.069,
+    "lost to a rival": 0.328,
+    "goalie": 0.034,
+    "teammate": 0.017,
+    "taken back out": 0.0,
+    "loose": 0.379,
+    "still going": 0.0,
+    "whistle": 0.0
+   },
+   "rival blade within 1.25 m": {
+    "n": 3,
+    "on target": 0.0,
+    "off target": 0.0,
+    "lost to a rival": 0.667,
+    "goalie": 0.0,
+    "teammate": 0.0,
+    "taken back out": 0.0,
+    "loose": 0.333,
+    "still going": 0.0,
+    "whistle": 0.0
+   },
+   "1.25 to 3 m": {
+    "n": 23,
+    "on target": 0.13,
+    "off target": 0.0,
+    "lost to a rival": 0.478,
+    "goalie": 0.0,
+    "teammate": 0.0,
+    "taken back out": 0.0,
+    "loose": 0.391,
+    "still going": 0.0,
+    "whistle": 0.0
+   },
+   "3 to 6 m": {
+    "n": 23,
+    "on target": 0.13,
+    "off target": 0.174,
+    "lost to a rival": 0.174,
+    "goalie": 0.043,
+    "teammate": 0.043,
+    "taken back out": 0.0,
+    "loose": 0.435,
+    "still going": 0.0,
+    "whistle": 0.0
+   },
+   "over 6 m": {
+    "n": 9,
+    "on target": 0.444,
+    "off target": 0.0,
+    "lost to a rival": 0.222,
+    "goalie": 0.111,
+    "teammate": 0.0,
+    "taken back out": 0.0,
+    "loose": 0.222,
+    "still going": 0.0,
+    "whistle": 0.0
+   },
+   "near, lane under 20 degrees": {
+    "n": 1,
+    "on target": 0.0,
+    "off target": 0.0,
+    "lost to a rival": 0.0,
+    "goalie": 0.0,
+    "teammate": 0.0,
+    "taken back out": 0.0,
+    "loose": 1.0,
+    "still going": 0.0,
+    "whistle": 0.0
+   },
+   "near, lane 20 to 40": {
+    "n": 2,
+    "on target": 0.0,
+    "off target": 0.0,
+    "lost to a rival": 0.5,
+    "goalie": 0.0,
+    "teammate": 0.0,
+    "taken back out": 0.0,
+    "loose": 0.5,
+    "still going": 0.0,
+    "whistle": 0.0
+   },
+   "near, lane over 40": {
+    "n": 23,
+    "on target": 0.13,
+    "off target": 0.0,
+    "lost to a rival": 0.522,
+    "goalie": 0.0,
+    "teammate": 0.0,
+    "taken back out": 0.0,
+    "loose": 0.348,
+    "still going": 0.0,
+    "whistle": 0.0
+   },
+   "near, his body between": {
+    "n": 19,
+    "on target": 0.158,
+    "off target": 0.0,
+    "lost to a rival": 0.526,
+    "goalie": 0.0,
+    "teammate": 0.0,
+    "taken back out": 0.0,
+    "loose": 0.316,
+    "still going": 0.0,
+    "whistle": 0.0
+   },
+   "near, rival on the puck's side": {
+    "n": 7,
+    "on target": 0.0,
+    "off target": 0.0,
+    "lost to a rival": 0.429,
+    "goalie": 0.0,
+    "teammate": 0.0,
+    "taken back out": 0.0,
+    "loose": 0.571,
+    "still going": 0.0,
+    "whistle": 0.0
+   }
+  }
+ },
+ "at the line": {
+  "people": {
+   "lane": 36.4,
+   "net off his nose": 30.6,
+   "net off his path": 31.9,
+   "speed": 7.6
+  },
+  "bots": {
+   "lane": 60.0,
+   "net off his nose": 43.4,
+   "net off his path": 43.3,
+   "speed": 7.5
+  }
+ },
+ "shots of people by degrees of net in view": {
+  "0 to 9": [
+   289,
+   0.318
+  ],
+  "9 to 12": [
+   284,
+   0.391
+  ],
+  "12 to 20": [
+   429,
+   0.462
+  ],
+  "20 to 180": [
+   175,
+   0.589
+  ]
+ },
+ "inside the line": {
+  "n": 823,
+  "on target": {
+   "holds": [],
+   "points": {
+    "all": {
+     "body": [
+      2.9,
+      0.3,
+      5.5
+     ],
+     "path": [
+      0.9,
+      -2.0,
+      3.8
+     ],
+     "turning": [
+      -1.0,
+      -3.5,
+      1.5
+     ],
+     "stick_turn": [
+      0.7,
+      -1.9,
+      3.3
+     ],
+     "unsteady": [
+      -1.6,
+      -4.4,
+      1.1
+     ],
+     "speeds_up": [
+      0.9,
+      -0.8,
+      2.6
+     ],
+     "speed": [
+      1.3,
+      -0.3,
+      3.0
+     ],
+     "net_speed": [
+      3.0,
+      0.7,
+      5.3
+     ],
+     "middle": [
+      0.9,
+      -1.9,
+      3.6
+     ],
+     "shield": [
+      2.4,
+      -0.3,
+      5.1
+     ],
+     "from_rival": [
+      -3.5,
+      -6.3,
+      -0.7
+     ],
+     "sprint": [
+      2.7,
+      -0.2,
+      5.6
+     ],
+     "brake": [
+      -1.7,
+      -3.4,
+      -0.0
+     ],
+     "pivot": [
+      -1.2,
+      -3.7,
+      1.3
+     ],
+     "strafe": [
+      -3.5,
+      -6.3,
+      -0.8
+     ],
+     "forward": [
+      0.3,
+      -2.3,
+      3.0
+     ]
+    },
+    "a rival within 5 m": {
+     "body": [
+      2.9,
+      0.3,
+      5.5
+     ],
+     "path": [
+      0.9,
+      -2.0,
+      3.8
+     ],
+     "turning": [
+      -1.0,
+      -3.5,
+      1.5
+     ],
+     "stick_turn": [
+      0.7,
+      -1.9,
+      3.3
+     ],
+     "unsteady": [
+      -1.6,
+      -4.4,
+      1.1
+     ],
+     "speeds_up": [
+      0.9,
+      -0.8,
+      2.6
+     ],
+     "speed": [
+      1.3,
+      -0.3,
+      3.0
+     ],
+     "net_speed": [
+      3.0,
+      0.7,
+      5.3
+     ],
+     "middle": [
+      0.9,
+      -1.9,
+      3.6
+     ],
+     "shield": [
+      2.4,
+      -0.3,
+      5.1
+     ],
+     "from_rival": [
+      -3.5,
+      -6.3,
+      -0.7
+     ],
+     "sprint": [
+      2.7,
+      -0.2,
+      5.6
+     ],
+     "brake": [
+      -1.7,
+      -3.4,
+      -0.0
+     ],
+     "pivot": [
+      -1.2,
+      -3.7,
+      1.3
+     ],
+     "strafe": [
+      -3.5,
+      -6.3,
+      -0.8
+     ],
+     "forward": [
+      0.3,
+      -2.3,
+      3.0
+     ]
+    }
+   },
+   "luck": {
+    "found": 2,
+    "tests": 1600,
+    "spread_of_z": 1.07
+   }
+  },
+  "any hard shot": {
+   "holds": [],
+   "points": {
+    "all": {
+     "body": [
+      2.9,
+      -0.2,
+      6.0
+     ],
+     "path": [
+      0.7,
+      -2.5,
+      3.9
+     ],
+     "turning": [
+      -3.7,
+      -6.8,
+      -0.6
+     ],
+     "stick_turn": [
+      0.1,
+      -3.1,
+      3.4
+     ],
+     "unsteady": [
+      -1.3,
+      -4.2,
+      1.7
+     ],
+     "speeds_up": [
+      2.3,
+      -0.6,
+      5.2
+     ],
+     "speed": [
+      2.5,
+      -0.4,
+      5.4
+     ],
+     "net_speed": [
+      3.3,
+      0.5,
+      6.2
+     ],
+     "middle": [
+      3.3,
+      0.3,
+      6.4
+     ],
+     "shield": [
+      3.2,
+      -0.0,
+      6.5
+     ],
+     "from_rival": [
+      -2.4,
+      -5.7,
+      0.8
+     ],
+     "sprint": [
+      3.2,
+      -0.0,
+      6.5
+     ],
+     "brake": [
+      -1.0,
+      -3.9,
+      1.9
+     ],
+     "pivot": [
+      -3.3,
+      -6.1,
+      -0.6
+     ],
+     "strafe": [
+      -4.6,
+      -8.1,
+      -1.2
+     ],
+     "forward": [
+      3.2,
+      0.3,
+      6.1
+     ]
+    },
+    "a rival within 5 m": {
+     "body": [
+      2.9,
+      -0.2,
+      6.0
+     ],
+     "path": [
+      0.7,
+      -2.5,
+      3.9
+     ],
+     "turning": [
+      -3.7,
+      -6.8,
+      -0.6
+     ],
+     "stick_turn": [
+      0.1,
+      -3.1,
+      3.4
+     ],
+     "unsteady": [
+      -1.3,
+      -4.2,
+      1.7
+     ],
+     "speeds_up": [
+      2.3,
+      -0.6,
+      5.2
+     ],
+     "speed": [
+      2.5,
+      -0.4,
+      5.4
+     ],
+     "net_speed": [
+      3.3,
+      0.5,
+      6.2
+     ],
+     "middle": [
+      3.3,
+      0.3,
+      6.4
+     ],
+     "shield": [
+      3.2,
+      -0.0,
+      6.5
+     ],
+     "from_rival": [
+      -2.4,
+      -5.7,
+      0.8
+     ],
+     "sprint": [
+      3.2,
+      -0.0,
+      6.5
+     ],
+     "brake": [
+      -1.0,
+      -3.9,
+      1.9
+     ],
+     "pivot": [
+      -3.3,
+      -6.1,
+      -0.6
+     ],
+     "strafe": [
+      -4.6,
+      -8.1,
+      -1.2
+     ],
+     "forward": [
+      3.2,
+      0.3,
+      6.1
+     ]
+    }
+   },
+   "luck": {
+    "found": 1,
+    "tests": 1600,
+    "spread_of_z": 1.07
+   }
+  },
+  "lost to a rival": {
+   "holds": [],
+   "points": {
+    "all": {
+     "body": [
+      2.5,
+      -0.8,
+      5.7
+     ],
+     "path": [
+      2.5,
+      -0.7,
+      5.7
+     ],
+     "turning": [
+      -2.7,
+      -5.6,
+      0.3
+     ],
+     "stick_turn": [
+      -1.7,
+      -4.9,
+      1.4
+     ],
+     "unsteady": [
+      0.8,
+      -2.3,
+      3.9
+     ],
+     "speeds_up": [
+      2.0,
+      -1.5,
+      5.4
+     ],
+     "speed": [
+      1.2,
+      -2.3,
+      4.7
+     ],
+     "net_speed": [
+      0.9,
+      -2.3,
+      4.1
+     ],
+     "middle": [
+      4.8,
+      2.2,
+      7.4
+     ],
+     "shield": [
+      -3.4,
+      -6.2,
+      -0.7
+     ],
+     "from_rival": [
+      -1.5,
+      -4.2,
+      1.3
+     ],
+     "sprint": [
+      1.1,
+      -1.9,
+      4.2
+     ],
+     "brake": [
+      -1.6,
+      -5.3,
+      2.2
+     ],
+     "pivot": [
+      -0.8,
+      -3.9,
+      2.2
+     ],
+     "strafe": [
+      1.9,
+      -1.1,
+      5.0
+     ],
+     "forward": [
+      0.1,
+      -3.0,
+      3.2
+     ]
+    },
+    "a rival within 5 m": {
+     "body": [
+      2.5,
+      -0.8,
+      5.7
+     ],
+     "path": [
+      2.5,
+      -0.7,
+      5.7
+     ],
+     "turning": [
+      -2.7,
+      -5.6,
+      0.3
+     ],
+     "stick_turn": [
+      -1.7,
+      -4.9,
+      1.4
+     ],
+     "unsteady": [
+      0.8,
+      -2.3,
+      3.9
+     ],
+     "speeds_up": [
+      2.0,
+      -1.5,
+      5.4
+     ],
+     "speed": [
+      1.2,
+      -2.3,
+      4.7
+     ],
+     "net_speed": [
+      0.9,
+      -2.3,
+      4.1
+     ],
+     "middle": [
+      4.8,
+      2.2,
+      7.4
+     ],
+     "shield": [
+      -3.4,
+      -6.2,
+      -0.7
+     ],
+     "from_rival": [
+      -1.5,
+      -4.2,
+      1.3
+     ],
+     "sprint": [
+      1.1,
+      -1.9,
+      4.2
+     ],
+     "brake": [
+      -1.6,
+      -5.3,
+      2.2
+     ],
+     "pivot": [
+      -0.8,
+      -3.9,
+      2.2
+     ],
+     "strafe": [
+      1.9,
+      -1.1,
+      5.0
+     ],
+     "forward": [
+      0.1,
+      -3.0,
+      3.2
+     ]
+    }
+   },
+   "luck": {
+    "found": 0,
+    "tests": 1600,
+    "spread_of_z": 1.08
+   }
+  }
+ },
+ "the second before the line": {
+  "n": 2300,
+  "on target": {
+   "holds": [
+    "body",
+    "path",
+    "net_speed",
+    "forward"
+   ],
+   "points": {
+    "all": {
+     "body": [
+      2.8,
+      1.7,
+      3.9
+     ],
+     "path": [
+      2.7,
+      1.6,
+      3.9
+     ],
+     "turning": [
+      -0.2,
+      -1.5,
+      1.2
+     ],
+     "stick_turn": [
+      -0.8,
+      -1.7,
+      0.2
+     ],
+     "unsteady": [
+      -1.6,
+      -2.9,
+      -0.3
+     ],
+     "speeds_up": [
+      2.6,
+      1.5,
+      3.7
+     ],
+     "speed": [
+      2.7,
+      1.5,
+      3.8
+     ],
+     "net_speed": [
+      4.3,
+      3.3,
+      5.3
+     ],
+     "middle": [
+      1.2,
+      -0.1,
+      2.5
+     ],
+     "shield": [
+      0.8,
+      -0.5,
+      2.2
+     ],
+     "from_rival": [
+      0.1,
+      -1.3,
+      1.5
+     ],
+     "sprint": [
+      1.3,
+      -0.2,
+      2.9
+     ],
+     "brake": [
+      -1.2,
+      -2.3,
+      -0.2
+     ],
+     "pivot": [
+      -1.5,
+      -2.4,
+      -0.6
+     ],
+     "strafe": [
+      -1.9,
+      -3.5,
+      -0.3
+     ],
+     "forward": [
+      2.4,
+      1.1,
+      3.8
+     ]
+    },
+    "a rival within 5 m": {
+     "body": [
+      1.8,
+      -0.0,
+      3.6
+     ],
+     "path": [
+      1.8,
+      0.0,
+      3.6
+     ],
+     "turning": [
+      0.3,
+      -1.6,
+      2.3
+     ],
+     "stick_turn": [
+      0.0,
+      -1.6,
+      1.6
+     ],
+     "unsteady": [
+      -0.6,
+      -2.8,
+      1.5
+     ],
+     "speeds_up": [
+      1.6,
+      -0.2,
+      3.4
+     ],
+     "speed": [
+      1.7,
+      -0.1,
+      3.5
+     ],
+     "net_speed": [
+      2.7,
+      1.1,
+      4.3
+     ],
+     "middle": [
+      1.1,
+      -1.0,
+      3.1
+     ],
+     "shield": [
+      0.6,
+      -1.5,
+      2.8
+     ],
+     "from_rival": [
+      0.3,
+      -1.8,
+      2.4
+     ],
+     "sprint": [
+      -0.1,
+      -2.5,
+      2.2
+     ],
+     "brake": [
+      -0.8,
+      -2.5,
+      1.0
+     ],
+     "pivot": [
+      -1.3,
+      -2.7,
+      0.2
+     ],
+     "strafe": [
+      -0.5,
+      -2.6,
+      1.6
+     ],
+     "forward": [
+      1.9,
+      0.0,
+      3.8
+     ]
+    },
+    "no rival within 5 m": {
+     "body": [
+      3.6,
+      2.0,
+      5.2
+     ],
+     "path": [
+      3.4,
+      1.8,
+      5.0
+     ],
+     "turning": [
+      -0.5,
+      -2.2,
+      1.2
+     ],
+     "stick_turn": [
+      -1.4,
+      -2.8,
+      -0.1
+     ],
+     "unsteady": [
+      -2.2,
+      -3.9,
+      -0.4
+     ],
+     "speeds_up": [
+      3.2,
+      1.8,
+      4.6
+     ],
+     "speed": [
+      3.3,
+      1.8,
+      4.8
+     ],
+     "net_speed": [
+      5.4,
+      4.0,
+      6.8
+     ],
+     "middle": [
+      1.3,
+      -0.5,
+      3.1
+     ],
+     "shield": [
+      1.0,
+      -0.9,
+      2.9
+     ],
+     "from_rival": [
+      -0.0,
+      -1.7,
+      1.7
+     ],
+     "sprint": [
+      2.4,
+      0.5,
+      4.3
+     ],
+     "brake": [
+      -1.5,
+      -2.9,
+      -0.2
+     ],
+     "pivot": [
+      -1.6,
+      -2.8,
+      -0.4
+     ],
+     "strafe": [
+      -2.8,
+      -5.0,
+      -0.6
+     ],
+     "forward": [
+      2.7,
+      0.9,
+      4.5
+     ]
+    }
+   },
+   "luck": {
+    "found": 0,
+    "tests": 1600,
+    "spread_of_z": 1.04
+   }
+  },
+  "any hard shot": {
+   "holds": [
+    "body",
+    "path",
+    "speeds_up",
+    "speed",
+    "net_speed",
+    "pivot",
+    "forward"
+   ],
+   "points": {
+    "all": {
+     "body": [
+      5.2,
+      3.7,
+      6.8
+     ],
+     "path": [
+      5.1,
+      3.6,
+      6.7
+     ],
+     "turning": [
+      0.0,
+      -1.7,
+      1.8
+     ],
+     "stick_turn": [
+      0.2,
+      -1.3,
+      1.6
+     ],
+     "unsteady": [
+      -3.2,
+      -4.8,
+      -1.6
+     ],
+     "speeds_up": [
+      5.4,
+      3.8,
+      7.0
+     ],
+     "speed": [
+      5.6,
+      4.1,
+      7.2
+     ],
+     "net_speed": [
+      8.9,
+      7.5,
+      10.2
+     ],
+     "middle": [
+      3.9,
+      2.2,
+      5.7
+     ],
+     "shield": [
+      2.4,
+      0.6,
+      4.2
+     ],
+     "from_rival": [
+      -1.0,
+      -2.8,
+      0.9
+     ],
+     "sprint": [
+      2.8,
+      0.8,
+      4.8
+     ],
+     "brake": [
+      -2.3,
+      -3.9,
+      -0.7
+     ],
+     "pivot": [
+      -3.1,
+      -4.5,
+      -1.7
+     ],
+     "strafe": [
+      -3.5,
+      -5.4,
+      -1.5
+     ],
+     "forward": [
+      5.1,
+      3.4,
+      6.7
+     ]
+    },
+    "a rival within 5 m": {
+     "body": [
+      4.9,
+      2.4,
+      7.4
+     ],
+     "path": [
+      5.1,
+      2.6,
+      7.6
+     ],
+     "turning": [
+      -0.8,
+      -3.8,
+      2.2
+     ],
+     "stick_turn": [
+      0.8,
+      -1.8,
+      3.4
+     ],
+     "unsteady": [
+      -3.6,
+      -6.5,
+      -0.6
+     ],
+     "speeds_up": [
+      5.6,
+      2.7,
+      8.5
+     ],
+     "speed": [
+      5.9,
+      3.1,
+      8.6
+     ],
+     "net_speed": [
+      8.4,
+      6.0,
+      10.7
+     ],
+     "middle": [
+      6.4,
+      3.6,
+      9.3
+     ],
+     "shield": [
+      3.2,
+      0.1,
+      6.2
+     ],
+     "from_rival": [
+      -1.5,
+      -4.4,
+      1.3
+     ],
+     "sprint": [
+      2.6,
+      -0.8,
+      5.9
+     ],
+     "brake": [
+      -2.2,
+      -5.1,
+      0.7
+     ],
+     "pivot": [
+      -3.7,
+      -6.1,
+      -1.3
+     ],
+     "strafe": [
+      -4.1,
+      -7.0,
+      -1.3
+     ],
+     "forward": [
+      5.1,
+      2.5,
+      7.8
+     ]
+    },
+    "no rival within 5 m": {
+     "body": [
+      5.4,
+      3.5,
+      7.4
+     ],
+     "path": [
+      5.2,
+      3.2,
+      7.1
+     ],
+     "turning": [
+      0.6,
+      -1.7,
+      2.9
+     ],
+     "stick_turn": [
+      -0.4,
+      -2.1,
+      1.4
+     ],
+     "unsteady": [
+      -3.0,
+      -5.3,
+      -0.7
+     ],
+     "speeds_up": [
+      5.3,
+      3.4,
+      7.1
+     ],
+     "speed": [
+      5.5,
+      3.7,
+      7.3
+     ],
+     "net_speed": [
+      9.2,
+      7.3,
+      11.1
+     ],
+     "middle": [
+      2.0,
+      -0.3,
+      4.3
+     ],
+     "shield": [
+      1.9,
+      -0.3,
+      4.0
+     ],
+     "from_rival": [
+      -0.6,
+      -3.0,
+      1.7
+     ],
+     "sprint": [
+      3.0,
+      0.8,
+      5.3
+     ],
+     "brake": [
+      -2.4,
+      -4.3,
+      -0.4
+     ],
+     "pivot": [
+      -2.8,
+      -4.6,
+      -1.0
+     ],
+     "strafe": [
+      -3.1,
+      -5.6,
+      -0.5
+     ],
+     "forward": [
+      5.1,
+      2.9,
+      7.2
+     ]
+    }
+   },
+   "luck": {
+    "found": 0,
+    "tests": 1600,
+    "spread_of_z": 1.03
+   }
+  },
+  "lost to a rival": {
+   "holds": [
+    "strafe"
+   ],
+   "points": {
+    "all": {
+     "body": [
+      1.5,
+      -0.3,
+      3.3
+     ],
+     "path": [
+      2.4,
+      0.5,
+      4.3
+     ],
+     "turning": [
+      2.0,
+      0.3,
+      3.7
+     ],
+     "stick_turn": [
+      0.4,
+      -1.7,
+      2.4
+     ],
+     "unsteady": [
+      1.0,
+      -1.0,
+      2.9
+     ],
+     "speeds_up": [
+      -2.4,
+      -4.4,
+      -0.4
+     ],
+     "speed": [
+      -2.4,
+      -4.3,
+      -0.5
+     ],
+     "net_speed": [
+      0.9,
+      -0.8,
+      2.6
+     ],
+     "middle": [
+      0.3,
+      -1.2,
+      1.7
+     ],
+     "shield": [
+      -0.8,
+      -2.6,
+      1.1
+     ],
+     "from_rival": [
+      -1.4,
+      -3.4,
+      0.6
+     ],
+     "sprint": [
+      -1.0,
+      -2.9,
+      0.8
+     ],
+     "brake": [
+      1.9,
+      -0.0,
+      3.9
+     ],
+     "pivot": [
+      0.0,
+      -1.9,
+      1.9
+     ],
+     "strafe": [
+      4.4,
+      2.7,
+      6.1
+     ],
+     "forward": [
+      -1.5,
+      -3.1,
+      0.2
+     ]
+    },
+    "a rival within 5 m": {
+     "body": [
+      1.3,
+      -1.7,
+      4.3
+     ],
+     "path": [
+      2.3,
+      -1.0,
+      5.5
+     ],
+     "turning": [
+      3.3,
+      0.6,
+      6.0
+     ],
+     "stick_turn": [
+      -0.1,
+      -3.3,
+      3.1
+     ],
+     "unsteady": [
+      -0.1,
+      -2.9,
+      2.8
+     ],
+     "speeds_up": [
+      -1.3,
+      -4.2,
+      1.6
+     ],
+     "speed": [
+      -1.2,
+      -4.0,
+      1.5
+     ],
+     "net_speed": [
+      1.5,
+      -1.3,
+      4.3
+     ],
+     "middle": [
+      2.0,
+      -0.2,
+      4.3
+     ],
+     "shield": [
+      -0.7,
+      -3.6,
+      2.1
+     ],
+     "from_rival": [
+      -0.7,
+      -3.9,
+      2.5
+     ],
+     "sprint": [
+      -2.3,
+      -4.9,
+      0.3
+     ],
+     "brake": [
+      1.1,
+      -1.9,
+      4.1
+     ],
+     "pivot": [
+      -0.1,
+      -3.4,
+      3.1
+     ],
+     "strafe": [
+      4.9,
+      2.0,
+      7.7
+     ],
+     "forward": [
+      -3.4,
+      -6.3,
+      -0.5
+     ]
+    },
+    "no rival within 5 m": {
+     "body": [
+      1.6,
+      -0.7,
+      4.0
+     ],
+     "path": [
+      2.5,
+      0.3,
+      4.6
+     ],
+     "turning": [
+      1.1,
+      -1.1,
+      3.3
+     ],
+     "stick_turn": [
+      0.7,
+      -1.7,
+      3.2
+     ],
+     "unsteady": [
+      1.6,
+      -0.8,
+      4.0
+     ],
+     "speeds_up": [
+      -3.1,
+      -5.8,
+      -0.5
+     ],
+     "speed": [
+      -3.1,
+      -5.7,
+      -0.5
+     ],
+     "net_speed": [
+      0.5,
+      -1.5,
+      2.6
+     ],
+     "middle": [
+      -1.1,
+      -3.3,
+      1.1
+     ],
+     "shield": [
+      -0.8,
+      -2.9,
+      1.4
+     ],
+     "from_rival": [
+      -1.9,
+      -4.3,
+      0.5
+     ],
+     "sprint": [
+      -0.1,
+      -2.5,
+      2.2
+     ],
+     "brake": [
+      2.4,
+      -0.1,
+      4.9
+     ],
+     "pivot": [
+      0.1,
+      -2.3,
+      2.5
+     ],
+     "strafe": [
+      4.1,
+      2.0,
+      6.2
+     ],
+     "forward": [
+      -0.4,
+      -2.6,
+      1.8
+     ]
+    }
+   },
+   "luck": {
+    "found": 0,
+    "tests": 1600,
+    "spread_of_z": 1.06
+   }
+  }
+ },
+ "chances": {
+  "people": {
+   "entries": 3674,
+   "a rival came": 2339,
+   "main measure": [
+    0.151,
+    0.14,
+    0.162
+   ],
+   "main measure, a rival came": [
+    0.237,
+    0.221,
+    0.252
+   ],
+   "shooter, any pressure": {
+    "1+": [
+     0.443,
+     0.427,
+     0.459
+    ],
+    "2+": [
+     0.373,
+     0.357,
+     0.388
+    ],
+    "3+": [
+     0.324,
+     0.309,
+     0.341
+    ]
+   },
+   "net in view": {
+    "chances": 1594,
+    "middle": 10.9,
+    "enough": 1391,
+    "share": [
+     0.379,
+     0.363,
+     0.395
+    ]
+   },
+   "sees the net": [
+    0.513,
+    0.496,
+    0.531
+   ],
+   "chance once he sees it": [
+    0.72,
+    0.7,
+    0.74
+   ],
+   "shooter, under pressure": {
+    "1+": [
+     0.193,
+     0.179,
+     0.209
+    ],
+    "2+": [
+     0.146,
+     0.134,
+     0.158
+    ],
+    "3+": [
+     0.114,
+     0.104,
+     0.124
+    ]
+   },
+   "missing under pressure": {
+    "close control": 0.134,
+    "on his feet": 0.0,
+    "blade within 0.66 m": 0.202,
+    "puck low": 0.021,
+    "not too near the net": 0.006,
+    "within 21.5 m": 0.198,
+    "net ahead": 0.049,
+    "angle over 56 degrees": 0.519,
+    "angle under 115 degrees": 0.066,
+    "blade behind the puck": 0.434,
+    "puck not too near": 0.065,
+    "puck not too far": 0.086
+   },
+   "chance if a rival came": {
+    "now": 0.304,
+    "feet always right": 0.493,
+    "hands always right": 0.434
+   }
+  },
+  "bots": {
+   "entries": 58,
+   "a rival came": 36,
+   "main measure": [
+    0.259,
+    0.153,
+    0.364
+   ],
+   "main measure, a rival came": [
+    0.417,
+    0.273,
+    0.572
+   ],
+   "shooter, any pressure": {
+    "1+": [
+     0.31,
+     0.207,
+     0.418
+    ],
+    "2+": [
+     0.293,
+     0.193,
+     0.404
+    ],
+    "3+": [
+     0.293,
+     0.183,
+     0.403
+    ]
+   },
+   "net in view": {
+    "chances": 18,
+    "middle": 3.8,
+    "enough": 4,
+    "share": [
+     0.069,
+     0.017,
+     0.14
+    ]
+   },
+   "sees the net": [
+    0.172,
+    0.086,
+    0.283
+   ],
+   "chance once he sees it": [
+    0.4,
+    0.1,
+    0.7
+   ],
+   "shooter, under pressure": {
+    "1+": [
+     0.241,
+     0.14,
+     0.339
+    ],
+    "2+": [
+     0.224,
+     0.123,
+     0.328
+    ],
+    "3+": [
+     0.224,
+     0.127,
+     0.327
+    ]
+   },
+   "missing under pressure": {
+    "close control": 0.091,
+    "on his feet": 0.0,
+    "blade within 0.66 m": 0.148,
+    "puck low": 0.023,
+    "not too near the net": 0.0,
+    "within 21.5 m": 0.275,
+    "net ahead": 0.052,
+    "angle over 56 degrees": 0.481,
+    "angle under 115 degrees": 0.001,
+    "blade behind the puck": 0.498,
+    "puck not too near": 0.062,
+    "puck not too far": 0.297
+   },
+   "chance if a rival came": {
+    "now": 0.389,
+    "feet always right": 0.694,
+    "hands always right": 0.389
+   }
+  }
+ },
+ "film on recordings": {
+  "gather-1v1": {
+   "minutes": 3.4,
+   "shifts": 8,
+   "with_a_chance": 4,
+   "chances": 10,
+   "net_in_view": 3,
+   "decisions": 123,
+   "would_shoot": 5
+  },
+  "advance-gather": {
+   "minutes": 3.7,
+   "shifts": 8,
+   "with_a_chance": 1,
+   "chances": 2,
+   "net_in_view": 2,
+   "decisions": 3,
+   "would_shoot": 2
+  },
+  "patient-gather": {
+   "minutes": 4.0,
+   "shifts": 8,
+   "with_a_chance": 2,
+   "chances": 2,
+   "net_in_view": 1,
+   "decisions": 17,
+   "would_shoot": 2
+  },
+  "tempo-gather": {
+   "minutes": 4.0,
+   "shifts": 8,
+   "with_a_chance": 1,
+   "chances": 1,
+   "net_in_view": 1,
+   "decisions": 4,
+   "would_shoot": 1
+  },
+  "cradle-gather": {
+   "minutes": 4.0,
+   "shifts": 8,
+   "with_a_chance": 3,
+   "chances": 3,
+   "net_in_view": 2,
+   "decisions": 8,
+   "would_shoot": 2
+  },
+  "team-2v2-g": {
+   "minutes": 3.3,
+   "shifts": 8,
+   "with_a_chance": 1,
+   "chances": 1,
+   "net_in_view": 0,
+   "decisions": 9,
+   "would_shoot": 1
+  },
+  "lines-rush": {
+   "minutes": 3.7,
+   "shifts": 8,
+   "with_a_chance": 1,
+   "chances": 1,
+   "net_in_view": 0,
+   "decisions": 19,
+   "would_shoot": 0
+  },
+  "cradle-lines": {
+   "minutes": 3.7,
+   "shifts": 8,
+   "with_a_chance": 1,
+   "chances": 1,
+   "net_in_view": 1,
+   "decisions": 4,
+   "would_shoot": 1
+  },
+  "s5-dev": {
+   "minutes": 3.8,
+   "shifts": 8,
+   "with_a_chance": 0,
+   "chances": 0,
+   "net_in_view": 0,
+   "decisions": 0,
+   "would_shoot": 0
+  },
+  "lines-full": {
+   "minutes": 4.0,
+   "shifts": 8,
+   "with_a_chance": 1,
+   "chances": 2,
+   "net_in_view": 2,
+   "decisions": 4,
+   "would_shoot": 1
+  },
+  "cradle-full": {
+   "minutes": 4.0,
+   "shifts": 8,
+   "with_a_chance": 2,
+   "chances": 2,
+   "net_in_view": 1,
+   "decisions": 11,
+   "would_shoot": 1
+  }
+ },
+ "pulse on recordings": {
+  "gather-1v1": {
+   "minutes": 3.4,
+   "shifts": 8,
+   "with_a_chance": 4,
+   "chances": 10,
+   "net_in_view": 3,
+   "decisions": 144,
+   "would_shoot": 3
+  },
+  "advance-gather": {
+   "minutes": 3.7,
+   "shifts": 8,
+   "with_a_chance": 2,
+   "chances": 3,
+   "net_in_view": 3,
+   "decisions": 9,
+   "would_shoot": 3
+  },
+  "patient-gather": {
+   "minutes": 4.0,
+   "shifts": 8,
+   "with_a_chance": 2,
+   "chances": 3,
+   "net_in_view": 1,
+   "decisions": 20,
+   "would_shoot": 1
+  },
+  "tempo-gather": {
+   "minutes": 4.0,
+   "shifts": 8,
+   "with_a_chance": 3,
+   "chances": 5,
+   "net_in_view": 4,
+   "decisions": 18,
+   "would_shoot": 2
+  },
+  "cradle-gather": {
+   "minutes": 4.0,
+   "shifts": 8,
+   "with_a_chance": 3,
+   "chances": 4,
+   "net_in_view": 2,
+   "decisions": 32,
+   "would_shoot": 2
+  },
+  "team-2v2-g": {
+   "minutes": 3.3,
+   "shifts": 8,
+   "with_a_chance": 1,
+   "chances": 2,
+   "net_in_view": 0,
+   "decisions": 15,
+   "would_shoot": 0
+  },
+  "lines-rush": {
+   "minutes": 3.7,
+   "shifts": 8,
+   "with_a_chance": 4,
+   "chances": 10,
+   "net_in_view": 1,
+   "decisions": 46,
+   "would_shoot": 1
+  },
+  "cradle-lines": {
+   "minutes": 3.7,
+   "shifts": 8,
+   "with_a_chance": 2,
+   "chances": 2,
+   "net_in_view": 1,
+   "decisions": 7,
+   "would_shoot": 1
+  },
+  "s5-dev": {
+   "minutes": 3.8,
+   "shifts": 8,
+   "with_a_chance": 2,
+   "chances": 2,
+   "net_in_view": 0,
+   "decisions": 23,
+   "would_shoot": 0
+  },
+  "lines-full": {
+   "minutes": 4.0,
+   "shifts": 8,
+   "with_a_chance": 2,
+   "chances": 4,
+   "net_in_view": 3,
+   "decisions": 16,
+   "would_shoot": 2
+  },
+  "cradle-full": {
+   "minutes": 4.0,
+   "shifts": 8,
+   "with_a_chance": 3,
+   "chances": 4,
+   "net_in_view": 3,
+   "decisions": 15,
+   "would_shoot": 2
+  }
+ }
+}

@@ -15,6 +15,7 @@ def _player(b):
 
 
 def render(ident, candidate=None, directory=DEFAULT) -> bytes:
+    ident = ident.strip().upper()
     clip = find_race(ident, directory) if ident.startswith('G') else find(ident)
     if clip.kind != "race" and candidate is not None:
         raise ValueError("A challenger needs a race. Use E09-46 or omit the brain for a longer play.")
