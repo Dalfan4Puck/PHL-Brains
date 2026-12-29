@@ -38,7 +38,7 @@ Now open `mine.brain.json`, change a number and run `bench` again. This drill is
 
 | You have | Start here |
 |---|---|
-| An opinion | Watch [two learned skaters](https://dalfan4puck.github.io/PHL-Brains/film/pickup-duel.html?shift=3) or [a full shift](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=12&time=26.09) and [tell us](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) what the numbers missed |
+| An opinion | Watch [two learned skaters](https://dalfan4puck.github.io/PHL-Brains/film/pickup-duel.html?shift=3), [a full shift](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=12&time=26.09) or [three shots in slow motion](https://dalfan4puck.github.io/PHL-Brains/release/?start=103) and [tell us](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) what the numbers missed |
 | Python | Take an [open question](CHALLENGE.md#open-questions) that needs no game |
 | Python, NumPy and PyTorch | [Train a puck retriever](examples/retrieval/README.md) on one CPU, or [teach the hands](examples/hands/README.md) to pull the puck across, from 4,264 real examples |
 | Python and NumPy | [Choose the swing](examples/release/README.md) for 1,152 practice shots, 24 swings each. Or study [192 real shifts](examples/RINK.md) of the bots, from 1v1 to 5v5, or [pick the better swing](examples/STRIKES.md) in 1,584 moments before a shot, each tried 16 ways |

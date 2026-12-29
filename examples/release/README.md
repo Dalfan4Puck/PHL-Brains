@@ -1,5 +1,7 @@
 # Shoot quickly and put weight on the puck
 
+[**Watch three swings from the same pickup**](https://dalfan4puck.github.io/PHL-Brains/release/?start=103) · [Backhand at 36.6 m/s](https://dalfan4puck.github.io/PHL-Brains/release/?start=34&group=back) · [Where Quick loses the target](https://dalfan4puck.github.io/PHL-Brains/release/?group=loss)
+
 A skater has just brought the puck within reach. Can you choose a short, controlled swing that sends it hard to an open part of the net? The hardest part in games is getting into that position under pressure.
 
 Run this drill from the repo root. Python and NumPy are enough. The data and model are in the clone. You can work offline without Puck, a server, or an account.
@@ -69,6 +71,38 @@ The [local runner](practice.py) restores each synthetic pose, repeats the learne
 The repeat matched all 105 on-frame labels here. The maximum speed difference was 0.218 m/s. When we regenerated the starting poses from scratch for an earlier spot check of 144 motions, one speed changed by 9.96 m/s despite agreement on the frame labels. Small changes in first contact matter. Save exact poses and report the spread across both shooting faces.
 
 These are **isolated development drills**. A practice host uses fixed skating during the shot. In a match, the skater must decide when to collect, pass or shoot, then turn and recover under pressure. The scorer is research code outside the v1 entry format. Test a player with [matched opponents and sides](../../BENCHMARK.md) before claiming a game improvement. [Measure carry and shot motion](../../progress/MOTION.md) alongside control and scoring. The current gap is getting the same release from a moving pickup with a defender nearby.
+
+## Watch and check the exact launches
+
+The [shot viewer](https://dalfan4puck.github.io/PHL-Brains/release/) includes all three measured paths from every development start, including failures. Use the slider or step one tick at a time. A backhand label comes from the engine's blade-face contact counter at the strongest touch. Both families get the same initial pose. The 54 backhand starts in this drill do **not** tell us how often a player chooses the backhand in a match.
+
+[Claude's independent comparison](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8183190894) suggested separating the useful shooting range. These commands work with NumPy alone.
+
+```sh
+python -m examples.release.film --range 12 20
+python -m examples.release.film --range 12 20 --from-puck
+```
+
+| From skater to net, 12–20 m | On frame | Placed | Fast on frame | Fast and placed | Median contact |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Repeat | 26/47 | 12 | 11 | 9 | 200 ms |
+| Power | 41/47 | 12 | 20 | 8 | 220 ms |
+| Quick | 37/47 | 15 | 18 | 10 | 150 ms |
+
+Measuring from the puck instead puts 44 starts in this band, with 25, 38 and 34 on frame respectively. The default range uses the initial `goal.distance` sensor. The end points are inclusive. The clips show the skater's side of the release with the puck in orange. The net inset shows a projection, even before the puck has left the blade.
+
+```python
+from examples.release.film import clip, local, recordings
+
+data = recordings()
+index = 33  # Start 034 in the viewer
+rows = clip(data, "Quick", index)
+contact = int(rows[:, 20].argmax())
+print(contact * 10, "ms", "backhand" if rows[contact, 21] else "forehand")
+print(local(rows)[contact])  # blade right, ahead, height, then puck in the same frame
+```
+
+[The loader](film.py) defines the 23 numeric columns in `film.npz`. There are 105 development indices into `shots.npz` and three sets of proposed motions, results and tapes, in Repeat, Power, Quick order. Each clip starts at the reset observation, followed by one row per 10 ms. Only that initial observation is available to the scorer. Keep recordings and development outcomes separate from training. To collect a new comparison on the native host, add `--save local/film.npz` to the practice command. Run `python -m examples.release.web` to regenerate the browser data from the verified bundled recordings.
 
 ## Data and timing
 

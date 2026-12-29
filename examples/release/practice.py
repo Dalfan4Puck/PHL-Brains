@@ -38,7 +38,7 @@ def summarize(raw, frames):
                      index + 1 if hit else -1, x, y, peak, chord, impulse])
 
 
-def trial(ice, pose, obs, swing):
+def trial(ice, pose, obs, swing, *, trace=None):
     """Reset one synthetic start. Apply the planned motion without future feedback."""
     if swing.shape != (13, 3) or not np.isfinite(swing).all():
         raise ValueError("Use thirteen finite roll, pitch, yaw requests")
@@ -63,7 +63,23 @@ def trial(ice, pose, obs, swing):
         raw.append(tape)
         if frame.f[11]:
             break
-    return summarize(np.vstack(raw), frames)
+    tape = np.vstack(raw)
+    if trace is not None:
+        trace.append(capture(tape, frames))
+    return summarize(tape, frames)
+
+
+def capture(raw, frames):
+    """One initial observation, then one numerical sample per 10 ms."""
+    b, h = score.samples(frames, raw)
+    body = np.concatenate([frames[0].b[None, 0], b[:, 0]])
+    blade, velocity = geometry.blade(body)
+    puck = np.vstack([frames[0].f[4:10], raw[:, 4:10]])
+    forward = geometry.body_axes(body)[1]
+    event = np.vstack([np.zeros((1, 4)), h[:, 0, [0, 1, 4, 5]]])
+    return np.column_stack([body[:, [4, 6, 11, 13]], forward, body[:, 35],
+                            blade, velocity, puck, event]).astype("<f4")
+
 
 
 def main():
@@ -71,7 +87,10 @@ def main():
     parser.add_argument("--count", type=int, default=12)
     parser.add_argument("--build", default="B1692")
     parser.add_argument("--new", action="store_true", help="Also try 768 fresh options per setup")
+    parser.add_argument("--save", type=Path, help="New .npz for numerical motion and results")
     args = parser.parse_args()
+    if args.save and (args.save.suffix != ".npz" or args.save.exists()):
+        parser.error("Choose a new .npz file")
     if not 1 <= args.count <= 105:
         parser.error("Choose 1 to 105 starts")
     data, nets = load(), weights()
@@ -86,20 +105,32 @@ def main():
         paths = [proposals(o) for o in sensors]
         for key, quick in (("Power", False), ("Quick", True)):
             arms[key] = [p[rank(o, p, nets, quick).argmax()] for p, o in zip(paths, sensors)]
+    films, scores = [], []
     version = series.cached_version(args.build)
     runtime, _ = install.installed(version)
     with TemporaryDirectory(prefix="phl-release-") as tmp:
         with TrainingIce(runtime, version.ctu, Path(tmp) / "shots") as ice:
             for key, swings in arms.items():
                 rows = np.stack([
-                    trial(ice, data["pose"][i], obs, s)
+                    trial(ice, data["pose"][i], obs, s, trace=films if args.save else None)
                     for i, obs, s in zip(ids, sensors, swings)
                 ])
+                scores.append(rows)
                 print(key, measure(rows), flush=True)
                 if key == "Repeat":
                     print("Changed frame labels", int((rows[:, 2] != stored[:, 2]).sum()))
                     print("Absolute speed difference p50/p95/max",
                           np.percentile(abs(rows[:, 5] - stored[:, 5]), [50, 95, 100]).round(3))
+
+    if args.save:
+        args.save.parent.mkdir(parents=True, exist_ok=True)
+        with args.save.open("xb") as f:
+            np.savez_compressed(
+                f, ids=ids.astype("<i2"), arms=np.stack(list(arms.values())).astype("<f4"),
+                outcomes=np.stack(scores).astype("<f4"),
+                starts=np.cumsum([0] + [len(tape) for tape in films]).astype("<i4"),
+                tape=np.concatenate(films),
+            )
 
 
 if __name__ == "__main__":
