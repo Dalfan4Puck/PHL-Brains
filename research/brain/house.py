@@ -32,7 +32,7 @@ memories, so show him every decision of a rink in order, also where somebody els
 Needs PyTorch and the house weights (python -m phl_brains match verify).
 """
 from argparse import ArgumentParser
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 import io
 import json
@@ -86,7 +86,7 @@ def pose(body, hand, turn, slide):
     lean = np.clip(np.concatenate([LEAN[1] * ahead, LEAN[3] * ahead * turn[..., None]], -1), -.35, .35)
     up = front * lean[..., :1] + right * lean[..., 1:]
     up = up + UP * np.sqrt(1 - _dot(up, up))
-    nose = _unit(front - up * _dot(front, up))
+    nose = _unit(front - UP * _dot(front, up) / up[..., 1:2])       # square to the lean, and seen from above still where he looks
     trunk = np.stack([np.cross(up, nose), up, nose], -1)
     place = np.stack([body[..., 0], o + .033, body[..., 1]], -1)
     shoulder = place + trunk[..., 0] * (-OFF * hand[..., None]) + trunk[..., 1] * TOP + trunk[..., 2] * AHEAD
@@ -215,12 +215,11 @@ def opening(tape, roles, start=None, mode=None):
                             tape["spin"][first].copy()), first
 
 
-def answers(team, tape, roles, start=None, mode=None):
-    """His orders T,10,12 for every seat at every decision of a tape, what he was busy with T,10, and the first decision that counts."""
+def answers(team, tape, play, first=0):
+    """His orders T,10,12 for every seat at every decision of a tape, and what he was busy with T,10."""
     import torch
     from benchmarks.pond.pond import quick_cross
     from phl_brains.ctu.protocol import Frame
-    play, first = opening(tape, roles, start, mode)
     T = len(tape["commands"])
     out, busy = np.zeros((T, 10, 12), "f4"), np.zeros((T, 10), "i1")
     team.skating.assign(1)
@@ -232,16 +231,56 @@ def answers(team, tape, roles, start=None, mode=None):
             u = team.step(frame)
             team.skating.wrists(frame, k - first, u)
             out[k], busy[k] = u, team.skating.plan[:, 10]
-    out[(out[:, :, 3] == 0) & (np.asarray(roles) == 3), 8:10] = 0
-    return out, busy, first
+    return out, busy
 
 
-def sheet(team, tape, roles, start=None, mode=None, duration=None):
-    """One shift as a dict in the shapes at the top of this file."""
+class Ear:
+    """The house team as a match uses it. It works as always, and his line for every seat is kept."""
+
+    def __init__(self, team):
+        self.team, self.orders, self.busy = team, [], []
+
+    def step(self, frame):
+        u = self.team.step(frame)
+        self.orders.append(u.copy())
+        self.busy.append(self.team.skating.plan[:, 10].astype("i1"))
+        return u
+
+    def __getattr__(self, name):
+        return getattr(self.team, name)
+
+
+@contextmanager
+def listening():
+    """Matches of research.teamplay.play inside of this write a house.npz next to every tape.npz: what he would have done, in every
+    seat. The host asks him anyway, so it costs nothing, and the line at the top of this file needs no second look at these shifts."""
+    from phl_brains.ctu import house
+    from research.teamplay import play as stage
+    load, leg, ears = house.load, stage.leg, []
+
+    def hear(*args, **more):
+        ears.append(Ear(load(*args, **more)))
+        return ears[-1]
+
+    def loud(dest, *args, **more):
+        ears.clear()
+        result = leg(dest, *args, **more)
+        np.savez_compressed(Path(dest) / "house.npz", orders=np.array(ears[-1].orders), busy=np.array(ears[-1].busy))
+        return result
+
+    house.load, stage.leg = hear, loud
+    try:
+        yield
+    finally:
+        house.load, stage.leg = load, leg
+
+
+def sheet(tape, play, orders, busy, first=0, duration=None):
+    """One shift as a dict in the shapes at the top of this file. orders and busy are what he said, play is the start of the shift."""
     from research.brain.see import compact
-    orders, busy, first = answers(team, tape, roles, start, mode)
-    T, there = len(orders), np.asarray(roles) != 0
-    near = np.abs(orders[..., :8] - tape["commands"][:T, :, :8]).max(-1) < 1e-3
+    T, roles = len(orders), np.asarray(play.roles)
+    there, orders = roles != 0, np.array(orders[..., :8])
+    near = np.abs(orders - tape["commands"][:T, :, :8]).max(-1) < 1e-3
     his = near[first:].mean(0) > .98                # one seat in a thousand decisions may round to another choice on another machine
     # In a pass or a shot his orders of the next twelve decisions are fixed. They only fit if the stick went where he said.
     apart = np.zeros((T, 10))
@@ -253,16 +292,13 @@ def sheet(team, tape, roles, start=None, mode=None, duration=None):
         lost[t] = goes_on[t] & (lost[t - 1] | (apart[t] > FOLLOW))
     sure = there & ~lost & (np.arange(T)[:, None] >= first)
     body, flag, hand = compact(tape["b"][:T])
-    if first:
-        past = np.repeat(body[:1], 3, 0), np.repeat(flag[:1], 3, 0)
-    else:
-        past = compact(opening(tape, roles, start, mode)[0].b[-4:-1])[:2]
+    past = compact(play.b[-4:-1]) if not first else [np.repeat(q[:1], 3, 0) for q in (body, flag)]
     t = np.arange(T) / 30
     two = lambda x: np.stack([x[:, s] for s in SEATS], 1)
-    return dict(puck=tape["f"][:T, 4:10].astype("f4"), body=body, flag=flag, hand=hand[0], roles=np.asarray(roles, "i8"),
+    return dict(puck=tape["f"][:T, 4:10].astype("f4"), body=body, flag=flag, hand=hand[0], roles=roles.astype("i8"),
                 time=t.astype("f4"), remaining=((duration or T) / 30 - t).astype("f4"), body_past=past[0], flag_past=past[1],
-                controls=two(orders[..., :8]) * two(there[None].repeat(T, 0))[..., None], mask=two(sure),
-                played=two(tape["commands"][:T, :, :8]), busy=two(busy), his=np.stack([his[s] & there[s] for s in SEATS]))
+                controls=two(orders * there[:, None]), mask=two(sure), played=two(tape["commands"][:T, :, :8]), busy=two(busy),
+                his=np.stack([his[s] & there[s] for s in SEATS]))
 
 
 def tapes(folder):
@@ -276,7 +312,8 @@ def tapes(folder):
     for path in sorted(folder.rglob("tape.npz")):
         facts = json.loads((path.parent / "score.json").read_text(encoding="utf-8"))
         name = "-".join(path.parent.relative_to(folder).parts) or path.parent.name
-        yield name, facts, lambda path=path: read(path)
+        heard = path.with_name("house.npz")
+        yield name, facts, lambda path=path, heard=heard: read(path) | (read(heard) if heard.is_file() else {})
     for path in sorted(folder.rglob("*.zip")):
         facts = path.with_suffix(".json")
         if not facts.is_file():
@@ -318,7 +355,9 @@ def main():
             break
         try:
             tape, clock = get(), time.perf_counter()
-            s = sheet(team, tape, facts["roles"], facts.get("start"), facts.get("mode"), facts.get("duration"))
+            play, first = opening(tape, facts["roles"], facts.get("start"), facts.get("mode"))
+            said = (tape["orders"], tape["busy"]) if "orders" in tape else answers(team, tape, play, first)
+            s = sheet(tape, play, *said, 0 if "orders" in tape else first, facts.get("duration"))
             clock = time.perf_counter() - clock
         except Exception as error:                  # one broken shift does not stop the others
             print(f"SUMMARY {name} could not be answered: {type(error).__name__}", flush=True)
