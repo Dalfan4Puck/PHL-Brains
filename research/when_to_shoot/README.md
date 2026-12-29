@@ -50,6 +50,8 @@ That is enough to handle the puck and too slow to shoot it. Closer in, or with a
 
 Why 4 degrees? On the [100 Hz recordings](../../examples/RINK.md) of D01 to D04 the aim jumped at least 9 degrees in one decision shortly before each of the 27 different hard hits. In ordinary carrying it moves more than 4 degrees in 15% of decisions. On D05 and D06, checked once with the rule fixed, the smallest jump before 10 hits was 10 degrees. `run.py` does not repeat this check.
 
+[Its drill report](patient.dev.json) says nothing about this rule: the drill ends when the blade reaches the puck.
+
 ### Prediction, written before any real match
 
 Patient against Gather, D01 to D06, both colors, 30 seconds.
