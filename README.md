@@ -21,6 +21,8 @@ That is the work now. There are learned shooters to put on Cradle's feet. The fi
 
 In [492 moving approaches](research/flight/README.md), Drive scored 120 times to Pulse’s 105. On 52 of Drive’s goals and 27 of Pulse’s, the puck left the stick within 180 ms and reached 32 m/s. An earlier estimate counted shots while the blade was still steering the puck. [Watch a shot turn wide after the first push](https://dalfan4puck.github.io/PHL-Brains/flight/?start=22). The shooters learned from that estimate too. With a small correction that learned from real goals, an older one [scores from 55 of 105 starts instead of 30](research/swing_menu/README.md). Against Gather with a goalie, Drive found only five swings in twelve shifts. [Watch the goal, the saves and the misses](https://dalfan4puck.github.io/PHL-Brains/drive/) or [retrain the networks](examples/drive/TRAIN.md). Can you create more chances without losing the puck? [Who is on what](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [Milestones](CHALLENGE.md#milestones)
 
+**[Watch a 37.9 m/s goal from 15 metres](https://dalfan4puck.github.io/PHL-Brains/drive/flow.html?shot=1&view=eyes).** Flow tries to keep control while turning into a shot. Its blade still changes sides of the puck about half as often as a person's in open ice. [Try the neural wrists and skating routes](examples/flow/README.md) against 288 turns and 24 shifts with a defender and goalies. The recordings work with NumPy alone.
+
 ## Run it in two minutes
 
 You need Python 3.10 or newer. No game, no graphics card and no packages.

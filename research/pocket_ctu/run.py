@@ -140,19 +140,11 @@ def movie(folder, *, second=False):
 
 def fast_carries(folder=DEFAULT, *, second=False):
     """Run the common one-second carry test on Pocket's shifts on both sides."""
-    from progress.form import windows, summary, open_ice, relative
+    from progress.form import windows, summary, open_ice, replay_arrays, blade_motion
 
     rows = []
     for j, leg, t, _, _ in shifts(folder, second=second):
-        raw = t["b"][1:]
-        b = np.zeros((*raw.shape[:2], 20), "f")
-        b[:, :, :2] = raw[:, :, [4, 6]]
-        b[:, :, 2:4] = raw[:, :, [11, 13]]
-        b[:, :, 4:6] = geometry.body_axes(raw)[1]
-        b[:, :, 7:10] = geometry.blade(raw)[0]
-        b[:, :, 19] = raw[:, :, 3]
-        p = np.rint(t["f"][1:, 4:10] * 1000) / 1000
-        b = np.rint(b * 1000) / 1000
+        p, b = replay_arrays(t)
         for m in windows(
             p,
             b,
@@ -161,9 +153,7 @@ def fast_carries(folder=DEFAULT, *, second=False):
         ):
             if open_ice(m):
                 segment = slice(m["start"], m["start"] + 30)
-                blade, puck = relative(p[segment], b[segment], m["actor"])
-                face = blade[:, 0] - puck[:, 0]
-                swaps = int(np.count_nonzero(np.diff(np.sign(face[np.abs(face) > 0.25]))))
+                swaps = blade_motion(p[segment], b[segment], m["actor"])["swaps"]
                 rows.append(dict(m, key=f"{leg['start']}.{j}", swaps=swaps))
     return dict(summary(rows), bladeSideSwitches25cm=sum(m["swaps"] for m in rows))
 
@@ -191,7 +181,9 @@ def main():
         ticks += len(t["ticks"])
         for e in leg["events"]:
             if e["event"] == "shot" and e["actor"] == actor:
-                k = (e["tick"] - 1) * 3 // 10
+                # A zero-based tick belongs to a 3,4,3 interval. Ticks 0–2
+                # use command 0, 3–6 command 1, and 7–9 command 2.
+                k = (3 * e["tick"] + 1) // 10
                 use = assigned[max(0, k - 7) : k + 1, 7]
                 print(
                     "Shift",
