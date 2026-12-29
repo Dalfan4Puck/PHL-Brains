@@ -99,14 +99,16 @@ function surface(j) {
   curve(g,[center,blade],palette.ink,ice?5:8);
   units(g,palette.ink,...center,ice?15:39,ice?2:5,"white");
   if(!ice)curve(g,[[center[0]-13,center[1]+6],[center[0],center[1]-14],[center[0]+13,center[1]+6]],"white",6);
-  units(g,"#91f0dd",...blade,ice?8:16,ice?4:6,palette.blade);
+  const height=body(c,k)[5]*.001;
+  units(g,height>.18?"white":"#91f0dd",...blade,ice?8:16,ice?4:6,palette.blade);
+  if(!ice)tag(g,"Blade  "+height.toFixed(2)+" m",24,77,palette.blade);
   units(g,palette.puck,...puck,ice?8:12,ice?2:4,"#fff");
   if(!ice&&(puck[0]<0||puck[0]>960||puck[1]<0||puck[1]>604)){
     tag(g,"Puck out of view",700,42,palette.puck);
   }
   if(isShot()) {
     const h=c.puck[k][1]*.001;
-    tag(g,"Height  "+h.toFixed(2)+" m",25,ice?574:77,palette.puck);
+    tag(g,"Puck  "+h.toFixed(2)+" m",24,ice?574:110,palette.puck);
   }
 }
 function isShot(){return kind==="aim"||kind==="wide";}
@@ -151,7 +153,10 @@ function stats() {
     const tr=table.insertRow(); tr.insertCell().textContent=label;
     for(const c of columns)tr.insertCell().textContent=text(c);
   }
-  $("population").textContent=(fast?"Only seconds at 6–8.2 m/s with an average of at least 3 m to the nearest opposing skater. ":"Every complete second of a controlled carry. ")+"The table covers the whole sample. Seconds from the same game are related.";
+  const speedNote=current.drill
+    ?"At 6–8.2 m/s. Human carries have an opposing skater at least 3 m away on average. The solo drill has no opponent. "
+    :null;
+  $("population").textContent=(fast?speedNote||"Only seconds at 6–8.2 m/s with an average of at least 3 m to the nearest opposing skater. ":"Every complete second of a controlled carry. ")+"The table covers the whole sample. Seconds from the same game are related.";
 }
 function address(){
   const p=new URLSearchParams({run:$("match").value,clip:kind,view:camera});
@@ -180,7 +185,7 @@ function selectClip(name){
   for(const j of sides) {
     const {metric:m,clip:c}=plays[j];
     const [label,id]=c.key.split(".");
-    $("who"+j).textContent=label+" · "+(j?"shift ":"part ")+(j?Number(id):Number(id)+1)+" · "+(c.frame/30).toFixed(2)+" s";
+    $("who"+j).textContent=j&&current.drill?"Start "+Number(id)+" · "+(c.frame/30).toFixed(2)+" s":label+" · "+(j?"shift ":"part ")+(j?Number(id):Number(id)+1)+" · "+(c.frame/30).toFixed(2)+" s";
     const info=$("facts"+j);info.replaceChildren();
     const details=isShot()?[["Skating",m.speed.toFixed(1)+" m/s"],["Distance",m.depth.toFixed(1)+" m"],["Puck speed",m.flight.toFixed(1)+" m/s"],["Flight",m.placed?"High / edge":m.target?"On target":"Off target"]]:
       [["Skating",m.speed.toFixed(1)+" m/s"],["Blade path",m.travel.toFixed(2)+" m"],["Side changes",m.changes],["Toward goal",(m.forward>0?"+":"")+m.forward.toFixed(1)+" m"]];

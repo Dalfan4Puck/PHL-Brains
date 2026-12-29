@@ -113,20 +113,25 @@ def crosses(tx, px):
     return int(np.count_nonzero(np.diff(np.sign(tx[same]))))
 
 
-def windows(p, b, roles, ids):
+def windows(p, b, roles, ids, *, solo=False):
     """Split each clear carry from the beginning into disjoint full seconds."""
     for first, stop, i in carries(p, b, roles):
         if i not in ids or stop - first < FPS:
             continue
         rivals = (roles > 0) & (roles < 3) & ((np.arange(10) // 5) != (i // 5))
-        if not rivals.any():
+        if not rivals.any() and not solo:
             continue
         for a in range(first, stop - FPS + 1, FPS):
             rows = slice(a, a + FPS)
             me = b[rows, i]
             blade, disk = relative(p[rows], b[rows], i)
             pace = geometry.length(me[:, 2:4]).mean()
-            dist = geometry.length(b[rows][:, rivals, :2] - me[:, None, :2]).min(1).mean()
+            # A solo drill has no opposing skater. Use the same out-of-rink distance as the sensors.
+            dist = (
+                geometry.length(b[rows][:, rivals, :2] - me[:, None, :2]).min(1).mean()
+                if rivals.any()
+                else 120.0
+            )
             lateral = blade[:, 0]
             motion = np.diff(lateral)
             signs = np.sign(motion[abs(motion) > 0.025])
@@ -204,7 +209,7 @@ def shot_rows(key, p, b, roles, ids):
         )
 
 
-def choices(rows, shots):
+def choices(rows, shots, *, solo=False):
     """Select a near-median carry, the clearest transfer, and two shot outcomes."""
     fast = [m for m in rows if open_ice(m)]
     if fast:
@@ -214,8 +219,11 @@ def choices(rows, shots):
         def central(m):
             return sum(((m[k] - middle[k]) / v) ** 2 for k, v in scales.items())
 
-        yield "usual", min(fast, key=central)
+        typical = min(fast, key=central)
+        yield "usual", typical
         keep = [m for m in fast if m["changes"]]
+        if solo and len(keep) > 1:
+            keep = [m for m in keep if m is not typical]
         if keep:
             yield "across", min(keep, key=lambda m: (-min(2, m["changes"]), -min(1, m["puck"]), central(m)))
     if rows:
@@ -227,17 +235,17 @@ def choices(rows, shots):
             yield label, min(selected, key=lambda m: (not m["placed"], abs(m["depth"] - 12), -m["flight"]))
 
 
-def review(stream):
+def review(stream, *, solo=False):
     """Collect short examples. Retain a compact array while picking across all plays."""
     rows = []
     shots = []
     tracks = {}
     for key, p, b, roles, ids in stream:
-        actions = list(windows(p, b, roles, ids))
+        actions = list(windows(p, b, roles, ids, solo=solo))
         for m in actions:
             m["key"] = key
         rows.extend(actions)
-        attempts = list(shot_rows(key, p, b, roles, ids))
+        attempts = [] if solo else list(shot_rows(key, p, b, roles, ids))
         shots.extend(attempts)
         for shot, items in [(False, actions), (True, attempts)]:
             for m in items:
@@ -246,7 +254,7 @@ def review(stream):
                 end = min(len(p), m["start"] + (30 if shot else 36))
                 tracks[id(m)] = (p[a:end, :3].copy(), b[a:end, :, :10].copy(), roles, a)
     reels = {}
-    for label, m in choices(rows, shots):
+    for label, m in choices(rows, shots, solo=solo):
         p, b, roles, a = tracks[id(m)]
         reel = clip(p, b, roles, dict(m, start=m["start"] - a), "depth" in m)
         reel["frame"] = m["start"]
@@ -272,14 +280,20 @@ def packaged():
     return json.loads(data[len(PRE) : -1])
 
 
-def embed(result):
+def embed(result, *, solo=False):
     """Write a self-contained film comparison using only verified numeric poses."""
     if not result["reels"]:
         raise ValueError("No full carry or visible shot. Try a longer match.")
     rows = dict(
         phl=packaged()["phl"],
         local=dict(
-            name="Your player", title="Local recording", note="Entry A in your recorded match.", data=result
+            name="Your player",
+            title="Local recording",
+            drill=solo,
+            note="Solo grip drill with fixed skating and no opponent."
+            if solo
+            else "Entry A in your recorded match.",
+            data=result,
         ),
     )
     payload = json.dumps(rows, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
