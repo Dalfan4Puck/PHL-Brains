@@ -332,6 +332,8 @@ def arrivals(found, rng):
                       for k in (who == i for i in range(len(inside)))])
     came = count[:, 0] > 0
     net = view(*(c(q, k) for k in ("x", "depth", "sideways", "inward")))
+    clear = (net >= VIEW) & ok["within 21.5 m"] & (c(q, "own") > 0)
+    sees = np.bincount(who[clear], minlength=len(inside)) >= 5
     best = np.array([net[k].max(initial=0) for k in (whole & (who == i) for i in range(len(inside)))])
 
     def fixed(names):
@@ -345,6 +347,8 @@ def arrivals(found, rng):
             "shooter, any pressure": {f"{k}+": share(count[:, 3] >= k, group, rng) for k in (1, 2, 3)},
             "net in view": dict(chances=int((best > 0).sum()), middle=round(float(np.median(best[best > 0])), 1),
                                 enough=int((best >= VIEW).sum()), share=share(best >= VIEW, group, rng)),
+            "sees the net": share(sees, group, np.random.default_rng(2)),
+            "chance once he sees it": share(best[sees] >= VIEW, group[sees], np.random.default_rng(3)),
             "shooter, under pressure": {f"{k}+": share(count[:, 2] >= k, group, rng) for k in (1, 2, 3)},
             "missing under pressure": {k: round(float(1 - m[held, i].mean()), 3) for i, k in enumerate(ok)},
             "chance if a rival came": {"now": fixed(()), "feet always right": fixed(FEET),

@@ -60,6 +60,7 @@ Codex gave us the exact conditions under which its shooter may start. One decisi
 | Our main measure | 15% [14, 16] | 26% [15, 36] |
 
 - **When a bot gets a chance, there is little net to shoot at.** The middle chance shows 3.8 degrees of it, and 10.9 for people.
+- **Most of the gap is that a bot never sees the net.** People have it in view, with the puck, for at least five decisions in 51% of their entries [50, 53]. Bots do in 17% [9, 28]. Once a person sees it, a chance follows in 72%. For bots it is 40% [10, 70], but that is only 10 entries.
 - **Net in view pays.** People put 32% of their hard shots on target with less than 9 degrees in view, 39% from 9 to 12, 46% from 12 to 20 and 59% beyond that.
 - **Our main measure misses this.** We fixed it before we looked: a slightly narrower pose, held for three decisions in a row, with a rival blade within 3 metres of the puck. By that measure the bots are not behind people at all. So we keep it, and do not trust it alone.
 - **What is missing most often** with a rival near is the angle between the puck and the net. It is too small in 48% of the decisions of bots and 52% of those of people. Next comes the blade, which is not behind the puck in 50% and 43%.

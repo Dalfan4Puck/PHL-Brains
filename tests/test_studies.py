@@ -82,6 +82,9 @@ class StudiesTest(TestCase):
                            ("Our main measure", lambda r: r["main measure"])):
             self.has("approach", f"| {name} | " + " | ".join(
                 "{:.0f}% [{:.0f}, {:.0f}]".format(*(100 * v for v in cell(r))) for r in (people, bots)) + " |")
+        self.has("approach", *("{:.0f}% [{:.0f}, {:.0f}]".format(*(100 * v for v in r[k])) for r, k in (
+            (bots, "sees the net"), (bots, "chance once he sees it"))),
+            "in {:.0f}% of their entries [{:.0f}, {:.0f}]".format(*(100 * v for v in people["sees the net"])))
         tapes = study["shooter on recordings"]
         rows = [[r[k] for k in ("chances", "net_in_view", "would_shoot")] for r in tapes.values()]
         self.has("approach", "| All eleven series | {:.1f} | {} | {} | {} |".format(

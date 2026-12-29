@@ -1629,6 +1629,16 @@
      0.395
     ]
    },
+   "sees the net": [
+    0.513,
+    0.496,
+    0.531
+   ],
+   "chance once he sees it": [
+    0.72,
+    0.7,
+    0.74
+   ],
    "shooter, under pressure": {
     "1+": [
      0.193,
@@ -1706,6 +1716,16 @@
      0.14
     ]
    },
+   "sees the net": [
+    0.172,
+    0.086,
+    0.283
+   ],
+   "chance once he sees it": [
+    0.4,
+    0.1,
+    0.7
+   ],
    "shooter, under pressure": {
     "1+": [
      0.241,
