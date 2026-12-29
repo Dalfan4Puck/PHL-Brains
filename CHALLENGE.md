@@ -23,19 +23,23 @@ We want real hockey on the way there. Win the puck. Keep it through a turn. Find
 
 ## Milestones
 
-We start with one skater and add people. Each step keeps what the last one won.
+**The goal has grown.** We want one neural network that plays every situation and wins: one against one, five against five, four against one, one against four, with and without the puck. These are the steps, in this order.
 
-| | Milestone | Needs the game | Status |
-|--:|---|---|---|
-| 1 | Win more loose pucks than Edge in 1v1 | Yes | **Shown once.** [Gather](examples/GATHER.md), 18 starts from both sides. Nobody else has rerun it |
-| 2 | Keep them. Lose far fewer pucks that nobody was taking | Yes | **Shown once.** [Cradle](research/cradle/README.md) had the puck 16 seconds a minute against Gather's 7, ahead on 16 of 18 starts it was not built on |
-| 3 | Turn a carry into more shots on target, without losing control time | Yes | **The next big one.** Cradle has the puck twice as long and got 8 shots on target to Gather's 7. [Holding far shots](research/when_to_shoot/README.md#what-happened-in-the-game) was not enough. He also has to [carry the puck up the ice](research/up_ice/README.md) and [arrive where he sees the net](research/approach/README.md). With [learned hands and new feet](research/entries/README.md) he turns to the net and keeps the puck. [Drive](examples/drive/README.md), a learned shooter, has scored once in 12 shifts. He is rarely in a pose to use it. [Finish](examples/finish/README.md) sees the goalie and knows which moments are worth a shot. It has not played yet |
-| 4 | Win loose pucks with teammates on the ice, 2v2 and 5v5 | Yes | **Shown once.** [Gather Lines](research/line_pickup/README.md) was first to 70% of its loose pucks on six starts of 2v2 and to 56% on 18 of 5v5. Edge had 38% and 41% |
-| 5 | A practice rink without the game that ranks brains the way the game does | No | In progress. [The pond](benchmarks/pond/README.md) sees large gaps, not small ones |
-| 6 | 120 new match starts | To play them | [List ready](research/more_starts/README.md). It still needs [a new runner version](research/more_starts/CUTTING.md#a-new-benchmark-version) |
-| 7 | A [supported](BENCHMARK.md#words-for-a-result) gain in time in control over Edge, against Rush, in 5v5 | Yes | **Tried once, not shown.** Gather Lines [gained 0.7 points](research/line_pickup/README.md#what-happened-in-the-game) over 36 shifts (p = 0.89). [Cradle Lines](research/cradle_lines/README.md) had 9 points more than Edge on the six D starts. So had Gather Lines before, and it did not last |
-| 8 | The same gain confirmed by a second person on new starts | Yes | Open |
-| 9 | A forward whose team scores more | Yes | Open |
+| | Step | Against | Takes | Status |
+|--:|---|---|--:|---|
+| 1 | Know how good the house player is, the bot that comes with the game kit | our best older players | 120 shifts | **Done.** [3 goals each](research/teamplay/STOCK.md). Alone he loses the puck, with mates he passes well |
+| 2 | Use the extra man: with four or three against one, score in 4 of 12 shifts | the house player | 24 shifts | **Next.** Today 0 of 24, for everybody |
+| 3 | One network plays all ten line-ups and gets 50 of 100 goals | the house player | 100 goals | [Being built](research/brain/README.md) |
+| 4 | Better: 60 of 100 goals, and in no line-up fewer than 45 | the house player | 200 goals | Open |
+| 5 | Its team wins on full lines, 60 of 100 goals | the house player | 200 goals | Open |
+| 6 | Somebody else gets the same answer, on another computer and from starts that nobody has used | the house player | 200 goals | Open. There is [a list of 240 starts](research/more_starts/README.md), 35 of them lie in games that stay closed and need others |
+| 7 | Better than people, 60 of 100 goals | ten people who play well | 200 goals | Open |
+
+**The ten line-ups,** always with goalies: 1v1, 2v1, 2v2, 3v1, 3v2, 3v3, 4v1, 4v2, 4v3 and 5v5. Every start is played twice with the sides swapped, so a 4v1 is a 1v4 too. **Only goals win a step.** Shots, passes and time with the puck help to find out what went wrong.
+
+**Why goals and not shifts?** Bots score rarely, in the ten line-ups once in 20 shifts of half a minute. At that rate 100 goals are 2,000 shifts, 22 hours of the game. A player that scores more often is measured faster. [How many goals show what](research/sample_size/README.md)
+
+**What single players have reached so far, each shown once and repeated by nobody outside:** [Gather](examples/GATHER.md) wins more loose pucks than Edge, [Cradle](research/cradle/README.md) keeps them for 16 seconds a minute against Gather's 7, and [Gather Lines](research/line_pickup/README.md) was first to 70% of its loose pucks in 2v2 and to 56% in 5v5. **More time with the puck is no longer a goal of its own.** Alone against four, one of our players kept it for 59 seconds of three minutes and did not shoot once.
 
 ## Open questions
 
