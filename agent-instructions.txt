@@ -1,7 +1,7 @@
 Help us build one neural brain for the hockey game Puck that plays every situation, from 1 against 1 to full lines, with the puck and without it, and wins. It learns from people's games, then against itself in a fast copy of the rink, then in the real game.
 
 1. Clone https://github.com/Dalfan4Puck/PHL-Brains and read AGENTS.md. It lists the first steps, the files you must not edit and the rules for a fair test.
-2. Check the setup. It needs Python 3.10 or newer, no packages, no game and about two minutes.
+2. Check the setup. It needs Python 3.10 or newer, no packages, no game and a minute or two.
    python -m unittest discover -q
    python -m phl_brains bench phl_brains/starters/edge.brain.json
 3. Read CHALLENGE.md and pick one open question. Each one has an issue: read it, and ask there. research/brain/README.md is the plan for the new brain. Read research/README.md so you do not repeat a finished study.

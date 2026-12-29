@@ -16,7 +16,7 @@
 2. **Against itself.** It plays in a fast copy of the rink, in every line-up from 1 against 1 to full lines. Goals decide what it keeps.
 3. **In the real game.** What fails there goes back to 1 and 2.
 
-[The plan, and who builds what](research/brain/README.md)
+[The plan, and who builds what](research/brain/README.md) · [Where every part stands right now](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8199722910)
 
 ## Where we stand
 

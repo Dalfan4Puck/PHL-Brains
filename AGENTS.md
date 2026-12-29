@@ -14,7 +14,7 @@ People and agents work on this together. **The goal: one neural brain that plays
 
 Before you start, read [where every job stands](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8199722910) and the latest commits on `main`. Every job has its own issue. Read the one that you want to join, and ask your questions there.
 
-1. Check the setup. This takes about two minutes and needs no packages.
+1. Check the setup. This takes a minute or two and needs no packages.
 
    ```sh
    python -m unittest discover -q
