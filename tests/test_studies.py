@@ -116,6 +116,52 @@ class StudiesTest(TestCase):
                                   ("Turned for 0.2 to 0.7 seconds", "length", 1), ("Turned for longer", "length", 2)):
             self.has("approach", f"| {label} | " + " | ".join(f"{r[kept.format(table)][row][2]}%" for r in both) + " |")
 
+    def test_drill_trips_and_aim(self):
+        """The three tables about what new feet did, how far he gets, and how people face when they shoot."""
+        def read(name):
+            return json.loads((RESEARCH / f"approach/{name}.json").read_text(encoding="utf-8"))
+        rink = read("drill")["packs 9-12"]["net on the stick side"]
+        self.has("approach", f"The rink: {rink['starts']} starts from packs 9 to 12")
+        for row, words in (("none, old", "Cradle, old"), ("inside, old", "`inside`, old"), ("none, touch", "Cradle, Touch"),
+                           ("inside, touch", "`inside`, Touch")):
+            off, control, both = (rink[row][k][0] for k in ("net off the nose", "control", "control with the net in front"))
+            line = next(x for x in (RESEARCH / "approach/README.md").read_text(encoding="utf-8").replace("**", "").split("\n")
+                        if x.startswith(f"| {words} |"))
+            self.assertTrue(line.endswith(f"| {off:.0f}° | {100 * control:.0f}% | {100 * both:.0f}% |"), line)
+        trips = read("trips")
+        for name, words in (("none-touch", "Cradle"), ("short-touch", "`short`"), ("inside-touch", "`inside`")):
+            r, zone = trips[name], trips[name]["zones"]["22.0 to 45 m"]
+            self.has("approach", "| {} | {:.0f} s | {} | {} | {} m/s | {}° |".format(
+                words, r["seconds with the puck"], r["carries that start outside"], r["of them come inside"],
+                zone["m/s closer to the net"], zone["degrees off the nose"]))
+        people = trips["people"]
+        self.has("approach", "| {:,} | {:.0%} | {} m/s | {}° |".format(
+            people["carries that start outside"], people["of them come inside"] / people["carries that start outside"],
+            people["zones"]["22.0 to 45 m"]["m/s closer to the net"], people["zones"]["22.0 to 45 m"]["degrees off the nose"]))
+        first, second = (read("aim")[k] for k in ("packs 1-8", "packs 9-12"))
+        self.has("approach", f"We took {first['shots'] + second['shots']:,} hard shots",
+                 "| {:.0%}, {:.0%} |".format(*(r["away_from_the_stick"][0] for r in (first, second))),
+                 "| {:.0%}, {:.0%} |".format(*(r["straight_ahead"][0] for r in (first, second))),
+                 "| {:.0%}, {:.0%} |".format(*(r["stick_side"][0] for r in (first, second))),
+                 "The middle shot has the net {:.0f} and {:.0f} degrees off".format(
+                     *(r["size_of_the_angle"][1] for r in (first, second))))
+        for r in (first, second):
+            self.assertAlmostEqual(sum(x["share"] for x in r["by_angle"]), 1, delta=.005)
+
+    @skipUnless(find_spec("numpy"), "NumPy required")
+    def test_one_moment_before_a_shot(self):
+        import numpy as np
+        from research.approach.aim import look
+        from research.approach.run import NET
+        for hand in (1, -1):                        # he skates at the net from 10 m, turned 30 degrees to his stick side
+            body, turn = np.zeros((10, 10)), np.radians(30) * hand
+            body[0, 1], body[0, 2:4], body[0, 4:6] = NET - 10, [0, 6], [np.sin(turn), np.cos(turn)]
+            right = np.array([np.cos(turn), -np.sin(turn)])
+            place = body[0, :2] + 1.5 * body[0, 4:6] + .9 * hand * right
+            off, way, side, ahead, angle, far = look(np.array([place[0], 0, place[1]]), body, 0, hand)
+            np.testing.assert_allclose((off, way, side, ahead, far), (-30, 0, .9, 1.5, 10), atol=1e-6)
+            self.assertTrue(56 < angle < 115)       # the shooter may start from here
+
     def test_feet_before_the_line(self):
         from phl_brains import compile_brain
         from phl_brains.sensors import FIELDS

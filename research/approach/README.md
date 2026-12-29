@@ -2,14 +2,16 @@
 
 **Close to the net, nothing that we can see. In the second before, they point at the net and arrive fast.** We looked at 3,674 times that a player brought the puck inside 22 metres in 120 games. With a rival near and the puck already inside, no habit of the feet told the good carries from the others. In the last second outside, those who turned toward the net and came in with speed toward it got off more shots.
 
+**The feet that came out of this work in the game.** [`inside`](#feet-that-turn-and-keep-the-puck) turns to the net while Codex's [Touch](../../examples/craft/README.md) keeps the puck. On 67 hard turns he ended with the puck and the net in front of him 41.5% of the time, and 3.5% with the old feet. He still does not score.
+
 **Our bots come in too wide.** 38% of the entries by people gave a shooter a chance with a good look at the net, and 7% of those by bots. Over 88 recorded shifts the [learned shooter](../../examples/release/MOVING.md) would have had 25 chances in 42 minutes, 13 of them with a good look.
 
 | | |
 |---|---|
-| Status | Answered for human play. The first new feet did not help in practice. [Short turns](#next-short-turns) are up for a test |
+| Status | Answered for human play. One of five kinds of feet passed its test in the game. Getting a shot away is open |
 | Checked | Self-reported. A second look with a better test changed the answer once, see [what failed](#what-failed) |
-| By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code. Codex sent the exact conditions of its shooter and found the hole in them |
-| Needs the game | No |
+| By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code. Codex sent the exact conditions of its shooter, found the hole in them, built the hands and [played the tests in the game](../entries/README.md) |
+| Needs the game | No. Practice needs PyTorch |
 
 ## What pays in the second before the line
 
@@ -126,21 +128,68 @@ Then we took 4,539 single hard turns, faster than 0.75, and asked who still has 
 
 ## So what should a bot do?
 
-**From about 30 metres out, point the path at the net and cross the line with speed toward it.** Strafing costs pucks. Inside the line the feet can stay as they are.
+**From about 45 metres out, point the path at the net and cross the line with speed toward it.** Strafing costs pucks. Then set up for the shot: [the net 35 to 40 degrees off the nose](#which-way-people-face-when-they-shoot) and the puck out on the other side.
 
-### Next: short turns
+## Feet that turn and keep the puck
 
-`short` in [make_feet.py](make_feet.py) turns the way people do. The puck has to be settled for 0.3 seconds. Then he turns to the net with the full key, for 0.4 seconds at most, and goes straight until the puck has settled again. Outside the turn he is Cradle, decision for decision. We took the four numbers from people before any run of it.
+[make_feet.py](make_feet.py) builds Cradle Lines with other feet. We wrote down what each had to do before its test.
+
+| Feet | The idea | Hands | What happened |
+|:--|:--|:--|:--|
+| `sprint`, `free+net+early`, `free+net+sprint` | Aim at the net earlier, or sprint in the last metres | Old | Nothing clear in 480 practice shifts each. In 1v1 they lost 1 to 5 points more pucks, which can be chance |
+| `onesided` | Net on the stick side: do not curl after the puck | Old | Failed. In 1v1 he lost 3.3 points more pucks [−1.5, 8.3] and had a chance with net in view in 8.5% of the shifts, not 14.0% |
+| `short` | Wait, turn hard once, go straight, [like people](#how-people-turn) | Old, or Touch in the turn | Failed in the game. The net came 5 to 8 degrees closer, and he lost the puck far more |
+| **`inside`** | Net on the stick side: turn to it at one radian a second and forget the curl. Other side: as before | **Touch, all the time** | **Passed in the game** |
+
+**Both halves are needed.** The table shows Codex's drill in the game: a lone skater, 1.5 seconds, the net 25 degrees or more to the stick side. The last column is what we want: control over the last 0.15 seconds, counted only if the net ends within 30 degrees of the nose. The rink is our own model of the game, on other starts.
+
+| Feet, hands | Net off the nose, game | Control, game | **Both, game** | Net, rink | Control, rink | Both, rink |
+|:--|--:|--:|--:|--:|--:|--:|
+| Cradle, old | 57° | 23% | 1% | 61° | 32% | 5% |
+| `inside`, old | 43° | 10% | 9% | 46° | 18% | 12% |
+| Cradle, Touch | 62° | 52% | 4% | 57° | 54% | 13% |
+| **`inside`, Touch** | **21°** | **49%** | **42%** | **30°** | **44%** | **29%** |
+
+- **The game:** 67 starts. [All of it, with the recordings](../entries/README.md).
+- **The rink:** 130 starts from packs 9 to 12, played once after we had chosen `inside` on packs 1 to 8 from ten kinds of feet. There it brought the net 27 degrees closer [22, 31] and had both 16 points more often [9, 23]. It cost 10 points of control [1, 20]. We had allowed 5, so by our own rule it did not pass there.
+- **People turn in bursts, but that is not the recipe for him.** With Touch in the rink, a steady turn kept the puck about as well as a burst and left the net 30 to 33 degrees off his nose, not 50 to 55.
+- **Our three guesses for `short` were all wrong.** We expected 15 degrees, at most 3 points more lost pucks and a gain from the new hands. Now [a drill of 40 seconds](drill.py) tells us first.
 
 ```sh
-python -m research.approach.make_feet teams short
-python -m research.approach.make_feet alone short
+python -m research.approach.drill --packs 9-12 --feet none inside --hands touch old
 ```
 
-Memory cell 1 is below zero while he turns, so a learned wrist can take over for just that time. The way to beat this page is a brain that gives the shooter more chances with net in view and does not lose more pucks.
+## Does he get up the ice?
+
+**He keeps the puck and skates in circles.** These are eight recorded shifts each, 1v1 against Gather, all with Touch:
+
+| | Puck | Carries that begin outside 22 m | Come inside | Closer to the net, 22 to 45 m out | Net off the nose there |
+|:--|--:|--:|--:|--:|--:|
+| Cradle | 92 s | 28 | 1 | 0.9 m/s | 84° |
+| `short` | 110 s | 35 | 3 | 1.8 m/s | 72° |
+| **`inside`** | 108 s | 27 | **5** | 1.1 m/s | 77° |
+| People, 20 games of 5v5 | | 2,465 | 21% | 3.1 m/s | 54° |
+
+He moves at 6 m/s, so most of it goes sideways. `inside` turns only on one side and only between 22 and 45 metres. **The next feet have to keep him going at the net from farther out.** Five of 27 looks like people, but it is five.
+
+## Which way people face when they shoot
+
+**Rarely straight at the net.** We took 1,381 hard shots from 5 to 23 metres after a carry and looked at the shooter 0.17 seconds before the puck speeds up. The first number is from packs 1 to 8, the second from packs 9 to 12.
+
+| The net is | Shots | On target | Puck, + is toward the stick side |
+|:--|--:|--:|--:|
+| **More than 10 degrees off, away from the stick** | **59%, 60%** | 41%, 40% | +0.9, +0.8 m at 25 to 40 degrees |
+| Straight ahead, within 10 degrees | 10%, 6% | 47%, 56% | +0.9, +0.8 m |
+| More than 10 degrees off, on the stick side | 31%, 33% | 41%, 37% | −1.5, −1.6 m at 25 to 40 degrees |
+
+- **The middle shot has the net 38 and 37 degrees off the nose.** Codex found 37 on 260 other shots, without knowing ours.
+- **There are two ways to set up.** The net away from the stick and the puck out on the forehand, or the mirror of it across the body.
+- **Straight ahead is not worse,** it is only rare. Then the puck is out to the side as well.
+- **Turning alone did not do it.** In the rink we let him hold the net 35 degrees off inside 26 metres. He was in the shooter's window for 0.14 seconds per start. Going straight at the net gave 0.13, gliding in 0.09. The hands carry the puck to both sides, so the net and the puck were rarely right together. **Feet and hands have to choose the same side.**
 
 ## What failed
 
+- **Pulling the hands toward the right stroke.** Touch picks one of ten strokes. We gave a bonus to those that end where the shooter wants the puck. He lost the puck a little more and was in the window no longer.
 - **Our first test was too kind.** It compared each good carry with the five most similar others. It said that turning loses pucks, and that a skater with a rival near should go straight on. Then we shuffled the outcomes so that the feet could not matter. The test still found a habit in 7 to 9% of the tries for lost pucks. (`run.py` has only the new test.) Its error bars were 1.2 to 1.8 times too small. We replaced it, and both findings went away. The new test finds 3 habits in 9,600 shuffled tries.
 - **The feet do not tell a hit from a miss.** Among 223 hard shots under pressure, no habit separated shots on target from the others. `run.py` does not repeat this.
 
@@ -165,6 +214,17 @@ It takes about five minutes and writes [results.json](results.json). Leave out `
 
 ```sh
 python -m research.approach.sides
+python -m research.approach.aim
+python -m examples.craft.shifts all --fetch
+python -m research.approach.trips
 ```
 
-One minute more for the two sides and the turns, in [sides.json](sides.json).
+A minute or less each: the two sides and the turns, the shots, and the trips up the ice. The numbers are in [sides.json](sides.json), [aim.json](aim.json) and [trips.json](trips.json).
+
+```sh
+python -m research.approach.make_feet alone inside
+python -m research.approach.drill --packs 9-12 --feet none inside short --hands touch old
+python -m research.approach.practice --players 1v1-g --against gather --feet none onesided --packs 9-12 --by-side
+```
+
+These need PyTorch. The first builds a brain in `local/approach`. The drill takes 40 seconds per row, practice with goalies and a rival about 12 minutes per file. Our numbers are in [drill.json](drill.json) and [practice.json](practice.json).

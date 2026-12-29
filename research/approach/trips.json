@@ -1,0 +1,90 @@
+{
+ "none-touch": {
+  "seconds with the puck": 91.6,
+  "carries that start outside": 28,
+  "of them come inside": 1,
+  "zones": {
+   "0 to 22.0 m": {
+    "seconds": 14.7,
+    "m/s closer to the net": 0.7,
+    "degrees off the nose": 85
+   },
+   "22.0 to 45 m": {
+    "seconds": 37.7,
+    "m/s closer to the net": 0.9,
+    "degrees off the nose": 84
+   },
+   "45 to 99 m": {
+    "seconds": 39.3,
+    "m/s closer to the net": 1.5,
+    "degrees off the nose": 72
+   }
+  }
+ },
+ "short-touch": {
+  "seconds with the puck": 110.5,
+  "carries that start outside": 35,
+  "of them come inside": 3,
+  "zones": {
+   "0 to 22.0 m": {
+    "seconds": 13.7,
+    "m/s closer to the net": 2.1,
+    "degrees off the nose": 68
+   },
+   "22.0 to 45 m": {
+    "seconds": 39.9,
+    "m/s closer to the net": 1.8,
+    "degrees off the nose": 72
+   },
+   "45 to 99 m": {
+    "seconds": 56.8,
+    "m/s closer to the net": 1.8,
+    "degrees off the nose": 68
+   }
+  }
+ },
+ "inside-touch": {
+  "seconds with the puck": 107.7,
+  "carries that start outside": 27,
+  "of them come inside": 5,
+  "zones": {
+   "0 to 22.0 m": {
+    "seconds": 26.7,
+    "m/s closer to the net": 1.4,
+    "degrees off the nose": 69
+   },
+   "22.0 to 45 m": {
+    "seconds": 44.6,
+    "m/s closer to the net": 1.1,
+    "degrees off the nose": 77
+   },
+   "45 to 99 m": {
+    "seconds": 36.4,
+    "m/s closer to the net": 1.7,
+    "degrees off the nose": 72
+   }
+  }
+ },
+ "people": {
+  "seconds with the puck": 11144.0,
+  "carries that start outside": 2465,
+  "of them come inside": 511,
+  "zones": {
+   "0 to 22.0 m": {
+    "seconds": 2284.4,
+    "m/s closer to the net": 2.1,
+    "degrees off the nose": 66
+   },
+   "22.0 to 45 m": {
+    "seconds": 3711.2,
+    "m/s closer to the net": 3.1,
+    "degrees off the nose": 54
+   },
+   "45 to 99 m": {
+    "seconds": 5148.4,
+    "m/s closer to the net": 0.7,
+    "degrees off the nose": 80
+   }
+  }
+ }
+}
