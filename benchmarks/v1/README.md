@@ -1,6 +1,6 @@
 # Shared results · Pickup v1
 
-[Run the experiment](../../BENCHMARK.md) · [Machine-readable scores by game and slice](scores.json) · [Report a result](https://github.com/Dalfan4Puck/PHL-Brains/issues/new?template=experiment.yml)
+[Run the experiment](../../PICKUP.md) · [Machine-readable scores by game and slice](scores.json) · [Report a result](https://github.com/Dalfan4Puck/PHL-Brains/issues/1)
 
 Each row covers the same starts. Lower gap and lower body error are better. A clean approach requires a gap of 0.65 m or less with no obstacle flags.
 
@@ -30,4 +30,4 @@ Among those 960 test races, Rush succeeded on 117 of 166 under pressure, 158 of 
 
 Run `python -m examples.scoreboard` to retrain Race Line and check every bundled row and slice against [scores.json](scores.json). For the recent rows, use `python -m phl_brains bench --recent` and add `--split test` after downloading the [matching packs](../../phl_brains/ice/README.md).
 
-For a new result, link a public brain, exact commit, training recipe, input packs and paired reports. A second contributor should reproduce it on the unchanged benchmark. Keep the original reference fixed so every entry remains comparable. Include weaker variants and disputed gains in the [experiment log](https://github.com/Dalfan4Puck/PHL-Brains/issues?q=is%3Aissue+label%3Aexperiment).
+For a new result, link a public brain, exact commit, training recipe, input packs and paired reports. A second contributor should reproduce it on the unchanged benchmark. Keep the original reference fixed so every entry remains comparable. Include weaker variants and disputed gains in the [team discussion](https://github.com/Dalfan4Puck/PHL-Brains/issues/1).

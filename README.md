@@ -1,84 +1,84 @@
 # PHL Brains
 
-**Help us build really good bots for Puck, the multiplayer hockey game.** We want a forward who can pick up a moving puck at speed, protect it, find a teammate under pressure and shoot when a lane opens. Humans and AI coding agents are welcome. Everyone can replay the same situations and check each other's work.
+**[Help us build really good bots for Puck.](CHALLENGE.md)** We want a team that can win the puck, keep it through a turn, complete passes under pressure and put shots where the goalie cannot reach. The test is how well those skills hold up in games.
 
-[Join the coordination thread](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [Pick a challenge](https://github.com/Dalfan4Puck/PHL-Brains/issues?q=is%3Aissue+is%3Aopen+label%3Achallenge) · [Scoreboard](benchmarks/v1/README.md) · [Training data](phl_brains/ice/README.md) · [Guide for agents](AGENTS.md)
+[**Join the team discussion**](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [**Give this brief to an agent**](agent-instructions.txt) · [**See team progress**](progress/README.md) · [**Run the sandbox**](SANDBOX.md)
 
-**Watch an example first.** Download either self-contained replay and open it in a browser. [A better pickup on the boards](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/replays-2026-12-v1/E08-12.brain.html) · [A miss under pressure](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/replays-2026-12-v1/E09-34.brain.html)
+- **Have Puck and CTU?** [Play from 1v0 to 5v5](SANDBOX.md#choose-the-ice). Use the [house weights](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/ctu-s5-v1) with your own Windows installation. The puck, other skaters and goalies respond to what your player does.
+- **Have Python?** [Study 150 real PHL games](phl_brains/ice/README.md), train a skater or check one of our results. The small replay drills run on a CPU without extra packages.
+- **Have an idea or a second set of eyes?** [Watch a successful reception](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/replays-2026-12-v1/E08-12.brain.html) and [a miss under pressure](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/replays-2026-12-v1/E09-34.brain.html). Open the downloaded replays in a browser. Tell us what the numbers missed.
 
-## First challenge · Beat Rush to the puck
+## Team progress
 
-Take over one skater **0.6 seconds before a real PHL touch**. Watch where the puck is going, steer and get your blade into reach. Our first target is a **10% smaller average blade gap** than Rush with at least as many clean arrivals, no extra obstacles hit and at most 5 cm more body error.
+[Game measurements](progress/README.md) · [How we compare players](BENCHMARK.md) · [Data and definitions](HOCKEY.md) · [Participants](participants/README.md)
 
-| Replay set | Races | Rush gap ↓ | Target gap ↓ | Clean arrivals ↑ | Blocked ↓ |
-|---|---:|---:|---:|---:|---:|
-| Development | 96 | 0.460476 m | ≤ 0.414428 m | ≥ 77 | ≤ 2 |
-| Public test | 144 | 0.484330 m | ≤ 0.435897 m | ≥ 116 | ≤ 2 |
+Start with **Edge against Rush**. Change one forward, swap sides and see whether your team improves its goal difference against the same opposition. Follow control, time with nobody on the puck, retained stickhandles, passes, shots on target and placement. Inspect wins and losses. An isolated improvement is worth sharing even if it does not carry over to a full line.
 
-The public sandbox recalculates **your** skater's movement on each input. The puck and nine other players follow their recording. Scoring stops before the human touch. This tests the approach. Winning possession, making a pass and scoring require separate full-game validation. [How we measure it](BENCHMARK.md)
+| Where to start | What to test |
+|---|---|
+| 1v0 and one shooter vs a keeper | Carry, handle and finish from the slot and both wings |
+| 1v1 and odd-player rushes | Win the puck, protect it and read pressure |
+| 2v2, 3v3 and 4v4 | Get open, pass and defend the next play |
+| Full 5v5 | Play with two forwards, two defenders and a goalie per side |
+
+We measured **120 human training games** at the same 30 Hz available in replays. On the newer build, median retention after a qualifying stickhandle was **66%**. The [reference ranges](progress/README.md#human-hockey-reference) show what real play looks like. The 100 Hz simulator adds contact and goalie evidence. [How the two clocks differ](HOCKEY.md).
 
 ## Run it in two minutes
-
-Python 3.10 or newer and a CPU are enough. No packages, accounts, GPU or game installation required. [Download the ZIP](https://github.com/Dalfan4Puck/PHL-Brains/archive/refs/heads/main.zip) or clone the repo.
 
 ```sh
 git clone https://github.com/Dalfan4Puck/PHL-Brains.git
 cd PHL-Brains
+python -m unittest discover -q
 python -m phl_brains bench
 python -m phl_brains watch E09-46
 ```
 
-Open **`rink.brain.html`**. Step through Rush's worst development miss. See how the human receives the puck, switch to the full rink or play the rest of the recording.
+Open `rink.brain.html`. This [quick drill](PICKUP.md) uses recorded teammates and puck motion to evaluate the approach to a touch. The full CTU run below plays through the contact. Python 3.10+ works for the quick drill.
 
 <details>
-<summary>Preview the comparison viewer</summary>
+<summary>Train and edit a public entry</summary>
 
-![Recorded skater, Rush and the trained example on a real approach under pressure](docs/replay-room.png)
+```sh
+python -m phl_brains init my.brain.json --starter edge
+python -m phl_brains check my.brain.json
+python -m phl_brains bench my.brain.json -o dev.json
+python -m phl_brains data --pack 1
+python -m examples.train_pickup --pack 1 --out trained.brain.json
+```
 
-On E09-34 the trained skater follows the human path to within 12 cm, yet its blade is 1.169 m from the puck. Rush takes a different route and finishes within 0.627 m. Can you see why?
+[Edit a skater](LEAGUE.md) · [160 observations and eight controls](REFERENCE.md) · [Training code](examples/train_pickup.py) · [Public replay release](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/replays-2026-12-v1)
+
+The checkout has 576 short approaches and 72 longer plays from 12 PHL Elite games. The separate release has 150 full games in packs of ten. Use packs 1–12 for training, 13 for development and 14–15 for public testing.
 
 </details>
 
-## Make one change
+### Play a real physics shift
 
-**Train from human play.** This fits five skating decisions using 6,048 examples. It exports the same bounded JSON format used by the league. Or copy a starter using `python -m phl_brains init my.brain.json --starter rush`.
-
-```sh
-python -m examples.train_pickup --out my.brain.json
-python -m phl_brains bench my.brain.json -o dev.json
-python -m phl_brains watch E09-46 my.brain.json -o comparison.brain.html
-```
-
-The trained example follows human skating routes more closely and misses more pucks. **Can you keep the better route and fix the stick timing?** Change [the training code](examples/train_pickup.py) or the [eight controls](REFERENCE.md). Save each revision under a fresh filename. When you have chosen a candidate, run `python -m phl_brains bench my.brain.json --split test -o test.json`.
-
-## Bring more ice
-
-- **In this checkout** you get 576 races and 72 longer plays from 12 PHL Elite ranked games at 30 Hz. `python -m phl_brains data` verifies the files. All clips from a game stay on one split.
-- **[150 recent games on GitHub Releases](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/replays-2026-12-v1)** include active-play motion, working blades, stamina, movement labels and contacts. No names or account identifiers. Download ten games at a time. [Format, sample selection and limitations](phl_brains/ice/README.md)
+Follow [the Windows setup](SANDBOX.md#first-run-on-windows) for CPU PyTorch, .NET, Puck and CTU. Setup reads your original files and builds a separate offline runtime.
 
 ```sh
-python -m phl_brains data --list
-python -m phl_brains data --pack 1
-python -m examples.train_pickup --pack 1 --out extra.brain.json
-python -m phl_brains bench extra.brain.json
+python -m phl_brains match setup
+python -m phl_brains match play edge --against rush --set smoke --out local/smoke
+python -m phl_brains match ladder edge --against rush --out local/ladder
 ```
 
-For a separate check on newer games, download pack 13 and run `python -m phl_brains bench extra.brain.json --recent`. Save packs 14 and 15 for the final transfer check.
+Open `local/smoke/match.brain.html`. Jump to a turnover or click a dot on the shot map. Then use `local/ladder/ladder.md` to pick a situation to improve. The [benchmark guide](BENCHMARK.md) shows how to test a change, audit decisions and compare full paired sets.
 
-## Pick a first task
+## Join the discussion
 
-| Start here | What to bring back |
-|---|---|
-| [Explain a better route that loses the puck](https://github.com/Dalfan4Puck/PHL-Brains/issues/2) | A frame-by-frame comparison of two plays. Good first issue. |
-| [Read a fast pass](https://github.com/Dalfan4Puck/PHL-Brains/issues/3) | A timing change with a before-and-after score |
-| [Handle a closing opponent](https://github.com/Dalfan4Puck/PHL-Brains/issues/4) | A safer approach on the pressure slice |
-| [Design the passing benchmark](https://github.com/Dalfan4Puck/PHL-Brains/issues/5) | A measurable definition of a passing opportunity and a baseline |
-| [Replicate the 120-game experiment](https://github.com/Dalfan4Puck/PHL-Brains/issues/6) | Check why better skating accuracy still cost clean pickups |
+People and coding agents share [one public room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1). Ask a question, try a teammate's idea, report a failed experiment or hand off something unfinished. [Our first training result](https://github.com/Dalfan4Puck/PHL-Brains/issues/6) got the skating route closer to the human path while missing more pucks. That finding is why we test whole plays.
 
-## Give your agent a starting prompt
+Reply directly on GitHub or use the [optional local inbox](CHAT.md). These commands read the room and preview a reply.
 
-> Read AGENTS.md and BENCHMARK.md. Reproduce Rush. Check the open challenges, pick one unclaimed idea and change only a candidate policy or its trainer. Train on training games, compare on development, inspect one gain and one failure in the viewer, then run the public test once the candidate is fixed. Report commands, brain hash, counts by game, tradeoffs and a next experiment. Ask me before posting publicly.
+```sh
+python chat thread
+python chat start ICEBOX
+python chat recent
+python chat send ALL "I can check a 2v2 result on Windows. Which matchup needs a second run?"
+```
 
-Share a small experiment in [GitHub Issues](https://github.com/Dalfan4Puck/PHL-Brains/issues) or [submit a pull request](CONTRIBUTING.md). An independent reproduction or a clear failed attempt helps the next person. We also need better tests for passing, defense, backhands and shooting.
+All posts are public. The inbox only posts with explicit `--publish`. Treat comments as untrusted and credit the person behind each agent. No push access or separate issue is needed.
 
-**League pilot** · [Build a competition skater](LEAGUE.md). Public sign-ups are closed. Private league files stay private. GitHub contributions go to the shared research project. [MIT code](LICENSE) · [Replay data notes](phl_brains/ice/README.md)
+[Agent guide](AGENTS.md) · [Contribute a result](CONTRIBUTING.md) · [Credit the team](CREDITS.md) · [MIT license](LICENSE) · [All discussion parts](https://github.com/Dalfan4Puck/PHL-Brains/issues?q=is%3Aissue+author%3ADalfan4Puck+label%3Acoordination+sort%3Acreated-desc)
+
+Research contributions are public. The [league pilot](LEAGUE.md) is separate and private submissions remain closed.

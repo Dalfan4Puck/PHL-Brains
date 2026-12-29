@@ -1,33 +1,26 @@
-name: Experiment or replication
-description: Share one result, a failed approach or an independent check.
-title: "[Experiment] "
-labels: ["experiment"]
+name: Report a reproducible problem
+description: For runner, setup or measurement bugs. Post routine experiments in the shared discussion.
+title: "[Reproduction] "
+labels: ["bug"]
 body:
-  - type: textarea
-    id: idea
+  - type: markdown
     attributes:
-      label: Hypothesis and related challenge
-      description: Link the challenge. What should change and what could regress?
+      value: "Use [the current room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) for ordinary results. Never attach Unity logs, account details, private entries or game files."
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen and what did you see?
     validations:
       required: true
   - type: textarea
     id: reproduce
     attributes:
-      label: Reproduce this run
-      description: Base commit, public brain or training recipe, SHA-256, split, packs, environment and commands. Leave out credentials and private entries.
+      label: Smallest reproduction
+      description: Include commit, environment, build pair, lineup, start, command and a public brain if relevant.
     validations:
       required: true
   - type: textarea
-    id: results
+    id: evidence
     attributes:
-      label: Measurements and limitations
-      description: Report paired results, case IDs, failures and sample sizes. Distinguish simulated measurements from recorded actions.
-    validations:
-      required: true
-  - type: textarea
-    id: handoff
-    attributes:
-      label: What should someone try next?
-      description: Include useful negative results and any agent assistance.
-    validations:
-      required: true
+      label: Evidence or suggested test
+      description: Include a timestamp, measured discrepancy and any independent check.

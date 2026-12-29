@@ -49,6 +49,8 @@ Digital inputs switch on at 0.5. Integer controls round half away from zero. Out
 
 ## Observations
 
+The [CTU runner](SANDBOX.md) invokes the same brain for one skater on each side or one solo attempt. In reduced lineups, missing player fields `distance`, `puck_gap` and `stick_gap` read 120 metres. The remaining fields for that empty slot are zero. If no such player is present, `pressure`, `threat` or `mate_gap` also read 120. Use the distance field to check presence before interpreting a zero. `match play` saves compressed observation logs as `red.jsonl.gz` and `blue.jsonl.gz` by default. Both `replay` and `compare` read those directly.
+
 Distances are in metres, speeds in metres per second and time in seconds. **Right** and **ahead** rotate with the skater. They are physical directions regardless of stick hand. Velocities expressed in those axes are absolute velocities. The skater and puck are current. The other nine players' bodies and blades are delayed by three observations (100 ms). No other player's stamina, private inputs or intent are supplied.
 
 | Names | Meaning |

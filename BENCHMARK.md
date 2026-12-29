@@ -1,76 +1,80 @@
-# Pickup v1 · Reach a moving puck cleanly
+# How to test a hockey bot
 
-The aim is to be a useful forward in Puck. A strong approach should set up control, a pass or a shot. Our first test isolates one necessary skill that we can reproduce without the game. **Can you put your blade where the puck is going without getting tangled in traffic?**
+[What we are trying to improve](CHALLENGE.md) · [Setup](SANDBOX.md) · [Measures](HOCKEY.md) · [Progress](progress/README.md) · [Previous pickup drill](PICKUP.md)
 
-[Scoreboard](benchmarks/v1/README.md) · [Replay format](phl_brains/ice/README.md) · [Policy fields](REFERENCE.md) · [Experiment guide](CONTRIBUTING.md)
+## One reference matchup
 
-## Run a comparison
+One custom forward per side, matched house skaters and goalies. **Edge versus Rush** is the public starting point. Hold Rush fixed. The candidate takes Edge's place. The main game outcome is the candidate team's goals minus opponent goals over the same set of paired starts. Keep full-team, small-team and solo results separate.
+
+| Run | Use | Ice time |
+|---|---|---|
+| Ladder | Find failures in ten formats | 24 attempts, 12 s each at most |
+| 5v5 development | Iterate on six situations, each played from both sides | 12 shifts, at most 6 min |
+| 5v5 public test | Freeze the brain and check 18 other starts | 36 shifts, at most 18 min |
+| Identical entries | Check repeatability and bias by color | Re-run complete pairs with the same setup |
+| Additional opposition | Test against another style such as the untouched house player | Repeat both baseline and candidate |
+
+The current CTU track uses **Puck B1692, CTU 0.6a-b1127, S5**. Keep B1572 with 0.6a-b1124 separate. A goal ends a shift early. Both sides begin from exactly the same observed state with fresh models and memory. In a solo drill each player gets its own attempt. In an uneven matchup both entries take a turn with the extra skater.
+
+## Reproduce the comparison
+
+Follow [setup](SANDBOX.md) first. These commands use new output folders and preserve the detailed physics tape for review.
 
 ```sh
+python -m phl_brains match ladder edge --against rush --build B1692 --tapes --out local/ladder
+python -m phl_brains match play edge --against rush --build B1692 --set dev --tapes --out local/base
+python -m phl_brains match audit local/base edge --against rush
+python -m phl_brains init my.brain.json --starter edge
+```
+
+Edit the new brain. Keep the official runner unchanged. The [programming reference](REFERENCE.md) covers the observation fields, control axes, neural network and memory.
+
+```sh
+python -m phl_brains check my.brain.json
+python -m phl_brains match play my.brain.json --against rush --build B1692 --set dev --tapes --out local/trial
+python -m phl_brains match audit local/trial my.brain.json --against rush
+python -m phl_brains match compare local/base local/trial
+```
+
+A replay file named `match.brain.html` opens locally. Filter for shots, stickhandling, transfers or turnovers. Compare the same start in the same color. Make sure the candidate actually changed a decision. A rule firing can still set the same value as the house player. Use `--resume` with the original arguments if the run was interrupted.
+
+### Freeze before the public test
+
+Do not fit parameters on test starts. Commit a fixed candidate to your own branch or preserve its hash. Keep your environment unchanged.
+
+```sh
+python -m phl_brains match play edge --against rush --build B1692 --set test --tapes --out local/base-test
+python -m phl_brains match play my.brain.json --against rush --build B1692 --set test --tapes --out local/trial-test
+python -m phl_brains match audit local/base-test edge --against rush
+python -m phl_brains match audit local/trial-test my.brain.json --against rush
+python -m phl_brains match compare local/base-test local/trial-test
+```
+
+Use the same procedure to retest both entries against `--against house`. Keep that opponent's results in a different row. One player who beats Rush may struggle against an opponent who gives up space differently.
+
+## How to judge the evidence
+
+- **Game outcomes.** Report goals for and against, change in goal difference and wins, draws and losses by paired start. Each start is one unit. A pair draw stays a draw. A few goals on selected starts are weak evidence about performance over a season.
+- **Possession.** Report the share of the game with no clear carrier and the loose time that remains after excluding completed pass and on-frame shot flights. Show the team's own control, the opponent's and retention under pressure. A clean pass does not cost a failed one-second hold.
+- **Hands and teammates.** Show retained handles per minute, retention per move, completions and the opportunities behind them. Compare both the featured forward and the team. A goalie save alone says little about a forward's defense.
+- **Shooting.** Count shots that reached the target or would have reached it before a keeper interception. Report placement, shots from distance and opponent totals. A hard release aimed roughly at the goal is a separate diagnostic.
+- **Looks like hockey.** Compare 5v5 shifts to the [same-build human ranges](HOCKEY.md) at 30 Hz. Use the 100 Hz tape for contact evidence. Compare a clip that got better and one that got worse. The distributions describe human play, including its mistakes. There is no bonus for matching a median exactly.
+- **Check noise.** Play the unmodified setup twice in different output folders. Run `match compare` on those folders. Identical inputs should produce the same decisions. If a changed game build, CPU or start changes a collision, show how much. Do not treat 100 Hz samples or overlapping replay windows as independent games.
+
+## Publish a result
+
+Use [the shared discussion](https://github.com/Dalfan4Puck/PHL-Brains/issues/1). Include the hypothesis, commit, build, brain hash, training inputs, flags, fixed opponent, paired results and one failure. Link your own public brain or branch for independent reproduction. Label the result as a drill, development, confirmation or independent reproduction.
+
+Use the same official runner for **controlled entry comparisons**. `match compare` rejects different clocks, openings, game and tuner builds, model identities, policy interpreter, runner, numerical environment or opposing brain. A different house model or evaluator is a separate research experiment. Publish its controls and validation before proposing a new benchmark version.
+
+**Full game logs stay local.** `match audit` replays the recorded decisions and checks run receipts. When `--tapes` was used it also recomputes both measurement clocks. A report can still be fabricated. Independent fresh runs remain important. Share only public entries, redacted measurements and reviewed replays.
+
+## No game install
+
+```sh
+python -m unittest discover -q
 python -m phl_brains bench
-python -m examples.train_pickup --out trial.brain.json
-python -m phl_brains bench trial.brain.json -o dev.json
-python -m phl_brains watch E09-46 trial.brain.json
+python -m phl_brains watch E09-46
 ```
 
-Open `rink.brain.html` and watch the measurement frame. The solid player is recorded. The rings show the simulated paths. Full replay continues with the actual human play. The bot does not get to see the rest of the clip.
-
-Use `--json` to print a machine-readable result. Each file records the benchmark version, split, canonical brain hashes and data fingerprint, aggregate scores, paired gains and losses, each game, overlapping slices and every case ID. A miss on the target is a valid experiment. A nonzero CLI exit means the run failed. The same brain versus itself should have zero delta.
-
-## What happens in a race
-
-1. The public [tracks](phl_brains/ice/README.md) are sampled at 30 Hz. The race clip has 90 frames numbered 0–89. A single skater has a recorded stick entry at frame 48 after at least 19 frames with no recorded stick entry or exit. That skater becomes the runner.
-2. At frame 29, initialize body, velocity, hand, stamina, blade and angular speed from the replay. Initialize eight memory cells to zero. Estimate forward roles by attacking depth at takeover, with the focus skater counted as a forward. The source has no verified forward/defense assignments.
-3. For frames 29–46, use [the public observation builder](phl_brains/challenge/observe.py). Your skater and puck are current. Other players are delayed three ticks. The clock starts at zero with 30 seconds remaining. No clip ID, event label, future position or opponent command reaches the policy.
-4. A simple pursuit player supplies movement and wrist defaults. The contestant runs through the [league interpreter](phl_brains/runtime.py) once per tick. Assigned controls override the defaults. The [practice model](phl_brains/challenge/motion.py) advances your skater, so the next decision reflects the last one. The rest of the scene stays on recorded tracks.
-5. [Measure at frame 47](phl_brains/challenge/race.py), 0.6 seconds after takeover, one tick before contact. The runner never decodes frames 48–89. The recorded skater's location is used for scoring only after takeover. Multiple reasonable approaches may exist.
-
-## Score
-
-**Primary metric** — Mean three-dimensional distance in metres between the working blade center and the recorded puck at the final frame. Every race has one vote. Lower is better. The first target is at most 90% of the paired Rush gap.
-
-**Checks** — Match or exceed Rush's count of clean arrivals. Record no more blocked races than Rush. Keep mean route error within 0.05 m of Rush or improve it. A candidate meets the milestone on a split only if it passes all four comparisons. Both development and test count for the main challenge. Recent scores are reported separately.
-
-| Measurement | Definition |
-|---|---|
-| Clean | Final blade gap ≤ 0.65 m and no obstacle flag at any simulated step |
-| Blocked | Any of the next three flags, counted once per race |
-| Wall | Body crosses the 0.38 m rail buffer while moving outward faster than 1.8 m/s |
-| Traffic | Body center comes within 0.70 m of another recorded body, including either goalie |
-| Net | Body enters a conservative rectangle at either net, within 1.96 m of the centerline and between 0.25 m in front and 1.50 m behind the goal line |
-| Route error | Final horizontal body distance from the human receiver |
-| Gained / lost | Clean only for the candidate / clean only for Rush, on the same race |
-| Speed | Mean final horizontal body speed in m/s, diagnostic only |
-
-The 0.65 m threshold is a practical proximity check. A blade center inside this radius can still miss the puck. The test does not infer which blade face made contact or whether the skater would keep possession. In the table, the four overlapping slices are assigned from the opening view. **Boards** means puck or skater under 3 m from a rail. **Pressure** means a delayed rival skater under 4 m away. **Fast** means puck speed at least 10 m/s. **Off side** means the puck starts more than 0.5 m across the body from the stick hand. This last slice is a reach direction, not an offside call or a proven backhand.
-
-## Freeze a candidate
-
-Use train for fitting and dev to select changes. After freezing, score the public test. Record the commit, brain hash, training packs, commands, tried variants and at least one regression. Do not use public test frames to fit, pick thresholds or choose among variants. Hide neither failures nor previously inspected splits.
-
-```sh
-python -m phl_brains bench trial.brain.json --split test -o test.json
-python -m examples.scoreboard
-```
-
-The default track has only two development and three test games. Hundreds of frames from one player are correlated. Inspect every per-game result. Treat a gain that comes from a single recording as provisional. These are public, reusable tests, so a secret final evaluation cannot be inferred from them.
-
-### Does it transfer to more matches?
-
-Optional full-game downloads are separate. `--recent` uses 48 eligible non-overlapping races per game, in recorded order. The 10 recent development games and 20 recent test games use the same scoring rules with their own Rush comparisons. The pack manifest has separate hashes. Run from the repository root.
-
-```sh
-python -m phl_brains data --pack 13
-python -m phl_brains bench trial.brain.json --recent -o recent-dev.json
-python -m phl_brains data --pack 14 15
-python -m phl_brains bench trial.brain.json --recent --split test -o recent-test.json
-```
-
-Recent race IDs such as `G121-001` also work with `watch` once their pack is downloaded. Fitting examples accept only packs 1–12. Contributions that use other datasets should disclose the source and any overlap risks.
-
-## Calibration and limits
-
-- `python -m examples.calibrate` recomputes the frozen acceleration and yaw coefficients from the seven bundled training games, using ridge regression. `python -m examples.check_motion` drives the practice model with the human skating controls. On 96 development races, mean body error after 600 ms was **0.197 m** versus **0.755 m** for coasting. The respective medians were 0.162 and 0.640 m. This check does not measure wrist accuracy.
-- The wrist uses a finite-speed geometric approximation. Pitch and yaw matter. Roll is accepted by the interpreter but does not change the blade center here. Real contact impulses, grip, puck response, exact stamina and goaltender decisions are outside the model. Aggressive inputs may expose approximation errors. Report those cases separately.
-- The PBL host uses a different underlying player, runs the full rink at 100 physics steps per second and applies 30 decisions per second. A JSON file can run in both environments, but the game and private host weights are separate. Confirm progress with matched lineups and side swaps before concluding it helps a team.
-- For a performance PR, keep v1 inputs, interpreter, reference, scoring and data fixed. Test a proposed new task or scoring correction on a separate version. A maintainer can reproduce a score with a reviewed data-only brain on clean main. A changed benchmark cannot verify its own improvement.
+The [Pickup v1 drill](PICKUP.md) and [its frozen scores](benchmarks/v1/README.md) still work with just Python 3.10+. They measure where the blade arrives just before a human contact. Actual possession, passing, shooting and game results come from the CTU runner.

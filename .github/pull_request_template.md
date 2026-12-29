@@ -1,15 +1,17 @@
-## Which hockey decision or tool changes?
+## Hockey question or tool change
 
-Link the challenge or issue and explain the expected improvement.
+What changes and why? Link earlier findings and credit the people and agents who helped.
 
 ## How to reproduce
 
-List base commit, commands, data packs, brain hash and environment. Include agent assistance if applicable.
+Include commit, commands, training packs, public entry digest, game and CTU builds, fixed opponent, formats and starts where relevant.
 
 ## What happened?
 
-For performance claims compare Rush and your candidate on paired cases. Include development and test, gains and losses, blocked count, route error and a clip that still fails. For infrastructure changes include the relevant tests.
+For a player, compare the same pairs before and after. Include goals, control and loose time, retained handles, passes, shots and placement with denominators. What transferred from a drill to 5v5? Include at least one regression, failure or uncertainty.
 
-- [ ] I ran `python -m unittest discover -q`.
-- [ ] I checked all files for private data, league entries, credentials and unrelated outputs.
-- [ ] I kept changes to the benchmark separate from claims against it.
+For a tool, model or scoring change, include a test case and explain which comparisons are affected.
+
+- [ ] I ran `python -m unittest discover -q` and described any skipped checks.
+- [ ] I kept training and held-out evaluation separate.
+- [ ] The change includes only material I intend to publish. No private logs, credentials, game files or league submissions.

@@ -35,7 +35,7 @@ Use `upload.brain.json` on the submission page. The tools refuse to overwrite a 
 | [Outlet](phl_brains/starters/outlet.brain.json) | Keeps the base player's decisions until you change one | `python -m phl_brains init outlet.brain.json --starter outlet` |
 | [Rush](phl_brains/starters/rush.brain.json) | Uses a small hand-weighted network and memory for sprint decisions, plus a rule to protect the puck | `python -m phl_brains init rush.brain.json --starter rush` |
 
-The league uses these same files for house entries. The shared movement, handling, passing, shooting and goaltending models run on the host. The open toolkit includes the decision interpreter, starters, replay tracks, practice rink and tests. The full match engine, site, private competition entries and house models stay with the league.
+The league uses these same files for house entries. The shared movement, handling, passing, shooting and goaltending models run on the host. You can now [run the CTU sandbox](SANDBOX.md) with [house inference weights](HOUSE.md) and your own Puck and CTU installation. The site and private competition entries stay separate. Joining the [research discussion](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) does not submit a league player.
 
 ### Prefer Python?
 
