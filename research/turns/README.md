@@ -53,4 +53,10 @@ python -m unittest tests.test_craft
 - Pulse chooses from seven timings. Reach imitates successful human carries. Delay starts on Pulse and switches to Reach after six decisions. Touch adjusts Reach under the same movement limits with a model trained on 590,127 CTU transitions. All four read fresh observations, without contact labels or future frames.
 - `turn` is absolute net heading change per second. `early`, `end` and `control` use [contact-based control](../../phl_brains/ctu/score.py). `lost` counts a 200 ms streak outside close limits. `rival` counts any opponent control. `reverse` counts consecutive lateral steps in opposite directions, each over 6 cm. `back` and `both` require measured contact. Rates of motion changes use the 30 Hz sample rate.
 
+## Repeatability
+
+We reran the published controller against all 243 starts in fresh local CTU sessions. All 93,312 Reach and Touch decisions on the recorded observations matched within 0.001. In the new physical run the 41 readings matched at every reset within 0.0001, but small differences grew during play. We saw a change of custody on 1,530 of 622,080 ticks across 415 trials. Of 243 starts, 237 passed the within-run drift check. Touch ended the two sharp turns with 71.1% and 58.0% control, against 49.7% and 29.6% for Pulse.
+
+The [training tables and GPU recipe](../../examples/craft/TRAIN.md) let you fit new wrists and compare them on those starts.
+
 **Next question.** What happens when a short turn ends? Track the return to straight skating, the first wrist request after the switch, and how often the carrier can shoot.
