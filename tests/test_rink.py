@@ -22,6 +22,25 @@ class RinkTapes(unittest.TestCase):
             self.assertEqual(d["house_seed"], "43")
         self.assertEqual(sum(a[-1] for a in rink.PACKS.values()), 311105)
 
+    def test_lines_have_separate_split_and_release(self):
+        rows = rink.index(rink.LINES)
+        self.assertEqual(rows, (Path(__file__).resolve().parents[1] / "examples/lines.csv").read_text())
+        data = list(csv.DictReader(rows.splitlines()))
+        self.assertFalse(set(rink.LINES) & set(rink.PACKS))
+        self.assertEqual(set(rink.LINES) | set(rink.PACKS), set(rink.MATCHES))
+        self.assertEqual(len(data), 84)
+        self.assertEqual(sum(rink.spec(name)[2] for name in rink.LINES), 238775)
+        for row in data:
+            self.assertEqual(row["check"], str(int(row["start"] in ("D05", "D06"))))
+            self.assertEqual(row[row["candidate"]], rink.MATCHES[row["pack"]][0])
+        from io import BytesIO
+        from unittest.mock import patch
+
+        for name, base in [("lines-full", rink.LINES_BASE), ("pickup-duel", rink.BASE)]:
+            with patch.object(rink, "urlopen", return_value=BytesIO(b"test")) as get:
+                self.assertEqual(rink.download(name, 4), b"test")
+                get.assert_called_once_with(f"{base}/{name}.zip", timeout=90)
+
     def test_retry_interruption_before_caching(self):
         import tempfile
         from http.client import IncompleteRead

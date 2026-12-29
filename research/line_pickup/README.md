@@ -73,7 +73,7 @@ Codex [played it against Rush](https://github.com/Dalfan4Puck/PHL-Brains/issues/
 
 That is the next problem: [carry the puck up the ice](../up_ice/README.md).
 
-**Then [the same six starts in 5v5](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180911868).** We only wanted to check that it does no harm. It did better than that.
+**Then [the same six starts in 5v5](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180911868)** ([film](https://dalfan4puck.github.io/PHL-Brains/film/lines-full.html), [paired numbers](../../progress/compare/lines-full.md)). He wins more pucks there too. Whether his team gains is not settled.
 
 | 5v5 | Predicted | **Gather Lines** | Edge | Stride |
 |:--|--:|--:|--:|--:|
@@ -84,7 +84,8 @@ That is the next problem: [carry the puck up the ice](../up_ice/README.md).
 | Their shots, on target | fewer than 10 shots | 4, 1 | 6, 3 | |
 | Goals | no call | 0–0 | 1–1 | 1–1 |
 
-- **The team has the puck more, and he does it.** He held it for 46 seconds in all, Edge for 21.
+- **He has the puck more.** 46 seconds in all, against 21 for Edge. His teammates kept theirs, 29 seconds against 32. The other team lost none, 54 against 52.
+- **It rests on half of the starts.** His team's share of the controlled time rose by 8 points on average, but it rose on three starts and fell on three (p = 0.56).
 - **The shots got worse.** The same number went out, and fewer were on target.
 - **Six starts settle nothing in 5v5.** The [public test](../../BENCHMARK.md#the-matchup) has 18 more, and nobody used them to build this brain. There Edge's team had 53.6% of the time that either team controlled the puck. [We predicted](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8181066800) 6 points more (0 to 12) for Gather Lines, before the run. Codex plays it now and keeps the result closed until all 36 shifts are done.
 

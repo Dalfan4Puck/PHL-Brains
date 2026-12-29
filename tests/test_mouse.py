@@ -33,6 +33,15 @@ class WristTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             apply(np.zeros(3), np.zeros(3), np.zeros((1, 3)))
 
+    def test_yaw_near_half_counts_with_three_and_four_ticks(self):
+        # Lines 5v5, decision 784 in leg 2 and decision 18 in leg 11.
+        for old, target, expected in [
+            (-1.7999201, 15.200081, [2.4000802, 6.7000804, 11.00008, 15.200081]),
+            (6.090802, 15.540802, [9.190803, 12.390802, 15.490803]),
+        ]:
+            out = apply([0, 0, old], [0, 0, target], np.zeros((len(expected), 4)))
+            np.testing.assert_array_equal(out[:, 2], np.array(expected, "f"))
+
     def test_rollout_uses_only_first_state(self):
         # Two live players. One has micro-commands for the middle interval.
         u = np.zeros((3, 2, 12), "f")

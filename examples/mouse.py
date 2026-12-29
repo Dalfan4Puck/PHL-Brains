@@ -24,15 +24,18 @@ def apply(start, command, override):
     n = len(w)
     if p.shape != command.shape or p.shape[-1] != 3 or not 1 <= n <= 10 or w.shape != (n, *p.shape[:-1], 4):
         raise ValueError("Inconsistent wrist arrays")
-    old = p[..., 1:].copy()
-    delta = command[..., 1:] - old
+    # Keep both endpoints through interpolation. Rounding the difference
+    # first can move a half mouse count across the tie on the next tick.
+    old = p[..., 1:].astype(np.float64)
+    delta = command[..., 1:].astype(np.float64) - old
     out = np.empty((n, *p.shape), dtype="<f4")
     for k, row in enumerate(w):
         masked = row[..., 0] > 0
         roll = np.where(masked, row[..., 1], command[..., 0])
         p[..., 0] += np.sign(roll - p[..., 0])
         aim = p[..., 1:]
-        target = np.where(masked[..., None], row[..., 2:], old + delta * np.float32((k + 1) / n))
+        interpolated = (old + delta * np.float32((k + 1) / n)).astype(np.float32)
+        target = np.where(masked[..., None], row[..., 2:], interpolated)
         # Unity rounds a half to even. Keep the launch offset rather than rounding absolute angles.
         aim += np.rint((target - aim) * np.float32(10)) * np.float32(0.1)
         np.clip(aim, LOW, HIGH, out=aim)
@@ -82,14 +85,15 @@ def compare(tape, *, rollout=False):
 
 def main():
     p = ArgumentParser(description=__doc__)
-    p.add_argument("pack", choices=[*rink.PACKS, "all"], default="gather-1v1", nargs="?")
+    p.add_argument("pack", choices=[*rink.MATCHES, "all", "lines"], default="gather-1v1", nargs="?")
     p.add_argument("--dir", type=Path, default=rink.DEFAULT)
     p.add_argument("--fetch", action="store_true")
     p.add_argument(
         "--rollout", action="store_true", help="Use only the first state and the requested actions."
     )
     args = p.parse_args()
-    for name in rink.PACKS if args.pack == "all" else [args.pack]:
+    groups = {"all": rink.PACKS, "lines": rink.LINES}
+    for name in groups.get(args.pack, [args.pack]):
         err = np.abs(
             np.vstack(
                 [

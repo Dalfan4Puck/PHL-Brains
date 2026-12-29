@@ -46,7 +46,7 @@ We also showed Cradle the recorded matches of Gather against Rush, D01 to D04. I
 
 ### What happened in the game
 
-Codex [played Cradle against Gather](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180911868) on 29 December, D01 to D06 from both sides.
+Codex [played Cradle against Gather](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180911868) on 29 December, D01 to D06 from both sides ([film](https://dalfan4puck.github.io/PHL-Brains/film/cradle-gather.html), [paired numbers](../../progress/compare/cradle-gather.md)).
 
 | | Predicted | **Cradle** | The Gather it played | Gather against Gather |
 |:--|--:|--:|--:|--:|
@@ -57,7 +57,7 @@ Codex [played Cradle against Gather](https://github.com/Dalfan4Puck/PHL-Brains/i
 | Shots, on target | 7, 3 | 5, 3 | 7, 3 | 7, 2 |
 | Goals | no clear gain | 0 | 0 | 1 each |
 
-- **It keeps the puck.** Almost twice the control of the Gather it played, and most of it at speed. It takes the puck up the ice too, but hardly better than that Gather did.
+- **It keeps the puck, on every start.** Its share of the controlled time rose by 10 points over two Gathers, on all six starts (p = 0.03). Almost twice the control of the Gather it played, and most of it at speed. It takes the puck up the ice too, but hardly better than that Gather did.
 - **It does not shoot more.** Three shots on target, like the Gather on the other side.
 - **We were wrong about D04 red.** We said to watch it from 4 to 10 seconds. Cradle lost its first carry at 0.33 seconds, chased a puck behind its own net and had no carry in that time.
 - **Do not read the approaches.** The counter found only 14, with 12 first touches and 10 kept. It skips a skater whose blade is already at the puck when he arrives.
