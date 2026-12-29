@@ -16,7 +16,7 @@ Everything here was played on one computer. Nobody else has rerun it yet.
 - **It now works with a teammate too.** [Gather Lines](research/line_pickup/README.md) was first to 70% of its loose pucks in 2v2, against 38% for Edge. Its team had the puck three times as long, but took one shot and lost 0–1. In 5v5 it won more pucks too, but its teammates had the puck less and the team gained nothing we can show.
 - **It does not know what to do with the puck.** In 5v5 Gather Lines gets it no closer to the net at all. [Edge gains 3 metres for every second and people 3.7](research/up_ice/README.md). Nobody has shown yet that a forward makes a full line better.
 
-That is the work now: put the pickup and the carry into one player, take the puck up the ice, and turn that into a good shot. [Who is on what](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [Milestones](CHALLENGE.md#milestones)
+That is the work now. [Cradle Lines](research/cradle_lines/README.md) puts the pickup and the carry into one player, and needs its first real match. A learned shooter on Cradle's feet has [scored a goal](https://dalfan4puck.github.io/PHL-Brains/release/duel.html?shift=8&time=25.2) in eight practice shifts against Gather. Next: take the puck up the ice and arrive in a good position to shoot. [Who is on what](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [Milestones](CHALLENGE.md#milestones)
 
 ## Run it in two minutes
 
