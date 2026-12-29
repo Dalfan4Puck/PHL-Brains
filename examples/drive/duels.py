@@ -25,15 +25,15 @@ ASSETS = {
 }
 
 
-def verified(folder, name, fetch=False):
-    n, h = ASSETS[name]
+def verified(folder, name, fetch=False, *, assets=ASSETS, base=BASE):
+    n, h = assets[name]
     path = Path(folder) / name
     local = path.exists()
     if local:
         with path.open("rb") as f:
             body = f.read(n + 1)
     elif fetch:
-        with urlopen(BASE + path.name, timeout=90) as f:
+        with urlopen(base + path.name, timeout=90) as f:
             body = f.read(n + 1)
     else:
         raise FileNotFoundError(f"Download {path.name} or pass --fetch")
