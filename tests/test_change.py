@@ -24,6 +24,12 @@ class TestChange(unittest.TestCase):
         active.start()
         self.addCleanup(active.stop)
 
+    def test_example_is_identified_in_the_paired_viewer(self):
+        data = change.field(practice.DATA / "team-1v1-g.json", practice.DATA / "stride-1v1.json")
+        self.assertFalse(data["repeat"])
+        self.assertEqual(data["players"], ["Edge", "Stride", "Rush"])
+        self.assertEqual(data["shifts"][7]["changed"], 498)
+
     def test_only_two_shifts_change_positions_on_the_same_clock(self):
         data = change.field(self.dev, self.repeat)
         self.assertTrue(data["repeat"])

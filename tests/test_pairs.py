@@ -70,3 +70,18 @@ class TestSensitivity(unittest.TestCase):
         self.assertEqual(pairs.changes(first, later), dict(commands=17, wrists=None, ticks=14))
         with self.assertRaisesRegex(ValueError, "local directories"):
             pairs.locate(DATA / "s5-dev.json", DATA / "s5-dev.json")
+
+    def test_entry_id_does_not_hide_a_shift_with_the_same_decisions(self):
+        import copy
+
+        source = compare.read(DATA / "s5-dev.json")["legs"][0]
+        same = copy.deepcopy(source)
+        same["players"][0]["brain"] = "a" * 64
+        self.assertNotEqual(source, same)
+        self.assertEqual(pairs.comparable_leg(source), pairs.comparable_leg(same))
+        for key in ("decisions", "observations"):
+            different = copy.deepcopy(same)
+            different["players"][0][key] = "b" * 64
+            self.assertNotEqual(pairs.comparable_leg(source), pairs.comparable_leg(different))
+        same["metrics"][0]["wallTicks"] += 1
+        self.assertNotEqual(pairs.comparable_leg(source), pairs.comparable_leg(same))

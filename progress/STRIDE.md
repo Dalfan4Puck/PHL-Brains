@@ -29,6 +29,29 @@ Replaying Stride on Edge's recorded observations changes only the pivot input. T
 
 The 5v5 development set is a useful control. No altered input is expected on the original observations. A second run can still vary if the engine changes a collision. Evaluate the frozen pair on all 18 other 5v5 starts too. The public starts and baseline results are visible to everybody. They are not a blind league test.
 
+## Results on the ice
+
+[**Watch Edge and Stride together**](https://dalfan4puck.github.io/PHL-Brains/compare/stride-1v1.html?start=D04&side=1&jump=1) · [Scorecards](https://dalfan4puck.github.io/PHL-Brains/?run=stride-1v1) · [Drop one start at a time](compare/stride-1v1.md)
+
+### 1v1 with goalies
+
+Both entries beat Rush 1–0. The difference was how much hockey they got to play. There were fewer long stops, more controlled seconds and more retained handles, with the same shot record. Both players had 345.67 seconds of ice time against Rush.
+
+| Measure | Edge | Stride |
+|:--|--:|--:|
+| Long stops away from the puck near the boards | 27.43 s | 3.23 s |
+| Actual body contact with boards | 12.42 s | 0.11 s |
+| Forward control from physics | 17.97 s | 23.32 s |
+| Control on replay | 8.02% | 10.02% |
+| Loose outside completed plays | 81.67% | 78.88% |
+| Retained handles on replay | 27 of 35 | 34 of 44 |
+| Shots on target from physics | 4 of 6 | 4 of 6 |
+| Edge or high on target | 0 of 4 | 0 of 4 |
+
+Only four of twelve shifts changed. On all four the first input change was the candidate's pivot button. The first different physics interval began at that same time. On [D04 in blue](https://dalfan4puck.github.io/PHL-Brains/compare/stride-1v1.html?start=D04&side=1&jump=1) it happened at 16.57 s. Edge spent 12.47 s slow at the wall and controlled the puck for 0.06 s. Stride avoided the long stop, controlled the puck for 3.48 s and kept three moves. On [D06 in red](https://dalfan4puck.github.io/PHL-Brains/compare/stride-1v1.html?start=D06&side=0&jump=1) the edit still left a 1.10 s stop and produced no retained move.
+
+Replay control improved by 2.00 percentage points. Removing any one start with both colors leaves a gain of 0.84 to 2.42 points. Retention stayed close to 77% per move. This is evidence for recovery in these situations. Shooting and scoring still need work.
+
 ## Reproduce it
 
 With [local setup](../SANDBOX.md), run the two entries against Rush using the same build. The first two commands simulate and audit 36 shifts each. The third checks the commands each entry would have made on the original observations. The fourth exports a local synchronized replay.

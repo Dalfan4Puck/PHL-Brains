@@ -6,9 +6,9 @@ import hashlib
 import json
 from pathlib import Path
 
-from phl_brains.ctu import cli, compare, hockey, series
+from phl_brains.ctu import compare, hockey, series
 
-from . import collect, movement, study
+from . import collect, movement, roster, study
 
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT.parent / "docs"
@@ -68,7 +68,7 @@ def field(first, second):
     a, before = load(first)
     b, after = load(second)
     sa, sb = a["spec"], b["spec"]
-    names = {cli.entry(x).digest: x.title() for x in ("edge", "rush", "house")}
+    names = roster.labels()
 
     def label(team):
         return names.get(team, "Entry " + team[:8])

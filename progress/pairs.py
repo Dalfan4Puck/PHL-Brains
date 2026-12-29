@@ -154,6 +154,16 @@ def table(base, trial, again=None):
         )
 
 
+def comparable_leg(leg):
+    """Keep every recorded value except each entry's brain digest.
+
+    A different entry can produce exactly the same decisions on a shift.
+    Both entry identities remain part of every validation and receipt.
+    """
+    players = [{k: v for k, v in player.items() if k != "brain"} for player in leg["players"]]
+    return dict(leg, players=players)
+
+
 def run(baseline, candidate, repeat=None):
     # Use the official exact same-build, same-schedule and opponent checks.
     # An optional control must additionally have the unmodified candidate.
@@ -166,11 +176,15 @@ def run(baseline, candidate, repeat=None):
         if again["spec"]["brains"] != base["spec"]["brains"]:
             raise ValueError("Use both of the original entries for --repeat.")
     same = base["spec"]["brains"] == trial["spec"]["brains"]
-    identical = sum(a == b for a, b in zip(base["legs"], trial["legs"], strict=True))
+    identical = sum(
+        a == b if same else comparable_leg(a) == comparable_leg(b)
+        for a, b in zip(base["legs"], trial["legs"], strict=True)
+    )
+    exception = "" if same else " excluding only the entry IDs"
     pairs = len(base["spec"]["starts"])
     label = "Unchanged entries" if same else "Challenger vs baseline"
     lines = [
-        f"**{label}** · {base['spec']['mode']} · {pairs} paired starts · {identical}/{2 * pairs} identical shift records.",
+        f"**{label}** · {base['spec']['mode']} · {pairs} paired starts · {identical}/{2 * pairs} identical shift records{exception}.",
         "",
         "Changes are challenger minus baseline, or second run minus first for a repeat. Percent changes are in percentage points (pp).",
         "",

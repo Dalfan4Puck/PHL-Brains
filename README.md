@@ -18,7 +18,7 @@ Start with **Edge against Rush**. Change one forward, swap sides and see whether
 
 [Watch the bots and a human team side by side](https://dalfan4puck.github.io/PHL-Brains/study/s5-dev-D03.html). Switch the starting play or the bot's color. [How we matched 1,488 situations](progress/WINDOWS.md).
 
-**Try a real experiment.** [Why did a skater keep sliding into the boards?](progress/STRIDE.md) One input separates Edge from [Stride](examples/stride.brain.json). See which decisions change, run the same plays and check if the team actually improves.
+**Try a real experiment.** [Watch one change to the Ctrl input](https://dalfan4puck.github.io/PHL-Brains/compare/stride-1v1.html?start=D04&side=1&jump=1). It cut long stops by the boards from **27.43 to 3.23 seconds** across twelve 1v1 shifts with goalies. The score stayed 1–0. [See the evidence and repeat the experiment](progress/STRIDE.md).
 
 Try the same shot against an [empty net](https://dalfan4puck.github.io/PHL-Brains/film/ladder-1v0.html?shift=3) and a [goalie](https://dalfan4puck.github.io/PHL-Brains/film/ladder-1v0-g.html?shift=1). Then see [a full-line rush](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=12&time=26.09). These are recorded simulations. No install is needed to watch or review them.
 

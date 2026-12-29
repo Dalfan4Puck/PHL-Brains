@@ -1,0 +1,16 @@
+"""Known entry names are resolved by brain digest, independent of working directory."""
+
+from pathlib import Path
+
+from phl_brains.ctu.cli import entry
+
+ROOT = Path(__file__).resolve().parent.parent
+ROSTER = {"Edge": "edge", "Rush": "rush", "House": "house", "Stride": "examples/stride.brain.json"}
+
+
+def digest_of(player):
+    return entry(str(ROOT / player) if player.endswith(".json") else player).digest
+
+
+def labels():
+    return {digest_of(player): name for name, player in ROSTER.items()}

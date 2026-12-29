@@ -19,3 +19,22 @@ s5-dev,s5-control,,forwardWall,Forward on boards (s / start),0.08,0.08,0.0,,0.0,
 s5-dev,s5-control,,forwardNet,Forward on net frame (s / start),0.0,0.0,0.0,,0.0,0.0,6,6
 s5-dev,s5-control,,forwardHands,fraction,0.725,0.736842,0.01184200000000002,,0.0,0.02243600000000001,6,6
 s5-dev,s5-control,,forwardPressure,fraction,0.647059,0.647059,0.0,,0.0,0.0,6,6
+team-1v1-g,stride-1v1,,margin,Goal difference / pair,0.16666666666666666,0.16666666666666666,0.0,,0.0,0.0,6,6
+team-1v1-g,stride-1v1,,free,fraction,0.834908,0.80704,-0.027868000000000004,,-0.03372300000000006,-0.017853000000000008,6,6
+team-1v1-g,stride-1v1,,unresolved,fraction,0.816683,0.788814,-0.027869000000000033,,-0.03372200000000003,-0.017853000000000008,6,6
+team-1v1-g,stride-1v1,,control,fraction,0.080231,0.100193,0.019962000000000008,,0.008402000000000007,0.024153999999999995,6,6
+team-1v1-g,stride-1v1,,keptControl,fraction,0.275862,0.285714,0.009852000000000027,,-0.032468,0.03703699999999999,6,6
+team-1v1-g,stride-1v1,,keptPerMinute,Retained handles / min,4.686596,5.901639,1.2150430000000005,,0.42006999999999994,1.4702450000000002,6,6
+team-1v1-g,stride-1v1,,consistency,fraction,0.771429,0.772727,0.0012980000000000214,,-0.031372999999999984,0.018939999999999957,6,6
+team-1v1-g,stride-1v1,,targetRate,On target / team-minute,0.6943038157780542,0.6943038157780542,0.0,,0.0,0.0,6,6
+team-1v1-g,stride-1v1,,targetShare,fraction,0.666667,0.666667,0.0,,0.0,0.0,6,6
+team-1v1-g,stride-1v1,,quality,fraction,0.0,0.0,0.0,,0.0,0.0,6,6
+team-1v1-g,stride-1v1,,cornerRate,High corners / team-minute,0.0,0.0,0.0,,0.0,0.0,6,6
+team-1v1-g,stride-1v1,,distanceRate,8+ m on target / team-minute,0.5207278618335407,0.5207278618335407,0.0,,0.0,0.0,6,6
+team-1v1-g,stride-1v1,,allowed,Opposing targets / minute,0.0,0.0,0.0,,0.0,0.0,6,6
+team-1v1-g,stride-1v1,,forwardTime,Forward seconds in control / start,2.9949999999999997,3.8866666666666667,0.891666666666667,,0.38600000000000056,1.0699999999999998,6,6
+team-1v1-g,stride-1v1,,forwardMoving,Forward moving in control (s / start),2.796666666666667,3.565,0.7683333333333331,,0.3859999999999997,0.9220000000000002,6,6
+team-1v1-g,stride-1v1,,forwardWall,Forward on boards (s / start),2.07,0.018333333333333333,-2.0516666666666663,,-2.462,-0.48,6,6
+team-1v1-g,stride-1v1,,forwardNet,Forward on net frame (s / start),0.03333333333333333,0.03333333333333333,0.0,,0.0,0.0,6,6
+team-1v1-g,stride-1v1,,forwardHands,fraction,0.741935,0.736842,-0.005093000000000014,,-0.015325000000000033,0.007499999999999951,6,6
+team-1v1-g,stride-1v1,,forwardPressure,fraction,0.75,0.769231,0.019230999999999998,,0.0,0.04761899999999997,6,6

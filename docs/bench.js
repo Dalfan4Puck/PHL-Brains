@@ -41,6 +41,10 @@ function promptFor(r){
   };
   return question[r.mode]||"How well do the bots control the puck, create chances and finish?";
 }
+function watchBoth(c){
+  const where={"stride-1v1":"D04","stride-2v2":"D03","stride-test":"T11","s5-control":"D04"}[c.second];
+  return c.page+(where?"?start="+where+"&side="+(c.second==="stride-2v2"?"0":"1")+"&jump=1":"?jump=1");
+}
 function showScore(){
   const r=active,[a,b]=r.goals;
   set("question",promptFor(r));
@@ -64,7 +68,9 @@ function showScore(){
     $("facts").append(add(make("div","fact"),make("b","",values[0]),make("span","",name),make("b","",values[1])));
   }
   $("watch").href=film();
-  $("repeat").hidden=r.id!=="s5-control";
+  const alt=(data.comparisons||[]).find(c=>c.first===r.id||c.second===r.id);
+  $("repeat").hidden=!alt||!!windows;
+  if(alt)$("repeat").href=watchBoth(alt);
   $("across").hidden=!!windows||!$("repeat").hidden;
   $("peer").hidden=!windows;
   if(windows)$("peer").href=peerLink(active.pairs[0]);
@@ -314,7 +320,7 @@ function checkComparison(){
     set("checkTitle",cloned?"How much did an identical matchup vary?":"Did "+b.candidate+" improve on "+a.candidate+"?");
     set("checkNote",name(c)+". "+a.pairs.length+" paired starts. "+
       (cloned?"Both entries stayed fixed.":"Only the featured entry changes.")+
-      (a.solo?" Each player gets a separate attempt.":" The opponent stays "+b.opponent+".")+
+      (a.solo?" Each player gets a separate attempt.":"")+
       " Control, handling, passes and slow stops use 30 Hz. Shot and contact counts use 100 Hz.");
     const heading=add(make("tr"),th("Measure"),th(cloned?"First":a.candidate),th(cloned?"Repeat":b.candidate));
     $("checkHead").replaceChildren(heading);
@@ -337,7 +343,7 @@ function checkComparison(){
     addStat("Forward control",r=>secs(player(r).controlTicks));
     addStat("Forward on boards",r=>secs(player(r).wallTicks));
     addStat("Forward slow stops by boards",r=>(r.stops[0].reduce((s,t)=>s+t.frames,0)/30).toFixed(2)+" s");
-    $("dual").href=c.page+"?jump=1";
+    $("dual").href=watchBoth(c);
     $("paired").href=url+"/blob/main/progress/"+c.report;
   };
   $("contrast").onchange=display;

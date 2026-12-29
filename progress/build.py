@@ -11,15 +11,14 @@ from io import StringIO
 from pathlib import Path
 
 from phl_brains.ctu import compare, drills, hockey, reference, viewer
-from phl_brains.ctu.cli import entry
 
 from . import movement, practice, study, windows
 from .collect import SLUG, verify
+from .roster import ROSTER, digest_of
 
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT.parent / "docs"
 DATA = ROOT / "runs"
-ROSTER = {"Edge": "edge", "Rush": "rush", "House": "house", "Stride": "examples/stride.brain.json"}
 THIRTY = (
     "unresolved",
     "control",
@@ -104,11 +103,7 @@ def record(meta, doc, movies=None):
         raise ValueError("Wrong release, contributor or reference for the tagged baseline.")
     for i, key in enumerate(("candidate", "opponent")):
         player = ROSTER.get(meta[key])
-        if (
-            player
-            and s["brains"][i]
-            != entry(str(ROOT.parent / player) if player.endswith(".json") else player).digest
-        ):
+        if player and s["brains"][i] != digest_of(player):
             raise ValueError("The named starter does not match the brain digest.")
     required = {"development": ("D", 6), "public test": ("T", 18)}.get(meta["stage"])
     if required:
