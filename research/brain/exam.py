@@ -34,8 +34,7 @@ LINEUPS = "1v1", "2v1", "2v2", "3v1", "3v2", "3v3", "4v1", "4v2", "4v3", "5v5"  
 HZ = 30
 CURVE = 2.051, -1.742                           # chance of a goal against the house goalie: 1 / (1 + exp(-(a + b ln metres))), see chance()
 LOOSE = 10                                      # samples. A puck that nobody has for a third of a second is loose
-STUCK = 30, 0.5, 27                             # samples, metres, samples: pressed for this long and moved less than this
-COUNTS = ("goals", "chances", "shots", "target", "passes", "puck", "front", "first", "alone", "stuck", "falls")
+JAM = 30, 1.0                                   # samples, metres a second: a direction key held for this long and never faster
 
 
 @dataclass
@@ -72,6 +71,18 @@ def from_tape(tape, leg, side, name=""):
     return Shift(lineup(roles), leg["start"], side, tape["f"][1:, 4:10], body, b[..., [19, 20, 21, 3, 36, 37, 35]] * there, roles, int(leg["goal"]), name)
 
 
+def jams(keys, speed):
+    """Samples in which each player holds strafe or drive and gets nowhere, for a second or longer. The rule of tests/test_break_jams.py.
+    keys T, players, 2 (strafe and drive) and speed T, players in metres a second."""
+    held = (np.asarray(keys) != 0).any(-1) & (np.asarray(speed) < JAM[1])
+    edge = np.diff(held.astype(int), axis=0, prepend=0, append=0)
+    out = np.zeros(held.shape[1], int)
+    for i in range(held.shape[1]):
+        long = np.flatnonzero(edge[:, i] < 0) - np.flatnonzero(edge[:, i] > 0)
+        out[i] = long[long >= JAM[0]].sum()
+    return out
+
+
 def spells(puck, body, flag, roles):
     """Who has the puck, by the rule of the tracker: a list of (first sample, end, slot)."""
     n, active = len(puck), np.asarray(roles) != 0
@@ -91,6 +102,7 @@ def count(s):
         return s.counts
     puck, body = np.rint(np.asarray(s.puck, float) * 1000) / 1000, np.rint(np.asarray(s.body, float) * 1000) / 1000
     flag, roles, n = np.asarray(s.flag, float), np.asarray(s.roles), len(s.puck)
+    skaters = np.isin(roles, (1, 2))
     people = np.zeros((n, 10, 20))
     people[..., :13], people[..., 19] = body, flag[..., 3]
     seen = tracking.track(puck, people, roles, details=True)
@@ -130,19 +142,11 @@ def count(s):
         c["alone"] += int(alone)
         events.append(dict(kind="carry", sample=a, end=end, slot=i, alone=alone, passed=sent, shot=shot, best=float(np.where(depth > far / 2, far, 99).min())))
         last = end
-    span, little, pressed = STUCK
-    if n > span:
-        keys = ((flag[..., 4] != 0) | (flag[..., 5] != 0)) & (flag[..., 2] < 0.5) & (flag[..., 3] < 0.5)
-        total = np.cumsum(np.concatenate((np.zeros((1, 10)), keys)), 0)
-        still = (np.linalg.norm(body[span:, :, :2] - body[:-span, :, :2], axis=-1) < little) & (total[span:n] - total[:n - span] >= pressed)
-        held = np.zeros((n, 10), bool)
-        for d in range(span):
-            held[d:d + len(still)] |= still
-        fell = (flag[1:, :, 3] > 0.5) & (flag[:-1, :, 3] < 0.5)
-        for i in range(10):
-            if roles[i] in (1, 2):
-                out[i // 5]["stuck"] += int(held[:, i].sum())
-                out[i // 5]["falls"] += int(fell[:, i].sum())
+    stuck = jams(flag[..., 4:6], np.linalg.norm(body[..., 2:4], axis=-1))
+    fell = ((flag[1:, :, 3] > 0.5) & (flag[:-1, :, 3] < 0.5)).sum(0)
+    for i in np.flatnonzero(skaters):
+        out[i // 5]["jam"] += int(stuck[i])
+        out[i // 5]["falls"] += int(fell[i])
     s.counts = out, sorted(events, key=lambda e: e["sample"])
     return s.counts
 
@@ -183,7 +187,7 @@ def table(shifts):
         for side, c in (("mine", a), ("theirs", b)):
             row[side] = {k: round(float(c[k]), 2) for k in ("goals", "chances", "shots", "target", "passes", "alone", "first", "falls")}
             row[side] |= dict(puck=round(c["puck"] / HZ / minutes, 1), front=round(c["front"] / HZ / minutes, 2),
-                              stuck=round(c["stuck"] / HZ / minutes / max(c["skaters"] / c["shifts"], 1), 2))
+                              jam=round(c["jam"] / HZ / minutes / max(c["skaters"] / c["shifts"], 1), 2))
         out[name] = row
     return out
 
@@ -191,13 +195,13 @@ def table(shifts):
 def show(rows, mine="the brain", theirs="the other"):
     print(f"Every cell: {mine} / {theirs}. Both play both sides of every start.\n")
     print("| Line-up | Shifts | Goals | Chances | Shots | On target | Passes | Puck, s a minute | In front, s a minute | First at loose pucks | Lost alone "
-          "| Stuck, s a minute | Falls | Net chances per 100 shifts |")
+          "| Jammed, s a minute | Falls | Net chances per 100 shifts |")
     print("|---|" + "--:|" * 13)
     for name, r in rows.items():
         a, b = r["mine"], r["theirs"]
         two = lambda k, f="{:.0f}": f"{f.format(a[k])} / {f.format(b[k])}"
         print(f"| {name} | {r['shifts']} | {two('goals')} | {two('chances', '{:.1f}')} | {two('shots')} | {two('target')} | {two('passes')} | {two('puck', '{:.1f}')} | "
-              f"{two('front', '{:.1f}')} | {two('first')} | {two('alone')} | {two('stuck', '{:.1f}')} | {two('falls')} | {r['net']:+.1f} ± {r['net_range']:.1f} |")
+              f"{two('front', '{:.1f}')} | {two('first')} | {two('alone')} | {two('jam', '{:.1f}')} | {two('falls')} | {r['net']:+.1f} ± {r['net_range']:.1f} |")
 
 
 def tapes(info, archive, swap=False):
@@ -238,26 +242,11 @@ def plan(games=GAMES):
     return [(name, f"D{k:02d}", side) for name, n in games for k in range(1, n + 1) for side in (0, 1)]
 
 
-def stalled(ticks, roles):
-    """Seconds in which each skater stands at the boards, the net, a goalie or another skater, away from the puck.
-    The definition of research/teamplay/recovery.py for every place, from the 100 Hz physics."""
-    people = ticks[:, 19:619].reshape(-1, 10, 60)
-    at, puck = people[:, :, [4, 6]], ticks[:, None, [4, 6]]
-    slow = (np.linalg.norm(people[:, :, [11, 13]], axis=-1) < 1.35) & (np.linalg.norm(at - puck, axis=-1) > 2.8)
-    x, z = np.abs(at[..., 0]), np.abs(at[..., 1])
-    held = np.hypot(np.maximum(0, np.maximum(z - 41.61, 39.90 - z)), np.maximum(0, x - 1.70)) < 0.88
-    held |= (people[..., 52] > 0) | (people[..., 53] > 0)
-    out = np.zeros(10)
-    for i in range(10):
-        if roles[i] not in (1, 2):
-            continue
-        close = held[:, i].copy()
-        for j in range(10):
-            reach = 0.95 if roles[j] in (1, 2) else 1.2 if roles[j] and j == (9 if i < 5 else 4) else 0
-            if j != i and reach:
-                close |= np.linalg.norm(at[:, i] - at[:, j], axis=-1) < reach
-        out[i] = (slow[:, i] & close).sum() / 100
-    return out
+def jammed(tape, roles):
+    """Seconds of jams of the red and of the blue skaters together, from the orders that were given."""
+    n, b = len(tape["commands"]), tape["b"]
+    long = jams(tape["commands"][..., :2], np.hypot(b[:n, :, 11], b[:n, :, 13])) * np.isin(roles, (1, 2)) / HZ
+    return [round(float(long[s:s + 4].sum()), 2) for s in (0, 5)]
 
 
 def same_keys(commands, slots):
@@ -358,15 +347,15 @@ def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, s
                 opening, line = openings.schedule([start], mode(name))[0], make()
                 result = leg(where, opening, seconds, *((None, line) if side else (line, None)))
                 with np.load(where / "tape.npz", allow_pickle=False) as t:
-                    commands, ticks = t["commands"], t["ticks"] if "ticks" in t.files else None
+                    tape = {k: t[k] for k in ("b", "commands")}
             except Exception:
                 say(f"{mark.stem} went wrong\n{traceback.format_exc()}", flush=True)
                 continue
-            still, took = stalled(ticks, result["roles"]) if ticks is not None else np.zeros(10), time.monotonic() - clock
-            a, b = ({k: result["teams"][s][k] for k in TOTALS} | dict(stuck=round(float(still[5 * s:5 * s + 4].sum()), 2)) for s in (side, 1 - side))
+            still, took = jammed(tape, result["roles"]), time.monotonic() - clock
+            a, b = ({k: result["teams"][s][k] for k in TOTALS} | dict(jam=still[s]) for s in (side, 1 - side))
             write(mark, dict(format=FORMAT, lineup=name, start=start, side=side, brain=code, game=game, seconds=seconds, folder=where.name,
                              roles=result["roles"], goal=result["goal"], frames=result["frames"], mine=a, theirs=b,
-                             same=same_keys(commands, [i for i in range(5 * side, 5 * side + 4) if result["roles"][i]]),
+                             same=same_keys(tape["commands"], [i for i in range(5 * side, 5 * side + 4) if result["roles"][i]]),
                              ms=result["callMsMedianP95Max"], took=round(took, 1)))
             there, longest, broken = there + 1, max(longest, took), 0
             say(f"{mark.stem:14} goals {a['gf']}-{a['ga']}, shots {a['shots']}-{b['shots']}, puck {a['controlTicks'] / 100:.0f}-{b['controlTicks'] / 100:.0f} s, "
@@ -396,9 +385,9 @@ def zero(path):
             for j, leg in enumerate(doc["legs"]):
                 side = j % 2
                 with np.load(io.BytesIO(z.read(f"leg-{j + 1:02d}.npz")), allow_pickle=False) as t:
-                    still = stalled(t["ticks"], leg["roles"])
-                    same = same_keys(t["commands"], [i for i in range(5 * side, 5 * side + 4) if leg["roles"][i]])
-                mine, theirs = ({k: totals(leg, s)[k] for k in TOTALS} | dict(stuck=round(float(still[5 * s:5 * s + 4].sum()), 2)) for s in (side, 1 - side))
+                    tape = {k: t[k] for k in ("b", "commands")}
+                still, same = jammed(tape, leg["roles"]), same_keys(tape["commands"], [i for i in range(5 * side, 5 * side + 4) if leg["roles"][i]])
+                mine, theirs = ({k: totals(leg, s)[k] for k in TOTALS} | dict(jam=still[s]) for s in (side, 1 - side))
                 rows.append(dict(lineup=name, start=leg["start"], side=side, frames=leg["frames"], mine=mine, theirs=theirs, same=same))
     return rows
 
@@ -413,26 +402,23 @@ def by_place(rows, base=None):
         line["same"] = round(float(np.mean([r["same"] for r in here if r["same"] is not None] or [0])), 2)
         old = [z for r in here for z in base or () if (z["lineup"], z["start"], z["side"]) == (r["lineup"], r["start"], r["side"])]
         for label, group in (("mine", here), ("house", old)):
-            line[label] = {k: [round(sum(r[who][k] for r in group), 1) for who in ("mine", "theirs")] for k in (*TOTALS, "stuck")} if group else None
+            line[label] = {k: [round(sum(r[who][k] for r in group), 1) for who in ("mine", "theirs")] for k in (*TOTALS, "jam")} if group else None
         out.append(line)
     return out
 
 
 def lines(rows, base=None):
     """The table of by_place as plain text, one row for each place. In brackets the house player in the same shifts."""
-    out = [f"{'place':9}{'shifts':>7}{'goals':>11}{'shots':>13}{'on target':>12}{'passes':>14}{'puck, s':>18}{'stuck, s':>11}{'same keys':>11}"]
+    heads = ("place", 9), ("shifts", 7), ("goals", 11), ("shots", 13), ("a min of puck", 14), ("on target", 11), ("passes", 13), ("puck, s", 16), ("jam, s/min", 12), ("same keys", 10)
+    out = ["".join(f"{h:{'<' if k == 0 else '>'}{w}}" for k, (h, w) in enumerate(heads))]
     for r in by_place(rows, base):
         a, z = r["mine"], r["house"]
-
-        def cell(k, over=1, one=False):
-            text = lambda c: "-".join(f"{v / over:.0f}" for v in (c[k][:1] if one else c[k]))
-            return text(a) + (f" ({text(z)})" if z else "")
-
-        def goals(c):
-            return f"{c['gf'][0]:.0f}-{c['ga'][0]:.0f}"
-
-        out.append(f"{r['lineup'] + ' as ' + str(r['men']):9}{r['shifts']:7}{goals(a) + (f' ({goals(z)})' if z else ''):>11}{cell('shots'):>13}{cell('targets'):>12}"
-                   f"{cell('transfers'):>14}{cell('controlTicks', 100):>18}{cell('stuck', one=True):>11}{r['same']:>11.0%}")
+        cell = lambda f: f(a) + (f" ({f(z)})" if z else "")
+        both = lambda k, over=1: cell(lambda c: "-".join(f"{v / over:.0f}" for v in c[k]))
+        cells = (f"{r['lineup']} as {r['men']}", str(r["shifts"]), cell(lambda c: f"{c['gf'][0]:.0f}-{c['ga'][0]:.0f}"), both("shots"),
+                 cell(lambda c: f"{c['shots'][0] / max(c['controlTicks'][0] / 6000, 1 / 60):.1f}"), both("targets"), both("transfers"), both("controlTicks", 100),
+                 cell(lambda c: f"{c['jam'][0] / r['minutes'] / r['men']:.1f}"), f"{r['same']:.0%}")
+        out.append("".join(f"{c:{'<' if k == 0 else '>'}{w}}" for k, (c, (_, w)) in enumerate(zip(cells, heads))))
     return out
 
 
