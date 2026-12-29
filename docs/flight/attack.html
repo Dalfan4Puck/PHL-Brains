@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'">
+<title>When to shoot · PHL Brains</title>
+<link rel="stylesheet" href="../motion/motion.css?v=1">
+<link rel="stylesheet" href="flight.css?v=1">
+<link rel="stylesheet" href="goalie.css?v=2">
+<script defer src="runs.js?v=1"></script>
+<script defer src="goalie.js?v=2"></script>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 44 36" width="40" height="32" aria-hidden="true"><path d="M10 3h28L18 31h-8L25 10H5z" fill="#5ee2c9"/><path d="M4 14h14l-5 7H0z" fill="#fff"/><ellipse cx="31" cy="26" rx="10" ry="4" fill="#fff"/><path d="M21 24v5q10 7 20 0v-5q-10 6-20 0Z" fill="#64ddc5"/></svg>PHL <b>Brains</b></a>
+<a href="./">Shot lab</a><a href="https://github.com/Dalfan4Puck/PHL-Brains/tree/main/research/flight/ATTACK.md">Get the data ↗</a></div></header>
+<main class="wrap">
+<section class="intro">
+<div><div class="eyebrow">Shot lab &nbsp; / &nbsp; CTU S5 &nbsp; / &nbsp; One skater vs goalie</div>
+<h1>When to shoot</h1>
+<p>Watch three ways to attack a moving goalie. Try a <a href="?row=195&amp;left=1&amp;right=2">late top corner</a> or a <a href="?row=356&amp;left=0&amp;right=1">save that cost a goal</a>.</p></div>
+<div id="aggregate"><strong>468 starts</strong><span>1,404 recorded attacks</span></div>
+</section>
+<div class="pick">
+<label>Starting play<select id="which"></select></label>
+<div class="pager"><button id="prev" aria-label="Previous play">←</button><button id="next" aria-label="Next play">→</button></div>
+<label>Left skater<select id="left"></select></label><label>Right skater<select id="right"></select></label>
+</div>
+<div class="subsets">
+<label for="subset">Compare</label>
+<select id="subset">
+<option value="all">All outcomes</option>
+<option value="gain">Only right scores</option>
+<option value="loss">Only left scores</option>
+<option value="quick">Quick, hard goal</option>
+<option value="delay">Right waits longer</option>
+<option value="miss">No swing on one or both</option>
+</select>
+<span id="count" aria-live="polite">468 of 468 plays</span>
+</div>
+<section id="lab">
+<div id="status"><div class="key"><span class="disc">Puck</span><span class="stick">Shooter</span><span class="goalie">Goalie</span></div>
+<span id="reason"></span>
+<button id="restore">Reset players</button></div>
+<div class="deck"><article>
+<h2><span id="leftTitle">Drive’s pick</span><b id="leftResult"></b></h2>
+<canvas width="1000" height="740" id="leftIce" aria-label="Drive’s pick, overhead view of the actual puck, shooter and goalie"></canvas>
+<div class="readings"><span>At release <strong id="leftSpeed"></strong></span><span>Swing time <strong id="leftTime"></strong></span><span>Height now <strong id="leftHeight"></strong></span></div>
+</article><article>
+<h2><span id="rightTitle">Alternative</span><b id="rightResult"></b></h2>
+<canvas width="1000" height="740" id="rightIce" aria-label="Alternative, overhead view of the actual puck, shooter and goalie"></canvas>
+<div class="readings"><span>At release <strong id="rightSpeed"></strong></span><span>Swing time <strong id="rightTime"></strong></span><span>Height now <strong id="rightHeight"></strong></span></div>
+</article></div>
+<div class="controls">
+<button id="play">Play</button><button id="before" aria-label="Back ten milliseconds">−</button>
+<input type="range" id="time" min="1" value="1" max="200" aria-label="Physics tick">
+<button id="after" aria-label="Forward ten milliseconds">+</button>
+<output id="stamp"></output>
+<select id="rate" aria-label="Playback speed"><option value=".125">⅛×</option><option value=".25" selected>¼×</option><option value=".5">½×</option><option value="1">1×</option></select>
+</div>
+<div class="breaks"><button id="request">First swing</button><button id="leftTouch">Left release</button><button id="rightTouch">Right release</button><button id="end">Show results</button></div>
+</section>
+<section class="explanation"><div>
+<h3>What changed?</h3>
+<p id="reading"></p>
+<p>“Similar approach” means Drive and Finish chose the same time or both skipped the swing, with similar inputs up to that point. Small reset differences can change a play.</p>
+<p>Each side replays recorded positions every 10 ms. An orange ring marks a touch. Show results freezes each side at its own outcome. Play restarts both together, holding the last frame when a recording ends. Use the arrow keys to step through the shot.</p>
+</div><div>
+<h3>What do the skaters see?</h3>
+<p>All three start from the same human play and control their own skates and stick. Drive scored 28 goals. Finish uses the goalie’s position to choose a swing and scored 36. Wait 25% can delay for a predicted chance of at least one in four and scored 30. Its estimates can be wrong.</p>
+<p>The clock starts with the approach. Swing time runs from the request to the first directed shot. A quick, hard goal leaves the blade within 180 ms at 32 m/s or faster and scores directly. Other goals include pushes and rebounds. <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/research/flight/ATTACK.md">Reproduce the drills →</a></p>
+</div></section>
+</main>
+</body>
+</html>
