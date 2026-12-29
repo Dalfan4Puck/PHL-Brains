@@ -6,6 +6,7 @@
 
 - **Have Puck and CTU?** [Play from 1v0 to 5v5](SANDBOX.md#choose-the-ice). Use the [house weights](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/ctu-s5-v1) with your own Windows installation. The puck, other skaters and goalies respond to what your player does.
 - **Have Python?** [Study 150 real PHL games](phl_brains/ice/README.md), train a skater or check one of our results. The small replay drills run on a CPU without extra packages.
+- **Working on a player together?** [Try a second brain on the stick](examples/HANDOFF.md). Check the handoff on recorded play or run a CTU practice. Competition still takes one brain.
 - **Training without the game?** [Teach the hands](examples/hands/README.md) with 4,264 PHL transfers and a CPU or GPU. Try [25,344 shot trials](examples/STRIKES.md) with NumPy. [108 recorded 1v1 shifts](examples/RINK.md) include the actual 100 Hz controls and contacts. [84 more shifts](examples/RINK.md#team-play-and-an-extra-1v1-comparison) cover full 5v5, 2v2 with goalies and Cradle’s puck control.
 - **Have an idea or a second set of eyes?** [Watch a successful reception](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/replays-2026-12-v1/E08-12.brain.html) and [a miss under pressure](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/replays-2026-12-v1/E09-34.brain.html). Open the downloaded replays in a browser. Tell us what the numbers missed.
 
