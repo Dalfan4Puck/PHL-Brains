@@ -15,7 +15,7 @@ Two forwards, two goalies and one puck on any computer. The brains and the house
 | Which of two similar forwards is better? | **No.** Edge and Stride differ by less than two seeds of the same pairing do. An earlier version also missed the gain of Route over Gather |
 | How long does a carry last? | **No, it comes out too short.** The puck gets away too early, so control against Rush comes out about a third too low |
 | Does a brain with busy hands keep the puck better? | **No.** With the same wrists the pond holds it for 0.7 to 0.9 seconds, the game for 1.4. [The check](#busy-hands-the-pond-fails) |
-| Shots, saves and goals? | **No.** Too few shots, and the goalies are partly guessed |
+| Shots, saves and goals? | **No.** Too few shots, and the goalies wander. They are more than 4 metres from the net about 10% of the time, in the game almost never. Gather's only goal below went in while the goalie was 5.6 metres away. We are fixing it |
 | Do both players freeze and wait? | **Partly.** Two Gathers waited 9 seconds a minute in the game and never in the pond |
 
 ## Next to the real game
