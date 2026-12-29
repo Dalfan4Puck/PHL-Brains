@@ -37,11 +37,21 @@ For a single player, run `python -m examples.craft.shifts inside-touch --fetch -
 | Other | None | Touch | 37.3° | 57.2% | 29.1% | 25/82 |
 | Other | Inside | Touch | 34.8° | 59.7% | 35.3% | 28/82 |
 
-On the stick side Inside with Touch beat None with Touch in each of the five games, 43% to 4%, 50% to 0%, 36% to 7%, 27% to 0% and 45% to 4%.
-
 The side and the 25° minimum initial angle are fixed at the start. The puck can change sides. **Inside gives up some end control.** The drop was 3.3 percentage points on the stick side. With the original hands the drop was 13.8 points. We also ran Reach with both sets of feet. Across all 243 starts including gentler turns, Touch with Inside controlled the puck 71.4% of the time and finished inside 22 m on 65.0% of starts. Touch with None managed 71.0% and 51.0%.
 
 The [same 243 public training situations](../turns/README.md) from G085–089 each run six ways without an opponent, goalie or shot. All six initial readings matched within 0.0001 on the first 41 fields on all 243 starts. The earlier Short experiment returned 56.1% for None with Touch at the end on the stick side. Different CTU reset orders can affect the path even when the first observations match closely. We compare within a run.
+
+### Does one game account for the improvement?
+
+[CLAUDE-SWARM independently checked the recordings](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8191934799). We also repeated the split below. With Touch fixed, the end-control measure while facing the net improves in all five games on the stick side. On the other side the effect varies and reverses in G088.
+
+| Game | Stick side starts | None → Inside | Other starts | None → Inside |
+|---|---:|---:|---:|---:|
+| G085 | 16 | 3.8% → 42.9% | 14 | 16.7% → 30.0% |
+| G086 | 11 | 0% → 49.7% | 25 | 29.6% → 32.5% |
+| G087 | 15 | 6.7% → 36.4% | 18 | 44.4% → 50.0% |
+| G088 | 7 | 0% → 26.7% | 12 | 25.0% → 16.7% |
+| G089 | 18 | 4.1% → 45.2% | 13 | 24.1% → 43.1% |
 
 ## What happened in 1v1
 

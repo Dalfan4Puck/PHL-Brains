@@ -1,0 +1,31 @@
+.viewer{display:grid;grid-template-columns:minmax(0,1fr) 298px;gap:20px;color:white;padding:16px 18px 0}
+.action,.monitor{min-width:0}.viewer canvas{height:auto;aspect-ratio:auto}
+.filmTitle,.rinkLegend,.measure,.monitor dl div,.deck{display:flex;align-items:center}
+.filmTitle{gap:12px;padding:2px 2px 13px}.filmTitle strong{font-size:17px}.filmTitle span{font:650 13px/1.4 system-ui;letter-spacing:.1px;color:#9bb6d2}
+#time,.monitor dd{font-variant-numeric:tabular-nums;margin-left:auto}#phase{color:var(--mint)}
+.rinkLegend{gap:18px;font-size:13px;padding:11px 4px 6px;color:#d4e2f3}
+.rinkLegend span:not(.date)::before{content:"";display:inline-block;background:#ff9c3f;margin-right:6px;width:10px;height:10px;border-radius:50%}
+.blue .rinkLegend #team::before,.red .rinkLegend #other::before{background:#40a3ff}
+.blue .rinkLegend #other::before,.red .rinkLegend #team::before{background:#ff646d}
+.date{margin-left:auto;color:#9db5d0}
+.monitor{align-self:center}.measure{gap:6px;justify-content:space-between;padding-bottom:10px;color:#a7c1d7;font-weight:650}
+.measure strong{font-size:22px;letter-spacing:-.6px;color:white}
+#net{background:#1b374f}#verdict{color:#cde1ef;margin:12px 0;font-size:14px;min-height:43px}
+.monitor dl{margin:0}.monitor dl div{font-size:14px;border-top:1px solid #324a62;color:#afc9e2;padding:10px 0}
+.monitor dd{color:white;font-weight:740;margin-top:0;margin-bottom:0}.timeline{display:flex;position:relative;margin:8px 18px 5px}#bar{width:100%;height:24px;accent-color:var(--mint)}
+#onset{pointer-events:none;position:absolute;top:-1px;width:2px;height:7px;background:#f1b35c}
+.deck{gap:7px;flex-wrap:wrap;padding:2px 18px 18px;color:white}
+.deck button,.deck select{background:#263f59;color:#f4faff;border-color:#48617a;padding:6px 12px;min-height:37px;font-size:13px}
+.deck button:hover,.deck select:hover{border-color:#9cfbe0}#go{color:#102338;background:var(--mint);border-color:var(--mint);min-width:78px}
+.deck label{display:inline-flex;align-items:center;gap:6px;color:#bbd0e2;font-size:14px;margin-left:8px;cursor:pointer}
+.deck label:first-of-type{margin-left:auto}.deck input{accent-color:var(--mint)}
+#shots{margin:16px 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#shots button{display:flex;flex-direction:column;gap:4px;padding:13px 16px;text-align:left;line-height:1.28;border-radius:12px}
+#shots button[aria-pressed=true]{border-color:var(--sea);background:#d9f5f0;color:#075856;box-shadow:0 0 0 1px var(--sea)}
+#shots span{font-size:12px;color:var(--mute);font-weight:550;font-variant-numeric:tabular-nums}
+#shots b{font-size:16px;letter-spacing:-.3px}#shots small{color:var(--mute);font-size:13px}
+#shots button:hover{border-color:var(--sea)}#shots button[aria-pressed=true] span,#shots button[aria-pressed=true] small{color:#136661}
+.how{margin:28px 0 52px;max-width:910px}.how p{margin-top:9px}.toolbar a{font-size:14px}.study{flex-shrink:0}
+@media(max-width:991px){.viewer{grid-template-columns:minmax(0,1fr) 235px;gap:14px}.measure strong{font-size:19px}.monitor dl div{padding:6px 0;font-size:13px}#verdict{font-size:13px}.monitor{align-self:stretch}#shots button{padding:11px 9px}#shots b{font-size:14px}.intro{align-items:start;gap:8px;flex-wrap:wrap}}
+@media(max-width:784px){.viewer{display:flex;flex-direction:column;gap:6px;padding:10px 12px 0}.monitor{display:grid;grid-template-columns:39% 1fr;column-gap:14px;align-items:center;padding-top:6px;border-top:1px solid #344a62}.measure{grid-area:1/1;display:block;padding:0;font-size:12px}.measure strong{display:block}#net{grid-area:2/1;align-self:start}.monitor dl{grid-area:2/2;align-self:start}.monitor dl div{padding:3px 0;font-size:12px}#verdict{font-size:12px;margin:3px 0 8px;min-height:0}#shots{grid-template-columns:repeat(3,minmax(0,1fr))}.deck{gap:6px;padding:2px 12px 13px}.deck button,.deck select{padding:6px 8px}#go{min-width:62px}.deck label:first-of-type{margin-left:0}.deck label{margin-top:4px}.timeline{margin:5px 12px}.filmTitle{gap:8px;padding-bottom:8px}.filmTitle strong{font-size:15px}.filmTitle span,.rinkLegend{font-size:12px}.rinkLegend{gap:11px}.date{font-size:11px}.bar{gap:12px!important}.bar a:not(.brand){font-size:12px}#lenses button{padding:6px 11px}.intro{padding:17px 0 14px}.toolbar{margin-bottom:9px}}
+@media(max-width:510px){#shots{grid-template-columns:repeat(2,minmax(0,1fr))}#shots button:first-child{grid-column:span 2;flex-direction:row;align-items:center;justify-content:space-between;gap:6px}#shots span{font-size:11px}#shots small{font-size:11px}.bar .brand{font-size:15px}.bar svg{width:27px;margin-right:5px}.bar a:last-child{display:none}#match{font-size:12px}#lenses button{font-size:13px;min-height:36px}.filmTitle strong{font-size:14px}.rinkLegend{gap:9px;font-size:11px}.date{font-size:10px}.toolbar{gap:8px}.deck label{font-size:12px}.monitor dl div{font-size:11px}.filmTitle span{font-size:11px}}
