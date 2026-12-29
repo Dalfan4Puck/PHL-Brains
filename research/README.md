@@ -12,7 +12,8 @@ What we tried, what we found and how far it has been checked. Read the answers b
 | [Does the practice skater move like the game?](practice_skater/README.md) | The feet do. The stick swings from the wrong side. Once it is fixed, five brains built for it lose to Rush | Recomputed |
 | [Where will the blade be when you aim it?](stick/README.md) | Within 3 cm half the time, if you remember the last five aims. Fitted on a stick measured in the game | Recomputed |
 | [What decides whether you keep a loose puck?](keeping_the_puck/README.md) | A quiet stick and staying on your skates go with it, 43% against 18% after a second. Half of all swings hit the puck away hard, so part of it is choice | Recomputed |
-| [Which new starts should the match test add?](more_starts/README.md) | 120 ordinary live moments. The list is ready, and nobody has played it. In human play the start explains only about 5% of the control gap after 30 seconds | Recomputed |
+| [Which new starts should the match test add?](more_starts/README.md) | 120 ordinary live moments. The list is ready, and six known starts [work in the game when rebuilt the same way](more_starts/README.md#the-packs-may-be-enough). In human play the start explains only about 5% of the control gap after 30 seconds | Recomputed |
+| [From how far out is it better to keep the puck than to shoot?](when_to_shoot/README.md) | From about 20 to 32 metres. A goal follows 4.3% of shots there and 7.1% of kept pucks. Half of the bots' shots come from beyond 20 metres | Recomputed |
 
 A "no" is as welcome as a "yes". Newest rows go at the bottom.
 

@@ -1,0 +1,419 @@
+{
+ "people": {
+  "games": 120,
+  "hard_shots": 3953,
+  "keeps": 23900,
+  "distance": [
+   {
+    "metres": [
+     0,
+     8
+    ],
+    "keeps": 118,
+    "shots": 541,
+    "keep": [
+     0.1441,
+     0.07476,
+     0.2191
+    ],
+    "shoot": [
+     0.2699,
+     0.2287,
+     0.3104
+    ],
+    "shoot_minus_keep": [
+     0.1258,
+     0.04439,
+     0.2044
+    ],
+    "straight_in": 118,
+    "conceded": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "metres": [
+     8,
+     12
+    ],
+    "keeps": 270,
+    "shots": 745,
+    "keep": [
+     0.1,
+     0.06529,
+     0.1386
+    ],
+    "shoot": [
+     0.1866,
+     0.1608,
+     0.2146
+    ],
+    "shoot_minus_keep": [
+     0.08658,
+     0.0426,
+     0.1288
+    ],
+    "straight_in": 107,
+    "conceded": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "metres": [
+     12,
+     16
+    ],
+    "keeps": 652,
+    "shots": 711,
+    "keep": [
+     0.09049,
+     0.0698,
+     0.1126
+    ],
+    "shoot": [
+     0.1716,
+     0.1442,
+     0.1997
+    ],
+    "shoot_minus_keep": [
+     0.0811,
+     0.04772,
+     0.1155
+    ],
+    "straight_in": 87,
+    "conceded": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "metres": [
+     16,
+     20
+    ],
+    "keeps": 1109,
+    "shots": 482,
+    "keep": [
+     0.07935,
+     0.06316,
+     0.09716
+    ],
+    "shoot": [
+     0.112,
+     0.08468,
+     0.1398
+    ],
+    "shoot_minus_keep": [
+     0.03268,
+     0.001428,
+     0.06465
+    ],
+    "straight_in": 40,
+    "conceded": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "metres": [
+     20,
+     25
+    ],
+    "keeps": 2347,
+    "shots": 357,
+    "keep": [
+     0.0784,
+     0.06746,
+     0.08986
+    ],
+    "shoot": [
+     0.05042,
+     0.02624,
+     0.07756
+    ],
+    "shoot_minus_keep": [
+     -0.02798,
+     -0.05382,
+     0.0001899
+    ],
+    "straight_in": 7,
+    "conceded": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "metres": [
+     25,
+     32
+    ],
+    "keeps": 2886,
+    "shots": 293,
+    "keep": [
+     0.0641,
+     0.05414,
+     0.07502
+    ],
+    "shoot": [
+     0.03413,
+     0.01582,
+     0.05539
+    ],
+    "shoot_minus_keep": [
+     -0.02997,
+     -0.05147,
+     -0.006672
+    ],
+    "straight_in": 3,
+    "conceded": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "metres": [
+     32,
+     90
+    ],
+    "keeps": 16518,
+    "shots": 824,
+    "keep": [
+     0.01816,
+     0.01527,
+     0.02111
+    ],
+    "shoot": [
+     0.02913,
+     0.01799,
+     0.04084
+    ],
+    "shoot_minus_keep": [
+     0.01096,
+     -0.000429,
+     0.02304
+    ],
+    "straight_in": 2,
+    "conceded": [
+     -0.001695,
+     -0.00245,
+     -0.001034
+    ]
+   }
+  ],
+  "front": {
+   "keeps": 969,
+   "shots": 1561,
+   "keep": [
+    0.1269,
+    0.1046,
+    0.1497
+   ],
+   "shoot": [
+    0.1787,
+    0.1592,
+    0.1989
+   ],
+   "shoot_minus_keep": [
+    0.0518,
+    0.02595,
+    0.07765
+   ]
+  },
+  "wide": {
+   "keeps": 1062,
+   "shots": 377,
+   "keep": [
+    0.04802,
+    0.03308,
+    0.06471
+   ],
+   "shoot": [
+    0.09549,
+    0.06811,
+    0.1257
+   ],
+   "shoot_minus_keep": [
+    0.04747,
+    0.0166,
+    0.08048
+   ]
+  },
+  "from_20_to_32_m": {
+   "keeps": 5233,
+   "shots": 650,
+   "keep": [
+    0.07051,
+    0.06159,
+    0.07965
+   ],
+   "shoot": [
+    0.04308,
+    0.02748,
+    0.06071
+   ],
+   "shoot_minus_keep": [
+    -0.02744,
+    -0.04522,
+    -0.009003
+   ]
+  }
+ },
+ "bots": {
+  "runs": [
+   {
+    "run": "ladder-1v1-g",
+    "shifts": 2,
+    "new_shifts": 2,
+    "new_shots": 2
+   },
+   {
+    "run": "team-1v1-g",
+    "shifts": 12,
+    "new_shifts": 12,
+    "new_shots": 8
+   },
+   {
+    "run": "stride-1v1",
+    "shifts": 12,
+    "new_shifts": 4,
+    "new_shots": 0
+   },
+   {
+    "run": "glide-1v1",
+    "shifts": 12,
+    "new_shifts": 12,
+    "new_shots": 4
+   },
+   {
+    "run": "gather-1v1",
+    "shifts": 12,
+    "new_shifts": 12,
+    "new_shots": 6
+   },
+   {
+    "run": "pickup-duel",
+    "shifts": 12,
+    "new_shifts": 6,
+    "new_shots": 7
+   },
+   {
+    "run": "route-gather",
+    "shifts": 12,
+    "new_shifts": 6,
+    "new_shots": 2
+   },
+   {
+    "run": "route-duel",
+    "shifts": 12,
+    "new_shifts": 5,
+    "new_shots": 1
+   },
+   {
+    "run": "bend-gather",
+    "shifts": 12,
+    "new_shifts": 12,
+    "new_shots": 5
+   }
+  ],
+  "shifts": 71,
+  "shots": 35,
+  "distance": [
+   {
+    "metres": [
+     0,
+     8
+    ],
+    "shots": 5,
+    "on_target": 5,
+    "straight_in": 2,
+    "team_scored_in_time": 4
+   },
+   {
+    "metres": [
+     8,
+     20
+    ],
+    "shots": 13,
+    "on_target": 5,
+    "straight_in": 0,
+    "team_scored_in_time": 3
+   },
+   {
+    "metres": [
+     20,
+     90
+    ],
+    "shots": 17,
+    "on_target": 7,
+    "straight_in": 1,
+    "team_scored_in_time": 1
+   }
+  ],
+  "scored": [
+   {
+    "metres": 24.99,
+    "straight_in": true,
+    "run": "team-1v1-g",
+    "start": "D01",
+    "second": 14.48
+   },
+   {
+    "metres": 6.334,
+    "straight_in": false,
+    "run": "glide-1v1",
+    "start": "D04",
+    "second": 10.65
+   },
+   {
+    "metres": 2.361,
+    "straight_in": false,
+    "run": "gather-1v1",
+    "start": "D01",
+    "second": 14.36
+   },
+   {
+    "metres": 5.909,
+    "straight_in": true,
+    "run": "gather-1v1",
+    "start": "D04",
+    "second": 8.43
+   },
+   {
+    "metres": 18.69,
+    "straight_in": false,
+    "run": "pickup-duel",
+    "start": "D02",
+    "second": 19.27
+   },
+   {
+    "metres": 10.9,
+    "straight_in": false,
+    "run": "pickup-duel",
+    "start": "D02",
+    "second": 22.22
+   },
+   {
+    "metres": 12.71,
+    "straight_in": false,
+    "run": "route-gather",
+    "start": "D06",
+    "second": 20.33
+   },
+   {
+    "metres": 2.544,
+    "straight_in": true,
+    "run": "bend-gather",
+    "start": "D01",
+    "second": 14.13
+   }
+  ]
+ }
+}
