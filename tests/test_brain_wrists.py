@@ -12,8 +12,9 @@ else:
     from research.brain import wrists
 
 
-def skaters(T=240):
+def skaters(T=240, warm=30):
     """Ten of them on curves, the angles that they are given and the blades that these angles make."""
+    T += warm                                           # the first second, when the stick still comes from nowhere, is cut off
     t, i = np.arange(T)[:, None] / 30, np.arange(10)
     yaw, speed = .3 * i + np.sin(t * .7 + i), 3 + .5 * i + np.sin(t + i)
     front = np.stack([np.sin(yaw), np.cos(yaw)], -1)
@@ -23,10 +24,11 @@ def skaters(T=240):
     aim = np.stack([35 + 25 * np.sin(2.5 * t + i), 60 * np.sin(4 * t + 2 * i)], -1).astype("f4")
     man = wrists.Arm(body, flag, hand)
     man.at = np.broadcast_to(np.array([.5, 0, 1.5], "f4")[:, None, None], man.at.shape)
-    blade = man.swing(aim)
+    blade = man.swing(np.concatenate([aim[:1], aim[:-1]]))            # the angles of a decision are reached at the next tick
     for c in range(3):
         body[..., 7 + c] = man.place[c, man.end] + sum(blade[k] * axis[c, man.end] for k, axis in enumerate((man.right, man.up, man.front)))
-    return body, flag, hand, aim
+    body[..., 10:] = np.gradient(body[..., 7:10], 1 / 30, axis=0)
+    return body[warm:], flag[warm:], hand, aim[warm:]
 
 
 @unittest.skipIf(np is None, "NumPy needed")
@@ -36,7 +38,7 @@ class Wrists(unittest.TestCase):
         roles = np.tile([1, 1, 2, 2, 1, 1, 1, 2, 2, 0], (len(body), 1))
         flag[100, 3, 3] = 1                             # one falls for a moment
         aim, sure, off = wrists.infer(body, flag, hand, roles)
-        wrong = np.abs(aim - true)[12:][sure[12:]]
+        wrong = np.abs(aim - true)[sure]
         self.assertLess(np.median(wrong), .1)
         self.assertLess(np.quantile(wrong, .99), 1.5)
         self.assertLess(np.nanmedian(off), .001)

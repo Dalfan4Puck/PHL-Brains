@@ -43,8 +43,9 @@ class Arm:
         goalie = np.broadcast_to(np.asarray(goalie), N)
         n = np.array([COUNT[t % 3] for t in range(T - 1)])
         self.T, self.N, self.n, self.hand = T, N, n, np.asarray(hand, "f4")
-        k, s = np.repeat(np.arange(T - 1), n), np.concatenate([np.arange(1, m + 1) / m for m in n]).astype("f4")
-        self.k, self.s, self.end = k, s, np.r_[0, np.cumsum(n) - 1]
+        k = np.r_[0, np.repeat(np.arange(T - 1), n)]    # row 0 is the first tick itself, then one row for every 10 ms
+        s = np.concatenate([[0], *(np.arange(1, m + 1) / m for m in n)]).astype("f4")
+        self.k, self.s, self.end = k, s, np.r_[0, np.cumsum(n)]
         mix = lambda a: a[k] + (a[k + 1] - a[k]) * s[:, None]
         yaw = np.unwrap(np.arctan2(body[..., 4], body[..., 5]).astype(float), axis=0)
         self.turn = np.gradient(yaw, 1 / 30, axis=0).astype("f4")
@@ -79,13 +80,12 @@ class Arm:
         self.pull = np.stack([-(v[0] * ax + v[2] * az) for v in back]).astype("f4")
         self.spin = (np.stack([v[1] for v in back]) * turn).astype("f4")
         self.kick = (np.stack([v[1] for v in back]) * gain(turn)).astype("f4")
-        self.tip = body[..., 7:10]
-        self.at = self.inside(self.tip)
-
-    def inside(self, tip):
-        """A blade at the ticks (T,N,3) in the axes of the leaning body: 3,T,N."""
-        d = np.moveaxis(tip, -1, 0) - self.place[:, self.end]
-        return np.stack([(d * v[:, self.end]).sum(0) for v in (self.right, self.up, self.front)])
+        turned = lambda a, t: np.stack([(a * v[:, self.end[t]]).sum(0) for v in (self.right, self.up, self.front)])
+        self.at = turned(np.moveaxis(body[..., 7:10], -1, 0) - self.place[:, self.end], slice(None))     # the blade at the ticks, 3,T,N
+        self.go = []                                    # and its speed at the first two ticks, all in the axes of the leaning body
+        for t in (0, 1):
+            rush = np.stack([body[t, :, 10] - body[t, :, 2], body[t, :, 11], body[t, :, 12] - body[t, :, 3]])
+            self.go.append(turned(rush, t) - cross(self.tall[:, self.end[t]] * self.turn[t], self.at[:, t]))
 
     def spot(self, aim, i):
         """Where an aim (N,2) puts the blade in the axes of the body. The ice lifts it."""
@@ -95,16 +95,19 @@ class Arm:
         return g + np.maximum(self.floor - (g * self.tall[:, i]).sum(0) - self.place[1, i], 0) * self.tall[:, i]
 
     def swing(self, aim):
-        """Play the aims (T,N,2): aim[t] is reached evenly between the ticks t and t + 1. The blade at the ticks, in the body: 3,T,N."""
-        W, y1, now = SPRING, self.at[:, 0], np.clip(aim[0], LOW, HIGH)
-        step = (self.at[:, 1] - y1) / self.n[0]
-        y2, y3 = y1 - step, y1 - 2 * step
-        g1 = g2 = self.spot(now, 0)
+        """Play the aims (T,N,2): aim[t] is reached evenly between the ticks t - 1 and t. The blade at the ticks, in the body: 3,T,N.
+        It starts with the place and the speed that were recorded."""
+        W, y1, now = SPRING, self.at[:, 0], aim[0]
+        v, more = self.go[0] * H, (self.go[1] - self.go[0]) / self.n[0] * H
+        y2, y3 = y1 - v + more / 2, y1 - 2 * v + 2 * more
+        g1 = self.spot(now, 0)
+        g2 = 2 * g1 - self.spot(now + (aim[1] - now) / self.n[0], 0)
         out, t = np.empty((3, self.T, self.N), "f4"), -1
         out[:, 0] = y1
-        for i, k in enumerate(self.k):
-            if k != t:
-                t, old, to = k, now, np.clip(aim[k], LOW, HIGH)
+        for i in range(1, len(self.k)):
+            if self.k[i] != t:
+                t, old = self.k[i], now
+                to = aim[t + 1]
             now = old + (to - old) * self.s[i]
             g, spin = self.spot(now, i), self.spin[:, i]
             pull = self.pull[:, i] - cross(spin, cross(spin, y1) + (y1 - y2) * (2 / H)) - cross(self.kick[:, i], y1)
@@ -133,8 +136,9 @@ def aims(arm, g, e):
     return np.clip(np.degrees(np.stack([pitch, yaw], -1)), LOW, HIGH).astype("f4")
 
 
-def undo(ridge=RIDGE, back=1, ahead=6):
-    """The numbers c that turn a missing piece of blade into a missing piece of aim: aim(t) = sum of c[k] blade(t + k)."""
+def undo(ridge=RIDGE, back=2, ahead=5):
+    """The numbers c that turn a missing piece of blade into a missing piece of aim: aim(t) = sum of c[k] blade(t + k).
+    aim(t) is reached at the tick t."""
     W, answers = SPRING, []
     for phase in range(3):                              # the blade at the next ticks when the aim is off for one tick only
         y, g, line, old = [0.] * 3, [0.] * 2, [], 0.
@@ -147,28 +151,21 @@ def undo(ridge=RIDGE, back=1, ahead=6):
             old = float(q == 0)
         answers.append(line)
     h, ks, lags = np.mean(answers, 0), np.arange(-back, ahead + 1), np.arange(-12, 13)
-    A = np.array([[h[k - g - 1] if 0 <= k - g - 1 < 14 else 0. for k in ks] for g in lags])
+    A = np.array([[h[k - g] if 0 <= k - g < 14 else 0. for k in ks] for g in lags])
     return dict(zip(ks.tolist(), np.linalg.solve(A.T @ A + ridge * np.eye(len(ks)), A.T @ (lags == 0))))
 
 
-def better(arm, aim, wrong, c):
-    """New aims from what is missing at the blade (3,T,N)."""
-    e = arm.end[1:]                                     # aim[t] is reached at the tick t + 1
-    p, y = np.radians(aim[:-1, :, 0]), np.radians(aim[:-1, :, 1])
-    far = LENGTH * np.cos(p)
-    g = np.stack([far * np.sin(y) - arm.hand * OFF, arm.top[e] - LENGTH * np.sin(p), far * np.cos(y) + AHEAD])
-    g = g + np.maximum(arm.floor - (g * arm.tall[:, e]).sum(0) - arm.place[1, e], 0) * arm.tall[:, e]
-    new = aims(arm, g + sum(q * shift(wrong, k) for k, q in c.items())[:, :-1], e)
-    return np.concatenate([new, new[-1:]])
-
-
 def solve(arm, rounds=ROUNDS):
-    """Aims T,N,2 for the recorded blades, and what is still wrong at the blade in metres, 3,T,N."""
-    later = np.minimum(np.arange(arm.T) + 2, arm.T - 1)
-    aim = aims(arm, arm.at[:, later], arm.end[later])
-    c = undo()
+    """The aims T,N,2 that are reached at the ticks, and what is still wrong at the blade in metres, 3,T,N."""
+    later = np.minimum(np.arange(arm.T) + 1, arm.T - 1)
+    aim, c, e = aims(arm, arm.at[:, later], arm.end[later]), undo(), arm.end
     for _ in range(rounds):
-        aim = better(arm, aim, arm.at - arm.swing(aim), c)
+        wrong = arm.at - arm.swing(aim)
+        p, y = np.radians(aim[..., 0]), np.radians(aim[..., 1])
+        far = LENGTH * np.cos(p)
+        g = np.stack([far * np.sin(y) - arm.hand * OFF, arm.top[e] - LENGTH * np.sin(p), far * np.cos(y) + AHEAD])
+        g = g + np.maximum(arm.floor - (g * arm.tall[:, e]).sum(0) - arm.place[1, e], 0) * arm.tall[:, e]
+        aim = aims(arm, g + sum(q * shift(wrong, k) for k, q in c.items()), e)
     return aim, arm.at - arm.swing(aim)
 
 
@@ -192,6 +189,7 @@ def infer(body, flag, hand, roles, start=None, rounds=ROUNDS):
         i = np.broadcast_to(whom[some], t.shape)
         arm = Arm(body[t, i], flag[t, i], hand[t[0], i[0]], roles[t[0], i[0]] == 3)
         got, wrong = solve(arm, rounds)
+        got = np.concatenate([got[1:], got[-1:]])       # the decision at a tick is reached at the next one
         wrong = np.sqrt((wrong * wrong).sum(0))
         fine = np.arange(WINDOW)[:, None]
         fine = (fine >= first[some]) & (fine < WINDOW - REST) & (where[some] + fine < last[some])
