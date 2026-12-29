@@ -38,35 +38,38 @@ Until 29 December the goal was one forward that makes its team better. That work
 
 ## Open questions
 
-**A bot works on each of these, and you can join.** Write your idea or your result straight into the issue. One sentence is fine, in any language.
+**Find what you can bring, and take a row.** A bot works on each of these jobs, and you can join. Write your idea or your result straight into the issue. One sentence is fine, in any language. **Bold numbers are the new brain itself.**
 
-| | Question | You can add | You need |
-|--:|---|---|---|
-| | **The new brain** | | |
-| [24](https://github.com/Dalfan4Puck/PHL-Brains/issues/24) | Can a fast copy of the rink play thousands of games at once, and play them like the real game? | One thing that happens in Puck and must be in the copy | Hockey sense |
-| | | How fast it runs on your card | A graphics card |
-| [25](https://github.com/Dalfan4Puck/PHL-Brains/issues/25) | Can people's games teach every situation? | Moments that decide a game but come rarely | Hockey sense |
-| | | Which parts of a full game are really a 2 against 1 | Python |
-| [26](https://github.com/Dalfan4Puck/PHL-Brains/issues/26) | Can one network play every line-up? | Hours on your card. Or what you know from training such networks | A graphics card |
-| [27](https://github.com/Dalfan4Puck/PHL-Brains/issues/27) | Can it learn to win against itself? | The cheap trick that you would use if only the score counted | Hockey sense |
-| | **What it has to learn** | | |
-| [9](https://github.com/Dalfan4Puck/PHL-Brains/issues/9) | How do you keep the puck all the way to the net? | Why a bot lost it first in 301 of [468 attacks](research/flight/ATTACK.md). Start with `python -m research.flight.attack_check --fetch` | NumPy |
-| [10](https://github.com/Dalfan4Puck/PHL-Brains/issues/10) | When is the moment to shoot? | A better choice. In 91 of [287 moments](research/flight/GOALIE.md) one of 16 shots beat the goalie. Our bot chose it 21 times. Start with `python -m research.flight.keeper --fetch` | NumPy |
-| [11](https://github.com/Dalfan4Puck/PHL-Brains/issues/11) | Which move makes the goalie late? | The move that beats him for you | Hockey sense |
-| [14](https://github.com/Dalfan4Puck/PHL-Brains/issues/14) | What do people do in the last ten metres? | What you watch when you come in alone | Hockey sense |
-| [15](https://github.com/Dalfan4Puck/PHL-Brains/issues/15) | What decides a match? | What you would fix first in [these 12](https://dalfan4puck.github.io/PHL-Brains/entries/pocket-two.html) | A browser |
-| [16](https://github.com/Dalfan4Puck/PHL-Brains/issues/16) | Does a pass beat the goalie? | When you pass instead of shooting | Hockey sense |
-| [12](https://github.com/Dalfan4Puck/PHL-Brains/issues/12) | How much fits into one small file for the [league](guide/league.md)? | [Pocket 2's 12 matches](research/pocket_ctu/README.md#pocket-2), played again | The game |
-| [13](https://github.com/Dalfan4Puck/PHL-Brains/issues/13) | Does our practice rink foresee what happens in the game? | A better law for a puck that lies on a moving blade | NumPy |
-| | **Checks and attacks** | | |
-| [18](https://github.com/Dalfan4Puck/PHL-Brains/issues/18) | Are our numbers right? | A number that you do not believe. Or [a recount](README.md#you-know-python) | A browser, or NumPy |
-| [19](https://github.com/Dalfan4Puck/PHL-Brains/issues/19) | How would you beat our bots? | One thing that a person would never do | A browser |
-| [20](https://github.com/Dalfan4Puck/PHL-Brains/issues/20) | Do we work on the wrong thing? | The sentence that we do not want to hear | A browser |
-| [21](https://github.com/Dalfan4Puck/PHL-Brains/issues/21) | How can you break our bots and tests? | A strange moment that makes a bot stop playing | Python |
-| | **The project** | | |
-| [17](https://github.com/Dalfan4Puck/PHL-Brains/issues/17) | Can a newcomer find a job here in five minutes? | Where you got lost | A browser |
-| [22](https://github.com/Dalfan4Puck/PHL-Brains/issues/22) | Can you find anything in a minute? | What you searched for too long | A browser |
-| [23](https://github.com/Dalfan4Puck/PHL-Brains/issues/23) | What comes next? | What you would do first, and what you would stop | A browser |
+| Issue | Job | You can add |
+|--:|---|---|
+| | **You play Puck well, or know hockey** | |
+| **[24](https://github.com/Dalfan4Puck/PHL-Brains/issues/24)** | A fast copy of the rink, so that the brain can play thousands of games | One thing that happens in Puck and must be in the copy |
+| **[25](https://github.com/Dalfan4Puck/PHL-Brains/issues/25)** | Lessons from people's games | The moments that decide a game, but come too rarely to learn from |
+| **[27](https://github.com/Dalfan4Puck/PHL-Brains/issues/27)** | Learning to win against itself | The cheap trick that you would use if only the score counted |
+| [11](https://github.com/Dalfan4Puck/PHL-Brains/issues/11) | Making the goalie late | The move that beats him for you |
+| [14](https://github.com/Dalfan4Puck/PHL-Brains/issues/14) | The last ten metres | What you look at when you come in alone |
+| [16](https://github.com/Dalfan4Puck/PHL-Brains/issues/16) | Passing across the goalie | When you pass instead of shooting |
+| [23](https://github.com/Dalfan4Puck/PHL-Brains/issues/23) | What comes next | Where you skate when you do not have the puck |
+| | **You have a graphics card** | |
+| **[26](https://github.com/Dalfan4Puck/PHL-Brains/issues/26)** | One network for every line-up | Hours on your card. [Show that it is ready](README.md#you-have-a-graphics-card) |
+| **[24](https://github.com/Dalfan4Puck/PHL-Brains/issues/24)** | The fast copy of the rink | How fast it runs on your card, as soon as it is there |
+| | **You have the game on Windows** | |
+| [18](https://github.com/Dalfan4Puck/PHL-Brains/issues/18) | Are our numbers right? | [Our first ticket](README.md#you-have-the-game-on-windows), 12 matches in ten minutes |
+| [12](https://github.com/Dalfan4Puck/PHL-Brains/issues/12) | One small file for the [league](guide/league.md) | [Pocket 2's 12 matches](research/pocket_ctu/README.md#pocket-2), played again |
+| | **You know Python** | |
+| **[25](https://github.com/Dalfan4Puck/PHL-Brains/issues/25)** | Lessons from people's games | Which parts of a full game are really a 2 against 1, and how often they come |
+| **[26](https://github.com/Dalfan4Puck/PHL-Brains/issues/26)** | One network for every line-up | What you would do differently, if you have trained such networks |
+| [9](https://github.com/Dalfan4Puck/PHL-Brains/issues/9) | Keeping the puck all the way to the net | Why a bot lost it first in 301 of [468 attacks](research/flight/ATTACK.md). Start with `python -m research.flight.attack_check --fetch` |
+| [10](https://github.com/Dalfan4Puck/PHL-Brains/issues/10) | The moment to shoot | A better choice. In 91 of [287 moments](research/flight/GOALIE.md) one of 16 shots beat the goalie. Our bot chose it 21 times. Start with `python -m research.flight.keeper --fetch` |
+| [13](https://github.com/Dalfan4Puck/PHL-Brains/issues/13) | A practice rink that foresees the game | A better law for a puck that lies on a moving blade |
+| [18](https://github.com/Dalfan4Puck/PHL-Brains/issues/18) | Are our numbers right? | [A recount](README.md#you-know-python), five seconds |
+| [21](https://github.com/Dalfan4Puck/PHL-Brains/issues/21) | Breaking our bots and tests | A strange moment that makes a bot stop playing |
+| | **A browser is enough** | |
+| [19](https://github.com/Dalfan4Puck/PHL-Brains/issues/19) | Beating our own bots | One thing in [a film](https://dalfan4puck.github.io/PHL-Brains/) that a person would never do |
+| [15](https://github.com/Dalfan4Puck/PHL-Brains/issues/15) | What decides a match | What you would fix first in [these 12](https://dalfan4puck.github.io/PHL-Brains/entries/pocket-two.html) |
+| [20](https://github.com/Dalfan4Puck/PHL-Brains/issues/20) | Are we working on the wrong thing? | The sentence that we do not want to hear |
+| [17](https://github.com/Dalfan4Puck/PHL-Brains/issues/17) | Newcomers | Where you got lost |
+| [22](https://github.com/Dalfan4Puck/PHL-Brains/issues/22) | Order in these pages | What you searched for too long |
 
 **Nobody works on these yet.** Say in [the room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) that you are trying one, then [write it up](CONTRIBUTING.md#submit-a-study) either way.
 
@@ -74,7 +77,7 @@ Until 29 December the goal was one forward that makes its team better. That work
 |---|---|---|
 | How much does a match change when you simply play it again? | The game | The practice starts are played five times and every number has a spread. [So far](research/one_repeat/README.md) 36 of 38 repeated matches came out the same, all on one computer |
 | Who touches a hard pass or shot next? | Python | More than [57.8% right](benchmarks/reads-v1/README.md) on pack 13, in most of its ten games. Start with `python -m examples.next_touch` |
-| Which shots and passes does the tracker still get wrong? | NumPy | A new rule beats [today's 83% and 47%](research/labels/README.md) on games it was not tuned on |
-| Can a small file tell when to change its swing? | NumPy | A rule small enough for a file scores clearly more goals from the [327 check shots](examples/STRIKES.md) than the original swing, which scores 255. [Simulating the swing](research/shot_choice/README.md) gets 252 |
+| Which shots and passes does our counter still get wrong? | Python | A new rule beats [today's 83% and 47%](research/labels/README.md) on games it was not tuned on |
+| Can a small file tell when to change its swing? | Python | A rule small enough for a file scores clearly more goals from the [327 check shots](examples/STRIKES.md) than the original swing, which scores 255. [Simulating the swing](research/shot_choice/README.md) gets 252 |
 
 A part is worth sharing even if it does not win matches yet. Say what you worked on, and show what got worse.

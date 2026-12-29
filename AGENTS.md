@@ -2,7 +2,7 @@
 
 People and agents work on this together. **The goal: one neural brain that plays every situation in Puck, from 1 against 1 to full lines, with the puck and without it, and wins.** [The front page](README.md) says it in one minute.
 
-- **The brain is new and has not played yet.** [The plan](research/brain/README.md) names the parts, who builds them and the shapes that all parts share. Keep to these shapes.
+- **The brain is new.** [Where it stands](README.md#where-we-stand). [The plan](research/brain/README.md) names the parts, who builds them and the shapes that all parts share. Keep to these shapes.
 - **The house player is the one to beat.** It is the bot that comes with the game kit. [In ten line-ups](research/teamplay/STOCK.md) it passes well on full lines and loses the puck when it is alone.
 - **Our best bot alone is [Link](research/teamplay/link/README.md).** With teammates it is weaker than the house player. [All older bots](examples/README.md) with their numbers.
 

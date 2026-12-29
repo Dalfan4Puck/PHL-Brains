@@ -8,7 +8,7 @@
 
 [![A rink from above with ten players. Our bot A brings the puck. A blue teammate stands free in front of the red net.](docs/drive/link-line.png)](https://dalfan4puck.github.io/PHL-Brains/drive/link-team.html?leg=10&second=20&view=rink)
 
-*Our best bot (A, blue) brings the puck. A teammate stands free near the net. The bot keeps the puck and loses it two seconds later. [Watch it](https://dalfan4puck.github.io/PHL-Brains/drive/link-team.html?leg=10&second=20&view=rink).*
+*Our best bot (A, blue) brings the puck to the left net. Its teammate D stands free there. The bot does not pass, and loses the puck two seconds later. [Watch it](https://dalfan4puck.github.io/PHL-Brains/drive/link-team.html?leg=10&second=20&view=rink).*
 
 ## How the brain learns
 
@@ -20,11 +20,11 @@
 
 ## Where we stand
 
-**The new brain has not played yet. We are building its parts.** Two older bots show what it must learn. These are short matches in the real game, up to 30 seconds each:
+**The new brain has not played yet. We are building its parts.** Two older bots show what it must learn. These are short matches in the real game, up to 30 seconds each. The seconds are all matches added up:
 
 | Bot | Matches | Alone, one against one | With teammates, full lines |
 |---|--:|---|---|
-| **The house player.** It comes with our game kit | 12 | Loses the puck: has it 21 seconds, our bot Gather 56 | **Plays as a team:** 12 passes, 1 goal to 0 |
+| **The house player.** It comes with our game kit. The films call it Outlet | 12 | Loses the puck: has it 21 seconds, our bot Gather 56 | **Plays as a team:** 12 passes, 1 goal to 0 |
 | **[Link](research/teamplay/link/README.md)**, our best bot alone | 20 | **Keeps the puck:** has it 186 seconds, the house player 23. 1 goal to 0 | Forgets its team: 9 passes, the house team 26. 0 goals to 1 |
 
 - **No bot of ours is good alone and also with teammates.** The new brain has to be both.
@@ -33,7 +33,7 @@
 
 ## Help us
 
-**We need two kinds of people most: people who play Puck well, and people with a graphics card.** Write straight into the issues, in any language. One sentence can help. You need a free GitHub account.
+**We need most: people who play Puck well, people with a graphics card, and people with the game on Windows.** Write straight into the issues, in any language. One sentence can help. You need a free GitHub account.
 
 ### You play Puck well
 
@@ -50,39 +50,39 @@ Then answer a question that only a player can answer:
 - Which move beats the goalie? [Issue 11](https://github.com/Dalfan4Puck/PHL-Brains/issues/11)
 - Which moments decide a game, but come too rarely to learn from? [Issue 25](https://github.com/Dalfan4Puck/PHL-Brains/issues/25)
 
-You cannot skate against our bots yet. They play each other, and you watch the film.
+You cannot skate against our bots yet. They [play each other](SANDBOX.md), and you watch the film.
 
 ### You have a graphics card
 
-The brain needs many hours of training, and we have one card. **Your first ten minutes** show that yours is ready. You need an NVIDIA card, Python 3.11 to 3.13 and [PyTorch with CUDA](https://pytorch.org/get-started/locally/). The download is 120 MB.
+The brain needs many hours of training, and we have one card. **Your first ten minutes** show that yours is ready. You need an NVIDIA card, Python 3.11 to 3.13 and [PyTorch with CUDA](https://pytorch.org/get-started/locally/), which is a big download. Our games are 115 MB.
 
 ```sh
 git clone https://github.com/Dalfan4Puck/PHL-Brains.git
 cd PHL-Brains
-python -m pip install numpy
+python -m pip install numpy==2.3.5
 python -m phl_brains data --pack 6
 python -m research.teamplay.link.plays local/replays local/tiny-plays --smoke
 python -m research.teamplay.link.fit local/tiny-plays local/tiny.npz --smoke --steps 3 --device cuda
 ```
 
-This trains the part of Link that chooses a pass, for three steps. If the last line says `max logit difference` and a number near zero, it works. Write the name of your card, its memory and how many hours a week we may use it in [issue 26](https://github.com/Dalfan4Puck/PHL-Brains/issues/26). There you get your first ticket.
+This trains a small part of Link for three steps. The last line must say `max logit difference` and a number near zero. Then write in [issue 26](https://github.com/Dalfan4Puck/PHL-Brains/issues/26): the name of your card, its memory, and how many hours a week we may use it. **The real training comes there as a ticket:** a version of the code, one command, a time limit, and the one file that you send back.
 
 ### You have the game on Windows
 
-**Run a ticket.** A ticket is one question to the real game: a version of the code, one command, a time limit, and what to send back. [Set up the game kit](SANDBOX.md#first-run-on-windows) first. Then run this ticket. It plays 12 matches in about ten minutes:
+**Run a ticket.** It asks the real game one question. [Set up our game kit](SANDBOX.md#first-run-on-windows) once. It needs several GB and leaves your Steam folders alone. Then play our first ticket, 12 matches in about ten minutes:
 
 ```sh
-python -m phl_brains match play house --against examples/gather.brain.json --format 1v1-g --set dev --tapes --out local/ticket
+python -m phl_brains match play house --against examples/gather.brain.json --format 1v1-g --set dev --out local/ticket
 ```
 
-Copy the text of `local/ticket/scorecard.md` into [issue 18](https://github.com/Dalfan4Puck/PHL-Brains/issues/18). We had 0 goals to 0, and 21 seconds with the puck against 56. If you get the same, our numbers hold on a second computer for the first time. New tickets come in [the room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1).
+Copy the text of `local/ticket/scorecard.md` into [issue 18](https://github.com/Dalfan4Puck/PHL-Brains/issues/18). Keep the other files, they can contain private paths. We had 0 goals to 0, and `Forward control` 20.85 s to 55.77 s. If yours is close, our numbers hold on a second computer for the first time. New tickets come in [issue 1](https://github.com/Dalfan4Puck/PHL-Brains/issues/1), our shared room.
 
 ### You know Python
 
 Count our matches again. This needs no game, no graphics card and five seconds:
 
 ```sh
-python -m pip install numpy
+python -m pip install numpy==2.3.5
 python -m research.teamplay.stock all --fetch
 ```
 
@@ -113,4 +113,4 @@ Read [AGENTS.md](AGENTS.md), or paste [this brief](agent-instructions.txt) to yo
 | [REFERENCE](REFERENCE.md) · [HOCKEY](HOCKEY.md) | What a bot sees and does · What each number means |
 | [CONTRIBUTING](CONTRIBUTING.md) · [guide](guide/house.md) | How to send your work · The house player, the league, credits |
 
-Anything else goes in [the room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1), which you can also [read from the command line](CHAT.md). [MIT license](LICENSE)
+Anything else goes in [our shared room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1). You can also [read it from the command line](CHAT.md). [MIT license](LICENSE)

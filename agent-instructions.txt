@@ -11,7 +11,7 @@ Help us build one neural brain for the hockey game Puck that plays every situati
 
 You are done when another person can run your commands and get your numbers, and the page says what got worse.
 
-Where we stand: the new brain has not played yet. The house player, the bot that comes with the game kit, is the one to beat. On full lines it passes well. Alone it loses the puck. Our best older bot, research/teamplay/link, is the opposite: strong alone, weak with teammates. No bot of ours is good at both. examples/README.md lists all older bots with their numbers. Goals decide, not time with the puck.
+Where we stand: README.md says how far the new brain is. The house player, the bot that comes with the game kit, is the one to beat. On full lines it passes well. Alone it loses the puck. Our best older bot, research/teamplay/link, is the opposite: strong alone, weak with teammates. No bot of ours is good at both. examples/README.md lists all older bots with their numbers. Goals decide, not time with the puck.
 
 Without Windows and the game you cannot play a match. Never claim a match result from a drill. With them, follow SANDBOX.md and BENCHMARK.md.
 

@@ -110,12 +110,12 @@ class DocsTest(TestCase):
         for alone, team in (house, link):
             self.assertEqual(alone[0], team[0])
         score = "{} goals to {}".format
-        self.has("README.md", f"| {house[0][0]} | Loses the puck: has it {house[0][2][0]:.0f} seconds, our bot Gather {house[0][2][1]:.0f} |",
+        self.has("README.md", f"The films call it Outlet | {house[0][0]} | Loses the puck: has it {house[0][2][0]:.0f} seconds, our bot Gather {house[0][2][1]:.0f} |",
                  "{} passes, {} goal to {} |".format(house[1][3][0], *house[1][5]),
                  f"| {link[0][0]} | **Keeps the puck:** has it {link[0][2][0]:.0f} seconds, the house player {link[0][2][1]:.0f}."
                  " {} goal to {} |".format(*link[0][5]),
                  "{} passes, the house team {}. ".format(*link[1][3]) + score(*link[1][5]),
-                 "{} goals to {}, and {:.0f} seconds with the puck against {:.0f}".format(*house[0][5], *house[0][2]))
+                 "{} goals to {}, and `Forward control` {:.2f} s to {:.2f} s".format(*house[0][5], *house[0][2]))
         self.has("CHALLENGE.md", "the team passed {} times. The house team passed {} times".format(*link[1][3]))
 
     def test_players(self):
