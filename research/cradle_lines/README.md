@@ -1,10 +1,12 @@
 # Can one forward win the puck and carry it, with teammates on the ice?
 
-**Yes, and he went up the ice, but his team had the puck less.** Cradle Lines puts the pickup of [Gather Lines](../line_pickup/README.md) and the carry of [Cradle](../cradle/README.md) into one file. In 12 real 2v2 shifts against Rush his team got 1.5 metres closer to the net for every second it held the puck, against 0.1 for Gather Lines. It passed both limits we had set before. It is not shown to be better: only three of six starts improved, and the team lost 0–1 again.
+**Yes, and he went up the ice, but his team had the puck less.** Cradle Lines puts the pickup of [Gather Lines](../line_pickup/README.md) and the carry of [Cradle](../cradle/README.md) into one file. In 12 real 2v2 shifts against Rush his team got 1.5 metres closer to the net for every second it held the puck, against 0.1 for Gather Lines. It passed both limits we had set before, but only three of six starts improved, and the team lost 0–1 again.
+
+**In 5v5 it did not help the team.** He gets up the ice there too, 1.5 metres a second against 0.2. But his team did not, 1.4 against 1.5, and it gave up 9 shots. Gather Lines gave up 4.
 
 | | |
 |---|---|
-| Status | Answered once in 2v2. 5v5 needs a run |
+| Status | Answered once, in 2v2 and 5v5 |
 | Checked | Codex played it and counted it with its own code. Our counters agree. Nobody else has rerun it |
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code |
 | Needs the game | Yes. The table of real matches needs only NumPy |
@@ -67,7 +69,11 @@ The last line prints the measures of the prediction.
 
 ## What happened in the game
 
-Codex played it on 29 December: 2v2 with goalies against Rush, D01 to D06 from both sides, the file unchanged. [Watch it next to Gather Lines](https://dalfan4puck.github.io/PHL-Brains/compare/cradle-lines.html?start=D05&side=0) · [Every number](../../progress/compare/cradle-lines.md) · [The recordings](../../examples/RINK.md#team-play-and-an-extra-1v1-comparison)
+Codex played it on 29 December against Rush, D01 to D06 from both sides, the file unchanged.
+
+### 2v2 with goalies
+
+[Watch it next to Gather Lines](https://dalfan4puck.github.io/PHL-Brains/compare/cradle-lines.html?start=D05&side=0) · [Every number](../../progress/compare/cradle-lines.md) · [The recordings](../../examples/RINK.md#team-play-and-an-extra-1v1-comparison)
 
 | Team of | Metres closer to the net, per second held | Share of the controlled time | He has it, seconds per minute | His teammates have it | Shots, against |
 |:--|--:|--:|--:|--:|--:|
@@ -88,7 +94,27 @@ Codex played it on 29 December: 2v2 with goalies against Rush, D01 to D06 from b
 - **All four shots were on target,** and Gather Lines had none on these starts. He took two of them, one from 47 metres. His teammate took the only well placed one. Four shots are too few to say more.
 - **It still does not win.** Two completed passes and no goal, like before.
 
-**So:** the hands and feet of Cradle work with a teammate on the ice. What he lacks now is a plan for the last 30 metres.
+### 5v5
+
+[Watch it next to Gather Lines](https://dalfan4puck.github.io/PHL-Brains/compare/cradle-full.html?start=D02&side=1) · [Every number](../../progress/compare/cradle-full.md)
+
+| Team of | Metres closer to the net, per second held | Share of the controlled time | He has it, seconds per minute | His teammates have it | Shots, against |
+|:--|--:|--:|--:|--:|--:|
+| 5v5, Cradle Lines | 1.4 [0.3, 2.8] | 60% [51, 69] | 5.6 | 5.1 | 6, 9 |
+
+| Prediction | Result | |
+|:--|:--|:--|
+| 2.0 metres closer per second held (0.8 to 3.3) | 1.4 | Inside, below the middle |
+| 58% of the controlled time (45 to 70) | 60% | Inside |
+| Teammates have it 4.9 seconds a minute (3 to 7) | 5.1 | Inside |
+| No more shots against than the 4 of Gather Lines | **9** | **Wrong** |
+
+- **He does what he should, and it does not reach the team.** Alone he gets 1.5 metres closer per second held, and Gather Lines 0.2. For the whole team the change is −0.1 [−2.1, 1.5].
+- **The other side shot more:** 9 times and 3 on target, against 4 and 1. That is 5 more shots in 6 minutes, too few to call a pattern, but it is the wrong way.
+- **Fewer completed passes,** 1.7 a minute against 3.0.
+- **Next to Edge** his team had 9 points more of the controlled time [1, 19]. Do not lean on that. Gather Lines had 8 points more on the same starts, and [on 18 others it was 0.7](../line_pickup/README.md#what-happened-in-the-game). Edge's team moved the puck much better, 3.4 metres a second.
+
+**So:** the hands and feet of Cradle work with teammates on the ice. Skating it up himself is not what helps a full line. What is missing is what comes next: a pass to a better placed teammate, or [arriving where a shot is possible](../when_to_shoot/README.md).
 
 ## What a simulation says
 
@@ -123,9 +149,9 @@ Only one gain over Gather Lines is clear: metres closer in 2v2, +1.9 [0.8, 3.1].
 
 ## Limits
 
-- **12 shifts cannot prove it.** They show that the carry survives with a teammate on the ice.
+- **12 shifts cannot prove it,** in either format. They show that the carry survives with teammates on the ice.
 - **It was built while looking at D01 to D06.** Keep T01 to T18 closed until a version is worth it.
-- **He does not pass on purpose.** In real 5v5, a teammate was the next to have the puck after 33% of 18 wins by Edge and 17% of 30 by Gather Lines.
+- **He does not pass on purpose.** In real 5v5 before this file, a teammate was the next to have the puck after 33% of 18 wins by Edge and 17% of 30 by Gather Lines.
 
 ## Rerun the table of real matches
 

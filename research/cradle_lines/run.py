@@ -13,7 +13,8 @@ import numpy as np
 from research.up_ice.run import HZ, RUNS, carries, shifts
 
 HERE = Path(__file__).resolve().parent
-PUBLISHED = {"team-2v2-g": "Edge", "lines-rush": "Gather Lines", "cradle-lines": "Cradle Lines", "s5-dev": "Edge", "lines-full": "Gather Lines"}
+PUBLISHED = {"team-2v2-g": "Edge", "lines-rush": "Gather Lines", "cradle-lines": "Cradle Lines",
+             "s5-dev": "Edge", "lines-full": "Gather Lines", "cradle-full": "Cradle Lines"}
 DRAWS = 4000
 
 
@@ -92,13 +93,14 @@ def main():
             show(Path(path).name, summary(rows(path)))
         return
     report = {name: dict(forward=forward, **summary(rows(RUNS / name))) for name, forward in PUBLISHED.items()}
-    ours = rows(RUNS / "cradle-lines")
-    changes = {PUBLISHED[name]: change(ours, rows(RUNS / name)) for name in ("lines-rush", "team-2v2-g")}
+    pairs = {"2v2": ("cradle-lines", ("lines-rush", "team-2v2-g")), "5v5": ("cradle-full", ("lines-full", "s5-dev"))}
+    changes = {f"{PUBLISHED[name]}, {mode}": change(rows(RUNS / ours), rows(RUNS / name))
+               for mode, (ours, others) in pairs.items() for name in others}
     (HERE / "results.json").write_text(json.dumps(dict(runs=report, cradle_lines_minus=changes), indent=1) + "\n", encoding="utf-8")
     for name, r in report.items():
         show(f"{r['forward']}, {name}", r)
     for name, r in changes.items():
-        print(f"Cradle Lines minus {name}, 2v2:", {k: "{:+.1f} [{:+.1f}, {:+.1f}]".format(*v) for k, v in r.items()})
+        print(f"Cradle Lines minus {name}:", {k: "{:+.1f} [{:+.1f}, {:+.1f}]".format(*v) for k, v in r.items()})
 
 
 if __name__ == "__main__":

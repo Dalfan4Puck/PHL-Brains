@@ -209,10 +209,52 @@
    ],
    "shots": 9,
    "against": 4
+  },
+  "cradle-full": {
+   "forward": "Cradle Lines",
+   "shifts": 12,
+   "starts": 6,
+   "metres_per_second_held": [
+    1.42,
+    0.32,
+    2.76
+   ],
+   "his_metres_per_second_held": [
+    1.54,
+    0.37,
+    3.32
+   ],
+   "share": [
+    59.98,
+    50.62,
+    68.67
+   ],
+   "control": [
+    10.68,
+    8.14,
+    13.39
+   ],
+   "his": [
+    5.6,
+    2.69,
+    8.89
+   ],
+   "mates": [
+    5.08,
+    3.09,
+    7.0
+   ],
+   "rivals": [
+    7.13,
+    5.94,
+    8.2
+   ],
+   "shots": 6,
+   "against": 9
   }
  },
  "cradle_lines_minus": {
-  "Gather Lines": {
+  "Gather Lines, 2v2": {
    "metres_per_second_held": [
     1.38,
     -0.1,
@@ -229,7 +271,7 @@
     -1.41
    ]
   },
-  "Edge": {
+  "Edge, 2v2": {
    "metres_per_second_held": [
     0.18,
     -1.07,
@@ -244,6 +286,40 @@
     5.59,
     0.73,
     10.57
+   ]
+  },
+  "Gather Lines, 5v5": {
+   "metres_per_second_held": [
+    -0.12,
+    -2.13,
+    1.49
+   ],
+   "share": [
+    1.74,
+    -10.45,
+    13.94
+   ],
+   "control": [
+    -1.91,
+    -5.73,
+    1.88
+   ]
+  },
+  "Edge, 5v5": {
+   "metres_per_second_held": [
+    -1.95,
+    -3.75,
+    -0.46
+   ],
+   "share": [
+    9.43,
+    0.85,
+    18.87
+   ],
+   "control": [
+    1.59,
+    0.15,
+    3.52
    ]
   }
  }

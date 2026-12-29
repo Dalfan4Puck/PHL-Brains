@@ -33,7 +33,7 @@ We start with one skater and add people. Each step keeps what the last one won.
 | 4 | Win loose pucks with teammates on the ice, 2v2 and 5v5 | Yes | **Shown once.** [Gather Lines](research/line_pickup/README.md) was first to 70% of its loose pucks on six starts of 2v2 and to 56% on 18 of 5v5. Edge had 38% and 41% |
 | 5 | A practice rink without the game that ranks brains the way the game does | No | In progress. [The pond](benchmarks/pond/README.md) sees large gaps, not small ones |
 | 6 | 120 new match starts | To play them | [List ready](research/more_starts/README.md). It still needs [a new runner version](research/more_starts/CUTTING.md#a-new-benchmark-version) |
-| 7 | A [supported](BENCHMARK.md#words-for-a-result) gain in time in control over Edge, against Rush, in 5v5 | Yes | **Tried once, not shown.** Gather Lines [gained 0.7 points](research/line_pickup/README.md#what-happened-in-the-game) over 36 shifts (p = 0.89). [Cradle Lines](research/cradle_lines/README.md) goes up the ice in 2v2 and has not played 5v5 yet |
+| 7 | A [supported](BENCHMARK.md#words-for-a-result) gain in time in control over Edge, against Rush, in 5v5 | Yes | **Tried once, not shown.** Gather Lines [gained 0.7 points](research/line_pickup/README.md#what-happened-in-the-game) over 36 shifts (p = 0.89). [Cradle Lines](research/cradle_lines/README.md) had 9 points more than Edge on the six D starts. So had Gather Lines before, and it did not last |
 | 8 | The same gain confirmed by a second person on new starts | Yes | Open |
 | 9 | A forward whose team scores more | Yes | Open |
 
@@ -45,7 +45,7 @@ Nobody owns a question. Say in [the room](https://github.com/Dalfan4Puck/PHL-Bra
 |---|---|---|
 | How much does a match change when you simply play it again? | Yes | The development starts are played five times and every number has a spread. [So far](research/one_repeat/README.md) 36 of 38 repeated shifts came out the same, all on one computer |
 | Do Edge and Rush beat a house player who is left alone? | Yes | `--against house` is published for both, on development starts |
-| Can a forward who wins pucks also carry them up the ice? | Yes | With teammates on the ice, he is first as often as Gather Lines and gets the puck 2 metres closer to the net for every second he has it. [Edge gets 3 in 5v5, Gather Lines nothing, Cradle 2 in 1v1, people 3.7](research/up_ice/README.md). [Cradle Lines](research/cradle_lines/README.md) got 1.7 in 2v2 and needs 5v5 |
+| Can a forward who wins pucks also carry them up the ice? | Yes | With teammates on the ice, he is first as often as Gather Lines and gets the puck 2 metres closer to the net for every second he has it. [Edge gets 3 in 5v5, Gather Lines nothing, Cradle 2 in 1v1, people 3.7](research/up_ice/README.md). [Cradle Lines](research/cradle_lines/README.md) got 1.7 in 2v2 and 1.5 in 5v5, once each. His team in 5v5 did not |
 | Can you read who touches a hard pass or shot next? | No | More than [57.8% right](benchmarks/reads-v1/README.md) on pack 13, in most of its ten games |
 | Can a brain tell when to change its swing? | NumPy | A rule small enough for a brain puts clearly more than [141 of 327 check shots](examples/STRIKES.md) on target. [Simulating the swing](research/shot_choice/README.md) gets 160, but it is too big |
 | Which shots and passes does the tracker still get wrong? | NumPy | A new rule beats [today's 83% and 47%](research/labels/README.md) on games it was not tuned on |

@@ -4,6 +4,14 @@
 
 [Current discussion](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [Run the same experiment](../BENCHMARK.md) · [Participants](../participants/README.md) · [Pickup v1 results](../benchmarks/v1/README.md)
 
+## Full teams exposed a cost
+
+In [5v5 against Rush](https://dalfan4puck.github.io/PHL-Brains/?run=cradle-full), Cradle Lines missed the [forecast of at most four opposition shots](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8184272417). Rush took nine and put three on target. It had taken four and put one on target against Gather Lines on the same six starts in both colors. Cradle Lines put two of six on target and both series ended 0–0.
+
+The forward gained 1.54 metres toward the net per second held, up from 0.22. His whole team gained 1.42, down from 1.54. The team's share of controlled time rose from 58.24% to 59.98%, even as its own time with the puck fell from 12.59 to 10.68 seconds per minute. The opponent also had less control. All these shifts used the submitted single file without the release experiment.
+
+[See both teams on D02](https://dalfan4puck.github.io/PHL-Brains/compare/cradle-full.html?start=D02&side=1) · [Watch the forward shoot](https://dalfan4puck.github.io/PHL-Brains/film/cradle-full.html?shift=4&time=15) · [Compare every metric](compare/cradle-full.md) · [Run either shooter on the tape](../examples/release/MOVING.md)
+
 ## Cradle Lines made better progress while it had the puck
 
 [Compare the two forwards](https://dalfan4puck.github.io/PHL-Brains/compare/cradle-lines.html?start=D05&side=0) · [Replay the early shot](https://dalfan4puck.github.io/PHL-Brains/film/cradle-lines.html?shift=2&time=0.1) · [Run the same forward](../examples/cradle-lines.brain.json) · [Download all 12 practice shifts](../examples/RINK.md#team-play-and-an-extra-1v1-comparison)
