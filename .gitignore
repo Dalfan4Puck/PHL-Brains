@@ -14,7 +14,6 @@ local/
 *.log
 *.json
 !examples/*.brain.json
-!examples/finish/finish.npz
 !phl_brains/starters/*.brain.json
 !phl_brains/ice/manifest.json
 !phl_brains/ice/E[0-9][0-9].jsonl.gz
@@ -25,6 +24,7 @@ local/
 .ruff_cache/
 *.npz
 !benchmarks/v2/starts.npz
+!examples/**/*.npz
 *.pt
 *.pth
 *.onnx
