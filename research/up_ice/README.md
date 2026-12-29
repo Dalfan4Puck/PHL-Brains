@@ -42,7 +42,15 @@ Brackets are 95% intervals from drawing whole starts, or whole games for people.
 | Gather Lines, 5v5 against Rush | 34 | 8.9 | 0.2 [−1.3, 3.3] | 1.4 [−1.4, 3.9] |
 | Edge in the same place, 5v5 against Rush | 23 | 4.7 | 3.4 [1.5, 5.5] | 4.3 [2.1, 5.0] |
 
-**Cradle is the first of our learned forwards to get past 2.** But the Gather it played got 2.0 in the same shifts, so part of that is the shifts. On 18 other starts it was [2.0 against 2.1](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8181439299). In 5v5 Gather Lines has the puck twice as long as Edge and gets it nowhere, while Edge gets it 3.4 metres closer for every second. [Watch Gather Lines in 2v2](https://dalfan4puck.github.io/PHL-Brains/film/lines-rush.html).
+The same three on 18 other starts, T01 to T18:
+
+| Real matches, T01 to T18 | Carries | Seconds held, per minute | Metres closer, per second held | Its rival |
+|:--|--:|--:|--:|--:|
+| Cradle, 1v1 against Gather | 189 | 20.9 | 2.0 [1.2, 2.7] | 2.1 [1.4, 2.9] |
+| **Gather Lines, 5v5 against Rush** | 82 | 4.7 | **−0.2 [−1.6, 1.2]** | 2.7 [1.1, 3.8] |
+| Edge in the same place, 5v5 against Rush | 57 | 3.2 | 3.0 [1.1, 4.5] | 2.4 [0.8, 3.6] |
+
+**Cradle goes forward no better than the Gather it plays.** It only has the puck much longer. **In 5v5 Gather Lines gets the puck nowhere,** on both sets of starts, while Edge gets it about 3 metres closer for every second. That is one likely reason why [its team gained nothing](../line_pickup/README.md#what-happened-in-the-game). [Watch Gather Lines in 2v2](https://dalfan4puck.github.io/PHL-Brains/film/lines-rush.html).
 
 ## Is it the pick-up or the skating?
 

@@ -475,6 +475,96 @@
     2.1,
     4.96
    ]
+  },
+  "cradle-test: Cradle, 18 other starts": {
+   "carries": 189,
+   "minutes": 17.4,
+   "held": 20.9,
+   "per_minute": [
+    40.79,
+    24.93,
+    57.98
+   ],
+   "per_second_held": [
+    1.95,
+    1.2,
+    2.73
+   ]
+  },
+  "cradle-test: Gather": {
+   "carries": 170,
+   "minutes": 17.4,
+   "held": 9.7,
+   "per_minute": [
+    20.35,
+    12.92,
+    28.14
+   ],
+   "per_second_held": [
+    2.11,
+    1.38,
+    2.85
+   ]
+  },
+  "lines-test: Gather Lines, 5v5, 18 other starts": {
+   "carries": 82,
+   "minutes": 16.7,
+   "held": 4.7,
+   "per_minute": [
+    -0.95,
+    -8.16,
+    5.2
+   ],
+   "per_second_held": [
+    -0.2,
+    -1.6,
+    1.18
+   ]
+  },
+  "lines-test: Rush": {
+   "carries": 61,
+   "minutes": 16.7,
+   "held": 3.1,
+   "per_minute": [
+    8.22,
+    2.31,
+    17.06
+   ],
+   "per_second_held": [
+    2.68,
+    1.06,
+    3.82
+   ]
+  },
+  "s5-test: Edge, 5v5, 18 other starts": {
+   "carries": 57,
+   "minutes": 16.8,
+   "held": 3.2,
+   "per_minute": [
+    9.56,
+    2.4,
+    17.89
+   ],
+   "per_second_held": [
+    3.02,
+    1.07,
+    4.54
+   ]
+  },
+  "s5-test: Rush": {
+   "carries": 63,
+   "minutes": 16.8,
+   "held": 3.1,
+   "per_minute": [
+    7.55,
+    2.15,
+    13.05
+   ],
+   "per_second_held": [
+    2.41,
+    0.84,
+    3.6
+   ]
   }
  },
  "same_headings_as_people": {

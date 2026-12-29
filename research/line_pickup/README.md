@@ -1,10 +1,10 @@
 # Who picks up the loose pucks when our forward has teammates?
 
-**In small games, often nobody.** In 2v2 a loose puck that was our forward's to take lay untouched for at least another second during 3.4 of every 30 seconds. In 3v3 it was 1.9 and in 5v5 only 0.5. For people it is 0.2. **An entry that keeps Gather's network on with teammates was first to 70% of them in a real 2v2,** against 38% for Edge.
+**In small games, often nobody.** In 2v2 a loose puck that was our forward's to take lay untouched for at least another second during 3.4 of every 30 seconds. In 3v3 it was 1.9 and in 5v5 only 0.5. For people it is 0.2. **An entry that keeps Gather's network on with teammates was first to 70% of them in a real 2v2,** against 38% for Edge. **In 5v5 it won more pucks too, and its team hardly had the puck more.**
 
 | | |
 |---|---|
-| Status | Answered for the published films. The bot entry has played six starts of 2v2 and of 5v5 |
+| Status | Answered for the published films. The bot entry has played six starts of 2v2 and 24 of 5v5 |
 | Checked | Recomputed by a reviewer from the published films. Our counter and Codex's agree on the match |
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code |
 | Needs the game | No for the tables. Yes for the entry |
@@ -73,7 +73,7 @@ Codex [played it against Rush](https://github.com/Dalfan4Puck/PHL-Brains/issues/
 
 That is the next problem: [carry the puck up the ice](../up_ice/README.md).
 
-**Then [the same six starts in 5v5](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180911868)** ([film](https://dalfan4puck.github.io/PHL-Brains/film/lines-full.html), [paired numbers](../../progress/compare/lines-full.md)). He wins more pucks there too. Whether his team gains is not settled.
+**Then [the same six starts in 5v5](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180911868)** ([film](https://dalfan4puck.github.io/PHL-Brains/film/lines-full.html), [paired numbers](../../progress/compare/lines-full.md)). He won more pucks there too. Whether his team gains was not settled.
 
 | 5v5 | Predicted | **Gather Lines** | Edge | Stride |
 |:--|--:|--:|--:|--:|
@@ -87,7 +87,23 @@ That is the next problem: [carry the puck up the ice](../up_ice/README.md).
 - **He has the puck more.** 46 seconds in all, against 21 for Edge. His teammates kept theirs, 29 seconds against 32. The other team lost none, 54 against 52.
 - **It rests on half of the starts.** His team's share of the controlled time rose by 8 points on average, but it rose on three starts and fell on three (p = 0.56).
 - **The shots got worse.** The same number went out, and fewer were on target.
-- **Six starts settle nothing in 5v5.** The [public test](../../BENCHMARK.md#the-matchup) has 18 more, and nobody used them to build this brain. There Edge's team had 53.6% of the time that either team controlled the puck. [We predicted](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8181066800) 6 points more (0 to 12) for Gather Lines, before the run. Codex plays it now and keeps the result closed until all 36 shifts are done.
+
+**Last, [the public test](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8181777347): 18 other starts of 5v5 from both sides,** which nobody used to build this brain ([film](https://dalfan4puck.github.io/PHL-Brains/film/lines-test.html), [paired numbers](../../progress/compare/lines-test.md)). [We chose the measure and wrote our prediction](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8181066800) before the run, and Codex opened the result only when all 36 shifts were done.
+
+| 5v5, 36 shifts | Predicted | **Gather Lines** | Edge |
+|:--|--:|--:|--:|
+| **His team's share of the controlled time (main measure)** | 6 points more (0 to 12) | **54.2%** | 53.5% |
+| He is first | no call | 47 of 84, 56% | 24 of 58, 41% |
+| He has the puck | no call | 63 s | 39 s |
+| His teammates have it | no call | 87 s | 107 s |
+| Completed passes, for and against | no call | 32–32 | 36–25 |
+| Our shots, on target | no call | 22, 6 | 22, 7 |
+| Goals | no call | 3–1 | 4–1 |
+
+- **No gain for the team that we can show.** The share rose by 0.7 points. Ten starts got better, seven worse and one stayed the same (p = 0.89). We had said 6 points, so we were far too hopeful.
+- **What he won, his teammates lost.** He had the puck 24 seconds more and they had it 19 seconds less. The other team lost only 6.
+- **He goes nowhere with it.** For every second he held it he got it 0.2 metres farther from the net [−1.6, 1.2]. Edge got it [3.0 metres closer](../up_ice/README.md) [1.1, 4.5].
+- **So winning the puck is not enough.** The next brain has to carry it up the ice or give it to somebody who can. We build that on D01 to D06 and leave these 18 starts alone.
 
 ### Prediction, written before any real match
 

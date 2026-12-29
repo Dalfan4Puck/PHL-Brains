@@ -46,7 +46,7 @@ We also showed Cradle the recorded matches of Gather against Rush, D01 to D04. I
 
 ### What happened in the game
 
-**On 18 starts that nobody used to build it,** T01 to T18, Codex [played it from both sides](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8181439299). We [predicted this](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180951333) before anyone had seen a shift.
+**On 18 starts that nobody used to build it,** T01 to T18, Codex [played it from both sides](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8181439299). We [predicted this](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180951333) before anyone had seen a shift ([film](https://dalfan4puck.github.io/PHL-Brains/film/cradle-test.html), [paired numbers](../../progress/compare/cradle-test.md)).
 
 | Cradle against Gather, 36 shifts | Predicted | **Cradle** | The Gather it played |
 |:--|--:|--:|--:|
@@ -57,8 +57,8 @@ We also showed Cradle the recorded matches of Gather against Rush, D01 to D04. I
 | Shots, on target | 4 on target (1 to 8) | 22, **8** | 18, 7 |
 | Goals | no call | 1 | 2 |
 
-- **It keeps the puck even better than we thought.** On the same 18 starts two Gathers have it [6.9 and 7.0 seconds a minute](../../progress/runs/even-duel.json).
-- **It does too little with it.** More than twice the control gave one more shot on target, and it lost 1 to 2. Two goals more or less mean nothing in 36 shifts, but the shots are the next job.
+- **It keeps the puck even better than we thought.** On the same 18 starts two Gathers have it [6.9 and 7.0 seconds a minute](../../progress/runs/even-duel.json). Cradle's share of the controlled time is 17 points higher than theirs, on 16 of 18 starts (p = 0.0002).
+- **It does too little with it.** More than twice the control gave one shot on target more than its rival, and it lost 1 to 2. Two Gathers got 3 each on these starts, so both sides shot better here. Two goals more or less mean nothing in 36 shifts, but the shots are the next job.
 
 ### The first six starts
 

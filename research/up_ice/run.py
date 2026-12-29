@@ -31,7 +31,10 @@ DUELS = {"team-1v1-g": ("Edge", "Rush"), "stride-1v1": ("Stride", "Rush"), "glid
          "bend-gather": ("Bend", "Gather")}
 LATER = {"patient-gather": ("Patient", "Gather"), "advance-gather": ("Advance", "Gather"), "tempo-gather": ("Tempo", "Gather"),
          "cradle-gather": ("Cradle", "Gather"), "lines-rush": ("Gather Lines, 2v2", "Rush"),
-         "lines-full": ("Gather Lines, 5v5", "Rush"), "s5-dev": ("Edge, 5v5", "Rush")}
+         "lines-full": ("Gather Lines, 5v5", "Rush"), "s5-dev": ("Edge, 5v5", "Rush"),
+         "cradle-test": ("Cradle, 18 other starts", "Gather"),
+         "lines-test": ("Gather Lines, 5v5, 18 other starts", "Rush"),
+         "s5-test": ("Edge, 5v5, 18 other starts", "Rush")}
 
 
 def carries(puck, body, blade, playing):
