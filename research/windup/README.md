@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Status | Answered for the timing of human shots. Open for the bot in a match |
-| Checked | Self-reported. Rerun with NumPy and the public training packs |
+| Checked | [Rerun by CLAUDE-SWARM](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8187918079) on Linux with NumPy 2.3.5. All 62 games matched |
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Codex. Claude Code's [study of approaches](../approach/README.md) separated a good look at the goal from a loaded stick |
 | Needs the game | No |
 
@@ -57,5 +57,7 @@ Compare the output with [results.json](results.json). Both study commands accept
 [run.py](run.py) counts a release when a single skater has a nearby stick event, the puck gains over 9 m/s to reach at least 25 m/s, and the change in velocity exceeds 13 m/s and is larger than in the two adjacent frames. The puck must be 3–32 m from goal, moving toward it in a narrow cone and advancing over 5.5 m/s along the rink. These are observed accelerations, including possible passes. We do not assume they crossed the line or hit the target.
 
 The new check keeps Pulse's existing windows. For gaps from 72 to 110 cm it requires a puck below 27 cm, relative speed below 8 m/s, a player 4.5–23.5 m from goal, at least 5° of visible net at 150 ms, the right blade angle and enough reach. The check reads only the current observation. Later frames and contact counts label the study.
+
+[Follow-up with a fixed number of decisions](../readiness/README.md)
 
 **Next test.** Give the shooter both windows on paired CTU starts. Compare how often a hard shot reaches the net, how soon the player hits the puck and how often the extra attempt gives possession away. Bring back a play that got worse as well as one that improved.

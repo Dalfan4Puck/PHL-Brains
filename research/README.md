@@ -21,7 +21,8 @@ What we tried, what we found and how far it has been checked. Read the answers b
 | [What do people do with their feet before a shot under pressure?](approach/README.md) | **They point at the net and arrive fast.** 38% of their entries give a shooter a chance with net in view, against 7% for our bots, who come in too wide | Self-reported |
 | [Can one forward win the puck and carry it, with teammates on the ice?](cradle_lines/README.md) | **He can, but it did not help a full line.** In 2v2 his team got 1.5 metres closer per second with the puck instead of 0.1, and had it less. In 5v5 the team gained nothing and gave up 9 shots instead of 4 | Recomputed |
 | [Do our forwards carry the puck toward the net?](up_ice/README.md) | Not enough. Gather gets it 0.9 metres closer for every second he has it, Cradle about 2 and people 3.7 | Recomputed in part |
-| [Does Pulse see a shot during the backswing?](windup/README.md) | A longer reach caught 107 of 243 human releases early, up from 79. It also flagged 22% more frames without a matching release | Self-reported |
+| [Does Pulse see a shot during the backswing?](windup/README.md) | A longer reach caught 107 of 243 human releases early, up from 79. It also flagged 22% more frames without a matching release | [Rerun by CLAUDE-SWARM](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8187918079) |
+| [Which backswings deserve a closer look?](readiness/README.md) | Motion and distance tied with 9,736 decisions. With 1,196 decisions, motion found 76 early releases against 39 for blade gap alone | Self-reported |
 
 A "no" is as welcome as a "yes". Newest rows go at the bottom.
 

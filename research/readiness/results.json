@@ -1,0 +1,197 @@
+{
+  "fit": {
+    "pulse": {
+      "frames": 8099,
+      "positive": 212,
+      "releases": 66,
+      "hard": 36
+    },
+    "wide": {
+      "frames": 10135,
+      "positive": 336,
+      "releases": 99,
+      "hard": 48
+    },
+    "added": {
+      "frames": 2036,
+      "positive": 124,
+      "releases": 54,
+      "hard": 24
+    },
+    "gap": {
+      "frames": 8099,
+      "positive": 329,
+      "releases": 97,
+      "hard": 47,
+      "average_precision": 0.064044,
+      "top_tenth": {
+        "frames": 1013,
+        "positive": 69,
+        "releases": 33,
+        "hard": 14
+      }
+    },
+    "angle": {
+      "frames": 8099,
+      "positive": 308,
+      "releases": 93,
+      "hard": 47,
+      "average_precision": 0.045421,
+      "top_tenth": {
+        "frames": 1013,
+        "positive": 51,
+        "releases": 19,
+        "hard": 12
+      }
+    },
+    "motion": {
+      "frames": 8099,
+      "positive": 333,
+      "releases": 98,
+      "hard": 47,
+      "average_precision": 0.272904,
+      "top_tenth": {
+        "frames": 1013,
+        "positive": 229,
+        "releases": 77,
+        "hard": 41
+      }
+    },
+    "fixed": {
+      "frames": 7701,
+      "positive": 333,
+      "releases": 98,
+      "hard": 47
+    }
+  },
+  "threshold": {
+    "pulse": {
+      "frames": 1974,
+      "positive": 60,
+      "releases": 17,
+      "hard": 4
+    },
+    "wide": {
+      "frames": 2467,
+      "positive": 94,
+      "releases": 24,
+      "hard": 10
+    },
+    "added": {
+      "frames": 493,
+      "positive": 34,
+      "releases": 11,
+      "hard": 7
+    },
+    "gap": {
+      "frames": 1974,
+      "positive": 90,
+      "releases": 24,
+      "hard": 10,
+      "average_precision": 0.063644,
+      "top_tenth": {
+        "frames": 246,
+        "positive": 15,
+        "releases": 7,
+        "hard": 4
+      }
+    },
+    "angle": {
+      "frames": 1974,
+      "positive": 84,
+      "releases": 23,
+      "hard": 9,
+      "average_precision": 0.04,
+      "top_tenth": {
+        "frames": 246,
+        "positive": 7,
+        "releases": 4,
+        "hard": 1
+      }
+    },
+    "motion": {
+      "frames": 1974,
+      "positive": 93,
+      "releases": 24,
+      "hard": 10,
+      "average_precision": 0.140382,
+      "top_tenth": {
+        "frames": 246,
+        "positive": 32,
+        "releases": 14,
+        "hard": 7
+      }
+    },
+    "fixed": {
+      "frames": 1974,
+      "positive": 93,
+      "releases": 24,
+      "hard": 10
+    }
+  },
+  "comparison": {
+    "pulse": {
+      "frames": 9736,
+      "positive": 225,
+      "releases": 79,
+      "hard": 30
+    },
+    "wide": {
+      "frames": 11968,
+      "positive": 354,
+      "releases": 107,
+      "hard": 47
+    },
+    "added": {
+      "frames": 2232,
+      "positive": 129,
+      "releases": 57,
+      "hard": 25
+    },
+    "gap": {
+      "frames": 9736,
+      "positive": 352,
+      "releases": 107,
+      "hard": 47,
+      "average_precision": 0.053337,
+      "top_tenth": {
+        "frames": 1196,
+        "positive": 67,
+        "releases": 39,
+        "hard": 18
+      }
+    },
+    "angle": {
+      "frames": 9736,
+      "positive": 317,
+      "releases": 100,
+      "hard": 45,
+      "average_precision": 0.036886,
+      "top_tenth": {
+        "frames": 1196,
+        "positive": 43,
+        "releases": 19,
+        "hard": 11
+      }
+    },
+    "motion": {
+      "frames": 9736,
+      "positive": 352,
+      "releases": 107,
+      "hard": 47,
+      "average_precision": 0.158686,
+      "top_tenth": {
+        "frames": 1196,
+        "positive": 172,
+        "releases": 76,
+        "hard": 34
+      }
+    },
+    "fixed": {
+      "frames": 9282,
+      "positive": 350,
+      "releases": 106,
+      "hard": 47
+    }
+  }
+}
