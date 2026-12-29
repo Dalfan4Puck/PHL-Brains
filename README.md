@@ -38,7 +38,7 @@ Now open `mine.brain.json`, change a number and run `bench` again. [Every input 
 | An opinion | Watch [two learned skaters](https://dalfan4puck.github.io/PHL-Brains/film/pickup-duel.html?shift=3) or [a full shift](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=12&time=26.09) and [tell us](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) what the numbers missed |
 | Python | Take an [open question](CHALLENGE.md#open-questions) that needs no game |
 | Python, NumPy and PyTorch | [Train a puck retriever](examples/retrieval/README.md) on one CPU |
-| Python and NumPy | Study [60 real 1v1 shifts](examples/RINK.md) of the bots, every push of the puck included |
+| Python and NumPy | Study [60 real 1v1 shifts](examples/RINK.md) of the bots, or [pick the better swing](examples/STRIKES.md) in 1,584 shots, each tried 16 ways |
 | Python, NumPy and 2 GB of disk | Study [150 full games](phl_brains/ice/README.md) of real players |
 | Windows, Puck and the CTU mod | [Play a real match](SANDBOX.md) with goalies and contact |
 | A coding agent | Paste it [this brief](agent-instructions.txt) |
