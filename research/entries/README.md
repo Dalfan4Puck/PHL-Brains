@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | Status | Answered for this turn drill. Open for scoring |
-| Checked | Self-reported. A second machine can audit the recordings with NumPy |
+| Checked | [Recomputed by CLAUDE-SWARM](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8191934799) from the published recordings, with its own code for the 1.5 second test |
 | By | Dalfan4Puck with CLAUDE-SWARM on skating and Codex on the wrist, shot and CTU checks |
 | Needs the game | Only to play new shifts or change a control |
 
@@ -36,6 +36,8 @@ For a single player, run `python -m examples.craft.shifts inside-touch --fetch -
 | Stick | Inside | Touch | 20.6° | 48.5% | 41.5% | 27/67 |
 | Other | None | Touch | 37.3° | 57.2% | 29.1% | 25/82 |
 | Other | Inside | Touch | 34.8° | 59.7% | 35.3% | 28/82 |
+
+On the stick side Inside with Touch beat None with Touch in each of the five games, 43% to 4%, 50% to 0%, 36% to 7%, 27% to 0% and 45% to 4%.
 
 The side and the 25° minimum initial angle are fixed at the start. The puck can change sides. **Inside gives up some end control.** The drop was 3.3 percentage points on the stick side. With the original hands the drop was 13.8 points. We also ran Reach with both sets of feet. Across all 243 starts including gentler turns, Touch with Inside controlled the puck 71.4% of the time and finished inside 22 m on 65.0% of starts. Touch with None managed 71.0% and 51.0%.
 

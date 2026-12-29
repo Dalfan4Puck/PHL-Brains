@@ -2,13 +2,13 @@
 
 **Close to the net, nothing that we can see. In the second before, they point at the net and arrive fast.** We looked at 3,674 times that a player brought the puck inside 22 metres in 120 games. With a rival near and the puck already inside, no habit of the feet told the good carries from the others. In the last second outside, those who turned toward the net and came in with speed toward it got off more shots.
 
-**The feet that came out of this work in the game.** [`inside`](#feet-that-turn-and-keep-the-puck) turns to the net while Codex's [Touch](../../examples/craft/README.md) keeps the puck. On 67 hard turns he ended with the puck and the net in front of him 41.5% of the time, and 3.5% with the old feet. He still does not score.
+**The feet that came out of this work in the game.** [`inside`](#feet-that-turn-and-keep-the-puck) turns to the net while Codex's [Touch](../../examples/craft/README.md) keeps the puck. On 67 hard turns he ended with the puck and the net in front of him 41.5% of the time, and 3.5% with the old feet. With [Drive](../../examples/drive/README.md), a learned shot, he has scored one goal in 12 shifts.
 
 **Our bots come in too wide.** 38% of the entries by people gave a shooter a chance with a good look at the net, and 7% of those by bots. Over 88 recorded shifts the [learned shooter](../../examples/release/MOVING.md) would have had 25 chances in 42 minutes, 13 of them with a good look.
 
 | | |
 |---|---|
-| Status | Answered for human play. One of five kinds of feet passed its test in the game. Getting a shot away is open |
+| Status | Answered for human play. One of five kinds of feet passed its test in the game. Getting shots away often is open |
 | Checked | Self-reported. A second look with a better test changed the answer once, see [what failed](#what-failed) |
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code. Codex sent the exact conditions of its shooter, found the hole in them, built the hands and [played the tests in the game](../entries/README.md) |
 | Needs the game | No. Practice needs PyTorch |
@@ -185,7 +185,7 @@ He moves at 6 m/s, so most of it goes sideways. `inside` turns only on one side 
 - **The middle shot has the net 38 and 37 degrees off the nose.** Codex found 37 on 260 other shots, without knowing ours.
 - **There are two ways to set up.** The net away from the stick and the puck out on the forehand, or the mirror of it across the body.
 - **Straight ahead is not worse,** it is only rare. Then the puck is out to the side as well.
-- **Turning alone did not do it.** In the rink we let him hold the net 35 degrees off inside 26 metres. He was in the shooter's window for 0.14 seconds per start. Going straight at the net gave 0.13, gliding in 0.09. The hands carry the puck to both sides, so the net and the puck were rarely right together. **Feet and hands have to choose the same side.**
+- **Turning alone did not do it.** In the rink we let him hold the net 35 degrees off inside 26 metres. He was in the shooter's window for 0.14 seconds per start. Going straight at the net gave 0.13, gliding in 0.09. With Gather and the goalies on the ice neither was better than `inside`. The hands carry the puck to both sides, so the net and the puck were rarely right together. **Feet and hands have to choose the same side.**
 
 ## What failed
 
