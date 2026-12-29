@@ -28,6 +28,7 @@
 | **[Link](research/teamplay/link/README.md)**, our best bot alone | 20 | **Keeps the puck:** has it 186 seconds, the house player 23. 1 goal to 0 | Forgets its team: 9 passes, the house team 26. 0 goals to 1 |
 
 - **No bot of ours is good alone and also with teammates.** The new brain has to be both.
+- **No bot of ours can use more players.** With four against one, none of them [scored in six minutes](research/teamplay/STOCK.md#team-totals).
 - **The house player is the zero line.** First the brain must be as good as it, then better. That is [a ladder of seven steps](CHALLENGE.md#milestones). One is done.
 - **How sure is this?** One goal can be luck. All of it was played on one computer. Nobody outside has checked it yet.
 
