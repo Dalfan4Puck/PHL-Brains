@@ -8,7 +8,7 @@ import numpy as np
 
 try:
     import torch
-    from research.brain import learn, net, see
+    from research.brain import corpus, learn, net, see
     from research.brain.player import Player
 except ImportError:
     torch = None
@@ -46,6 +46,14 @@ class NetTests(unittest.TestCase):
         self.assertTrue(torch.equal(net.encode(net.decode(every)), every))
         o, m = net.mirror(torch.ones(1, 152), c)
         self.assertTrue(torch.equal(net.decode(net.encode(m))[:, [0, 5]], -back[:, [0, 5]]))
+
+    def test_one_list_of_names(self):
+        self.assertIs(net.WHO, corpus.WHO)
+        self.assertEqual(net.WHO[:4], ("nobody", "elite", "ranked", "house"))
+        self.assertLessEqual(len(net.WHO), net.LUCK)
+        brain, x = net.Brain(**SMALL).eval(), self.scenes(n=1)
+        said = [brain.evaluate(x.obs, x.roles, brain.start(2), x.tokens, style=s)[0].sum().item() for s in (30, 30 + 3 * net.LUCK, 3 * net.LUCK, 0)]
+        self.assertEqual(len(set(said)), 4)
 
     def test_mirror_is_the_mirror_of_the_rink(self):
         b = learn.Toy(seed=5).batch(5, 4)

@@ -24,13 +24,13 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
+from .corpus import WHO
 from .see import EACH, OTHERS, SELF
 
 STEP = 1.25                                            # degrees between two choices of an angle
 SIZES = (72, 149, 85, 9)                               # feet, yaw, pitch, roll
 HEADS = ("feet", "yaw", "pitch", "roll")
-WHO = ("unknown", "elite", "ranked", "house", "gather", "flow", "link", "drive")    # whose style. Up to 16
-LUCK = 16                                              # style = who + 16 * luck. Luck: 0 unknown, 1 bad, 2 even, 3 good
+LUCK = 64                                              # style = who + 64 * luck. who: an index into WHO of corpus.py. Luck: 0 unknown, 1 bad, 2 even, 3 good
 SHAPES = dict(                                         # the settings of Brain: small for a processor, middle for a card, big if the card is quick
     small=dict(d=64, layers=1, heads=4, wide=2, cells=64),                  # 0.2 million weights
     middle=dict(d=128, layers=2, heads=4, wide=2, cells=160),               # 0.8 million
@@ -285,7 +285,7 @@ class Brain(nn.Module):
 
 def save(brain, path, **notes):
     """Plain numbers, no pickle. The settings are a line of text stored as bytes. Returns the SHA-256 of the file."""
-    text = json.dumps(dict(format="phl.brain.net.v1", config={**brain.config, "style": brain.style}, notes=notes), sort_keys=True)
+    text = json.dumps(dict(format="phl.brain.net.v1", config={**brain.config, "style": brain.style}, who=WHO, notes=notes), sort_keys=True)
     arrays = {k: v.detach().float().cpu().numpy() for k, v in brain.state_dict().items()}
     path = Path(path)
     with path.open("wb") as f:
@@ -296,8 +296,8 @@ def save(brain, path, **notes):
 def load(path, device="cpu"):
     with np.load(path, allow_pickle=False) as z:
         told = json.loads(z["settings"].tobytes())
-        if told["format"] != "phl.brain.net.v1":
-            raise ValueError("Not a brain")
+        if told["format"] != "phl.brain.net.v1" or tuple(told["who"]) != WHO[:len(told["who"])]:
+            raise ValueError("Not a brain, or one that learned other names of players")
         brain = Brain(**told["config"])
         brain.load_state_dict({k: torch.from_numpy(z[k]) for k in z.files if k != "settings"})
     brain.notes = told["notes"]
