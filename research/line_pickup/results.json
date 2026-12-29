@@ -2,7 +2,7 @@
  "people": {
   "games": 120,
   "untouched": 0.17049881464870928,
-  "chances": 82614,
+  "chances": 70770,
   "approaches": 50348,
   "first": 25836,
   "mate": 2560,
@@ -16,41 +16,41 @@
    "run": "team-1v1-g",
    "forward_shifts": 24,
    "untouched": 10.808611057599691,
-   "later_than_a_person": 5.810368907724909,
-   "chances": 194,
-   "over_a_second_late": 83,
-   "body_within_2_m": 42,
-   "body_2_to_3_5_m": 40
+   "later_than_a_person": 5.408784434598343,
+   "chances": 140,
+   "over_a_second_late": 69,
+   "body_within_2_m": 38,
+   "body_2_to_3_5_m": 30
   },
   "2v2-g": {
    "run": "team-2v2-g",
    "forward_shifts": 24,
    "untouched": 3.3941952506596307,
-   "later_than_a_person": 4.241160949868074,
-   "chances": 153,
-   "over_a_second_late": 52,
-   "body_within_2_m": 28,
-   "body_2_to_3_5_m": 17
+   "later_than_a_person": 3.247321899736147,
+   "chances": 91,
+   "over_a_second_late": 41,
+   "body_within_2_m": 25,
+   "body_2_to_3_5_m": 14
   },
   "3v3-g": {
    "run": "team-3v3-g",
    "forward_shifts": 24,
    "untouched": 1.8869970719010953,
-   "later_than_a_person": 2.946033510465243,
-   "chances": 123,
-   "over_a_second_late": 33,
-   "body_within_2_m": 21,
-   "body_2_to_3_5_m": 11
+   "later_than_a_person": 2.217912916169613,
+   "chances": 70,
+   "over_a_second_late": 24,
+   "body_within_2_m": 15,
+   "body_2_to_3_5_m": 7
   },
   "5v5": {
    "run": "s5-dev",
    "forward_shifts": 24,
    "untouched": 0.5377168599635771,
-   "later_than_a_person": 0.8759824595034983,
-   "chances": 101,
-   "over_a_second_late": 15,
+   "later_than_a_person": 0.6428160644110035,
+   "chances": 61,
+   "over_a_second_late": 12,
    "body_within_2_m": 7,
-   "body_2_to_3_5_m": 7
+   "body_2_to_3_5_m": 4
   }
  },
  "matches": [

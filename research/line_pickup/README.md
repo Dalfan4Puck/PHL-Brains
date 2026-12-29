@@ -15,15 +15,15 @@ A puck is his to take when it is loose, low, slower than 8.5 m/s and within 8 me
 
 | | Puck is his and nobody touches it for another second | Later than a person from a similar spot |
 |:--|--:|--:|
-| 1v1 with goalies | 10.8 s in every 30 | 5.8 s in every 30 |
-| **2v2 with goalies** | **3.4 s** | **4.2 s** |
-| 3v3 with goalies | 1.9 s | 2.9 s |
-| 5v5 | 0.5 s | 0.9 s |
+| 1v1 with goalies | 10.8 s in every 30 | 5.4 s in every 30 |
+| **2v2 with goalies** | **3.4 s** | **3.2 s** |
+| 3v3 with goalies | 1.9 s | 2.2 s |
+| 5v5 | 0.5 s | 0.6 s |
 | People, five against five | 0.2 s | 0 by definition |
 
-Fewer players means more open ice, so some of this is the format and not the forward. The last column corrects for part of that. For each chance we took the 40 people who had the most similar distance, speed and rival, and compared how soon they got there.
+Fewer players means more open ice, so some of this is the format and not the forward. The last column corrects for part of that. For each chance we took the 40 people who had the most similar distance, speed and rival, and compared how soon they got there. One wait for the same puck counts once. An earlier version counted some twice and said 4.2 seconds for 2v2.
 
-**He usually gets close.** In 2v2 our forwards were more than a second late in 52 of 153 chances. In 28 of those the body still came within 2 metres of the puck, so the stick was late more than the feet. In 17 more he came no closer than 2 to 3.5 metres.
+**He usually gets close.** In 2v2 our forwards were more than a second late in 41 of 91 chances. In 25 of those the body still came within 2 metres of the puck, so the stick was late more than the feet. In 14 more he came no closer than 2 to 3.5 metres.
 
 ### Who gets there first?
 

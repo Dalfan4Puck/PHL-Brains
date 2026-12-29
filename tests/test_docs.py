@@ -24,6 +24,12 @@ def signed(x):
     return f"{x:.2f}".replace("-", "−")
 
 
+def starts_won(base, trial):
+    """On how many starts the first forward has the puck longer in the trial, both colors together."""
+    before, after = ({p["start"]: p["controlTicks"][0] for p in run["summary"]["pairs"]} for run in (base, trial))
+    return sum(after[start] > before[start] for start in before)
+
+
 class DocsTest(TestCase):
     def has(self, name, *parts):
         text = page(name)
@@ -65,9 +71,8 @@ class DocsTest(TestCase):
         mine, theirs = (races[run["spec"]["brains"][0][:10]] for run in (gather, edge))
         self.has("BENCHMARK.md", "| First to the puck, by approach | {} of {} | {} of {} |".format(*theirs, *mine))
         self.has("README.md", "{} of {} approaches".format(*mine), "{} of {} from the same 18 starts".format(*theirs))
-        better = evidence.series(edge, gather, "control") if hasattr(evidence, "series") else None
-        if better:
-            self.has("CHALLENGE.md", "in {} of 18 starts".format(better["better"]))
+        self.has("CHALLENGE.md", "in {} of 18 starts of 1v1".format(starts_won(edge, gather)))
+        self.has("BENCHMARK.md", "is positive in {} of 18 starts".format(starts_won(edge, gather)))
 
     def test_sample_sizes(self):
         study = load("research/sample_size/results.json")

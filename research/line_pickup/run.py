@@ -101,7 +101,7 @@ def untouched(play, me):
 # ---------------------------------------------------------------- 2. how soon would a person be there?
 
 def chances(play, me):
-    """One row for each time a loose puck becomes his with three seconds left to see what happens.
+    """One row for each time a loose puck becomes his with three seconds left to see what happens. One wait counts once.
 
     Eight numbers describe the spot. Then the ticks until his blade is near the puck, and the closest his body came."""
     mates, rivals = play.sides(me)
@@ -112,10 +112,11 @@ def chances(play, me):
     away = (puck * toward).sum(-1)
     sideways = np.abs(puck[..., 0] * toward[..., 1] - puck[..., 1] * toward[..., 0])
     there = until(play.blade[:, me] <= CLOSE)
-    out = []
+    out, over = [], 0
     for t in begins(play.mine(me, REACH)):
-        if len(play) - t < PATIENCE:
+        if len(play) - t < PATIENCE or t < over:                             # still waiting for the same puck
             continue
+        over = t + min(there[t], PATIENCE)
         rival = rivals[play.body[t, rivals].argmin()]
         gap = play.body[t, rival]
         out.append((play.body[t, me], along[t, me], across[t, me], away[t, me], sideways[t, me],

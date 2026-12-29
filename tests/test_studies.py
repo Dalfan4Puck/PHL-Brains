@@ -1,0 +1,86 @@
+"""The tables of the newest studies come from their results, and their brains from their scripts."""
+from importlib.util import find_spec
+from pathlib import Path
+from unittest import TestCase, main, skipUnless
+import json
+
+ROOT = Path(__file__).resolve().parents[1]
+RESEARCH = ROOT / "research"
+
+
+def load(study):
+    return json.loads((RESEARCH / study / "results.json").read_text(encoding="utf-8"))
+
+
+def points(cell, digits=1):
+    """A share and its interval, in points and with real minus signs."""
+    return "{:+.{d}f} [{:+.{d}f}, {:+.{d}f}]".format(*(100 * v for v in cell), d=digits).replace("-", "−")
+
+
+class StudiesTest(TestCase):
+    def has(self, study, *parts):
+        text = " ".join((RESEARCH / study / "README.md").read_text(encoding="utf-8").replace("**", "").split())
+        for part in parts:
+            with self.subTest(study=study, text=part):
+                self.assertIn(part, text)
+
+    def test_when_to_shoot(self):
+        people, bots = load("when_to_shoot")["people"], load("when_to_shoot")["bots"]
+        for v in people["distance"][:6]:
+            self.has("when_to_shoot", "| {:,} | {:,} | {:.1%} | {:.1%} |".format(
+                v["keeps"], v["shots"], v["keep"][0], v["shoot"][0]))
+        for v in people["distance"][:4]:
+            low, high = v["metres"]
+            every = v["every_moment"]["shoot_minus_keep"]
+            self.assertLess(every[0], v["shoot_minus_keep"][0])
+            self.has("when_to_shoot", f"| {low} to {high} m | {100 * v['shoot_minus_keep'][0]:+.1f} [",
+                     f"| {100 * every[0]:+.1f} [")
+        far = people["every_moment"]["20 to 32 m"]["shoot_minus_keep"]
+        self.assertLess(far[2], 0)
+        self.has("when_to_shoot", "| 20 to 32 m | {} | {} |".format(points(people["from_20_to_32_m"]["shoot_minus_keep"]), points(far)),
+                 "is gone ({})".format(points(people["no_shot_for_3_s"]["20 to 32 m"]["shoot_minus_keep"])),
+                 f"That leaves {bots['shots']} shots.", f"of {bots['shots']} are from beyond 20 metres")
+        for v in bots["distance"]:
+            self.has("when_to_shoot", "| {shots} | {on_target} | {straight_in} | {team_scored_in_time} |".format(**v))
+
+    def test_line_pickup(self):
+        study = load("line_pickup")
+        for name, v in study["formats"].items():
+            self.has("line_pickup", "| {:.1f} s{} | {:.1f} s{} |".format(
+                v["untouched"], " in every 30" * (name == "1v1-g"), v["later_than_a_person"], " in every 30" * (name == "1v1-g")))
+        v = study["formats"]["2v2-g"]
+        self.has("line_pickup", f"in {v['over_a_second_late']} of {v['chances']} chances. In {v['body_within_2_m']} of those",
+                 f"In {v['body_2_to_3_5_m']} more he")
+        for m in study["matches"]:
+            self.has("line_pickup", "| {approaches} | {first} | {mate} | {rival} | {nobody} | {wait:.2f} s |".format(**m))
+
+    def test_shot_choice(self):
+        study = load("shot_choice")
+        for part in ("fit", "check"):
+            r = study[part]
+            before, after = r["policies"]["Original"], r["policies"]["Simulated swing"]
+            gain = "{:+.0f} [{:+.0f}, {:+.0f}]".format(*after["against_original"]["on"])
+            self.has("shot_choice", f"{after['counts']['on']}, {gain} | {after['gained']} / {after['lost']} |",
+                     f"{after['counts']['on']} of {r['starts']:,}", f"instead of {before['counts']['on']}")
+        games = [v["after"] - v["before"] for v in study["check"]["by_game"].values()]
+        self.assertEqual((sum(g > 0 for g in games), sum(g < 0 for g in games), len(games)), (5, 1, 9))
+
+    @skipUnless(find_spec("numpy"), "needs NumPy")
+    def test_more_starts(self):
+        from research.more_starts import rebuild
+        top = next(r for r in rebuild.errors() if r["what"].startswith("Top of the stick"))
+        self.assertTrue(2 <= top["play_middle"] <= top["launch_middle"] <= 3)
+        self.has("more_starts", f"at worst {int(max(top['launch_worst'], top['play_worst']))}")
+
+    def test_published_brains_match_their_scripts(self):
+        from research.cradle import make_cradle
+        from research.line_pickup import make_lines
+        gather = json.loads((ROOT / "examples/gather.brain.json").read_text(encoding="utf-8"))
+        for study, name, brain in (("cradle", "cradle", make_cradle.build(gather)),
+                                   ("line_pickup", "gather-lines", make_lines.build(gather, "Gather Lines", True))):
+            published = json.loads((RESEARCH / study / f"{name}.brain.json").read_text(encoding="utf-8"))
+            self.assertEqual(json.loads(json.dumps(brain)), published, name)
+
+
+if __name__ == "__main__":
+    main()

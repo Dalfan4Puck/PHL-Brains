@@ -1,11 +1,11 @@
 # From how far out is it better to keep the puck than to shoot?
 
-**From about 20 to 32 metres.** In 120 human games a team scored within six seconds after 4.3% of the hard shots from there, and after 7.1% of the moments when the skater kept the puck. That is 2.7 points less for the shot [0.9, 4.5]. Inside 20 metres the shot came out ahead at every distance.
+**From about 20 to 32 metres.** In 120 human games a team scored within six seconds after 4.3% of the hard shots from there, and after 7.1% of the moments when the skater kept the puck. That is 2.7 points less for the shot [0.9, 4.5]. Inside 20 metres the shot came out ahead, but how far depends on what counts as keeping.
 
 | | |
 |---|---|
 | Status | Answered for human play. The bot entry has played one set of matches |
-| Checked | Recomputed. The matches of Patient are self-reported |
+| Checked | Recomputed by two reviewers with their own code. The matches of Patient are self-reported |
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code |
 | Needs the game | No for the tables. Yes for the entry |
 
@@ -25,22 +25,34 @@ We took all 3,953 hard shots in 120 training games: pucks that left a blade towa
 
 Brackets are 95% intervals from drawing whole games. "Went straight in" counts only the shot itself. The goal columns also count rebounds and everything else that happens in the six seconds.
 
+**The table is kind to the shot close in.** It drops a kept moment when the same skater shoots within the next second. Those are often the best ones, and nobody knows at that moment that a shot is coming. If every moment with the puck counts, the gain from shooting shrinks near the net and stays the same far out:
+
+| Puck to net | Shot minus kept, table above | Every moment counts |
+|:--|--:|--:|
+| 0 to 8 m | +12.6 [+4.4, +20.4] | +6.3 [−0.8, +13.4] |
+| 8 to 12 m | +8.7 [+4.3, +12.9] | +3.5 [0.0, +6.8] |
+| 12 to 16 m | +8.1 [+4.8, +11.6] | +2.5 [−0.4, +5.4] |
+| 16 to 20 m | +3.3 [+0.1, +6.5] | +1.5 [−1.5, +4.6] |
+| **20 to 32 m** | **−2.7 [−4.5, −0.9]** | **−2.8 [−4.5, −1.1]** |
+
+The other way round, count only moments with no shot of his own for three seconds. Then the gap from 20 to 32 metres is gone (+0.3 [−1.5, +2.2]). So keeping the puck out there pays when it leads to a shot soon after, not by itself.
+
 - **The change comes at about 20 metres.** The first band beyond it just touches zero. The two bands together do not.
-- **Shots from a wide angle also did better than keeping the puck.** From 8 to 20 metres and more than 45 degrees off the middle, a goal followed 9.5% of the shots and 4.8% of the kept pucks, a gap of 4.7 points [1.7, 8.0].
+- **Shots from a wide angle also did better than keeping the puck.** From 8 to 20 metres and more than 45 degrees off the middle, a goal followed 9.5% of the shots and 4.8% of the kept pucks, a gap of 4.7 points [1.7, 8.0]. If every moment counts it is 2.9 [0.3, 5.8].
 - **Beyond 32 metres we cannot tell.** Goals are rare both ways.
 - **A second count agrees.** With separate code and a stricter idea of a shot (18 m/s or more), a goal followed 4.1% of 740 shots from 20 to 32 metres and 7.2% of the kept pucks. `run.py` does not repeat this count.
 
 ## What the bots do
 
-Every published 1v1 run with both goalies on the D starts: ladder-1v1-g, team-1v1-g, stride-1v1, glide-1v1, gather-1v1, pickup-duel, route-gather, route-duel and bend-gather. They hold 98 shifts. 27 are exact copies of another shift, which leaves 71. Runs also share openings, so we count a shot that appears twice once. That leaves 35 shots.
+Every published 1v1 run with both goalies on the D starts: ladder-1v1-g, team-1v1-g, stride-1v1, glide-1v1, gather-1v1, pickup-duel, route-gather, route-duel and bend-gather. They hold 98 shifts. 27 are exact copies of another shift, which leaves 71. Runs also share openings, so we count a shot that appears twice once. That leaves 34 shots.
 
 | Puck to net | Shots | On target | Went straight in | Goal within 6 s |
 |:--|--:|--:|--:|--:|
 | 0 to 8 m | 5 | 5 | 2 | 4 |
-| 8 to 20 m | 13 | 5 | 0 | 3 |
+| 8 to 20 m | 12 | 5 | 0 | 3 |
 | Beyond 20 m | 17 | 7 | 1 | 1 |
 
-Two of the three in the middle row led to the same goal, on a rebound in D02. This is far too little to compare finishing with people. 17 of 35 are from beyond 20 metres, against 37% for people. With 35 shots that gap can be luck.
+Two of the three in the middle row led to the same goal, on a rebound in D02. This is far too little to compare finishing with people. 17 of 34 are from beyond 20 metres, against 37% for people. With 34 shots that gap can be luck.
 
 ## The entry: Patient
 

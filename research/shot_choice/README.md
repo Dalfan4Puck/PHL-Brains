@@ -1,11 +1,11 @@
 # Can a brain tell when to change its swing?
 
-**Not yet. A simulation can, a little, but it is too big for a brain.** On nine check games, 160 of 327 moments ended on target instead of 141 (+19, interval +1 to +39). On the 36 other games it was 590 of 1,257 instead of 548 (+42, interval +23 to +63). The moments come from 136 and 515 different shots. Our small copy, which fits in a brain, keeps less than half of the gain.
+**Not yet. A simulation can, a little, but it is too big for a brain.** On nine check games, 160 of 327 moments ended on target instead of 141 (+19, interval +1 to +39). On the 36 other games it was 590 of 1,257 instead of 548 (+42, interval +23 to +63). The moments come from 136 and 515 different shots. **The check games alone do not prove it.** Five of the nine got better and one got worse, which luck does one time in eight (p = 0.125). Our small copy, which fits in a brain, keeps less than half of the gain.
 
 | | |
 |---|---|
 | Status | Answered for single shots without opponents. Open for matches |
-| Checked | Recomputed. One look at the check games, after every choice was fixed |
+| Checked | Recomputed by two reviewers. One look at the check games, after every choice was fixed |
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck). The shots come from [examples/STRIKES.md](../../examples/STRIKES.md) |
 | Needs the game | No |
 
@@ -78,7 +78,7 @@ It learned from 168,438 simulated moments and never from a real outcome. It keep
 - **Only one decision changes.** The later commands stay as recorded. In a match the house player would react.
 - **We made choices on the fit games**, so +42 flatters us a little. We tried about 60 versions of the simulation, the doubt and the correction. Eleven others are in the results. Seven of them gained 30 to 44. The other four slow or stop the swing or shorten the first decision, and gained 0 to 22. As a control we turned the 16 choices the wrong way round, and that lost 24.
 - **The rules for the touch are our own, and their review is not finished.** The numbers are at the top of `run.py`.
-- **The check is small.** It shows that the gain is probably real, not how large it is.
+- **The check is small.** Nine games point the same way as the other 36, but they cannot settle it alone. The interval of +1 to +39 comes from redrawing nine games and is too narrow. The usual correction for so few games gives about −5 to +43.
 - The script that trained the small network needs PyTorch and is not here. `run.py` scores the finished file.
 
 **Next:** measure what the house player does in the four decisions after the change. With the rest of the swing known, a touch after eight steps could become predictable too.

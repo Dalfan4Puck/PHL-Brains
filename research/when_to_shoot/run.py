@@ -19,6 +19,7 @@ HZ, NET = 30, 40.25924
 BANDS = (0, 8, 12, 16, 20, 25, 32, 90)          # metres from the puck to the middle of the net
 WIDE = 8, 20, 45                                # metres, metres, degrees off the middle
 AFTER = 6                                       # seconds in which the team may score
+NEVER = 10 ** 6
 CLOSE = 0.88                                    # blade to puck, metres
 SKATERS = np.array([1, 1, 1, 1, 0] * 2, bool)
 DRAWS = 4000
@@ -38,9 +39,10 @@ def scorers(g):
 
 
 def moments(index, name):
-    """One row for each hard shot, and one a second while a skater keeps the puck.
+    """One row for each hard shot, and one a second while a skater has the puck.
 
-    Columns: game, shot or not, distance, degrees off the middle, scored in time, conceded in time, went straight in.
+    Columns: game, shot or not, distance, degrees off the middle, scored in time, conceded in time, went straight in,
+    and the ticks until his own next hard shot.
     """
     g = load(name)
     goal, out = scorers(g), []
@@ -50,13 +52,13 @@ def moments(index, name):
     for k, (a, z) in enumerate(zip(g.start, g.start[1:])):
         hard = list(shots(g.puck[a:z], gap[a:z], pace[a:z], SKATERS))
 
-        def add(shot, who, t, straight=False):
+        def add(shot, who, t, straight=False, wait=0):
             side = 1 if who < 5 else -1
             x, away = float(g.puck[t, 0]), NET - float(g.puck[t, 2]) * side
             if away > 1:
                 soon = z - 1 - t <= AFTER * HZ
                 out.append((index, shot, math.hypot(x, away), math.degrees(math.atan2(abs(x), away)),
-                            soon and goal[k] == side, soon and goal[k] == -side, straight))
+                            soon and goal[k] == side, soon and goal[k] == -side, straight, wait))
 
         for n, s in enumerate(hard):
             side = 1 if s["actor"] < 5 else -1
@@ -67,8 +69,8 @@ def moments(index, name):
             who = owner[t]
             if who < 0 or not SKATERS[who] or g.puck[t, 1] > 0.4 or (owner[t - 4:t] != who).any():
                 continue
-            if not any(s["actor"] == who and t - 3 <= a + s["frame"] <= t + HZ for s in hard):
-                add(0, who, t)
+            waits = [a + s["frame"] - t for s in hard if s["actor"] == who and a + s["frame"] >= t - 3]
+            add(0, who, t, wait=min(waits, default=NEVER))
     return out
 
 
@@ -89,22 +91,35 @@ def rate(rows, column, draws):
                 shoot=cell(middle[1], share[1]), shoot_minus_keep=cell(middle[1] - middle[0], share[1] - share[0]))
 
 
+def between(rows, low, high):
+    return rows[(rows[:, 2] >= low) & (rows[:, 2] < high)]
+
+
 def people():
     names = games("train")
     rows = np.array(sum((moments(i, name) for i, name in enumerate(names)), []), float)
     draws = np.random.default_rng(1).multinomial(len(names), np.full(len(names), 1 / len(names)), DRAWS)
+    swinging = (rows[:, 1] == 0) & (rows[:, 7] <= 3)                         # the shot has already begun
+    every = rows[~swinging]
+    rows = every[(every[:, 1] == 1) | (every[:, 7] > HZ)]                    # kept: no hard shot of his own for a second
+    patient = every[(every[:, 1] == 1) | (every[:, 7] > 3 * HZ)]
     far, off = rows[:, 2], rows[:, 3]
     table = []
     for low, high in zip(BANDS, BANDS[1:]):
         band = rows[(far >= low) & (far < high)]
         hard = band[band[:, 1] == 1]
         table.append(dict(metres=[low, high], **rate(band, 4, draws), straight_in=int(hard[:, 6].sum()),
-                          conceded=rate(band, 5, draws)["shoot_minus_keep"]))
+                          conceded=rate(band, 5, draws)["shoot_minus_keep"],
+                          every_moment=rate(between(every, low, high), 4, draws)))
     near, end, angle = WIDE
     middle = (far >= near) & (far < end)
     return dict(games=len(names), hard_shots=int(rows[:, 1].sum()), keeps=int((rows[:, 1] == 0).sum()), distance=table,
                 front=rate(rows[middle & (off < angle)], 4, draws), wide=rate(rows[middle & (off >= angle)], 4, draws),
-                from_20_to_32_m=rate(rows[(far >= 20) & (far < 32)], 4, draws))
+                from_20_to_32_m=rate(between(rows, 20, 32), 4, draws),
+                every_moment={"8 to 20 m, wide": rate(every[(every[:, 2] >= near) & (every[:, 2] < end) & (every[:, 3] >= angle)], 4, draws),
+                              "12 to 20 m": rate(between(every, 12, 20), 4, draws),
+                              "20 to 32 m": rate(between(every, 20, 32), 4, draws)},
+                no_shot_for_3_s={"20 to 32 m": rate(between(patient, 20, 32), 4, draws)})
 
 
 def bots():
@@ -122,7 +137,7 @@ def bots():
             films.add(copy)
             counted = [e for e in leg["events"] if e["event"] == "shot"]
             for e in counted:
-                key = leg["start"], e["actor"], e["tick"], e["speed"]
+                key = leg["start"], e["actor"], e["tick"]
                 if key in seen:
                     continue
                 seen.add(key)
@@ -163,6 +178,13 @@ def show(r):
     line("8 to 20, in front", p["front"])
     line("8 to 20, wide", p["wide"])
     line("20 to 32", p["from_20_to_32_m"])
+    print("Every moment with the puck counts, also right before his own shot")
+    for v in p["distance"]:
+        line("{} to {}".format(*v["metres"]), v["every_moment"])
+    for name, v in p["every_moment"].items():
+        line(name, v)
+    print("Only moments with no shot of his own for three seconds")
+    line("20 to 32 m", p["no_shot_for_3_s"]["20 to 32 m"])
     print("\nHard shots that went straight in:", ", ".join(
         "{}-{} m {} of {} ({:.1%})".format(*v["metres"], v["straight_in"], v["shots"], v["straight_in"] / v["shots"]) for v in p["distance"]))
     print("\nConceded within the same time, shot minus kept:", ", ".join(
