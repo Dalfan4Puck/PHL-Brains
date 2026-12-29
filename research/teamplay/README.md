@@ -2,6 +2,8 @@
 
 Give a network every skater on one side at once. It can play one forward or all four skaters, against another network or the house. A goalie stays with each team in formats with goalies. The project goal is a learned player that can win across different lineups while skating, handling and shooting like people do.
 
+[Watch the original Outlet team and check 120 CTU shifts](STOCK.md). Compare 1v1 through 5v5, isolate the featured forward or see what the house planner asked each skater to do.
+
 ## 1. Test the interface on any machine
 
 Use Python 3.11–3.13, NumPy 2.3.5 and a checkout of [PHL-Brains](https://github.com/Dalfan4Puck/PHL-Brains). Run the commands at the root. The first command works offline. The second downloads the verified public 5v5 tapes and reconstructs both teams' observations on a full shift.
