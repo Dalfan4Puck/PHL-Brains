@@ -18,6 +18,11 @@ One full second under clear control, averaging 6–8.2 m/s with at least 3 m on 
 | Gather vs Gather, public 1v1 | 38 | 13 | 1.22 m | +0.61 m | 5 | 2 |
 | Route vs Gather, development 1v1 | 21 | 5 | 1.89 m | +1.54 m | 4 | 1 |
 | Tempo vs Gather, development 1v1 | 20 | 4 | 3.80 m | +1.48 m | 5 | 0 |
+| [Tempo vs Gather, public 1v1](https://dalfan4puck.github.io/PHL-Brains/motion/?run=tempoT&clip=across&view=hands) | 32 | 13 | 3.75 m | +5.00 m | 9 | 2 |
+| [Advance vs Gather, development 1v1](https://dalfan4puck.github.io/PHL-Brains/motion/?run=advance&clip=usual&view=hands) | 4 | 2 | 2.25 m | +5.72 m | 0 | 0 |
+| [Patient vs Gather, development 1v1](https://dalfan4puck.github.io/PHL-Brains/motion/?run=patient&clip=usual&view=hands) | 10 | 3 | 1.91 m | +6.37 m | 2 | 0 |
+
+[Tempo on 18 public starts](compare/tempo-test.md) retained 212 of 317 handling moves. Its retained moves per minute rose from 7.89 to 12.17 over the baseline. The fraction kept changed little, from 67.30% to 66.88%. Tempo took eight shots to its opponent’s 18. All three of Tempo’s on-target shots were high or near an edge. Goals finished 1–1. The 30 Hz viewer estimates two on target. The result uses the 100 Hz contact recording. A good second of fast skating does not represent an entire shift.
 
 All bot games here had keepers. The full 5v5 recordings include forwards and defenders. Isolated duels have different options. A style comparison is descriptive. Check [the paired hockey results](README.md) for actual possession, loose time, kept handles, goals, passes and shot placement. Faster hands can lose the puck. Forced sweeps can slow an attack. A good play sometimes calls for quiet hands.
 

@@ -59,3 +59,25 @@ These are single-skater CTU S5 drills on B1692. We found [human releases](../pro
 From 1,887 close starting poses, 1,584 produced a first eligible swing. We required close control, goal distance between 3.75 and 28 m, goal over 1 m ahead, puck over .25 m ahead and below .4 m, and a yaw change exceeding 9° toward the goal side of the puck. Each arm replayed from the same launch with all earlier and later commands fixed. This isolates one decision. The later commands cannot react to a different puck path.
 
 **A projection is no guarantee of a goal.** These drills have no defense or keeper. They do not measure whether a bot knows when to shoot. For that, freeze a [brain](../REFERENCE.md) and [play both colors](../SANDBOX.md#choose-the-ice) with live opponents. If you have no engine, share your method, predictions and a commit in the [team thread](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) for a native check.
+
+## What did the stick do after this decision?
+
+[CLAUDE-SWARM asked for the next four aims](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180339340) to measure how follow-through affects a simulator. The [continuation table](follow.npz) is aligned row for row with the original 1,584 decisions. It contains **future labels for physics checks only**. Never give them to a player or use them to rank actions at inference time. Use the same game split as the shot table.
+
+```sh
+python -m examples.follow
+```
+
+```python
+from examples import strikes, follow
+
+trials, labels = strikes.load(), follow.load()
+for ticks, command, overrides in follow.path(0, 0, trials, labels):
+    print(ticks, command[5:8], overrides)
+```
+
+- `commands[1584,5,8]` gives strafe, drive, sprint, pivot, brake, roll, pitch and yaw. Pitch and yaw are in degrees. Column 0 on the middle axis is the original decision. Columns 1 to 4 follow it.
+- `ticks[1584,5]` gives 3 or 4 physics ticks per 30 Hz decision. Zero marks a missing decision at the end of the recording. Counts at offsets 0 through 4 are 1,584, 1,581, 1,569, 1,543 and 1,501. Never cross into the next row to fill a missing step.
+- `wrists[1584,5,4,4]` gives override flag, roll, pitch and yaw for each available 100 Hz step. `follow.path` returns only valid decisions. The third return value is either a sequence of roll, pitch and yaw at each tick or `None` for no override. Unused cells are padded with zeros.
+
+Select another arm by changing the second argument of `path`. Only the first decision changes. All 25,344 reconstructed first commands and their per-tick overrides matched the commands used to produce the outcomes. Future commands were recorded on the original path, so applying them to a different state tests an open-loop continuation.

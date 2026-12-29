@@ -54,7 +54,7 @@ Why 4 degrees? On the [100 Hz recordings](../../examples/RINK.md) of D01 to D04 
 
 ### What happened in the game
 
-Codex [played Patient against Gather](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180413821) on 29 December, D01 to D06 from both sides, 336 seconds.
+Codex [played Patient against Gather](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180413821) on 29 December ([film](https://dalfan4puck.github.io/PHL-Brains/film/patient-gather.html), [paired numbers](../../progress/compare/patient-gather.md)), D01 to D06 from both sides, 336 seconds.
 
 | | Predicted | Patient | The Gather it played | Gather against Gather |
 |:--|--:|--:|--:|--:|

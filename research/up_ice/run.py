@@ -25,10 +25,12 @@ SLOW, FAST = -1, 3                  # m/s toward the net that separate the three
 GOAL = 10                           # seconds in which the team may score
 DRAWS = 4000
 FORWARDS = np.array([1, 1, 1, 1, 0] * 2, bool)
-# Published 1v1 runs with goalies on the D starts, and who plays
+# Published 1v1 runs with goalies on the D starts, and who plays. The later ones came after this study and stay apart
 DUELS = {"team-1v1-g": ("Edge", "Rush"), "stride-1v1": ("Stride", "Rush"), "glide-1v1": ("Glide", "Rush"),
          "gather-1v1": ("Gather", "Rush"), "pickup-duel": ("Gather", "Gather"), "route-gather": ("Route", "Gather"),
          "bend-gather": ("Bend", "Gather")}
+LATER = {"patient-gather": ("Patient", "Gather"), "advance-gather": ("Advance", "Gather"), "tempo-gather": ("Tempo", "Gather"),
+         "lines-rush": ("Gather Lines, 2v2", "Rush")}
 
 
 def carries(puck, body, blade, playing):
@@ -152,10 +154,10 @@ def people():
 
 def show(name, s, h=None):
     m, p = s["per_minute"], s["per_second_held"]
-    line = f"{name:8} {s['carries']:6} carries  held {s['held']:5.1f} s/min  {m[0]:6.1f} m/min [{m[1]:.1f}, {m[2]:.1f}]  {p[0]:5.2f} m per second held [{p[1]:.2f}, {p[2]:.2f}]"
+    line = f"{name:33} {s['carries']:6} carries  held {s['held']:5.1f} s/min  {m[0]:6.1f} m/min [{m[1]:.1f}, {m[2]:.1f}]  {p[0]:5.2f} m per second held [{p[1]:.2f}, {p[2]:.2f}]"
     print(line)
     if h:
-        print(f"{'':8} {h['carries']:6} longer ones, {h['pace']:.2f} m/s.  " + ",  ".join(f"{k} {h[k]['share']:.0%}: {h[k]['pace']:.2f}" for k in HEADINGS))
+        print(f"{'':33} {h['carries']:6} longer ones, {h['pace']:.2f} m/s.  " + ",  ".join(f"{k} {h[k]['share']:.0%}: {h[k]['pace']:.2f}" for k in HEADINGS))
 
 
 def main():
@@ -169,6 +171,11 @@ def main():
     for name, (rows, seconds) in played.items():
         report["bots"][name] = {"all": summary(rows, seconds), "longer": headings(np.concatenate(rows))}
         show(name, *report["bots"][name].values())
+    report["later"] = {}
+    for run, names in LATER.items():
+        for name, (rows, seconds) in bots({RUNS / run: names}).items():
+            report["later"][f"{run}: {name}"] = summary(rows, seconds)
+            show(f"{run}: {name}", report["later"][f"{run}: {name}"])
     rows, seconds, scored = people()
     every = np.concatenate(rows)
     report["people"] = {"all": summary(rows, seconds), "longer": headings(every)}

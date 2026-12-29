@@ -6,7 +6,7 @@ The local host runs the real Puck physics with the CompTweaksUnlimited (CTU) mod
 
 ## What you need
 
-[**Study 60 recorded CTU shifts at 100 Hz**](examples/RINK.md) with NumPy on Linux, macOS or Windows. The practice tapes include actions, stick poses, goalie responses and puck spin. Use the local match host below to generate new outcomes.
+[**Study 108 recorded CTU shifts at 100 Hz**](examples/RINK.md) with NumPy on Linux, macOS or Windows. The practice tapes include actions, stick poses, goalie responses and puck spin. Use the local match host below to generate new outcomes.
 
 | Work | Setup |
 |---|---|

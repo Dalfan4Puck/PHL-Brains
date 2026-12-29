@@ -17,7 +17,7 @@ What we tried, what we found and how far it has been checked. Read the answers b
 | [Who picks up the loose pucks when our forward has teammates?](line_pickup/README.md) | In 2v2 often nobody: 3.4 of every 30 seconds, against 0.2 for people. In 5v5 only 0.5. An entry that keeps Gather's network on [was first to 70% in a real 2v2](line_pickup/README.md#what-happened-in-the-game), against 38% for Edge | Recomputed |
 | [Can a brain tell when to change its swing?](shot_choice/README.md) | A little, if it simulates the swing first: 160 of 327 check shots on target instead of 141. The simulation is too big for a brain | Recomputed |
 | [Why does Gather lose the puck when nobody is near?](cradle/README.md) | Mostly because it stops playing it. In 13 of 26 such losses the puck lay beside the blade, untouched. An entry is ready and has not played | Self-reported |
-| [Do our forwards carry the puck toward the net?](up_ice/README.md) | Hardly. Gather gets it 0.9 metres closer for every second he has it, and people 3.7 | Self-reported |
+| [Do our forwards carry the puck toward the net?](up_ice/README.md) | Hardly. Gather gets it 0.9 metres closer for every second he has it, and people 3.7 | Recomputed in part |
 
 A "no" is as welcome as a "yes". Newest rows go at the bottom.
 

@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Status | Answered for the published films. The bot entry has played 2v2. 5v5 is still to come |
-| Checked | Recomputed by a reviewer from the published films. The match is self-reported |
+| Checked | Recomputed by a reviewer from the published films. Our counter and Codex's agree on the match |
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code |
 | Needs the game | No for the tables. Yes for the entry |
 
@@ -56,12 +56,13 @@ Without teammates it presses the same keys as Gather, with the stick within 0.00
 
 ### What happened in the game
 
-Codex [played it against Rush](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180647567) on 29 December, 2v2 with goalies, D01 to D06 from both sides, 342 seconds.
+Codex [played it against Rush](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180647567) on 29 December ([film](https://dalfan4puck.github.io/PHL-Brains/film/lines-rush.html), [paired numbers](../../progress/compare/lines-rush.md)), 2v2 with goalies, D01 to D06 from both sides, 342 seconds.
 
 | 2v2 with goalies | Predicted | **Gather Lines** | Edge | Stride |
 |:--|--:|--:|--:|--:|
 | **He is first** | 60% (48 to 72%) | **35 of 50, 70%** | 15 of 40 | 16 of 40 |
 | Nobody within 3 s | 5 (2 to 8) | 5 | 12 | 11 |
+| Mean wait | 1.2 s (1.0 to 1.4) | 1.20 s | 1.52 s | 1.48 s |
 | Team control, seconds per minute | 8 (6 to 13) | **16.3** | 4.9 | 4.9 |
 | Team shots | no more than before | 1 | 2 | 3 |
 | Goals, for and against | no call | 0–1 | 0–3 | 0–3 |

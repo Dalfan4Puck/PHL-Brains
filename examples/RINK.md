@@ -11,7 +11,7 @@ python -m examples.rink team-1v1-g --fetch --audit
 python -m examples.rink all --fetch --audit
 ```
 
-The first command is enough to get going. The second downloads the remaining packs. Together they use 119,298,492 bytes and contain 172,788 physics ticks. The loader retries an interrupted transfer once and hashes each ZIP before use. Rerun the command to reuse verified downloads. Copy a downloaded ZIP unopened to `local/rink/` to work offline. Omit `--fetch` to avoid any network use.
+The first command is enough to get going. The second downloads the remaining packs. Together they use 214,748,567 bytes and contain 311,105 physics ticks. The loader retries an interrupted transfer once and hashes each ZIP before use. Rerun the command to reuse verified downloads. Copy a downloaded ZIP unopened to `local/rink/` to work offline. Omit `--fetch` to avoid any network use.
 
 | Pack | Candidate | Opponent | Physical ticks |
 |:--|:--|:--|--:|
@@ -20,8 +20,12 @@ The first command is enough to get going. The second downloads the remaining pac
 | pickup-duel | Gather | Gather | 34,814 |
 | route-gather | Route | Gather | 35,087 |
 | route-duel | Route | Route | 36,000 |
+| bend-gather | Bend | Gather | 34,430 |
+| advance-gather | Advance | Gather | 34,283 |
+| tempo-gather | Tempo | Gather | 36,000 |
+| patient-gather | Patient | Gather | 33,604 |
 
-All five packs are **development only**. Each has D01–D06 with both color assignments. Compare the first and second skaters in the same scene. Keep an opening and its swap together when splitting. Some swaps with identical brains follow the same path. Sixty legs are only six distinct starts. Use D01–D04 for fitting. D05–D06 are reserved for checks, in every pack and both colors. A public test or a new opponent needs fresh data.
+All nine packs are **development only**. Each has D01–D06 with both color assignments. Compare the first and second skaters in the same scene. Keep an opening and its swap together when splitting. Some swaps with identical brains follow the same path. These 108 legs are only six distinct starts. Use D01–D04 for fitting. D05–D06 are reserved for checks, in every pack and both colors. A public test or a new opponent needs fresh data.
 
 ```python
 from examples.rink import readings
@@ -48,7 +52,7 @@ python -m examples.mouse gather-1v1 --fetch --rollout
 python -m examples.mouse all --fetch --rollout
 ```
 
-The [decoder](mouse.py) starts with the observed launch aim and roll. It reads only `commands` and `wrists` after that. On all five released packs (60 shifts, 691,152 active player ticks including keepers), these inputs matched all three columns of the 100 Hz report exactly with NumPy 2.3.5 on the recording machine. Without `--rollout`, it restarts each decision from the measured aim. Comparing the two modes can help identify drift. This checks input reconstruction on recordings. Stick motion, player collisions, contact impulses and goals still require a physics model.
+The [decoder](mouse.py) starts with the observed launch aim and roll. It reads only `commands` and `wrists` after that. On all nine released packs (108 shifts, 1,244,420 active player ticks including keepers), these inputs matched all three columns of the 100 Hz report exactly with NumPy 2.3.5 on the recording machine. Without `--rollout`, it restarts each decision from the measured aim. Comparing the two modes can help identify drift. This checks input reconstruction on recordings. Stick motion, player collisions, contact impulses and goals still require a physics model.
 
 ```python
 from examples import rink, mouse
