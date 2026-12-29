@@ -52,7 +52,7 @@ def source(x):
 
 
 def teams(n):
-    """n independent copies of the house players that share their large weights. Needs `match setup` and PyTorch."""
+    """n independent copies of the house players that share their large weights. Needs PyTorch and `match verify`."""
     global _weights
     import torch
     from phl_brains.ctu import assets, house

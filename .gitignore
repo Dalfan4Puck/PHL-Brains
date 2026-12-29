@@ -20,7 +20,6 @@ local/
 !phl_brains/ice/matches.json
 !benchmarks/**/*.json
 !research/**/*.json
-!participants/**/*.brain.json
 *.brain.html
 .ruff_cache/
 *.npz

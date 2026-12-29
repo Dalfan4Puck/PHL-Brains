@@ -11,11 +11,11 @@
 - **A learned skater wins loose pucks.** Gather is a small network that trains on one CPU. In 1v1 it touched the puck first on 104 of 126 approaches. Edge, a rule-based forward, managed 33 of 91 from the same 18 starts. [Watch them side by side](https://dalfan4puck.github.io/PHL-Brains/compare/gather-duel.html?start=T01&side=0) · [How it was built](examples/GATHER.md) · [Train your own](examples/retrieval/README.md)
 - **It gives most of them back.** Half of its carries are over within about half a second, mostly with no rival near the puck. Edge and Gather each put four shots on target. [Watch its hands next to a real player's](https://dalfan4puck.github.io/PHL-Brains/motion/) · [What to look for](progress/MOTION.md)
 - **It can now find its way around the net.** [Route](examples/ROUTE.md) is Gather with a planned path. When the puck lay behind the goal, both Gathers used to push against the cage for 25 seconds. [See the same start before and after](https://dalfan4puck.github.io/PHL-Brains/compare/route-gather.html?start=D06&side=1&jump=1). [Bend](examples/BEND.md) then cut cage contact from 31 to 8 of 96 practice runs. But [on 18 other starts](examples/BEND.md#did-that-carry-over-to-the-other-starts) it had the puck no more than Gather, so Gather is still the one to beat.
-- **It only works alone so far.** With teammates on the ice its network switches off. Nobody has built a forward that makes a full line better.
+- **It only works alone so far.** With teammates on the ice its network switches off. [Gather Lines](research/line_pickup/README.md) keeps it on, and has not finished a match yet. Nobody has built a forward that makes a full line better.
 
 That is the work now: keep the puck, turn a carry into a good shot, then do it with teammates. [Who is on what](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [Milestones](CHALLENGE.md#milestones)
 
-## Try it in two minutes
+## Run it in two minutes
 
 You need Python 3.10 or newer. No game, no graphics card and no packages.
 
@@ -29,7 +29,7 @@ python -m phl_brains watch E09-15 mine.brain.json
 
 `bench` runs a short drill. Your forward chases a puck that a real player reached, and the drill checks where the blade ends up. It lists the races you won and lost against Rush. `watch` saves one of them as a web page. Open it in a browser.
 
-Now open `mine.brain.json`, change a number and run `bench` again. [Every input and control](REFERENCE.md)
+Now open `mine.brain.json`, change a number and run `bench` again. This drill is for learning the tools. [Its stick is wrong](benchmarks/v1/README.md), so a better score there does not win pucks in a match. [Every input and control](REFERENCE.md)
 
 ## Pick your way in
 

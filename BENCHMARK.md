@@ -56,7 +56,7 @@ This is how many shifts each brain needs before a real change usually shows. The
 | Time in control | 130 to 260 |
 | Loose time, down 5 points | 80 to 190 |
 
-There are only 24 public starts. That makes 48 shifts. **A bigger set of starts is the most useful thing this project can get.** [Who can help](CHALLENGE.md#open-questions)
+There are only 24 public starts. That makes 48 shifts. **A bigger set of starts is the most useful thing this project can get.** [Where the new starts stand](CHALLENGE.md#milestones)
 
 None of the cheap measures is a proven step toward goals. In 120 human games, most of the link between them and the score came from the scoring play itself. Only completed passes kept a small link outside it. So a control gain means better puck control, and nothing more yet. [How we worked this out](research/sample_size/README.md)
 

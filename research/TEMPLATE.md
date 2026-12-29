@@ -19,6 +19,15 @@
 
 Give the exact commands, the commit, the training games and how many variants you tried. The best of twenty needs stronger evidence than the only one.
 
+For a match, also say:
+
+| | |
+|---|---|
+| Brain | Its SHA-256 from `python -m phl_brains check` |
+| Opponent and format | |
+| Starts and time limit | |
+| Puck build and CTU version | |
+
 ```sh
 python -m research.your_study.run
 ```

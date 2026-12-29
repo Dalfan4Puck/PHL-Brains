@@ -32,7 +32,7 @@ Before you start, read [the room](https://github.com/Dalfan4Puck/PHL-Brains/issu
 | `phl_brains/ctu/`, `phl_brains/sensors.py`, `phl_brains/runtime.py` and the version in `phl_brains/__init__.py` | Every match result records them. After one changed byte, or one new Python file in `ctu`, old and new matches no longer compare. |
 | `phl_brains/starters/`, `phl_brains/ice/`, `benchmarks/v1/scores.json`, `progress/runs/` | Published scores rest on them. |
 
-`python -m tools.check_repo` checks this. To change one of them, propose it for the next benchmark version.
+`python -m tools.check_repo` checks the code and `python -m progress.build --check` the published runs. To change one of them, propose it for the next benchmark version.
 
 ## Rules for a fair test
 

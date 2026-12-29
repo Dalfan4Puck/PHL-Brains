@@ -4,8 +4,8 @@
 
 | | |
 |---|---|
-| Status | Answered for human play. The bot entry needs a run |
-| Checked | Recomputed. The matches of Patient are still to come |
+| Status | Answered for human play. The bot entry has played one set of matches |
+| Checked | Recomputed. The matches of Patient are self-reported |
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code |
 | Needs the game | No for the tables. Yes for the entry |
 
@@ -51,6 +51,22 @@ That is enough to handle the puck and too slow to shoot it. Closer in, or with a
 Why 4 degrees? On the [100 Hz recordings](../../examples/RINK.md) of D01 to D04 the aim jumped at least 9 degrees in one decision shortly before each of the 27 different hard hits. In ordinary carrying it moves more than 4 degrees in 15% of decisions. On D05 and D06, checked once with the rule fixed, the smallest jump before 10 hits was 10 degrees. `run.py` does not repeat this check.
 
 [Its drill report](patient.dev.json) says nothing about this rule: the drill ends when the blade reaches the puck.
+
+### What happened in the game
+
+Codex [played Patient against Gather](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180413821) on 29 December, D01 to D06 from both sides, 336 seconds.
+
+| | Predicted | Patient | The Gather it played | Gather against Gather |
+|:--|--:|--:|--:|--:|
+| **Control, seconds per minute** | 6.5 to 8.5 | **6.8** | 6.2 | 6.3 |
+| Control while moving | – | 4.1 | – | 4.6 |
+| Shots | 2 to 5 | 3 | 9 | 7 |
+| On target | 0 to 3 | 1 | 3 | 2 |
+| Goals | no call | **0** | **3** | 1 each |
+
+- **The prediction held, and the gain is small.** Half a second of control per minute over six starts can be luck. Counted from the 30 Hz replay, its opponent had the puck a hair more.
+- **It is not a better forward.** It gave up far shots and got nothing better for them. It lost 0 to 3.
+- **D05 shows why.** Patient still had the puck at 5.56 seconds, as we said. But it had skated the wrong way and was 77 metres from the net. Gather had shot from 42. Holding a bad shot only helps a player who then [carries the puck toward the net](../up_ice/README.md).
 
 ### Prediction, written before any real match
 

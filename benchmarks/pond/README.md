@@ -122,11 +122,11 @@ A wrist that stays still comes out right. A live brain corrects some of the erro
 
 ## Run it
 
-It needs the match setup from [SANDBOX.md](../../SANDBOX.md), without the game: PyTorch, NumPy and the house weights. No Windows and no compiler.
+It needs PyTorch, NumPy and the weights of the house players. `match verify` downloads them, 62 MB. No Windows, no game and no compiler.
 
 ```sh
 python -m pip install ".[match]"
-python -m phl_brains match setup
+python -m phl_brains match verify
 python -m benchmarks.pond gather stride --against rush --starts D01-D06 --seeds 2 --out local/pond
 python -m benchmarks.pond.hands
 python -m unittest benchmarks.pond.test_pond

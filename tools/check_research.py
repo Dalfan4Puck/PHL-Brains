@@ -96,17 +96,18 @@ def main(names=()):
     if absent:
         print("No such study: " + ", ".join(absent))
         return 1
-    failed, count = 0, 0
+    failed, count, left = 0, 0, 0
     with ProcessPoolExecutor() as pool:
         for name, found, note in pool.map(check, list(jobs(folders))):
             count += 1
             failed += bool(found)
+            left += bool(note)
             print(f"{'WRONG' if found else 'ok' if not note else '--'}  {name}" + (f": {note}" if note else ""))
             for line in found[:5]:
                 print("       " + line)
             if len(found) > 5:
                 print(f"       and {len(found) - 5} more")
-    print(f"{count - failed} of {count} reports hold up." if count else "No study has a brain with a report.")
+    print(f"{count - failed - left} of {count} reports hold up, {left} not checked." if count else "No study has a brain with a report.")
     return 1 if failed else 0
 
 

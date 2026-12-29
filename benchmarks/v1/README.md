@@ -46,7 +46,7 @@ The last command writes a page named after the race and the brain. Open it and g
 1. A race is a 90-frame clip at 30 frames a second. In frame 48 one recorded skater touches a puck that no stick had touched for at least 19 frames. Your brain plays that skater.
 2. It takes over in frame 29 with the recorded position, speed, hand, stamina and blade. Memory starts at zero. The recording does not say who played defense, so the drill calls the runner a forward and picks the other forwards by how far up the ice they are in frame 26, the picture your brain has of the others.
 3. For frames 29 to 46 your brain sees [the same fields as in a match](../../REFERENCE.md). You and the puck are current, the others are three ticks late. It never sees the clip's name or the future.
-4. A simple pursuit player gives default skating and aim. Your brain changes what it wants, once per tick. [The practice skater](../../phl_brains/challenge/motion.py) moves accordingly. Everyone else follows the recording.
+4. A simple pursuit player gives default skating and aim. Your brain changes what it wants, once per tick. [The practice skater](../../phl_brains/challenge/motion.py) moves accordingly. Turning the wrist (roll) is allowed but does not move the blade here. Everyone else follows the recording.
 5. [Frame 47 is measured](../../phl_brains/challenge/race.py), 0.6 seconds after takeover and one tick before the human's touch.
 
 ## How it is scored
@@ -82,7 +82,9 @@ python -m phl_brains data --pack 13
 python -m phl_brains bench trial.brain.json --recent -o recent-dev.json
 ```
 
-The recent test uses `--pack 14 15` and `--recent --split test`. Race names such as `G121-001` work with `watch` once the pack is there.
+The recent test uses `--pack 14 15` and `--recent --split test`. Race names such as `G121-001` work with `watch` once the pack is there. It takes 48 races from each game that do not overlap, in the order they were played.
+
+**What the drill leaves out:** the hit on the puck and where it goes, the stick's grip, exact stamina and what a goalie does.
 
 ## For maintainers
 

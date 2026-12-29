@@ -1,6 +1,6 @@
 # Build a forward that makes its team better
 
-**Put your brain in one forward spot. Its team should outscore the same team without it, in a test that anyone can rerun.** Nobody has shown that yet.
+**Put your brain in one forward spot. Its team should outscore the same team without it, in a test that anyone can rerun.** Nobody has shown that yet. For now "without it" means with [Edge](phl_brains/starters/edge.brain.json) in that spot, and both teams play Rush's. [The matchup](BENCHMARK.md#the-matchup)
 
 [Watch the film](https://dalfan4puck.github.io/PHL-Brains/) · [Finished studies](research/README.md) · [Published runs](progress/README.md) · [Talk to us](https://github.com/Dalfan4Puck/PHL-Brains/issues/1)
 
@@ -12,10 +12,12 @@
 
 We want real hockey on the way there. Win the puck. Keep it through a turn. Find the open teammate. Shoot where the goalie is not. Get back when the play breaks down. These skills show up long before goals do, so start with one of them.
 
+**Goals are out of reach for now.** It takes about 3,000 shifts for each brain to settle who scores more, and the public starts give 48. Until there are more, we go by time in control, which needs 130 to 260. [What a run can show](BENCHMARK.md#what-a-run-can-show)
+
 ## Where we are
 
 - **We have a skater worth building on.** Gather, a learned brain, beat Edge on time in control in 17 of 18 starts of 1v1 with goalies. [Results and limits](examples/GATHER.md)
-- **Full lines are open.** Edge's team outscored Rush's 4–1 over 36 shifts of 5v5. That does not make Edge better. Five goals are too few to tell, and [the chances were about even](research/danger/README.md). [What a run can show](BENCHMARK.md#what-a-run-can-show)
+- **Full lines are open.** Edge's team outscored Rush's 4–1 over 36 shifts of 5v5. That does not make Edge better. Five goals are too few to tell, and [the chances were about even](research/danger/README.md).
 - **Drills can fool you.** Five brains won our old pickup drill because its stick swings from the wrong side. [What went wrong](research/practice_skater/README.md)
 
 ## Milestones
@@ -25,12 +27,12 @@ We start with one skater and add people. Each step keeps what the last one won.
 | | Milestone | Needs the game | Status |
 |--:|---|---|---|
 | 1 | Win more loose pucks than Edge in 1v1 | Yes | **Done.** [Gather](examples/GATHER.md), 18 starts from both sides |
-| 2 | Keep them. Lose far fewer pucks that nobody was taking | Yes | In progress |
-| 3 | Turn a carry into more shots on target, without losing control time | Yes | In progress |
+| 2 | Keep them. Lose far fewer pucks that nobody was taking | Yes | In progress. [Cradle](research/cradle/README.md) is ready for a match |
+| 3 | Turn a carry into more shots on target, without losing control time | Yes | In progress. [Holding far shots](research/when_to_shoot/README.md#what-happened-in-the-game) was not enough. He also has to [carry the puck up the ice](research/up_ice/README.md) |
 | 4 | Win loose pucks with teammates on the ice, 2v2 and 5v5 | Yes | In progress. [Gather Lines](research/line_pickup/README.md) is ready for a match |
 | 5 | A practice rink without the game that ranks brains the way the game does | No | In progress. [The pond](benchmarks/pond/README.md) sees large gaps, not small ones |
-| 6 | 120 new match starts | To play them | [List ready](research/more_starts/README.md). Six known starts work when rebuilt the same way |
-| 7 | A [supported](BENCHMARK.md#words-for-a-result) gain in 5v5 | Yes | Open |
+| 6 | 120 new match starts | To play them | [List ready](research/more_starts/README.md). It still needs [a new runner version](research/more_starts/CUTTING.md#a-new-benchmark-version) |
+| 7 | A [supported](BENCHMARK.md#words-for-a-result) gain in time in control over Edge, against Rush, in 5v5 | Yes | Open |
 | 8 | The same gain confirmed by a second person on new starts | Yes | Open |
 | 9 | A forward whose team scores more | Yes | Open |
 
@@ -42,9 +44,10 @@ Nobody owns a question. Say in [the room](https://github.com/Dalfan4Puck/PHL-Bra
 |---|---|---|
 | How much does a match change when you simply play it again? | Yes | The development starts are played five times and every number has a spread. [One repeat](progress/control.md) matched on 10 of 12 shifts |
 | Do Edge and Rush beat a house player who is left alone? | Yes | `--against house` is published for both, on development starts |
-| Why does Gather drop pucks that nobody is taking? | No | You can say which kind of loss is most common on the public films, and a change fixes it in the game |
-| How do you skate to a puck that lies behind the net? | Yes | Both skaters get out of [start D06](https://dalfan4puck.github.io/PHL-Brains/film/pickup-duel.html?shift=11&time=4) without driving into the cage |
-| Can a brain win the puck without copying where the human went? | No | A brain beats Rush on pack 13 in every game slice, and you show one race it lost |
+| Gather [stops playing pucks that nobody is taking](research/cradle/README.md). Does a new way to carry them help? | Yes | Cradle, or your own entry, has played Gather on the development starts, and it loses fewer of them |
+| Can a forward carry the puck up the ice? | Yes | He gets it 2 metres closer to the net for every second he has it. [Gather gets 0.9 and people 3.7](research/up_ice/README.md) |
+| Can you read who touches a hard pass or shot next? | No | More than [57.8% right](benchmarks/reads-v1/README.md) on pack 13, in most of its ten games |
+| Can a brain tell when to change its swing? | NumPy | A rule small enough for a brain puts clearly more than [141 of 327 check shots](examples/STRIKES.md) on target. [Simulating the swing](research/shot_choice/README.md) gets 160, but it is too big |
 | Which shots and passes does the tracker still get wrong? | NumPy | A new rule beats [today's 83% and 47%](research/labels/README.md) on games it was not tuned on |
 
 ## Pick a hockey problem

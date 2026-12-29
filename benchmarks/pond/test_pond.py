@@ -67,7 +67,7 @@ class PondTests(unittest.TestCase):
         try:
             assets.weights()
         except ValueError:
-            self.skipTest("Requires `python -m phl_brains match setup`")
+            self.skipTest("Requires `python -m phl_brains match verify`")
         from .pond import play, table
         one, two = (play("gather", "rush", "D01", seconds=2, processes=1) for _ in range(2))
         self.assertEqual(one.films, two.films)

@@ -2,7 +2,7 @@
 
 You can help with an idea, a clip, a rerun, a study or code. You do not need permission, a GPU or the game. [Pick a question](CHALLENGE.md#open-questions) or bring your own.
 
-**The smallest useful contribution:** post your brain file, its `bench` output and one race it lost in [the room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1).
+**The smallest useful contribution:** watch [a shift](https://dalfan4puck.github.io/PHL-Brains/) and tell [the room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) one moment where a bot did something no good player would do, with the link and the time.
 
 ## Submit a study
 
