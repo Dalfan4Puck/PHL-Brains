@@ -11,9 +11,9 @@
 
 ## Why it matters
 
-A forward can look good because the puck bounced his way. A human team [controls the puck](../../HOCKEY.md#measured-at-30-hz-the-same-for-people-and-bots) for about 4 seconds of a 30 second shift, and the gap between the teams has a standard deviation of 4.7. For bots it is 4.9 in the published run of the six development starts.
+A forward can look good because the puck bounced his way. A human team [controls the puck](../../HOCKEY.md#measured-at-30-hz-the-same-for-people-and-bots) for about 4 seconds of a 30 second shift, and the gap between the teams is typically about 4.7 seconds, in either direction. For bots it is 4.9 in the published run of the six development starts.
 
-So 24 starts, each from both sides, tell us the gap between two brains to ±1.3 seconds, and 120 starts to ±0.6. These are 95% margins. If each brain plays a third one instead, they grow to ±1.8 and ±0.8.
+So with 24 starts, each from both sides, luck alone can move the gap between two brains by 1.3 seconds. With 120 starts it is 0.6. The true gap falls inside that range 95 times in 100. If each brain plays a third one instead, the ranges grow to 1.8 and 0.8.
 
 To [confirm](../../BENCHMARK.md#words-for-a-result) a gain on 120 new starts four times in five, a brain must lift its team from 50% to 59% of the control time, or to 66% of the shot attempts. For goals it would take more than 90%.
 
@@ -30,7 +30,7 @@ We compared them with every second of live play in 62 training games. "Random 24
 | Puck to a team's nearer forward | 14.0 m | 10.9 to 17.2 | **8.5 m** | 13.8 m | 13.6 m |
 | First to last skater, along the ice | 40.7 m | 36.9 to 44.8 | **33.4 m** | 40.5 m | 40.8 m |
 
-All 24 are live play and they cover the whole rink. But the puck is usually on a blade and close to everyone. Over 13 facts, neither bank's average is off by more than 5% of the usual spread between moments.
+All 24 are live play and they cover the whole rink. But the puck is usually on a blade and close to everyone. We checked 13 facts, such as puck speed and the distance to the boards. On average both new lists look almost exactly like real play.
 
 ## How we chose
 

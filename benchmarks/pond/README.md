@@ -22,7 +22,7 @@ Two forwards, two goalies and one puck on any computer. The brains and the house
 
 Every row covers the six D starts on both sides, 12 shifts of up to 30 seconds. The game rows are [published runs](../../progress/README.md) and [published approaches](../../progress/recovery.md). The pond rows are one seed. The two sides of a start count as one sample, so this is a check on six starts.
 
-| Pairing | | Control s/min | Rival s/min | Share | Moving s/min | Wait s/min | Approaches | First | Kept | Carries/min | Carry s | Shots | On target | Goals |
+| Pairing | | Control s/min | Rival s/min | Share | Moving s/min | Wait s/min | Approaches | First | Kept | Carries/min | Middle carry s | Shots | On target | Goals |
 |:--|:--|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
 | Edge against Rush | Game | 3.1 | 3.2 | 49% | 2.9 | 12.3 | 36 | 10 | 5 | 4.0 | 0.46 | 6 | 4 | 1–0 |
 | | Pond | 2.1 | 2.8 | 43% | 1.8 | 9.1 | 35 | 12 | 4 | 3.7 | 0.37 | 1 | 1 | 0–1 |
@@ -35,11 +35,11 @@ Every row covers the six D starts on both sides, 12 shifts of up to 30 seconds. 
 | Gather against Gather | Game | 6.3 | 6.3 | 50% | 4.6 | 9.0 | 33 | 24 | 15 | 10.0 | 0.38 | 7 | 2 | 1–1 |
 | | Pond | 6.3 | 6.3 | 50% | 3.9 | 0.0 | 40 | 33 | 25 | 11.5 | 0.37 | 2 | 0 | 0–0 |
 
-Control is time with the puck per minute played. First counts approaches where the forward touched the puck first. Kept counts those where the forward then controlled it for at least 0.2 seconds. [Definitions](../../examples/retrieval/README.md#what-counts-as-a-pickup)
+Control is time with the puck per minute played. First counts approaches where the forward touched the puck first. Kept counts those where the forward then controlled it for at least 0.2 seconds. Half of the carries are shorter than the middle carry. [Definitions](../../examples/retrieval/README.md#what-counts-as-a-pickup)
 
-**The order is right: Edge, Stride, Glide, Gather.** Against Edge, Gather gains 6.9 seconds of control per minute in the game and 4.8 in the pond, and is ahead on all six starts in both. Stride's lead over Edge is 1.0 in the game and 0.2 in the pond, and holds on only half of the starts even in the game. Single starts agree loosely: over the 24 pairs of forward and start the correlation of control is 0.66, and 0.46 for ranks.
+**Gather comes out far ahead, as in the game. Edge and Stride cannot be told apart.** Against Edge, Gather gains 6.9 seconds of control per minute in the game and 4.8 in the pond, and is ahead on all six starts in both. Stride's lead over Edge is 1.0 in the game and 0.2 in the pond, and holds on only half of the starts even in the game. On single starts the pond and the game agree only loosely.
 
-One seed is a small sample. Two more seeds of Edge against Rush gave 3.8 and 1.8 seconds of control. A second seed of Gather against Rush gave 7.3, with 26 first touches and 22 kept. The earlier version 3 played four seeds and gave the same order, with 2.5, 2.9, 4.3 and 7.1 seconds of control for Edge, Stride, Glide and Gather. So the newer contact did not bring the totals closer to the game.
+One seed is a small sample. Seeds 1 and 2 of Edge against Rush gave 3.0 and 1.7 seconds of control. A second seed of Gather against Rush gave 7.3, with 26 first touches and 22 kept. The earlier version 3 played four seeds and gave the same order, with 2.5, 2.9, 4.3 and 7.1 seconds of control for Edge, Stride, Glide and Gather. So the newer contact did not bring the totals closer to the game.
 
 ## One sealed prediction
 
@@ -54,7 +54,7 @@ Before we had seen any real match of Advance, we [posted what the pond expected]
 | First | 33 | 31 | 21 to 41 | 28 | Pond |
 | Kept | 26 | 18.5 | 10.7 to 26.3 | 18 | Pond |
 
-**For control the pond added nothing.** We also said that Advance would not beat the Gather it plays. It had 51.3% of the control the two shared, and the pond gave it 45.5%. The pond did help a little on who gets to the puck. All six numbers fell inside the ranges, but the ranges are wide and this is one pairing.
+**For control the pond added nothing.** We also said that Advance would not beat the Gather it plays. **That was wrong.** It had 51.3% of the control the two shared, and the pond gave it 45.5%. The pond did help a little on who gets to the puck. All six numbers fell inside the ranges, but the ranges are wide and this is one pairing.
 
 ## The pieces, checked one by one
 
@@ -102,7 +102,7 @@ After a second the pond is a different shift. Only averages over many shifts mea
 | 0.5 s | 14 cm | 23 cm | 100% | 14% |
 | 1.0 s | 70 cm | 295 cm | 90% | 57% |
 
-The first pull across is right. The catch is not. In the game the puck rests against the blade and touches it 63 times in 1.5 seconds. In the pond it touches 17 times and floats beside the blade, so the rule for control lapses after half a second and the puck gets away on the return. The recorded body in place of ours hardly helped (0.94 s, 71 across and back), so the main fault is in the contact and not in the skating.
+The first pull across is right. The catch is not. In the game the puck rests against the blade and touches it 63 times in 1.5 seconds. In the pond it touches 17 times and floats beside the blade, so after half a second without a touch we no longer count it as controlled. Then it slides away when the player pulls it back. The recorded body in place of ours hardly helped (0.94 s, 71 across and back), so the main fault is in the contact and not in the skating.
 
 A wrist that stays still comes out right. A live brain corrects some of the error, but the pond shows only about half to three quarters of what Tempo gains over still wrists. In whole shifts it misses the gain too. Tempo against Gather, D01–D06 with two seeds, had 6.1 seconds of control per minute and Gather 6.3. In the game [Tempo had the puck a little more](../../examples/hands/README.md#what-the-drill-measures), 19.5% of the time against 17.1%. **Do not use the pond to judge, tune or train hands.** A loss there says nothing about the game.
 
@@ -138,7 +138,7 @@ Twelve shifts take about four minutes with two processes. In Python:
 from benchmarks.pond.pond import play, table
 
 if __name__ == "__main__":
-    result = play("local/mine.brain.json", "gather", "D01-D06", seeds=4)
+    result = play("mine.brain.json", "gather", "D01-D06", seeds=4)
     table(result)
     result.films[0]                  # one shift, 43 numbers per tick, like the published films
     result.shifts[0]["events"]       # carries, shots and turnovers

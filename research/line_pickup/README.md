@@ -86,7 +86,7 @@ That is the next problem: [carry the puck up the ice](../up_ice/README.md).
 
 - **The team has the puck more, and he does it.** He held it for 46 seconds in all, Edge for 21.
 - **The shots got worse.** The same number went out, and fewer were on target.
-- **Six starts settle nothing in 5v5.** The [public test](../../BENCHMARK.md#the-matchup) has 18 more, and nobody used them to build this brain. [We predicted](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180951333) that its team has the puck 23% of the time there. Edge's team had it 19.4%.
+- **Six starts settle nothing in 5v5.** The [public test](../../BENCHMARK.md#the-matchup) has 18 more, and nobody used them to build this brain. There Edge's team had 53.6% of the time that either team controlled the puck. [We predicted](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8181066800) 6 points more (0 to 12) for Gather Lines, before the run. Codex plays it now and keeps the result closed until all 36 shifts are done.
 
 ### Prediction, written before any real match
 

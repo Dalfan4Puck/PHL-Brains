@@ -6,7 +6,7 @@
 
 ## Why this goal
 
-- **One forward,** because that is what a brain controls. Teammates, opponents and goalies stay the same. If the result changes, your brain did it.
+- **One forward,** because that is what a brain controls. Teammates, opponents and goalies stay the same. If the result changes, your brain usually did it. [2 of 38 repeated shifts](research/one_repeat/README.md) changed on their own.
 - **The team's goals,** because any other number can be gamed. A bot can hoard the puck, farm safe passes or wave its stick and still lose.
 - **A test anyone can rerun,** because a match report is just a file on somebody's computer.
 
@@ -26,10 +26,10 @@ We start with one skater and add people. Each step keeps what the last one won.
 
 | | Milestone | Needs the game | Status |
 |--:|---|---|---|
-| 1 | Win more loose pucks than Edge in 1v1 | Yes | **Done.** [Gather](examples/GATHER.md), 18 starts from both sides |
-| 2 | Keep them. Lose far fewer pucks that nobody was taking | Yes | **First step done.** [Cradle](research/cradle/README.md) had the puck almost twice as long as the Gather it played, on six starts. 18 more are running |
+| 1 | Win more loose pucks than Edge in 1v1 | Yes | **Shown once.** [Gather](examples/GATHER.md), 18 starts from both sides. Nobody else has rerun it |
+| 2 | Keep them. Lose far fewer pucks that nobody was taking | Yes | **Shown on six starts.** [Cradle](research/cradle/README.md) had the puck almost twice as long as the Gather it played. 18 more are running |
 | 3 | Turn a carry into more shots on target, without losing control time | Yes | In progress. [Holding far shots](research/when_to_shoot/README.md#what-happened-in-the-game) was not enough. He also has to [carry the puck up the ice](research/up_ice/README.md) |
-| 4 | Win loose pucks with teammates on the ice, 2v2 and 5v5 | Yes | **First step done.** [Gather Lines](research/line_pickup/README.md) was first to 70% of its loose pucks in 2v2 and 61% in 5v5. Edge had 38% and 42% |
+| 4 | Win loose pucks with teammates on the ice, 2v2 and 5v5 | Yes | **Shown on six starts.** [Gather Lines](research/line_pickup/README.md) was first to 70% of its loose pucks in 2v2 and 61% in 5v5. Edge had 38% and 42% |
 | 5 | A practice rink without the game that ranks brains the way the game does | No | In progress. [The pond](benchmarks/pond/README.md) sees large gaps, not small ones |
 | 6 | 120 new match starts | To play them | [List ready](research/more_starts/README.md). It still needs [a new runner version](research/more_starts/CUTTING.md#a-new-benchmark-version) |
 | 7 | A [supported](BENCHMARK.md#words-for-a-result) gain in time in control over Edge, against Rush, in 5v5 | Yes | Next. Gather Lines gained [on six starts](research/line_pickup/README.md#what-happened-in-the-game). The test has 18 others |
@@ -42,7 +42,7 @@ Nobody owns a question. Say in [the room](https://github.com/Dalfan4Puck/PHL-Bra
 
 | Question | Needs the game | Answered when |
 |---|---|---|
-| How much does a match change when you simply play it again? | Yes | The development starts are played five times and every number has a spread. [One repeat](progress/control.md) matched on 10 of 12 shifts |
+| How much does a match change when you simply play it again? | Yes | The development starts are played five times and every number has a spread. [So far](research/one_repeat/README.md) 36 of 38 repeated shifts came out the same, all on one computer |
 | Do Edge and Rush beat a house player who is left alone? | Yes | `--against house` is published for both, on development starts |
 | Can a forward carry the puck up the ice? | Yes | With teammates on the ice, he gets it 2 metres closer to the net for every second he has it. [Cradle gets 2.4 in 1v1, Gather Lines nothing with teammates, people 3.7](research/up_ice/README.md) |
 | Can you read who touches a hard pass or shot next? | No | More than [57.8% right](benchmarks/reads-v1/README.md) on pack 13, in most of its ten games |

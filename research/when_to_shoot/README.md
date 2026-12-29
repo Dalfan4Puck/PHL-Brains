@@ -11,7 +11,7 @@
 
 ## Keep or shoot, by distance
 
-We took all 3,953 hard shots in 120 training games: pucks that left a blade toward the net at 14 m/s or more, by the [match report's rule](../../phl_brains/ctu/tracking.py). For comparison we took one moment a second while a skater had the puck on his stick and did not shoot within the next second. That gives 23,900 moments. Then we asked: did his team score in the next six seconds?
+We took all 3,953 hard shots in 120 training games: pucks that left a blade toward the net at 14 m/s or more, by the [match report's rule](../../phl_brains/ctu/tracking.py). The replays do not mark goals, so we count shifts that end with the puck entering a net. For comparison we took one moment a second while a skater had the puck on his stick and did not shoot within the next second. That gives 23,900 moments. Then we asked: did his team score in the next six seconds?
 
 | Puck to net | Moments kept | Hard shots | Goal after keeping | Goal after shooting | Shot minus kept, points | Went straight in |
 |:--|--:|--:|--:|--:|--:|--:|
@@ -26,9 +26,9 @@ We took all 3,953 hard shots in 120 training games: pucks that left a blade towa
 Brackets are 95% intervals from drawing whole games. "Went straight in" counts only the shot itself. The goal columns also count rebounds and everything else that happens in the six seconds.
 
 - **The change comes at about 20 metres.** The first band beyond it just touches zero. The two bands together do not.
-- **A wide angle is no reason to hold back.** From 8 to 20 metres and more than 45 degrees off the middle, a goal followed 9.5% of the shots and 4.8% of the kept pucks, a gap of 4.7 points [1.7, 8.0].
+- **Shots from a wide angle also did better than keeping the puck.** From 8 to 20 metres and more than 45 degrees off the middle, a goal followed 9.5% of the shots and 4.8% of the kept pucks, a gap of 4.7 points [1.7, 8.0].
 - **Beyond 32 metres we cannot tell.** Goals are rare both ways.
-- **A second count agrees.** With separate code and a stricter idea of a shot (18 m/s or more), a goal followed 4.1% of 740 shots from 20 to 32 metres and 7.2% of the kept pucks.
+- **A second count agrees.** With separate code and a stricter idea of a shot (18 m/s or more), a goal followed 4.1% of 740 shots from 20 to 32 metres and 7.2% of the kept pucks. `run.py` does not repeat this count.
 
 ## What the bots do
 
@@ -40,7 +40,7 @@ Every published 1v1 run with both goalies on the D starts: ladder-1v1-g, team-1v
 | 8 to 20 m | 13 | 5 | 0 | 3 |
 | Beyond 20 m | 17 | 7 | 1 | 1 |
 
-Two of the three in the middle row led to the same goal, on a rebound in D02. This is far too little to compare finishing with people. What it does show is where the shots come from: 17 of 35 are from beyond 20 metres. For people it is 37%.
+Two of the three in the middle row led to the same goal, on a rebound in D02. This is far too little to compare finishing with people. 17 of 35 are from beyond 20 metres, against 37% for people. With 35 shots that gap can be luck.
 
 ## The entry: Patient
 
@@ -92,20 +92,20 @@ python -m phl_brains match play research/when_to_shoot/patient.brain.json --agai
 
 ### What a simulation says
 
-These numbers are **simulated**, not matches. They come from an early version of a simulated rink that we have not released, so you cannot repeat them yet.
+These numbers are **simulated**, not matches. They come from an early version of [the pond](../../benchmarks/pond/README.md). That version is not in the repository, so you cannot repeat them.
 
 | | Gather | Patient | Change |
 |:--|--:|--:|--:|
 | Control in 6 s, 80 carries taken from human games, only a goalie | 0.81 s | 1.00 s | +0.19 s [0.03, 0.35] |
 | Hard hits from beyond 22 m, per carry | 0.41 | 0.04 | −0.38 [−0.49, −0.26] |
 | Carries that got close enough for a good shot | 21% | 21% | 0 points [−11, +11] |
-| Control against each other, D starts, two repeats | 5.3 s/min | 7.3 s/min | +1.9 s a shift [−0.1, +4.0] |
+| Control against each other, D starts, two repeats | 5.3 s/min | 7.3 s/min | +1.9 s/min [−0.1, +4.0] |
 
 The last row includes zero, and D06 gives nearly half of it.
 
 ## What failed
 
-- **No better chances.** Patient reached the net no more often than Gather. In the published games against Rush, Gather carried the puck 73 times and came within 15 metres of the net three times. That comes first, before any work on aim.
+- **No better chances.** Patient reached the net no more often than Gather. In the 12 published development shifts against Rush, Gather carried the puck 73 times. It came within 15 metres of the net in 19 of them, but in only 4 was it in front of the goal line. That comes first, before any work on aim.
 - **Skating at the slot.** Gather with feet that head for a point in front of the net got no more chances. We tried it only in two early simulations that we no longer trust.
 - **Holding wide shots too.** Our first rule held every shot that saw little of the net, even from 16 metres. People score from there, so we dropped it.
 - **A brain that keeps the puck longer.** In the simulation an unfinished brain of ours had 83% of the control against Gather, and took one shot in 11 minutes. Four ways of steering it to the net or shooting earlier brought no more shots.

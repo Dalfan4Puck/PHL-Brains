@@ -1,6 +1,6 @@
 # Can a brain tell when to change its swing?
 
-**Yes, a little, if it simulates the swing first.** On nine check games, 160 of 327 shots were on target instead of 141 (+19, interval +1 to +39). On the 36 other games it was 590 of 1,257 instead of 548 (+42, interval +23 to +63). But the simulation is too large for a brain file, and our small copy keeps less than half of the gain.
+**Not yet. A simulation can, a little, but it is too big for a brain.** On nine check games, 160 of 327 moments ended on target instead of 141 (+19, interval +1 to +39). On the 36 other games it was 590 of 1,257 instead of 548 (+42, interval +23 to +63). The moments come from 136 and 515 different shots. Our small copy, which fits in a brain, keeps less than half of the gain.
 
 | | |
 |---|---|
@@ -25,7 +25,7 @@ These are the 1,257 moments of the 36 fit games.
 
 For each moment we simulate all 16 swings from what a brain sees: the blade, the puck, the body and the last two aims. The stick and the touch follow rules fitted earlier on [other measurements](../../examples/stick/README.md). They never saw these shots.
 
-A brain cannot see how the house player goes on with the swing. So we try six ways, from 12 to 28 degrees per decision, and take the average. We change the swing only if this promises at least 0.10 more. One is about a slow shot on target.
+A brain cannot see how the house player goes on with the swing. So we try six ways, from 12 to 28 degrees per decision, and take the average. Each swing gets a score, and a slow shot on target is worth about 1 point. We change the swing only if the new one scores at least 0.1 higher.
 
 ## Result
 
