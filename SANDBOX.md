@@ -6,6 +6,8 @@ The local host plays hockey from 1v0 through full 5v5. It runs the installed Puc
 
 ## What you need
 
+[**Study 60 recorded CTU shifts at 100 Hz**](examples/RINK.md) with NumPy on Linux, macOS or Windows. The practice tapes include actions, stick poses, goalie responses and puck spin. Use the local match host below to generate new outcomes.
+
 | Work | Setup |
 |---|---|
 | Inspect games, test a brain, run the pickup drill | Python 3.10+ with the standard library |

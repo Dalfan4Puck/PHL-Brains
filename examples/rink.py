@@ -1,0 +1,130 @@
+"""Access the public B1692 development tapes on any NumPy machine. No game required."""
+
+import hashlib
+import io
+import json
+from argparse import ArgumentParser
+from pathlib import Path
+from urllib.request import urlopen
+from zipfile import ZipFile
+
+BASE = "https://github.com/Dalfan4Puck/PHL-Brains/releases/download/ctu-practice-v1"
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT = Path("local/rink")
+PACKS = {
+    "team-1v1-g": (23761402, "e321a55bc7b8c32b34f63d309f9823801587ec5107747f603a5f4325ae6eb5b3", 34567),
+    "gather-1v1": (22322615, "3d53dda1b6a0586c960d03688b01f9c6b7c403f81772573deab435adf0ec1c0b", 32320),
+    "pickup-duel": (23883406, "b3112144778ad8ce2e10cd7da90890235d47ba42c66b0c5fdf172aeee7e9d240", 34814),
+    "route-gather": (24299598, "97b76592318c6ea3303faf7f8e7b4eccdc46979c5d490e37e73ecb36538db343", 35087),
+    "route-duel": (25031471, "00c730e6db987c386102c731abd73758f4f303035ff90721dd6bc93262a0022f", 36000),
+}
+
+
+MATCHES = {
+    "team-1v1-g": ("Edge", "Rush"),
+    "gather-1v1": ("Gather", "Rush"),
+    "pickup-duel": ("Gather", "Gather"),
+    "route-gather": ("Route", "Gather"),
+    "route-duel": ("Route", "Route"),
+}
+
+
+def metadata(name, j, leg):
+    """Describe the split and the two policy slots without exposing any outcomes."""
+    if name not in PACKS or not 1 <= j <= 12 or leg["start"] != f"D{(j + 1) // 2:02d}":
+        raise ValueError("Unexpected development pairing")
+    red, blue = MATCHES[name] if j % 2 else MATCHES[name][::-1]
+    return dict(
+        pack=name,
+        leg=j,
+        start=leg["start"],
+        check=int(leg["start"] in ("D05", "D06")),
+        candidate="red" if j % 2 else "blue",
+        red=red,
+        blue=blue,
+        red_sha256=leg["players"][0]["brain"],
+        blue_sha256=leg["players"][1]["brain"],
+        initial_sha256=leg["initial"],
+        house_seed=43,
+    )
+
+
+def index():
+    """Regenerate the small cross-platform split manifest from the public summaries."""
+    import csv
+
+    output = io.StringIO(newline="")
+    for name in PACKS:
+        doc = json.loads((ROOT / "progress" / "runs" / (name + ".json")).read_bytes())
+        for j, leg in enumerate(doc["legs"], 1):
+            d = metadata(name, j, leg)
+            if not output.tell():
+                writer = csv.DictWriter(output, fieldnames=d.keys(), lineterminator="\n")
+                writer.writeheader()
+            writer.writerow(d)
+    return output.getvalue()
+
+
+def verified(name, folder=DEFAULT, fetch=False):
+    """Read a pinned archive before opening it. Never unpack into the checkout."""
+    size, digest, _ = PACKS[name]
+    file = Path(folder) / (name + ".zip")
+    online = fetch and not file.exists()
+    if online:
+        with urlopen(f"{BASE}/{name}.zip", timeout=90) as request:
+            body = request.read(size + 1)
+    else:
+        with file.open("rb") as raw:
+            body = raw.read(size + 1)
+    if len(body) != size or hashlib.sha256(body).hexdigest() != digest:
+        raise ValueError(f"Size or digest differs for {name}")
+    if online:
+        file.parent.mkdir(parents=True, exist_ok=True)
+        with file.open("xb") as out:
+            out.write(body)
+    return body
+
+
+def readings(name, folder=DEFAULT, *, fetch=False, audit=False):
+    """Yield (one-based leg, public outcome, arrays) in order. No model loading."""
+    import numpy as np
+
+    from phl_brains.ctu.series import audit_tape
+
+    results = json.loads((ROOT / "progress" / "runs" / (name + ".json")).read_bytes())
+    expected = [f"leg-{i:02d}.npz" for i in range(1, 13)]
+    with ZipFile(io.BytesIO(verified(name, folder, fetch))) as packet:
+        if packet.namelist() != expected:
+            raise ValueError("Missing or extra recording")
+        for j, (record, leg) in enumerate(zip(expected, results["legs"], strict=True), 1):
+            raw = io.BytesIO(packet.read(record))
+            if audit:
+                audit_tape(raw, leg)
+                raw.seek(0)
+            with np.load(raw, allow_pickle=False) as f:
+                arrays = dict(f)
+            yield j, {**leg, **metadata(name, j, leg)}, arrays
+
+
+def main():
+    p = ArgumentParser(description=__doc__)
+    p.add_argument("packs", nargs="*", help="Default to one pack. Use all for all five.")
+    p.add_argument("--dir", type=Path, default=DEFAULT)
+    p.add_argument("--fetch", action="store_true", help="Download missing verified packs from GitHub.")
+    p.add_argument("--audit", action="store_true", help="Recompute contacts, replay events and results.")
+    args = p.parse_args()
+    names = list(PACKS) if args.packs == ["all"] else args.packs or ["team-1v1-g"]
+    if not set(names) <= set(PACKS):
+        p.error("Choose all or " + ", ".join(PACKS))
+    for name in names:
+        total = 0
+        for n, leg, tape in readings(name, args.dir, fetch=args.fetch, audit=args.audit):
+            total += len(tape["ticks"])
+        if total != PACKS[name][2]:
+            raise ValueError("Wrong clock")
+        status = "scores verified" if args.audit else "hash verified"
+        print(f"{name} · 12 legs · {total:,} physics samples · {status}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
