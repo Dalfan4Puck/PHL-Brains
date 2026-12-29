@@ -43,13 +43,19 @@ We rebuilt the tracker from this page and compared every call with the recorded 
 - **Passes are usually real, and many are missed.** Stick contacts support 157 of 191 detected passes in 12 games, and 83% in the other 108. The tracker finds fewer than half of the transfers that contacts confirm. It misses one-touch passes, redirects and long passes near two seconds.
 - **The pass count depends on the two-second window.** Moving the window by 10% moves the median pass rate by about 19%. Only compare runs measured the same way.
 - **On-frame counts look about 5% low.** A shot stopped before it is 0.90 m clear of the blade is not an attempt. A shot that goes in off the post can count as off frame.
-- **A known slip.** The human reference skips the upright check because of a scaling error. It changes 15 of 120 games and moves no median by more than 0.0002. We will correct it in the next runner version.
+- **One slip is fixed.** The first human reference let fallen players hold the puck. The corrected one drops 152 frames and two passes in 120 games. No median moved by more than a tenth of a point.
 
 [The full check](research/labels/README.md)
+
+### Long stops by the boards
+
+[The movement check](progress/movement.py) looks for a forward who parks. It counts stretches of a second or more within 1.5 m of the boards, over 4 m from the puck and slower than 1.5 m/s. It can also flag a deliberate wait or a fall, so watch the clip.
 
 ### Human range
 
 We use packs 1–12 only, at full strength, and start over at every new shift, roster, period or gap. Both teams' counts are pooled inside each game. The range is the median game with the middle half of games around it. The two game builds stay separate, with 58 games on B1572 and 62 on B1692. Do not use these ranges for solo drills or small teams.
+
+The scoreboard can also compare a shift with [similar human starts](progress/WINDOWS.md), 1,488 of them from the 62 B1692 games.
 
 People are not a target. Real games have long neutral stretches that a short attacking start does not. Zero high corners in a short sample says little about aim.
 
@@ -69,6 +75,9 @@ The simulator records contacts that human games lack. Keep these counts apart fr
 - [Holding the puck](phl_brains/ctu/possession.py) needs eight controlled ticks in a row and bridges gaps of up to 0.25 s if nobody else touches the puck and the skater's blade stays within 1.75 m. A one-second hold needs control in 60 of 100 ticks. Pressure means a rival blade within 1.25 m of the puck or a rival body within 3 m of the skater. A kept sweep needs 15 controlled ticks out of the next 30.
 - [Shots on target](phl_brains/ctu/finish.py) start from a contact that sends the puck off at 9 m/s or more. The shot counts if it reaches the box, or if the goalie alone stops it on a path into the box. A block by a skater, a wide shot and a bare post do not count. A post followed directly by a goal does.
 - [Hard releases](phl_brains/ctu/release.py) only show speed and first direction.
+- [First touches](progress/retrieval.py) count approaches in 1v1. One starts when a skater comes within 3 m of a low, slow, free puck. It is won if that skater's blade is the next to hit it, within 1.25 s. It is kept if 0.20 s of control follows within half a second.
+- Blade face time counts ticks of contact on one clear side of the blade. A single touch can last many ticks, and neither side proves a backhand.
+- Moving control is contact control at 4 m/s or faster. Board and net time counts every tick the body touches one, even a glancing bump.
 - [Team transfers](phl_brains/ctu/score.py) need contact control at both ends, 2 m of travel, at most two seconds and no rival touch between.
 
 All of this is worked out after play. A brain never sees any of it.

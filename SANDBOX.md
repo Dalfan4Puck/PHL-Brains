@@ -75,6 +75,8 @@ python -m phl_brains match ladder edge --against rush --out local/edge-ladder
 
 The ladder plays 24 attempts in ten formats, 12 seconds each at most. Open `local/edge-ladder/ladder.md` to see them side by side.
 
+For longer shifts, [pick your formats](BENCHMARK.md#choose-a-practice-set). [The reference table](progress/practice.md) has six starts in each.
+
 Numbers count skaters. `-g` adds a goalie at each defended net. `5v5` means four skaters and a goalie on both sides, like a full line.
 
 | Format | What to watch |

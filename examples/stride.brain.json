@@ -1,0 +1,74 @@
+{
+  "format": "phl.skater.v1",
+  "name": "Stride",
+  "rules": [
+    {
+      "when": [
+        "and",
+        [">", "puck.ahead", 1.8],
+        [
+          "and",
+          [">", "stamina", 0.42],
+          [
+            "and",
+            ["<", "puck.distance", 12],
+            [">", "wall.distance", 3]
+          ]
+        ]
+      ],
+      "set": {
+        "sprint": 1,
+        "brake": 0
+      }
+    },
+    {
+      "when": [
+        "and",
+        [
+          "<",
+          "wall.distance",
+          [
+            "+",
+            1.15,
+            [
+              "*",
+              0.35,
+              ["max", 0, "wall.closing"]
+            ]
+          ]
+        ],
+        [">", "wall.closing", 2]
+      ],
+      "set": {
+        "sprint": 0,
+        "brake": 1,
+        "drive": [
+          "if",
+          [">", "wall.ahead", 0.5],
+          0,
+          "base.drive"
+        ]
+      }
+    },
+    {
+      "when": [
+        "and",
+        ["<", "wall.distance", 1.2],
+        ["<", "speed", 1.8]
+      ],
+      "set": {
+        "drive": ["neg", "wall.ahead"],
+        "strafe": ["neg", "wall.right"],
+        "pivot": 0,
+        "brake": 0,
+        "sprint": 0
+      }
+    },
+    {
+      "when": ["<", "stamina", 0.22],
+      "set": {
+        "sprint": 0
+      }
+    }
+  ]
+}

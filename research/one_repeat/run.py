@@ -43,10 +43,13 @@ def main():
     rows = [compare(a, b) for a, b in combinations(shifts(), 2)
             if a["pose"] == b["pose"] and a["side"] == b["side"] and a["setup"] == b["setup"]
             and a["initial"] == b["initial"]]
-    out = HERE / "results.json"
-    out.write_text(json.dumps(rows, indent=1) + "\n", encoding="utf-8")
-    for row in rows:
-        print(json.dumps(row, indent=1))
+    lines = ",\n".join(" " + json.dumps(row) for row in rows)
+    (HERE / "results.json").write_text("[\n" + lines + "\n]\n", encoding="utf-8")
+    split = [r for r in rows if r["first_different_frame"] is not None]
+    print(f"{len(rows)} repeated shifts, {len(split)} split")
+    for r in split:
+        print(f"{r['start']}, {r['sides']}: after {r['first_different_second']} s, "
+              f"pucks {r['puck_apart_at_end_m']} m apart at the end ({' and '.join(r['runs'])})")
 
 
 if __name__ == "__main__":

@@ -8,9 +8,11 @@
 
 ## Where we are
 
-- **Nobody has built that forward yet.** The two public ones, Edge and Rush, tied 1–1 over 12 shifts. That is far too few to tell them apart. [How many it takes](BENCHMARK.md#what-a-run-can-show)
-- **Nobody has repeated that match.** You could be the first.
-- **[Finished studies](research/README.md)** say what we tried and what we learned, including the ideas that failed.
+- **A learned skater wins loose pucks.** Gather is a small network that trains on one CPU. In 1v1 it touched the puck first on 104 of 126 approaches. Edge, a rule-based forward, managed 33 of 91 from the same 18 starts. [Watch them side by side](https://dalfan4puck.github.io/PHL-Brains/compare/gather-duel.html?start=T01&side=0) · [How it was built](examples/GATHER.md) · [Train your own](examples/retrieval/README.md)
+- **It gives most of them back.** Half of its carries are over within about half a second, mostly with no rival near the puck. Both skaters put four shots on target.
+- **It only works alone so far.** With teammates on the ice its network switches off. Nobody has built a forward that makes a full line better.
+
+That is the work now: keep the puck, turn a carry into a good shot, then do it with teammates. [Who is on what](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [Milestones](CHALLENGE.md#milestones)
 
 ## Try it in two minutes
 
@@ -32,8 +34,9 @@ Now open `mine.brain.json`, change a number and run `bench` again. [Every input 
 
 | You have | Start here |
 |---|---|
-| An opinion | Watch [a full shift](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=12&time=26.09) and [tell us](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) what the numbers missed |
+| An opinion | Watch [two learned skaters](https://dalfan4puck.github.io/PHL-Brains/film/pickup-duel.html?shift=3) or [a full shift](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=12&time=26.09) and [tell us](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) what the numbers missed |
 | Python | Take an [open question](CHALLENGE.md#open-questions) that needs no game |
+| Python, NumPy and PyTorch | [Train a puck retriever](examples/retrieval/README.md) on one CPU |
 | Python, NumPy and 2 GB of disk | Study [150 full games](phl_brains/ice/README.md) of real players |
 | Windows, Puck and the CTU mod | [Play a real match](SANDBOX.md) with goalies and contact |
 | A coding agent | Paste it [this brief](agent-instructions.txt) |

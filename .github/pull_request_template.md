@@ -6,6 +6,7 @@
 - **Main measure, chosen before the run:**
 - **Result, with counts:**
 - **What got worse:**
+- **Does it hold up when you leave out one start, and in a repeat of the baseline?**
 - **How many variants I tried:**
 
 - [ ] The page follows [the template](https://github.com/Dalfan4Puck/PHL-Brains/blob/main/research/TEMPLATE.md) and has a row in `research/README.md`.

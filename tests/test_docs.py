@@ -32,16 +32,42 @@ class DocsTest(TestCase):
                 self.assertIn(part, text)
 
     def test_published_match(self):
-        run = load("progress/runs/s5-dev.json")
-        edge, rush = run["summary"]["common"]
-        goals = "{}–{}".format(*run["summary"]["goals"])
-        shifts = len(run["legs"])
-        self.has("README.md", f"tied {goals} over {shifts} shifts")
-        self.has("CHALLENGE.md", f"tied {goals} over {shifts} shifts")
-        self.has("BENCHMARK.md", f"Edge against Rush, {shifts} development shifts",
-                 "| Goals | {} | {} |".format(*run["summary"]["goals"]),
-                 "| Time in control | {:.1%} | {:.1%} |".format(edge["rates"]["control"], rush["rates"]["control"]),
-                 "| Shots on target | {} | {} |".format(edge["counts"]["targets"], rush["counts"]["targets"]))
+        dev, test = (load(f"progress/runs/s5-{name}.json") for name in ("dev", "test"))
+        def row(show):
+            return " | ".join(show(run["summary"]) for run in (dev, test))
+        def both(form, *path):
+            def show(s):
+                pair = [s["common"][i] for i in (0, 1)]
+                for key in path:
+                    pair = [x[key] for x in pair]
+                return " / ".join(form.format(x) for x in pair)
+            return show
+        self.has("BENCHMARK.md",
+                 f"| Edge against Rush, 5v5 | Development, {len(dev['legs'])} shifts | Public test, {len(test['legs'])} shifts |",
+                 "| Goals | " + row(lambda s: "{}–{}".format(*s["goals"])) + " |",
+                 "| Time in control | " + row(both("{:.1%}", "rates", "control")) + " |",
+                 "| Shots on target | " + row(both("{}", "counts", "targets")) + " |")
+        self.has("CHALLENGE.md", "outscored Rush's {}–{} over {} shifts".format(*test["summary"]["goals"], len(test["legs"])))
+
+    def test_learned_skater(self):
+        edge, gather = (load(f"progress/runs/{name}-duel.json") for name in ("edge", "gather"))
+        self.has("BENCHMARK.md", "| Forward in control | {:.1%} | {:.1%} |".format(
+                     *(run["summary"]["common"][0]["rates"]["control"] for run in (edge, gather))),
+                 "| Goals | {}–{} | {}–{} |".format(*edge["summary"]["goals"], *gather["summary"]["goals"]),
+                 "| Shots on target | {} of {} | {} of {} |".format(*(
+                     run["summary"]["forwards"][0][key] for run in (edge, gather) for key in ("targets", "shots"))))
+        rows = [line.split("|") for line in (ROOT / "progress/recovery.md").read_text(encoding="utf-8").splitlines()]
+        first = {run["spec"]["brains"][0][:10]: run for run in (edge, gather)}
+        races = {}
+        for cells in rows:
+            if len(cells) == 12 and cells[1].strip() in first:
+                races.setdefault(cells[1].strip(), (cells[7].strip(), cells[5].strip()))
+        mine, theirs = (races[run["spec"]["brains"][0][:10]] for run in (gather, edge))
+        self.has("BENCHMARK.md", "| First to the puck, by approach | {} of {} | {} of {} |".format(*theirs, *mine))
+        self.has("README.md", "{} of {} approaches".format(*mine), "{} of {} from the same 18 starts".format(*theirs))
+        better = evidence.series(edge, gather, "control") if hasattr(evidence, "series") else None
+        if better:
+            self.has("CHALLENGE.md", "in {} of 18 starts".format(better["better"]))
 
     def test_sample_sizes(self):
         study = load("research/sample_size/results.json")
@@ -75,11 +101,16 @@ class DocsTest(TestCase):
             other["supported"] / other["passes"], other["strict found"] / other["strict"]))
 
     def test_repeat_study(self):
-        red, blue = load("research/one_repeat/results.json")
-        self.assertIsNone(blue["first_different_frame"])
-        self.has("research/one_repeat/README.md", "| Red | {} s | {} s | {} m |".format(
-            red["first_different_second"], red["seconds_until_pucks_are_1_m_apart"], red["puck_apart_at_end_m"]))
-        self.has("research/README.md", f"split after {red['first_different_second']} seconds")
+        rows = load("research/one_repeat/results.json")
+        split = [r for r in rows if r["first_different_frame"] is not None]
+        same = len(rows) - len(split)
+        self.assertEqual(len(split), 2)
+        self.has("research/README.md", f"{same} of {len(rows)} repeated shifts match")
+        self.has("BENCHMARK.md", f"[{len(rows)} published repeats]", f"{same} matched")
+        self.has("research/one_repeat/README.md", f"found {len(rows)} shifts", f"In {same} of them")
+        for r in split:
+            self.has("research/one_repeat/README.md", "| {}, Edge in blue | {:.2f} s | {:.2f} m apart |".format(
+                r["start"], r["first_different_second"], r["puck_apart_at_end_m"]))
 
     def test_race_line_study(self):
         pair = load("research/race_line/more_games.recent.json")["overall"]

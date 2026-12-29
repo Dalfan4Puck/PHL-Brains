@@ -5,7 +5,7 @@ What we tried, what we found and how far it has been checked. Read the answers b
 | Study | Answer | [Checked](../CONTRIBUTING.md#what-a-result-can-claim) |
 |---|---|---|
 | [Does copying more human skating win more pucks?](race_line/README.md) | No. The body got closer to the human route and the blade got farther from the puck | Recomputed |
-| [Does a match play out the same way twice?](one_repeat/README.md) | Not always. One start split after 8.87 seconds | Recomputed |
+| [Does a match play out the same way twice?](one_repeat/README.md) | Nearly always. 36 of 38 repeated shifts match to the centimetre, and two split after 18 and 22 seconds | Recomputed |
 | [Can we trust the pass and shot counts?](labels/README.md) | 83% of counted passes are real. More than half of all transfers are missed | Recomputed |
 | [How many shifts does a claim need?](sample_size/README.md) | About 3,000 for goals, and 130 to 260 for time in control | Recomputed |
 | [Does the practice skater move like the game?](practice_skater/README.md) | The feet do. The stick swings from the wrong side, and five brains built for it lose to Rush once it is fixed | Self-reported |

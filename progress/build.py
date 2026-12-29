@@ -11,15 +11,15 @@ from io import StringIO
 from pathlib import Path
 
 from phl_brains.ctu import compare, drills, hockey, reference, viewer
-from phl_brains.ctu.cli import entry
 
+from . import movement, practice, study, windows
 from .collect import SLUG, verify
+from .roster import ROSTER, digest_of
 
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT.parent / "docs"
 DATA = ROOT / "runs"
-ROSTER = {"Edge": "edge", "Rush": "rush", "House": "house"}
-BRAIN = re.compile(r"research/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\.brain\.json")
+BRAIN = re.compile(r"(?:examples|research/[A-Za-z0-9._-]+)/[A-Za-z0-9._-]+\.brain\.json")
 THIRTY = (
     "unresolved",
     "control",
@@ -64,9 +64,18 @@ def ledger():
         if (
             row["id"] in seen
             or not SLUG.fullmatch(row["id"])
-            or not re.fullmatch(r"[0-9a-f]{40}", row["commit"])
+            or not re.fullmatch(r"[0-9a-f]{40}|ctu-s5-v1\.1", row["commit"])
             or row["stage"]
-            not in {"development", "public test", "ladder", "skills", "control", "replication", "research"}
+            not in {
+                "development",
+                "public test",
+                "ladder",
+                "skills",
+                "practice",
+                "control",
+                "replication",
+                "research",
+            }
             or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}", row["contributor"])
             or not all(
                 re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}", row[key])
@@ -84,30 +93,37 @@ def ledger():
 
 
 def source(digest, who):
-    """The starter or the committed research brain with this digest."""
-    for name in ROSTER.values():
-        if entry(name).digest == digest:
-            return name
-    files = (ROOT.parent / "research").glob("*/*.brain.json")
-    names = (p.relative_to(ROOT.parent).as_posix() for p in files)
-    for name in sorted(filter(BRAIN.fullmatch, names)):
+    """The named entry from the roster, or any other committed brain, with this digest."""
+    for player in ROSTER.values():
+        if digest_of(player) == digest:
+            return player
+    home = ROOT.parent
+    files = [*home.glob("examples/*.brain.json"), *home.glob("research/*/*.brain.json")]
+    for name in sorted(filter(BRAIN.fullmatch, (p.relative_to(home).as_posix() for p in files))):
         try:
-            if entry(ROOT.parent / name).digest == digest:
+            if digest_of(str(home / name)) == digest:
                 return name
         except ValueError:
             continue
     raise ValueError(
-        f"Add the brain for {who} as research/<folder>/<name>.brain.json. No file there has digest "
+        f"Add the brain for {who} as research/<folder>/<name>.brain.json. No public brain has digest "
         f"{digest[:12]}. Use letters, digits, - and _ in both names."
     )
 
 
-def record(meta, doc):
+def record(meta, doc, movies=None):
     s = doc["spec"]
     summary = doc["summary"]
     starts = [v[0] for v in s["starts"]]
+    if meta["commit"] == "ctu-s5-v1.1" and (
+        meta["contributor"] != "Dalfan4Puck"
+        or s["runner"] != "1d405773ad8c14bf721a5b1eb36bd7d3487a9f5d95b5cfdb622bea96f390f7a7"
+        or s["human"] != "862cc39eba21009b4d505b5e10b7153f11b5a58452c31641e062c270808ea188"
+    ):
+        raise ValueError("Wrong release, contributor or reference for the tagged baseline.")
     for i, key in enumerate(("candidate", "opponent")):
-        if meta[key] in ROSTER and s["brains"][i] != entry(ROSTER[meta[key]]).digest:
+        player = ROSTER.get(meta[key])
+        if player and s["brains"][i] != digest_of(player):
             raise ValueError("The named starter does not match the brain digest.")
     required = {"development": ("D", 6), "public test": ("T", 18)}.get(meta["stage"])
     if required:
@@ -118,6 +134,13 @@ def record(meta, doc):
             or s["mode"] != "5v5"
         ):
             raise ValueError("Wrong schedule for full-line results.")
+    if meta["stage"] == "practice":
+        if (
+            s["mode"] not in {m for m, _, _ in drills.LADDER if m not in ("1v0", "1v0-g", "5v5")}
+            or starts != [f"D{i:02d}" for i in range(1, 7)]
+            or s["frames"] != 900
+        ):
+            raise ValueError("Wrong schedule for the six practice starts.")
     if meta["stage"] == "skills":
         if not s["solo"] or starts != [f"S{i:02d}" for i in range(1, 7)] or s["frames"] != 360:
             raise ValueError("Wrong schedule for the six solo starts.")
@@ -156,8 +179,12 @@ def record(meta, doc):
             or sum(h["corner"] for h in on_frame) != team["corners"]
         ):
             raise ValueError("Shot map and team counts disagree.")
+    direct = [sum(h["result"] == "goal" and h["actor"] == j for h in highlights) for j in (0, 1)]
+    if any(n > g for n, g in zip(direct, summary["goals"], strict=True)):
+        raise ValueError("More goals credited to a shot than goals on the board.")
     row = dict(
         meta,
+        direct=direct,
         entries=[
             source(s["brains"][i], f"{meta[key]} in {meta['id']}")
             for i, key in enumerate(("candidate", "opponent"))
@@ -180,6 +207,7 @@ def record(meta, doc):
         players=summary["forwards"],
         common=summary["common"],
         shots=highlights,
+        stops=movement.summarize(movies, s["solo"]) if movies is not None else None,
         actions=sum(p["decisions"] for p in summary["forwards"]),
     )
     return row
@@ -208,6 +236,8 @@ def summary_csv(rows):
                     starts=len(r["pairs"]),
                     cap=r["cap"],
                     goals=r["goals"][i],
+                    directGoals=r["direct"][i],
+                    otherGoals=r["goals"][i] - r["direct"][i],
                     conceded=None if r["solo"] else r["goals"][1 - i],
                     controlSeconds=round(team["controlTicks"] / 100, 2),
                     transfers=team["transfers"],
@@ -219,6 +249,15 @@ def summary_csv(rows):
                     decisions=player["decisions"],
                     changed=player["changed"],
                     forwardControlSeconds=round(player["controlTicks"] / 100, 2),
+                    forwardMovingSeconds=round(player["movingTicks"] / 100, 2),
+                    forwardPressureSeconds=round(player["pressureTicks"] / 100, 2),
+                    forwardLongestSequence=player["longestSequence"],
+                    forwardBackhandSeconds=round(player["backhandTicks"] / 100, 2),
+                    forwardForehandSeconds=round(player["forehandTicks"] / 100, 2),
+                    forwardWallSeconds=round(player["wallTicks"] / 100, 2),
+                    forwardNetSeconds=round(player["netTicks"] / 100, 2),
+                    forwardStopSeconds=movement.clock(r["stops"][i]) if r["stops"] else None,
+                    forwardSprintSeconds=round(player["sprintTicks"] / 100, 2),
                     **{"sample_" + k: v for k, v in common["counts"].items()},
                     **common["rates"],
                 )
@@ -341,19 +380,96 @@ def chart(r, ranges):
     return ("\n".join(lines) + "\n").encode()
 
 
+def comparisons(runs, emit):
+    """Generate comparisons only after the same-opponent and setup checks pass."""
+    from . import change, pairs
+
+    available = {item["id"]: item for item in runs}
+    indexes, results = [], []
+    with (ROOT / "comparisons.csv").open(encoding="utf8", newline="") as stream:
+        plans = list(csv.DictReader(stream, strict=True))
+    seen = set()
+    for plan in plans:
+        first, second, repeat = (plan[k] for k in ("first", "second", "repeat"))
+        if (
+            not first
+            or first == second
+            or second in seen
+            or any(name not in available for name in [first, second] + ([repeat] if repeat else []))
+        ):
+            raise ValueError("Check the two run IDs and optional repeat in comparisons.csv.")
+        seen.add(second)
+
+        def record_file(name):
+            return DATA / (name + ".json")
+
+        a, b = available[first], available[second]
+        if a["opponent"] != b["opponent"] or a["mode"] != b["mode"]:
+            raise ValueError("The opponent label and format must match.")
+        if b["stage"] == "control" and a["brains"] != b["brains"]:
+            raise ValueError("Both entries must be identical in a control.")
+        original, trial = record_file(first), record_file(second)
+        extra = record_file(repeat) if repeat else None
+        text = pairs.run(original, trial, extra)
+        focus = second == "s5-control"
+        name = "repeat.html" if focus else "compare/" + second + ".html"
+        report = "control.md" if focus else "compare/" + second + ".md"
+        context = "?start=D04&side=1&jump=1" if focus else "?jump=1"
+        path = "../" if focus else "../../"
+        label = (
+            "Development repeat"
+            if focus
+            else f"{a['mode']} · {a['candidate']} to {b['candidate']} against {b['opponent']}"
+        )
+        watch = f"[Watch both runs](https://dalfan4puck.github.io/PHL-Brains/{name}{context}) · [How to compare]({path}BENCHMARK.md#repeat-the-baseline)"
+        links = [
+            f"[{key}](https://dalfan4puck.github.io/PHL-Brains/?run={key})"
+            for key in (first, second, repeat)
+            if key
+        ]
+        notes = ["# " + label, watch, " · ".join(links), text]
+        emit(ROOT / report, ("\n\n".join(notes) + "\n").encode("utf8"))
+        emit(SITE / name, change.render(original, trial))
+        indexes.append(dict(plan, page=name, report=report))
+        for row in pairs.table(
+            compare.read(original), compare.read(trial), compare.read(extra) if extra else None
+        ):
+            metric = row.pop("metric")
+            results.append(
+                dict(
+                    plan,
+                    measure=metric.key,
+                    unit="fraction" if metric.percent else metric.title,
+                    baseline=row["original"],
+                    candidate=row["trial"],
+                    change=row["delta"],
+                    controlChange=row["repeat"],
+                    omitLow=row["low"],
+                    omitHigh=row["high"],
+                    usable=row["valid"],
+                    starts=row["total"],
+                )
+            )
+    if results:
+        emit(ROOT / "changes.csv", csv_file(results))
+    return indexes
+
+
 def featured(runs):
-    """The most recent public test, or development run. The later catalog row wins a tie."""
+    """The most recent 5v5 public test, or development run. The first catalog row wins a tie."""
     for stage in ("public test", "development"):
-        rows = [r for r in reversed(runs) if r["stage"] == stage]
+        rows = [r for r in runs if r["stage"] == stage and r["mode"] == "5v5"]
         if rows:
             return max(rows, key=lambda r: date.fromisoformat(r["date"]))
 
 
 def build(check):
     human, human_csv = public_humans()
-    pending = []
+    contexts, clips = windows.read()
+    pending, made = [], set()
 
     def emit(path, content):
+        made.add(path)
         if path.exists() and path.read_bytes() == content:
             return
         if check:
@@ -373,22 +489,33 @@ def build(check):
             raise ValueError("Oversized coordinate file.")
         movies = json.loads(raw)
         verify(doc, movies)
-        runs.append(record(row, doc))
+        runs.append(record(row, doc, movies))
         emit(SITE / "film" / (name + ".html"), film(doc, movies, row))
+        for file, page in study.examples(runs[-1], doc, movies, clips):
+            emit(SITE / "study" / file, page)
+    emit(ROOT / "practice.md", practice.report(practice.MODES).encode("utf8"))
+    checks = comparisons(runs, emit)
     emit(ROOT / "human.csv", human_csv)
     emit(ROOT / "results.csv", summary_csv(runs))
     front = featured(runs)
     if front:
         emit(ROOT / "hockey.svg", chart(front, human[front["game"]]["ranges"]))
-    payload = dict(human=human, runs=runs, featured=(front or runs[0])["id"])
+    payload = dict(
+        human=human,
+        windows=contexts,
+        runs=runs,
+        comparisons=checks,
+        featured=(front or runs[0])["id"],
+    )
     data = json.dumps(payload, sort_keys=True, ensure_ascii=True, separators=(",", ":"), allow_nan=False)
     emit(SITE / "results.js", ("window.PHL_RESULTS=" + data.replace("<", "\\u003c") + ";\n").encode("utf8"))
-    extra = {p.name for p in (SITE / "film").glob("*.html")} - {r["id"] + ".html" for r in runs}
+    pages = {p for name in ("film", "study", "compare") for p in (SITE / name).glob("*.html")}
+    extra = sorted(p.relative_to(SITE).as_posix() for p in pages - made)
     problems = []
     if pending:
         problems.append("Regenerate the changed files first: " + ", ".join(pending) + ".")
     if extra:
-        problems.append("Delete the film pages with no run: " + ", ".join(sorted(extra)) + ".")
+        problems.append("Delete the pages with no run: " + ", ".join(extra) + ".")
     if problems:
         raise ValueError(" ".join(problems))
     print(

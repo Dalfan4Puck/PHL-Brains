@@ -92,6 +92,25 @@ class Measures(unittest.TestCase):
     def read(self):
         return self.track(self.p, self.b, self.roles, details=True)
 
+    def test_replay_flags_stay_binary_and_fallen_players_cannot_control(self):
+        rows = []
+        for _ in range(8):
+            people = [[0] * 29 for _ in range(10)]
+            for skater in people:
+                skater[7] = 5000
+            people[0][7] = 100
+            people[0][19] = 1
+            people[0][22] = -2
+            rows.append([[0, 75, 0, 0, 0, 0], *people])
+        p, b = reference.arrays(rows)
+        self.assertAlmostEqual(p[0, 1], 0.075)
+        self.assertAlmostEqual(b[0, 0, 7], 0.1)
+        self.assertEqual(b[0, 0, 22], -2)
+        self.assertEqual(b[0, 0, 19], 1)
+        self.assertEqual(self.track(p, b, self.roles)["loose"], len(p))
+        b[:, 0, 19] = 0
+        self.assertEqual(self.track(p, b, self.roles)["loose"], 0)
+
     def test_close_carry_and_release(self):
         data = self.read()
         self.assertEqual(data["loose"], 0)

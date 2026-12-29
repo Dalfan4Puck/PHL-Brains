@@ -6,9 +6,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
 <meta name="description" content="Compare Puck bot performance to human PHL games. Review possession, passing, handling and shots from solo drills to full-line CTU shifts.">
 <title>PHL Brains · Hockey benchmarks</title>
-<link rel="stylesheet" href="bench.css">
-<script src="results.js" defer></script>
-<script src="bench.js" defer></script>
+<link rel="stylesheet" href="bench.css?v=s5-v11-r5">
+<script src="results.js?v=s5-v11-r5" defer></script>
+<script src="bench.js?v=s5-v11-r5" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to results</a>
@@ -25,20 +25,30 @@
 <header>
   <div><div class="eyebrow">Puck &nbsp; / &nbsp; Community experiments</div>
   <h1>Hockey benchmarks</h1>
-  <p>We want a forward that makes its team better, shown by a test anyone can rerun. Here is every match we have published. Nobody else has repeated one yet.</p></div>
+  <p id="question" aria-live="polite">How well do the bots control the puck, create chances and finish?</p></div>
   <div class="select"><label for="run">Recorded matchup</label><select id="run"></select></div>
 </header>
 <noscript>Enable JavaScript to compare runs or <a href="https://github.com/Dalfan4Puck/PHL-Brains/tree/main/progress">view the tables on GitHub</a>.</noscript>
 <div id="error" role="alert" hidden></div>
 <p id="notice" role="status"></p>
 <article id="results" hidden>
+  <div class="practice" aria-label="Skill shortcuts" role="group">
+    <a href="?run=skills-1v0" data-match="skills-1v0">1v0 · Carry</a>
+    <a href="?run=skills-1v0-g" data-match="skills-1v0-g">1v0 + G · Shoot</a>
+    <a href="?run=gather-1v1" data-match="gather-1v1">1v1 · Pickups</a>
+    <a href="?run=pickup-duel" data-match="pickup-duel">1v1 · Both</a>
+    <a href="?run=team-2v2-g" data-match="team-2v2-g">2v2 · Pass</a>
+    <a href="?run=team-4v4" data-match="team-4v4">4v4 · Defend</a>
+    <a href="?run=s5-test" data-match="s5-test">5v5 · Compete</a>
+    <a class="all" href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/progress/practice.md">All ten formats ↗</a>
+  </div>
   <div class="upper">
     <section class="score card">
       <div class="bar"><span id="format" class="badge"></span><span id="sample"></span></div>
       <div id="teams" aria-live="polite"></div>
       <div class="wdl" id="wdl"></div>
       <div class="facts" id="facts"></div>
-      <div class="bar"><a class="play" id="watch"><svg width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><path fill="currentColor" d="M0 0 11 6.5 0 13Z"/></svg> Watch replay</a><a href="#cases" class="quiet">All starts ↓</a></div>
+      <div class="bar"><a class="play" id="watch"><svg width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><path fill="currentColor" d="M0 0 11 6.5 0 13Z"/></svg> Watch replay</a><a href="#cases" id="across" class="quiet">All starts ↓</a><a hidden id="peer" class="quiet">Compare with a human ↗</a><a hidden id="repeat" class="quiet" href="repeat.html?start=D04&amp;side=1&amp;jump=1">Watch both runs ↗</a></div>
     </section>
     <section class="card shot">
       <div class="bar"><h2>Shot placement</h2><span class="tag">100 Hz</span></div>
@@ -52,21 +62,37 @@
       <div class="bar shot-actions"><span id="placement"></span><a id="playShot">View shot ↗</a></div>
     </section>
   </div>
+  <details class="card check" id="check" hidden>
+    <summary id="checkTitle">Compare the entries</summary>
+    <div id="compareSelect" hidden><label for="contrast">Select a comparison</label><select id="contrast"></select></div>
+    <p id="checkNote"></p>
+    <div class="tablebox"><table><thead id="checkHead"></thead><tbody id="checkRows"></tbody></table></div>
+    <div class="bar"><a id="dual">Watch both runs together ↗</a><a id="paired">Check sensitivity by start ↗</a></div>
+  </details>
   <section class="card flow">
     <div class="bar"><h2>How the game flowed</h2>
       <div class="switch" role="group" aria-label="Measurement method"><button type="button" id="recorded" aria-pressed="true">Replay · 30 Hz</button><button type="button" id="physical" aria-pressed="false">Physics · 100 Hz</button></div>
     </div>
     <p id="flowHelp"></p>
+    <div id="modepick" hidden>
+      <div class="switch" role="group" aria-label="PHL reference">
+        <button type="button" id="near" aria-pressed="true">Similar PHL starts</button>
+        <button type="button" id="whole" aria-pressed="false">Full PHL games</button>
+      </div>
+      <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/progress/WINDOWS.md">How we chose plays ↗</a>
+    </div>
     <div class="tablebox"><table class="measures"><thead id="labels"></thead><tbody id="rows"></tbody></table></div>
     <div class="legend" id="legend"></div>
     <details><summary>How should I read these numbers?</summary><p>The replay method uses identical motion estimates on humans and bots. Uncontrolled time includes contested and airborne pucks. Loose time sets aside flights of completed passes and shots tracked on frame. A handle requires the puck to move with the blade and stay under control.</p>
-    <p>The scorecard uses replay estimates for time in control, retained handles and completions. Shot counts come from the physics view, which uses actual contact signals at 100 Hz. On-target totals include projected saves. A goal from a shove still counts even if the puck never separates enough to count as a shot. The methods have different thresholds and can disagree.</p>
+    <p>The scorecard uses replay estimates for time in control, retained handles and completions. Shot counts come from the physics view, which uses actual contact signals at 100 Hz. At goalie contact we project the incoming path. A goalie touch can still lead to a goal. We credit a direct shot goal when a tracked release reaches the net before a new player touches it. Other goals include rebounds, deflections and finishes without a qualifying release. A goal from a shove still counts even if the puck never separates enough to count as a shot. The methods have different thresholds and can disagree.</p>
     <p>Each brain takes both sides of a start, or its own turn in a solo drill. These selected shifts end at a goal or the time limit. No drill scores are pooled into 5v5. A dash means there was no opportunity. The pale green areas on the shot map are the outer sixth on either side and the upper third. Shots within 10 cm of each other are drawn side by side.</p>
+    <p>This edition corrects the fallen-player flag in human replays. We reran the simulation with unchanged entries. Check the <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/progress/control.md">development repeat</a> to see how much a second run can differ.</p>
     <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/HOCKEY.md">See exact definitions ↗</a></details>
   </section>
   <section class="card cases" id="cases">
     <div class="bar"><h2>Review the starts</h2><a id="report">Run data ↗</a></div>
     <p id="caseHelp"></p>
+    <p id="stops" hidden></p>
     <div class="tablebox"><table class="cases-table"><thead><tr><th scope="col">Start</th><th scope="col">Goals</th><th scope="col">Forward control</th><th scope="col">Retained moves</th><th scope="col">Watch</th></tr></thead><tbody id="pairs"></tbody></table></div>
   </section>
   <div class="lower">

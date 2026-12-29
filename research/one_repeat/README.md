@@ -1,40 +1,42 @@
 # Does a match play out the same way twice?
 
-**Not always.** Start D03 was played twice with the same two brains and the same setup. With the sides one way round, both films match for all 12 seconds. With the sides swapped, they split after 8.87 seconds. At 12 seconds the pucks were 28 metres apart.
+**Nearly always, for a while.** We found 38 shifts that were played twice with the same two brains and the same setup. In 36 of them the films match to the centimetre. The other two split after 18 and 22 seconds. In one of those the pucks were 29 metres apart at the end.
 
 | | |
 |---|---|
-| Status | Answered for one start. The [full question](../../CHALLENGE.md#open-questions) needs the game |
+| Status | Answered for one computer and one pair of brains |
 | Checked | Recomputed. Anyone can rerun the script |
-| By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code. The matches were already public |
+| By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code. The matches were played with Codex |
 | Needs the game | No |
 
 ## Why it matters
 
-If every shift were repeatable, one run of a start would tell you everything about that start. It is not. **One run is one sample.** A brain can look better because the puck bounced differently.
+If a shift repeats, two runs that differ in one brain can be compared play by play. When the films part ways, your brain did it. That works for most of a shift, not always for all of it.
 
 ## What we did
 
-Nobody planned this test. The [development run](../../progress/runs/s5-dev.json) and the [5v5 ladder stage](../../progress/runs/ladder-5v5.json) both include D03. They used the same brains, runner, engine, Python and starting state. Only the time limit differs, 30 seconds against 12. The two starter brains do not read the clock.
+The script looks through every published run for shifts with the same brains, runner, engine, starting state and side, and compares the films, which store positions to the centimetre.
 
 ```sh
 python -m research.one_repeat.run
 ```
 
-The script looks for every pair of shifts like this in the published records and compares the films, which store positions to the centimetre. It finds only these two.
-
-| Edge plays | First difference | Pucks 1 m apart | Puck distance at 12 s |
+| Repeats | Length | Shifts | Split |
 |---|--:|--:|--:|
-| Red | 8.87 s | 9.37 s | 28.01 m |
-| Blue | none | never | 0.00 m |
+| 5v5 development against [its planned repeat](../../progress/control.md) | up to 30 s | 12 | 2 |
+| The short ladder against the longer runs, ten formats | 12 s | 26 | 0 |
 
-## What the split looks like
+| Start | First difference | Pucks at the end |
+|---|--:|--:|
+| D01, Edge in blue | 18.03 s | 0.01 m apart |
+| D04, Edge in blue | 21.87 s | 28.91 m apart |
 
-The puck is running along the side boards. At frame 266 the puck and one player's blade each differ by a single centimetre. Half a second later the pucks are a metre apart, and from there it is a different play. Compare [the longer run](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=5&time=8.8) with [the ladder run](https://dalfan4puck.github.io/PHL-Brains/film/ladder-5v5.html?shift=1&time=8.8).
+[Watch D04 twice on one clock](https://dalfan4puck.github.io/PHL-Brains/repeat.html?start=D04&side=1&jump=1). Both runs score 1–1 over the set, and most totals barely move. One extra pass and one shot off the post come from the split alone.
 
 ## Limits
 
-- This is one start and two shifts. It shows that repeats can differ. It does not say how often.
-- We cannot tell what caused the first centimetre. The physics engine, the processor and the time limit are all possible.
+- **A repeat is not a new sample.** Playing the same start again mostly gives the same shift. To learn whether a brain is better you need more starts, not more repeats.
+- One contributor, one computer. A different processor may split earlier.
+- An older release had a pair that split after 8.87 seconds. [Those records](https://github.com/Dalfan4Puck/PHL-Brains/tree/95ed6b7/progress/runs) were replaced when the runs were played again.
 
-**Next:** play Edge against Rush on all six development starts at least five times with the same time limit, and publish how much every number moves.
+**Next:** somebody else plays the development set on their own computer, so we learn whether two machines agree.

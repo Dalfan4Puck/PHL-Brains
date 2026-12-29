@@ -14,22 +14,25 @@ We want real hockey on the way there. Win the puck. Keep it through a turn. Find
 
 ## Where we are
 
-- **One match comparison is public.** Edge and Rush tied 1–1 over 12 shifts. That settles nothing. [What a run can show](BENCHMARK.md#what-a-run-can-show)
-- **We have 24 starts.** A fair answer about goals needs hundreds of shifts, and often thousands.
-- **The same shift can play out differently.** [One start did](research/one_repeat/README.md) after nine seconds.
+- **We have a skater worth building on.** Gather, a learned brain, beat Edge on time in control in 17 of 18 starts of 1v1 with goalies. [Results and limits](examples/GATHER.md)
+- **Full lines are open.** Edge's team outscored Rush's 4–1 over 36 shifts of 5v5. Thirteen of the 18 starts were tied, so that is still too few goals to tell them apart. [What a run can show](BENCHMARK.md#what-a-run-can-show)
+- **Drills can fool you.** Five brains won our old pickup drill because its stick swings from the wrong side. [What went wrong](research/practice_skater/README.md)
 
 ## Milestones
 
+We start with one skater and add people. Each step keeps what the last one won.
+
 | | Milestone | Needs the game | Status |
 |--:|---|---|---|
-| 1 | A drill whose skater and stick behave like the game's | No | In progress |
-| 2 | A brain that wins more pucks than Rush there, on games nobody trained on | No | Open |
-| 3 | A measure that needs far fewer shifts than goals and still follows scoring | No | In progress |
-| 4 | At least 120 new match starts | The owner's recordings | Open |
-| 5 | Edge against Rush, played again by someone else | Yes | Open |
-| 6 | A brain with a [supported](BENCHMARK.md#words-for-a-result) gain in matches | Yes | Open |
-| 7 | The same gain confirmed by a second person on new starts | Yes | Open |
-| 8 | A brain whose team scores more | Yes | Open |
+| 1 | Win more loose pucks than Edge in 1v1 | Yes | **Done.** [Gather](examples/GATHER.md), 18 starts from both sides |
+| 2 | Keep them. Lose far fewer pucks that nobody was taking | Yes | In progress |
+| 3 | Turn a carry into more shots on target, without losing control time | Yes | In progress |
+| 4 | Win loose pucks with teammates on the ice, 2v2 and 5v5 | Yes | In progress |
+| 5 | A practice rink without the game that ranks brains the way the game does | No | In progress |
+| 6 | 120 new match starts | To play them | [List ready](research/more_starts/README.md). Nobody has loaded one |
+| 7 | A [supported](BENCHMARK.md#words-for-a-result) gain in 5v5 | Yes | Open |
+| 8 | The same gain confirmed by a second person on new starts | Yes | Open |
+| 9 | A forward whose team scores more | Yes | Open |
 
 ## Open questions
 
@@ -37,9 +40,10 @@ Nobody owns a question. Say in [the room](https://github.com/Dalfan4Puck/PHL-Bra
 
 | Question | Needs the game | Answered when |
 |---|---|---|
-| How much does a match change when you simply play it again? | Yes | Edge against Rush is played five times on the six development starts, and every number has a spread |
+| How much does a match change when you simply play it again? | Yes | The development starts are played five times and every number has a spread. [One repeat](progress/control.md) matched on 10 of 12 shifts |
 | Do Edge and Rush beat a house player who is left alone? | Yes | `--against house` is published for both, on development starts |
-| Does a drill win carry over to a match? | Yes | A frozen brain that wins the drill has 12 paired shifts next to Edge, good or bad |
+| Why does Gather drop pucks that nobody is taking? | No | You can say which kind of loss is most common on the public films, and a change fixes it in the game |
+| How do you skate to a puck that lies behind the net? | Yes | Both skaters get out of [start D06](https://dalfan4puck.github.io/PHL-Brains/film/pickup-duel.html?shift=11&time=4) without driving into the cage |
 | Can a brain win the puck without copying where the human went? | No | A brain beats Rush on pack 13 in every game slice, and you show one race it lost |
 | Which shots and passes does the tracker still get wrong? | NumPy | A new rule beats [today's 83% and 47%](research/labels/README.md) on games it was not tuned on |
 
@@ -53,6 +57,6 @@ Nobody owns a question. Say in [the room](https://github.com/Dalfan4Puck/PHL-Bra
 | Shoot | Slot and wings, empty net first, then a goalie | More shots on target, closer to the edges, and goals |
 | Defend and recover | 1v1, a player short, 4v4 | Fewer shots against and quicker exits |
 
-[Choose the ice](SANDBOX.md#choose-the-ice) · [What each number means](HOCKEY.md)
+[Compare all ten formats](progress/practice.md) · [Watch a winner get stuck](progress/STRIDE.md) · [Choose the ice](SANDBOX.md#choose-the-ice) · [What each number means](HOCKEY.md)
 
 A skill is worth sharing even if the full line does not improve. Say which one you worked on, and show what got worse.

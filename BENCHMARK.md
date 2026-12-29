@@ -6,13 +6,14 @@
 
 ## The matchup
 
-Each team has one custom forward. The other three skaters and the goalie are the same [house players](guide/house.md) on both sides. **Edge against Rush** is the public baseline. Your brain takes Edge's place and Rush stays.
+Each team has one custom forward. The other three skaters and the goalie are the same [house players](guide/house.md) on both sides. On full lines, **Edge against Rush** is the public baseline. Your brain takes Edge's place and Rush stays. In 1v1, build on Gather and play [against Gather](examples/retrieval/README.md#play-against-a-skater-who-can-also-pick-it-up), which chases every puck.
 
 Every start is a recorded moment. It is played twice with the sides swapped, and both forwards begin with an empty memory. The result is goals for minus goals against over the same starts. Keep full-line, small-team and solo results apart.
 
 | Run | Use it to | Size |
 |---|---|---|
 | Ladder | Find failures in ten formats | 24 attempts, 12 seconds each at most |
+| [Practice](#choose-a-practice-set) | Work on one skill in one or more formats | 6 starts, 12 shifts per format, 30 seconds each at most (12 in solo) |
 | 5v5 development | Work on an idea | 6 starts, 12 shifts, 30 seconds each at most |
 | 5v5 public test | Check a frozen brain once | 18 starts, 36 shifts |
 
@@ -20,13 +21,23 @@ The current setup is Puck B1692 with CTU 0.6a-b1127 and the S5 tuning. B1572 is 
 
 ## What we know today
 
-| Edge against Rush, 12 development shifts | Edge | Rush |
+| Edge against Rush, 5v5 | Development, 12 shifts | Public test, 36 shifts |
 |---|--:|--:|
-| Goals | 1 | 1 |
-| Time in control | 18.2% | 19.1% |
-| Shots on target | 7 | 2 |
+| Goals | 1–1 | 4–1 |
+| Starts won, tied, lost | 1, 4, 1 | 4, 13, 1 |
+| Time in control | 19.7% / 19.1% | 19.4% / 16.8% |
+| Shots on target | 7 / 3 | 7 / 6 |
 
-This is one run, and nobody has repeated it. No other brain has a published match. We do not know yet whether Edge or Rush plays better than a house player left alone.
+That does not settle who is better. [Stride](progress/STRIDE.md) changes one input of Edge and also won 4–1.
+
+| Against Rush, 1v1 with goalies, 36 shifts | Edge | [Gather](examples/GATHER.md) |
+|---|--:|--:|
+| First to the puck, by approach | 33 of 91 | 104 of 126 |
+| Forward in control | 10.1% | 31.5% |
+| Shots on target | 4 of 12 | 4 of 19 |
+| Goals | 1–2 | 1–1 |
+
+Gather's control gain is positive in 17 of 18 starts. Its shots and goals are not better. We do not know yet whether any of these brains plays better than a house player left alone.
 
 ## What a run can show
 
@@ -62,11 +73,11 @@ Choose **one** measure before you run. Report the others next to it.
 
 If another measure clearly got worse, call the result **mixed**. If you look at six measures and report the best one, you will find a false "promising" about one time in four. "Not settled" is a useful answer.
 
-### The same shift can play out differently
+### Repeat the baseline
 
-Start D03 was played twice with the same two brains. With the sides one way round, both runs matched for 12 seconds. With the sides swapped they split after 8.9 seconds, and at 12 seconds the pucks were 28 metres apart. [The two films](research/one_repeat/README.md)
+On one computer the same two brains mostly give the same shift. In [38 published repeats](research/one_repeat/README.md) 36 matched to the centimetre. Two split on their own after 18 and 22 seconds. [One of them](progress/control.md) ended with the pucks 29 metres apart.
 
-One run of a start is one sample. Play your baseline twice before you trust a small difference.
+So when two runs with different brains part ways, look at the moment they split. Usually your brain did it. And playing the same start again is not a new sample. More starts are.
 
 ## Run a comparison
 
@@ -88,6 +99,33 @@ python -m phl_brains evidence series local/edge-dev local/mine-dev --measure con
 
 `match compare` prints both scorecards. `evidence series` compares the two runs start by start and prints the word from the table above. Open `match.brain.html` in both folders and watch the same start from the same side. Check that your brain really changed a decision. A rule can fire and still ask for what the house player wanted anyway.
 
+### Choose a practice set
+
+[The practice table](progress/practice.md) shows how the baseline does in ten formats, six starts each. Read it with Python alone, or play the formats you care about.
+
+```sh
+python -m progress.practice
+python -m progress.practice --play edge --formats 2v2-g 5v5 --out local/reference
+python -m progress.practice --play my-forward.brain.json --formats 2v2-g 5v5 --out local/experiment --compare local/reference
+```
+
+Leave out `--formats` and it plays all 120 shifts. It saves tapes, audits every format and writes `practice.md`. Rush and B1692 are the defaults. For 1v1, use Gather on both sides as the reference and check first touches:
+
+```sh
+python -m progress.practice --formats 1v1-g --play examples/gather.brain.json --against examples/gather.brain.json --out local/even
+python -m progress.practice --formats 1v1-g --play my-forward.brain.json --against examples/gather.brain.json --out local/challenge --compare local/even
+python -m progress.retrieval local/even/1v1-g local/challenge/1v1-g --details
+```
+
+### Look at what changed
+
+```sh
+python -m progress.opportunities local/edge-dev edge my-forward.brain.json
+python -m progress.pairs local/edge-dev local/mine-dev --film local/comparison.html --locate
+```
+
+`opportunities` counts how often your brain would have done something else in the baseline's shoes. A low count means the skill rarely came up. `pairs` puts both runs on one clock, finds the first moment they differ and shows how the result moves when you leave out one start. That range shows how much one play matters. It is not a confidence interval. Add `--repeat` with a second baseline run to see how much changes on its own.
+
 ### Test a frozen brain once
 
 Write down your brain's SHA-256 first. Do not fit or choose anything on the test starts.
@@ -107,7 +145,7 @@ You can repeat all of this with `--against house`. Report each opponent in its o
 - **Then the puck.** Time in control for both teams, and loose time outside completed plays. A good pass should not count as a lost puck.
 - **Then the plays.** Handles, passes and shots, always with the number of chances behind them.
 - **Both players and both teams.** A forward can help through a teammate. A goalie's save says little about the forward's defending.
-- **Compare with people** only on the [same build at 30 Hz](HOCKEY.md#human-range). There is no bonus for matching a median.
+- **Compare with people** only on the [same build at 30 Hz](HOCKEY.md#human-range), best from [similar starts](progress/WINDOWS.md). There is no bonus for matching a median.
 - **Watch one loss.** Look at a start that got worse as closely as one that got better.
 
 ## Publish a result

@@ -28,6 +28,7 @@ class El{
   append(...kids){this.kids.push(...kids)}
   replaceChildren(...kids){this.kids=kids}
   setAttribute(){}
+  removeAttribute(){}
   get classList(){
     const names=this.className.split(" "),drop=n=>names.filter(x=>x!==n);
     const toggle=(n,on)=>{this.className=[...drop(n),...on?[n]:[]].join(" ")};
@@ -39,7 +40,7 @@ const window={PHL_RESULTS:data,addEventListener:(name,f)=>{window[name]=f}};
 const location={href:"http://localhost/"+query};
 const history={pushState:(a,b,link)=>{location.href=link.href}};
 new Function("window","document","location","history","Option",script)(
-  window,{getElementById:$,createElement:()=>new El()},location,history,El);
+  window,{getElementById:$,createElement:()=>new El(),querySelectorAll:()=>[]},location,history,El);
 const go={
   click:id=>$(id).onclick(),
   pick:id=>{$("run").value=id;$("run").onchange()},
@@ -155,13 +156,19 @@ class TestProgress(unittest.TestCase):
 
     def test_featured_run_is_the_most_recent(self):
         def pick(*rows):
-            run = build.featured([dict(id=i, stage=s, date=d) for i, (s, d) in enumerate(rows)])
+            runs = [
+                dict(id=i, stage=s, date=d, mode=mode[0] if mode else "5v5")
+                for i, (s, d, *mode) in enumerate(rows)
+            ]
+            run = build.featured(runs)
             return run and run["id"]
 
         dev, test = "development", "public test"
         self.assertEqual(pick((dev, "2026-12-29"), (dev, "2027-01-02"), (dev, "2026-12-31")), 1)
-        self.assertEqual(pick((dev, "2026-12-29"), (dev, "2026-12-29"), ("ladder", "2027-01-02")), 1)
+        self.assertEqual(pick((dev, "2026-12-29"), (dev, "2026-12-29"), ("ladder", "2027-01-02")), 0)
         self.assertEqual(pick((test, "2026-12-29"), (test, "2026-12-30"), (dev, "2027-01-02")), 1)
+        self.assertEqual(pick((test, "2026-12-29"), (test, "2026-12-30", "1v1-g")), 0)
+        self.assertEqual(pick((dev, "2026-12-29"), (test, "2026-12-30", "1v1-g")), 0)
         self.assertIsNone(pick(("ladder", "2026-12-29")))
 
     def test_long_names_fit_the_chart(self):
@@ -188,13 +195,15 @@ class TestProgress(unittest.TestCase):
         old, new = compile_brain(json.dumps(edge)).digest, compile_brain(brain).digest
         text = (build.DATA / "s5-dev.json").read_text(encoding="utf8")
         coordinates = (build.DATA / "s5-dev.json.gz").read_bytes()
-        rows = [self.rows["s5-dev"], dict(self.rows["s5-dev"], id="newbot-dev", candidate="Newbot")]
+        rows = [self.rows["s5-dev"], dict(self.rows["s5-dev"], id="newbot-dev", candidate="Newbot", date="2027-01-02")]
         with TemporaryDirectory() as folder:
             root = Path(folder)
-            runs, film, home = root / "progress/runs", root / "docs/film", root / "research/new_bot"
+            runs, home = root / "progress/runs", root / "research/new_bot"
             runs.mkdir(parents=True)
             home.mkdir(parents=True)
             (root / "progress/experiments.csv").write_bytes(build.csv_file(rows))
+            plan = [dict(first="s5-dev", second="newbot-dev", repeat="")]
+            (root / "progress/comparisons.csv").write_bytes(build.csv_file(plan))
             for name, content in (("s5-dev", text), ("newbot-dev", text.replace(old, new))):
                 (runs / (name + ".json")).write_text(content, encoding="utf8")
                 (runs / (name + ".json.gz")).write_bytes(coordinates)
@@ -219,7 +228,13 @@ class TestProgress(unittest.TestCase):
                     [["edge", "rush"], ["research/new_bot/new-bot.brain.json", "rush"]],
                 )
                 self.assertIn(">Newbot<", (root / "progress/hockey.svg").read_text(encoding="utf8"))
-                (film / "stale.html").write_bytes(b"film")
+                self.assertEqual([c["page"] for c in data["comparisons"]], ["compare/newbot-dev.html"])
+                (root / "examples").mkdir()
+                (home / "new-bot.brain.json").rename(root / "examples/new-bot.brain.json")
+                self.assertEqual(build.source(new, "Newbot"), "examples/new-bot.brain.json")
+                (root / "examples/new-bot.brain.json").rename(home / "new-bot.brain.json")
+                for kind in ("film", "study", "compare"):
+                    (root / "docs" / kind / "stale.html").write_bytes(b"film")
                 (root / "docs/results.js").write_bytes(b"old")
                 for flags in (["--check"], []):
                     with (
@@ -228,20 +243,48 @@ class TestProgress(unittest.TestCase):
                         self.assertRaises(SystemExit),
                     ):
                         build.main()
-                    self.assertIn("no run: stale.html", said.getvalue())
+                    stale = "no run: compare/stale.html, film/stale.html, study/stale.html."
+                    self.assertIn(stale, " ".join(said.getvalue().split()))
                     self.assertEqual("first: results.js" in said.getvalue(), bool(flags))
                 self.assertEqual(published(), data)
 
     def test_export_matches_the_catalog(self):
         self.assertNotIn("<", (build.SITE / "results.js").read_text(encoding="utf8"))
         payload = published()
-        self.assertEqual(payload["featured"], build.featured(payload["runs"])["id"])
+        front = build.featured(payload["runs"])
+        self.assertEqual((payload["featured"], front["mode"]), (front["id"], "5v5"))
         self.assertEqual([r["id"] for r in payload["runs"]], list(self.rows))
         for r in payload["runs"]:
             key = r["id"]
             doc = compare.read(build.DATA / (key + ".json"))
-            self.assertEqual(build.record(self.rows[key], doc), r)
+            frames = json.loads(gzip.decompress((build.DATA / (key + ".json.gz")).read_bytes()))
+            self.assertEqual(build.record(self.rows[key], doc, frames), r)
             self.assertTrue((build.SITE / "film" / (key + ".html")).is_file())
+            for name in r["entries"]:
+                self.assertTrue(name in ("edge", "rush", "house") or (build.ROOT.parent / name).is_file())
+
+    def test_controls_and_published_comparison_links(self):
+        pairs = published()["comparisons"]
+        self.assertTrue(any(c["first"] == "s5-dev" and c["second"] == "s5-control" for c in pairs))
+        with (build.ROOT / "changes.csv").open(encoding="utf8", newline="") as file:
+            rows = list(csv.DictReader(file))
+        self.assertEqual({r["second"] for r in rows}, {c["second"] for c in pairs})
+        for c in pairs:
+            self.assertTrue((build.SITE / c["page"]).is_file())
+            self.assertTrue((build.ROOT / c["report"]).is_file())
+            first, second = [build.DATA / (c[key] + ".json") for key in ("first", "second")]
+            compare.compare(first, second)
+            measures = [row for row in rows if row["second"] == c["second"]]
+            self.assertTrue(
+                {"margin", "unresolved", "control", "consistency", "quality", "targetShare"}
+                <= {v["measure"] for v in measures}
+            )
+            for x in measures:
+                self.assertLessEqual(int(x["usable"]), int(x["starts"]))
+                if x["change"]:
+                    self.assertAlmostEqual(float(x["change"]), float(x["candidate"]) - float(x["baseline"]))
+                if x["omitLow"]:
+                    self.assertLessEqual(float(x["omitLow"]), float(x["omitHigh"]))
 
     def test_page_has_what_the_script_needs(self):
         page = (build.SITE / "index.html").read_text(encoding="utf8")
@@ -250,6 +293,11 @@ class TestProgress(unittest.TestCase):
         self.assertGreater(len(used), 20)
         self.assertEqual(used - set(re.findall(r'id="(\w+)"', page)), set())
         self.assertIn("releases/tag/replays", page.split("<footer>")[1])
+        shortcuts = re.findall(r'href="\?run=([\w-]+)" data-match="([\w-]+)"', page)
+        self.assertEqual(len(shortcuts), page.count("data-match="))
+        for link, match in shortcuts:
+            self.assertEqual(link, match)
+            self.assertIn(link, self.rows)
 
 
 @unittest.skipUnless(shutil.which("node"), "needs Node")
@@ -258,6 +306,9 @@ class TestPage(unittest.TestCase):
         self.data = dict(published(), featured="s5-dev")
         self.runs = {r["id"]: r for r in self.data["runs"]}
         self.dev, self.solo = self.runs["s5-dev"], self.runs["ladder-1v0"]
+
+    def only(self, *runs):
+        self.data.update(runs=[*runs], comparisons=[])
 
     def visit(self, query="", *steps):
         script = (build.SITE / "bench.js").read_text(encoding="utf8")
@@ -275,10 +326,13 @@ class TestPage(unittest.TestCase):
         labels = dict(self.visit()["labels"])
         self.assertEqual(set(labels), set(self.runs))
         self.assertEqual(len(set(labels.values())), len(labels))
-        self.data["runs"] = [self.dev, self.solo]
+        self.only(self.dev, self.solo)
         self.assertEqual(
             self.visit()["labels"],
-            [["s5-dev", "5v5 · Development · Edge vs Rush"], ["ladder-1v0", "1v0 · carry / slot"]],
+            [
+                ["s5-dev", "5v5 · Development · Edge vs Rush"],
+                ["ladder-1v0", "1v0 · empty net · carry / slot"],
+            ],
         )
         self.data["runs"].append(dict(self.dev, id="rerun"))
         self.data["runs"].append(dict(self.solo, id="newbot-1v0", candidate="Newbot"))
@@ -287,8 +341,8 @@ class TestPage(unittest.TestCase):
             [
                 ["s5-dev", "5v5 · Development · Edge vs Rush · s5-dev"],
                 ["rerun", "5v5 · Development · Edge vs Rush · rerun"],
-                ["ladder-1v0", "1v0 · carry / slot · Edge vs Rush"],
-                ["newbot-1v0", "1v0 · carry / slot · Newbot vs Rush"],
+                ["ladder-1v0", "1v0 · empty net · carry / slot · Edge vs Rush"],
+                ["newbot-1v0", "1v0 · empty net · carry / slot · Newbot vs Rush"],
             ],
         )
 
@@ -308,22 +362,29 @@ class TestPage(unittest.TestCase):
 
     def test_shots_at_one_spot_are_both_visible(self):
         marks = self.visit()["marks"]
-        self.assertEqual(len(marks), 9)
+        self.assertEqual(len(marks), sum(t["targets"] for t in self.dev["teams"]))
         pair = [m for m in marks if "D02 · 0.74 s" in m[0]]
         self.assertEqual(pair[0][1:3], pair[1][1:3])
         self.assertEqual([m[3] for m in pair], ["-7px", "7px"])
         self.assertEqual({m[3] for m in marks if m not in pair}, {"0px"})
         # In this run the two shots are 9 mm apart. The left one moves left.
         for shots in (self.solo["shots"], self.solo["shots"][::-1]):
-            self.data["runs"] = [dict(self.solo, shots=shots)]
+            self.only(dict(self.solo, shots=shots))
             marks = sorted(self.visit()["marks"], key=lambda m: float(m[1].rstrip("%")))
             self.assertEqual([m[3] for m in marks], ["-7px", "7px"])
+        # Here three shots fall within 4 cm of each other.
+        self.only(self.runs["skills-1v0-g"])
+        marks = sorted(self.visit()["marks"], key=lambda m: float(m[1].rstrip("%")))
+        self.assertEqual([m[3] for m in marks], ["-14px", "0px", "14px"])
 
     def test_setup_guide_and_brains_are_linked(self):
         main = "https://github.com/Dalfan4Puck/PHL-Brains/blob/main/"
         self.assertEqual(self.visit()["links"], [main + "SANDBOX.md"])
+        for run, name in (("stride-dev", "stride"), ("pickup-duel", "gather")):
+            links = self.visit("?run=" + run)["links"]
+            self.assertEqual(links, [main + "SANDBOX.md", f"{main}examples/{name}.brain.json"])
         path = "research/new_bot/new-bot.brain.json"
-        self.data["runs"] = [dict(self.dev, entries=[path, "rush"])]
+        self.only(dict(self.dev, entries=[path, "rush"]))
         page = self.visit()
         self.assertEqual(page["links"], [main + "SANDBOX.md", main + path])
         self.assertIn(path, page["details"])
