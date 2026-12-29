@@ -145,6 +145,25 @@ def me(a, part):
 NEEDED = "Python 3.11 to 3.13 with NumPy 2.3.5 and PyTorch 2.11.0 for CUDA, the one of examples/drive/TRAIN.md. The Python of SANDBOX.md has PyTorch for the processor only"
 
 
+def lonely(a):
+    """True if the public recordings have to be fetched and github.com does not answer. Many tools run commands without a network."""
+    if a.smoke or a.packs or len(list(a.lessons.glob("G[0-9]*.npz"))) >= FEW or list((ROOT / "local" / "replays").glob("phl-*.zip")):
+        return False
+    from urllib.request import Request, urlopen
+
+    from phl_brains.challenge.archive import RELEASE, catalog
+
+    where = RELEASE + catalog()["packs"][8]["file"]
+    for _ in range(3):
+        try:
+            with urlopen(Request(where, headers={"Range": "bytes=0-0", "User-Agent": "PHL-Brains"}), timeout=20) as answer:
+                return not answer.read(1)
+        except Exception as e:
+            say(f"  github.com does not answer: {type(e).__name__} {e}")
+            time.sleep(3)
+    return True
+
+
 def check(a):
     """Is everything there? Then three steps of learning on the card."""
     (a.folder / "found-check.json").unlink(missing_ok=True)
@@ -158,6 +177,9 @@ def check(a):
     if found.get("card_free_gb", 99) < 4 and not (a.smoke or a.allow_cpu):
         raise Halt(f"NOTHING WAS STARTED. Other programs hold the graphics card, only {found['card_free_gb']} GB of its memory are free, and learning needs 4 or more. "
                    "Close them and type the same line again")
+    if lonely(a):
+        raise Halt("NOTHING WAS STARTED. github.com cannot be reached from this window, and the lessons need 1.3 GB of public recordings from there. "
+                   "Allow this command to use the network, or name a folder that has the packs with --packs")
     trouble.append(run(a, "1-smoke", ["research.brain.learn", "--smoke", "--out", f"{a.shown}/smoke", "--memory-gb", a.memory_gb], LIMIT["check"]))
     return dict(state="failed" if any(trouble) else "done", trouble=trouble, **found)
 
@@ -252,7 +274,8 @@ def answers(a):
 
 
 def pack(a):
-    (a.folder / "found-pack.json").unlink(missing_ok=True)
+    for old in ("SUMMARY.md", "found-pack.json"):
+        (a.folder / old).unlink(missing_ok=True)
     trouble = [run(a, "8-pack", me(a, "pack"), LIMIT["pack"])]
     return dict(state="failed" if any(trouble) else "done", trouble=trouble, **read(a.folder / "found-pack.json"))
 
@@ -424,6 +447,9 @@ FORECAST = (("goals with 4 or 3 against 1", "1", "0 to 2"), ("shots there", "5",
             ("key held and no progress, s a minute for each skater", "5", "2 to 10"), ("goals in all 56 shifts", "1-3", "0 to 3 - 1 to 7"))
 
 
+FRESH = "D01", "D02"                            # no lesson begins there, see HELD in corpus.py
+
+
 def came(rows):
     """The same seven numbers from the shifts that were played."""
     def pick(names, *men):
@@ -432,13 +458,17 @@ def came(rows):
     def minutes(group):
         return max(sum(r["frames"] for r in group) / 1800, 1e-9)
 
+    def goals(group):
+        return f"{sum(r['mine']['gf'] for r in group)}-{sum(r['mine']['ga'] for r in group)}"
+
     def puck(group):
         return f"{sum(r['mine']['controlTicks'] for r in group) / 100 / minutes(group):.1f}" if group else "not played"
 
     many, one = pick(("4v1", "3v1"), 3, 4), pick(("4v1", "3v1"), 1)
     men = sum((4 if r["lineup"] == "5v5" else int(r["lineup"][2 * r["side"]])) * r["frames"] / 1800 for r in rows)
     return (str(sum(r["mine"]["gf"] for r in many)), str(sum(r["mine"]["shots"] for r in many)), puck(many), puck(one), puck(pick(("5v5",))),
-            f"{sum(r['mine']['jam'] for r in rows) / max(men, 1e-9):.1f}", f"{sum(r['mine']['gf'] for r in rows)}-{sum(r['mine']['ga'] for r in rows)}")
+            f"{sum(r['mine']['jam'] for r in rows) / max(men, 1e-9):.1f}",
+            f"{goals(rows)}, from D01 and D02 {goals([r for r in rows if r['start'] in FRESH])}, from the others {goals([r for r in rows if r['start'] not in FRESH])}")
 
 
 def about(path):
@@ -495,7 +525,7 @@ def summary(a, names):
         yield (("exam: the brain" if newest(a) else "exam: A BRAIN THAT KNOWS NOTHING")
                + f" in every place of its side against the house player. One decision for a line takes {ms[len(ms) // 2]:.1f} ms")
         yield "In brackets the house player in our place in the same shifts, but against Gather (1v1) or a line with Cradle Lines. We meet the plain house player"
-        new, seen = ([r for r in rows if (r["start"] in ("D01", "D02")) == is_new] for is_new in (True, False))
+        new, seen = ([r for r in rows if (r["start"] in FRESH) == is_new] for is_new in (True, False))
         yield from exam.lines(new, base)
         if seen:
             yield "The same from D03 to D06. Lessons of other bots begin there, so these starts are not new to him. No lesson begins at D01 or D02"
@@ -652,12 +682,17 @@ def main():
                 say("Stopped. The same line goes on from here")
                 raise SystemExit(1) from None
             except Halt as e:
-                say(str(e))
+                print(clean(f"SUMMARY {e}", names), flush=True)
                 raise SystemExit(1) from None
             except Exception:
                 out = dict(state="failed", trouble=[traceback.format_exc()])
             out.update(fresh=True, minutes=round((time.monotonic() - begin) / 60, 1), trouble=[t for t in out.get("trouble", []) if t])
-            write(path, out)
+            try:
+                write(path, out)
+            except OSError as e:
+                print(f"SUMMARY the disk is full or cannot be written ({shutil.disk_usage(a.folder).free / 1e9:.1f} GB free): {e.strerror}. "
+                      "Make room and type the same line again, nothing is lost", flush=True)
+                raise SystemExit(1) from None
             say(f"{k} {name}: {out['state']} after {out['minutes']:.0f} min" + "".join(f"\n      {clean(t, names)[:400]}" for t in out["trouble"]))
         done[name] = out
         if name == "check":
@@ -669,6 +704,8 @@ def main():
     for line in tail(a.folder / "SUMMARY.md", 45, "SUMMARY") or plain:
         print(line, flush=True)
     held.close()
+    if a.smoke:                                 # a small run is a test, so every part has to work
+        return 0 if all(r["state"] == "done" for r in done.values()) else 1
     return 0 if done["exam"]["state"] in ("done", "partly") else 1
 
 
