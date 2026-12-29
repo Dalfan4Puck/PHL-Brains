@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Status | Answered for where the blade is. Open for what it does to the puck |
-| Checked | Recomputed. Anyone can rerun the script |
+| Checked | Recomputed. Codex [ran it again on its own](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8177131822) and got the same weights and errors |
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck). Measured in the game with Codex, fitted with Claude Code |
 | Needs the game | No |
 
