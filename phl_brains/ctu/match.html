@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>PHL Brains · Match review</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--ink:#eff6ff;--muted:#adbed5;--bg:#0b1423;--card:#142137;--line:#2c3c56;--mint:#62e2bb;--red:#ff7989;--blue:#73b7ff}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1350px;margin:0 auto;padding:24px clamp(12px,3.2vw,50px) 45px}
+header,.row,.key,.nav,.buttons,.line{display:flex;align-items:center;gap:12px}
+header,.row,.line{justify-content:space-between;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:clamp(22px,3vw,30px);letter-spacing:-.7px}h2{font-size:16px}
+.eyebrow{font-size:11px;color:var(--mint);font-weight:800;letter-spacing:1.7px;text-transform:uppercase}
+small,#series,#clock,.key,footer{font-size:13px;color:var(--muted)}
+#series{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#series strong{color:var(--ink);font-size:24px}
+#numbers{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0}
+.stat,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.stat b{display:block;font-size:22px;line-height:1.35}.stat span{color:var(--muted);font-size:13px}.stat b i{font-style:normal;font-weight:400;color:var(--muted);font-size:15px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+button,select{padding:8px 11px;border:1px solid #3d516f;border-radius:8px;color:var(--ink);background:#1e2f48;font:inherit;font-weight:600;font-size:13px;cursor:pointer}
+button:hover,select:hover{border-color:var(--mint)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}#play{color:#072117;background:var(--mint);border-color:var(--mint);min-width:76px}
+.nav{gap:6px;flex-wrap:wrap}.nav select{max-width:100%}
+#shift{color:#fff;font-weight:700}#ice{display:block;width:100%;margin:16px 0;aspect-ratio:99/51}
+.key{flex-wrap:wrap;gap:8px 18px}.key b{font-weight:600}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.red{color:var(--red)}.blue{color:var(--blue)}#bar{width:100%;accent-color:var(--mint);margin:15px 0}
+.buttons{gap:7px;flex-wrap:wrap}#clock{font-family:ui-monospace,monospace}
+#list{max-height:390px;overflow:auto;margin-top:8px}#list button{display:grid;width:100%;text-align:left;grid-template-columns:50px 1fr;gap:5px;border:0;background:none;padding:11px 6px;font-weight:500;border-bottom:1px solid var(--line);border-radius:0}
+#list button:hover,#list button.active{background:#233a54}#list button.active{box-shadow:inset 3px 0 var(--mint)}
+time{font-size:12px;color:var(--mint)}.line{padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+#detail{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;min-height:35px}#filter{width:100%;margin:10px 0 4px}
+#who{margin:20px 0 6px}#total,#game,#summary{margin-top:15px}#maps{display:grid;grid-template-columns:1fr 1fr;gap:30px;text-align:center;font-weight:600;padding:15px 5px 0}
+.net{background-color:#0d1a2f;background-image:linear-gradient(to top,#ffffff16 1px,transparent 1px),linear-gradient(to right,#ffffff16 1px,transparent 1px);background-size:10% 20%;max-width:430px;aspect-ratio:2.14;position:relative;margin:10px auto;border:3px solid #d4deec;border-radius:10px 10px 0 0;border-bottom:1px solid #788fa8}
+.net:before{content:"";position:absolute;inset:33.3% 16.6% 0;background-color:#31455e80}
+.net button{position:absolute;transform:translate(-50%,50%);border-radius:50%;width:14px;height:14px;padding:0;background:#65e4c5;border:1px solid #0d1a2f}
+.net button:hover,.net button:focus{z-index:3;outline:2px solid white}.net button.saved{background:#ffbd61}
+#game small,#total small{display:block;margin-bottom:8px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+footer{margin-top:18px;overflow-wrap:anywhere}kbd{font-family:inherit;border:1px solid #405574;border-radius:4px;padding:1px 5px}
+@media(max-width:980px){.grid{grid-template-columns:1fr}#list{max-height:230px}.stat{padding:12px}}
+@media(max-width:680px){#maps{grid-template-columns:1fr;gap:14px}#game table{font-size:12px;overflow-wrap:anywhere}#game td:first-child,#game th:first-child{max-width:110px}#game td:last-child{max-width:100px}#numbers{grid-template-columns:repeat(2,1fr);gap:8px;margin:16px 0}.card{padding:10px}.stat b{font-size:19px}.buttons{gap:5px}.buttons button,.buttons select{padding:7px}main{padding-top:14px}.nav{width:100%}#pick{flex:1;min-width:80px;width:140px}.key{gap:6px 10px}#clock{font-size:12px}.line,table{font-size:13px}td,th{padding:6px 2px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><div class="eyebrow">PHL Brains &nbsp; / &nbsp; <span id="format"></span> film room</div><h1>Match review</h1><small id="context"></small></div>
+  <div id="series">Candidate <strong id="score"></strong> <span id="versus">Opponent</span></div>
+</header>
+<div id="numbers"></div>
+<div class="grid">
+ <section class="card" aria-label="Rink replay">
+  <div class="row"><div class="nav"><button id="prev" aria-label="Previous shift">←</button><select id="pick" aria-label="Select shift"></select><button id="next" aria-label="Next shift">→</button></div><span id="shift"></span></div>
+  <canvas id="ice" width="1980" height="1020" aria-label="Top-down replay showing the puck, bodies and blades of each active player"></canvas>
+  <div class="row"><div class="key"><b id="home"></b><b id="away"></b><span>F Forward · D Defense · G Goalie</span></div><span id="clock"></span></div>
+  <input id="bar" aria-label="Seek in shift" type="range" min="0" step="1" value="0">
+  <div class="row"><div class="buttons"><button id="play">Play</button><button id="left" aria-label="Previous frame">−1</button><button id="right" aria-label="Next frame">+1</button><select id="speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div><small>Use <kbd>Space</kbd> to play and <kbd>←</kbd> <kbd>→</kbd> to step</small></div>
+  <div id="detail"></div>
+ </section>
+ <aside class="card">
+  <h2>Review a play</h2><small>Jump to one second before the event.</small>
+  <select id="filter" aria-label="Filter plays">
+   <option value="all">All plays</option><option value="self">Candidate only</option><option value="turnover">Turnovers and loose pucks</option><option value="handle">Stickhandling</option><option value="shot">Shots and placement</option><option value="release">Hard releases</option><option value="transfer">Teammate transfers</option>
+  </select>
+  <div id="list"></div>
+  <h2 id="who">Candidate this shift</h2>
+  <div id="stats"></div>
+ </aside>
+</div>
+<section id="total" class="card"><h2>Shot placement</h2>
+<small>Looking toward the attacking net. Dots mark goals, crossings and estimated on-target saves. Select a shot to review the play.</small>
+<div id="maps"></div></section>
+<section id="game" class="card"><h2>How the game flowed</h2>
+<small id="explain"></small>
+<table><thead><tr id="legend"><th>Replay measure · 30 Hz</th><th>A</th><th>B</th></tr></thead><tbody id="compare"></tbody></table>
+</section>
+<section id="summary" class="card"><h2>Contact and shot detail · 100 Hz</h2>
+<small>Series totals. Control and handling refer to the two custom forwards unless marked team.</small>
+<table><thead><tr><th>Measure</th><th>Candidate</th><th id="rival">Opponent</th></tr></thead><tbody id="totals"></tbody></table></section>
+<footer id="notes"></footer>
+</main>
+<script type="application/json" id="data">__MATCH_DATA__</script>
+<script>
+"use strict";
+const by=id=>document.getElementById(id), el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
+const {spec,summary,legs,movies}=JSON.parse(by("data").textContent);
+const ctx=by("ice").getContext("2d"),sec=n=>(n/100).toFixed(2)+"s";
+const ratio=(n,d)=>d?n+"/"+d+" · "+Math.round(100*n/d)+"%":"—";
+let idx=0,pos=0,playing=false,last=0,events=[],leg,movie,actor;
+const solo=spec.solo, opponent=solo?"Baseline":"Opponent";
+by("format").textContent=spec.mode;
+by("rival").textContent=by("versus").textContent=opponent;
+by("context").textContent=spec.game+" · CTU "+spec.ctu+" S5 · "+legs.length+" shifts · "+summary.seconds.toFixed(1)+"s in play";
+by("score").textContent=summary.goals.join(" – ");
+const metric=[
+ [solo?"Contact control":"Share of team control",a=>a.controlShare===null?"—":(a.controlShare*100).toFixed(1)+"%",true],
+ ["Forward control",a=>sec(a.controlTicks)],
+ ["Kept after blade move",a=>ratio(a.keptMoves,a.moves)],
+ ["Turnovers",a=>a.turnovers],
+ ["Control under pressure",a=>sec(a.pressureTicks)],
+ ["Held one second",a=>ratio(a.retained,a.retentionChances)],
+ ["Held under pressure",a=>ratio(a.pressureRetained,a.pressureChances)],
+ ["Kept after pressured move",a=>ratio(a.keptPressuredMoves,a.pressuredMoves)],
+ ["Longest carry",a=>sec(a.longestTicks)],
+ ["Best handling sequence",a=>a.longestSequence],
+ ["Team releases toward net",a=>a.toward,true],
+ ["Shots on target",a=>ratio(a.targets,a.shots),true],
+ ["Team edge or high",a=>ratio(a.placed,a.targets),true],
+ ["Team high corners",a=>a.corners,true],
+ ["Team on target from 8+ m",a=>a.longTargets,true],
+ ["Team clean transfers",a=>a.transfers,true]
+];
+metric.forEach(([title,fmt,team],i)=>{
+ if(solo && /transfers|pressure/i.test(title))return;
+ const [a,b]=(team?summary.teams:summary.forwards).map(fmt), row=el("tr","");
+ [title,a,b].forEach(v=>row.append(el("td",v)));by("totals").append(row);
+ if([0,1,2,11].includes(i)){const s=el("div","");s.className="stat";const q=el("b",a);q.append(el("i","   /   "+b));s.append(el("span",title),q);by("numbers").append(s)}
+});
+by("notes").textContent="Measured 30 Hz positions from the local 100 Hz simulation. A ring marks the featured forward. Green dots show scoring-plane arrivals. Gold dots use the last trajectory before keeper contact. Handling is measured after substantial blade motion. A dash means no opportunities. The first number is the candidate.  Candidate "+spec.brains[0]+" · "+opponent+" "+spec.brains[1];
+const clr=["#d4324e","#176dcc"];
+function line(x,y,u,v,color,w=.12){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke()}
+function dot(x,y,r,color,stroke,w=.1){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();if(stroke){ctx.lineWidth=w;ctx.strokeStyle=stroke;ctx.stroke()}}
+function rink(){
+ ctx.clearRect(-49.5,-25.5,99,51);ctx.beginPath();ctx.roundRect(-46.5,-22.5,93,45,13.5);
+ ctx.fillStyle="#f4faff";ctx.fill();ctx.strokeStyle="#a5b9cc";ctx.lineWidth=.38;ctx.stroke();
+ ctx.save();ctx.clip();line(0,-23,0,23,"#e397a8",.28);dot(0,0,4.5,"#eaf4fc","#81b2d9",.16);dot(0,0,.28,"#81b2d9");
+ for(const sign of [-1,1]){
+  const g=40.259*sign;
+  line(sign*14,-23,sign*14,23,"#83b5e1",.38);line(g,-23,g,23,"#df8299",.12);
+  for(const d of [-1,1]){dot(31*sign,d*10,4.6,"#f4faff","#ecb2b7",.13); dot(31*sign,d*10,.35,"#e8acb1");dot(11*sign,d*10,.3,"#e8acb1")}
+  ctx.beginPath();ctx.arc(g,0,3,sign>0?Math.PI/2:-Math.PI/2,sign>0?Math.PI*1.5:Math.PI/2);
+  ctx.closePath();ctx.fillStyle="#b9d9f1";ctx.fill();
+  ctx.beginPath();ctx.roundRect(sign>0?g:g-2,-1.72,2,3.44,.45);
+  ctx.fillStyle="#d2dce4";ctx.fill();ctx.strokeStyle="#bb344e";ctx.lineWidth=.24;ctx.stroke()
+ }
+ ctx.restore();
+}
+function draw(){
+ const i=Math.min(Math.round(pos),movie.length-1), f=movie[i];
+ ctx.setTransform(20,0,0,20,990,510);rink();
+ ctx.lineCap="round";
+ for(let k=Math.max(i-15,1);k<=i;k++){
+  const p=movie[k-1],q=movie[k];line(p[2]/100,p[0]/100,q[2]/100,q[0]/100,"rgba(244,145,16,"+(.8*(1-(i-k)/16))+")",.24)
+ }
+ const actors=Array.from({length:10},(_,a)=>a).filter(a=>leg.roles[a]).sort((a,b)=>Number(a===actor)-Number(b===actor));
+ for(const a of actors){const j=3+a*4,x=f[j+1]/100,y=f[j]/100,u=f[j+3]/100,v=f[j+2]/100;
+  line(x,y,u,v,"#293e56",.19);dot(u,v,.25,clr[+(a>=5)],"#14233b",.07)}
+ for(const a of actors){
+  const j=3+a*4,x=f[j+1]/100,y=f[j]/100,kind=a%5;
+  if(a===actor)dot(x,y,1.7,"#0b455a","#5cdbb3",.32);
+  dot(x,y,kind===0?1.21:.99,clr[+(a>=5)],"#fff",.2);
+  ctx.fillStyle="white";ctx.font="bold 1.35px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(kind===0?label(a):["","F","D","G"][leg.roles[a]],x,y+.05)
+ }
+ dot(f[2]/100,f[0]/100,.62,"#08121d","#ffbd39",.22);
+ by("clock").textContent=(i/30).toFixed(2)+" / "+(leg.frames/30).toFixed(2)+" s";by("bar").value=i;
+ const t=i*100/30, now=leg.events.filter(e=>e.event==="carry" && e.tick<=t && e.end>t)[0];
+ by("detail").textContent=i===leg.frames?by("shift").textContent:now?
+  label(now.actor)+" in control · "+sec(Math.round(t-now.tick))+" into carry":"No confirmed carry";
+ for (const [b,e] of events)b.classList.toggle("active",t>=e.at && t<e.at+30);
+}
+function label(a){return a===actor?(solo&&idx%2?"B":"A"):a%5===0?"B":(a>=5?"Blue ":"Red ")+["","F","D","G"][leg.roles[a]]+(a%5)}
+function seek(i){pos=Math.max(0,Math.min(leg.frames,i));draw()}
+function setPlay(on){if(on&&pos>=leg.frames)pos=0;playing=on;by("play").textContent=on?"Pause":"Play";last=performance.now()}
+function advance(time){if(playing){
+ pos=Math.min(leg.frames,pos+Math.max(0,Math.min(150,time-last))*.03*Number(by("speed").value));last=time;
+ draw();if(pos>=leg.frames)setPlay(false)}
+ requestAnimationFrame(advance)}
+function list(){
+ const filter=by("filter").value;by("list").replaceChildren();events=[];
+ const options=[];
+ for (const e of leg.events){
+  const lost=["loose","turnover"].includes(e.outcome), carry=e.event==="carry";
+  if(filter==="self" && e.actor!==actor && e.receiver!==actor)continue;
+  if(filter==="turnover" && !lost)continue;
+  if(filter==="all" && e.event==="handle")continue;
+  if(!["turnover","self","all"].includes(filter) && e.event!==filter)continue;
+  const desc=carry?"carry "+sec(e.end-e.tick)+" · "+e.outcome:e.event==="handle"?(e.kept?"kept the puck":"lost control after move"):
+    e.event==="shot"?shotText(e):e.event==="transfer"?"transfer to "+label(e.receiver):(e.toward?"toward net":"release")+" · "+e.speed.toFixed(1)+" m/s";
+  options.push({at:filter==="turnover"?e.end:e.tick,text:label(e.actor)+" · "+desc})
+ }
+ if(leg.goal && filter==="all")options.push({at:leg.physics.ticks-1,text:by("shift").textContent});
+ for(const e of options.sort((a,b)=>a.at-b.at)){
+  const button=el("button","");button.append(el("time",sec(e.at)),el("span",e.text));
+  button.onclick=()=>{seek(Math.round(e.at*.3)-30);setPlay(true)};
+  by("list").append(button);events.push([button,e])
+ }
+ if(!events.length)by("list").append(el("small","No matching plays in this shift."));
+ by("list").scrollTop=0;draw()
+}
+function choose(j){
+ idx=j;leg=legs[j];movie=movies[j];actor=solo?0:(j%2)*5;pos=0;setPlay(false);
+ by("prev").disabled=j===0;by("next").disabled=j===legs.length-1;by("pick").value=j;by("bar").max=leg.frames;
+ by("shift").textContent=!leg.goal?"No goal":(leg.goal===(actor===0?1:-1)?"Goal for candidate team":"Goal against candidate team");
+ by("home").className=actor===0?"red":"blue";by("away").className=actor===0?"blue":"red";
+ by("home").textContent="A · Candidate "+(actor===0?"→":"←");by("away").textContent="B · Opponent "+(actor===0?"←":"→");
+ by("who").textContent=solo&&j%2?"Baseline this attempt":"Candidate this shift";
+ if(solo){
+  by("home").textContent=(j%2?"B · Baseline":"A · Candidate")+" →";
+  by("away").textContent=leg.roles[9]?"House goalie":"Empty net";
+  by("shift").textContent=leg.goal===1?"Goal":leg.goal===-1?"Own goal":"No goal";
+ }
+ by("stats").replaceChildren();
+ for(const k of (solo?[1,2,8,11]:[1,4,2,3])){const [title,fmt]=metric[k],r=el("div","");r.className="line";r.append(el("span",title),el("strong",fmt(leg.metrics[actor])));by("stats").append(r)}
+ list()
+}
+legs.forEach((l,j)=>by("pick").add(new Option(l.start+" · "+l.kind+(solo?(j%2?" · B":" · A"):" · A "+(j%2?"blue":"red")),j)));
+by("pick").onchange=()=>choose(Number(by("pick").value));by("prev").onclick=()=>choose(idx-1);by("next").onclick=()=>choose(idx+1);
+by("filter").onchange=list;by("bar").oninput=()=>{setPlay(false);seek(Number(by("bar").value))};
+by("play").onclick=()=>setPlay(!playing);by("left").onclick=()=>{setPlay(false);seek(Math.round(pos)-1)};by("right").onclick=()=>{setPlay(false);seek(Math.round(pos)+1)};
+document.onkeydown=e=>{
+ if(["SELECT","INPUT"].includes(e.target.tagName)||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.code==="Space"&&e.target.tagName!=="BUTTON"){e.preventDefault();setPlay(!playing)}
+ if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();setPlay(false);seek(Math.round(pos)+(e.key==="ArrowRight"?1:-1))}};
+function shotText(e){
+ const spot=e.corner?"high corner":e.placed?"edge or high":e.onTarget?"on target":e.result==="timeout"?"clock expired":"no target";
+ return e.result+" · "+spot+" · "+e.depth.toFixed(1)+" m out · "+e.speed.toFixed(1)+" m/s"
+}
+function maps(){
+ for(let s=0;s<2;s++){
+  const team=summary.teams[s], box=el("div",(s?"B · "+opponent:"A · Candidate")+" team");
+  const net=el("div","");net.className="net";box.append(net);
+  legs.forEach((l,j)=>l.events.forEach(e=>{
+   if(e.event!=="shot"||!e.onTarget||!e.xy||((j%2)^(Number(e.actor>=5)))!==s)return;
+   const point=el("button","");
+   point.title=l.start+" · "+sec(e.tick)+" · "+shotText(e);point.setAttribute("aria-label",point.title);
+   point.style.left=(50+(e.actor>=5?-1:1)*e.xy[0]/3.4382*100)+"%";
+   point.style.bottom=(100*e.xy[1]/1.6039)+"%";
+   if(e.result==="keeper")point.className="saved";
+   point.onclick=()=>{
+    by("filter").value="shot";choose(j);seek(Math.round(e.tick*.3)-30);
+    by("ice").scrollIntoView({block:"center"});setPlay(true)
+   };
+   net.append(point)
+  }));
+  box.append(el("small",team.targets+" on target from "+team.shots+" attempts · "+team.placed+" edge or high"));by("maps").append(box)
+ }
+}
+function flow(){
+ const ref=summary.human;
+ by("explain").textContent="The second row sets aside completed pass flights and hard shots that get on frame. Rates are per team. "+(ref?"Compare with the median and middle half of "+ref.games+" PHL games on "+spec.game+". Human estimates use the same sampling and thresholds.":"Human 5v5 ranges apply only to full lines.");
+ if(ref)by("legend").append(el("th","PHL median [middle half]"));
+ for(const [key,title,isPct] of [
+  ["free","No clear control",1],["unresolved","Loose outside completed plays",1],["control","In control",1],["keptControl","Carries lasting 1 s",1],
+  ["passesPerMinute","Completed passes / min"],["keptPerMinute","Retained handles / min"],
+  ["keptPerControl","Retained / 10 s in control"],["consistency","Kept after a handle",1],
+  ["attemptsPerMinute","Hard attempts / min"],["targetsPerMinute","On-frame paths / min"],
+  ["onFrame","On frame / attempt",1],["placedPerMinute","Edge or high / min"],["placement","Edge or high / on frame",1],
+  ["cornersPerMinute","High corners / min"],["rangePerMinute","On frame from 8+ m / min"]]){
+  if(solo&&key==="passesPerMinute")continue;
+  const tr=el("tr",""),fmt=x=>x===null?"—":isPct?(100*x).toFixed(1)+"%":x.toFixed(2);
+  tr.append(el("td",title),...summary.common.map(v=>el("td",fmt(v.rates[key]))));
+  if(ref){const r=ref.ranges[key];tr.append(el("td",fmt(r.median)+" ["+fmt(r.p25)+"–"+fmt(r.p75)+"]"))}
+  by("compare").append(tr)
+ }
+}
+flow();maps();choose(0);requestAnimationFrame(advance);
+</script>
+</body>
+</html>

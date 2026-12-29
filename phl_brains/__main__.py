@@ -2,6 +2,7 @@
 from argparse import ArgumentParser
 from importlib.resources import files
 from pathlib import Path
+import gzip
 import json
 import sys
 
@@ -60,8 +61,12 @@ def main(argv=None):
     p.add_argument("--pack", type=int, nargs="+", help="Download one or more numbered packs")
     p.add_argument("--dir", type=Path, default=Path("local/replays"))
     p.add_argument("--list", action="store_true", help="List full-match packs without downloading")
+    from .ctu import cli as match
+    match.register(commands)
     args = parser.parse_args(argv)
     try:
+        if args.cmd == "match":
+            return match.run(args)
         if args.cmd == "bench":
             from .challenge.bench import display, evaluate
             result = evaluate(load(args.path) if args.path else None, args.split,
@@ -100,7 +105,7 @@ def main(argv=None):
                 print(f"{name:17}", " ".join(f"{v:7.2f}" for v in result.controls.values()), result.fired)
         elif args.cmd == "replay":
             memory = (0.,) * MEMORY
-            with args.log.open("rb") as stream:
+            with (gzip.open(args.log, "rb") if args.log.suffix == ".gz" else args.log.open("rb")) as stream:
                 for tick, observation in enumerate(observations(stream)):
                     result = brain.step(observation, memory)
                     memory = result.memory
@@ -108,7 +113,7 @@ def main(argv=None):
                                           assigned=sorted(result.assigned))))
         elif args.cmd == "compare":
             previous = load(args.against)
-            with args.log.open("rb") as stream:
+            with (gzip.open(args.log, "rb") if args.log.suffix == ".gz" else args.log.open("rb")) as stream:
                 review = compare(previous, brain, stream)
             print(f"{previous.name} -> {brain.name} | {review['changed']} of {review['ticks']} decisions differ")
             print(" ".join(f"{k}={v}" for k, v in review["counts"].items() if v) or "Same requests")

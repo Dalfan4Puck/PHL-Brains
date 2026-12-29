@@ -4,12 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "phl-brains"
-version = "0.3.0"
-description = "Train and benchmark a Puck hockey skater with real PHL replays"
+version = "0.4.0"
+description = "Train and test Puck skaters using human PHL replays and local CTU matches"
 readme = "README.md"
 license = {file = "LICENSE"}
 requires-python = ">=3.10"
 dependencies = []
+
+[project.optional-dependencies]
+replays = ["numpy==2.3.5"]
+match = ["numpy==2.3.5", "torch==2.11.0"]
 
 [project.scripts]
 phl-brains = "phl_brains.__main__:main"
@@ -20,3 +24,4 @@ include = ["phl_brains*"]
 [tool.setuptools.package-data]
 phl_brains = ["starters/*.brain.json", "ice/manifest.json", "ice/E*.jsonl.gz",
               "ice/matches.json", "challenge/viewer.html"]
+"phl_brains.ctu" = ["*.npz", "humans.json", "match.html", "host/*.cs", "host/*.csproj", "roster/layout.json"]

@@ -2,6 +2,6 @@
 from .runtime import Brain, BrainError, Result, compile_brain, parse_json
 from .sensors import BUTTONS, CONTROLS, FIELDS, FORMAT, LIMIT, MEMORY, blank
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 __all__ = ["Brain", "BrainError", "Result", "compile_brain", "parse_json",
            "BUTTONS", "CONTROLS", "FIELDS", "FORMAT", "LIMIT", "MEMORY", "blank"]

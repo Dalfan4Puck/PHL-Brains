@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <Managed>$(GameDir)\Puck_Data\Managed</Managed>
+    <AssemblyName>LeagueIce</AssemblyName>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Lineup.cs;Rink.cs;Edgework.cs;GoalFrame.cs;Timing.cs;Tuning.cs"/>
+    <GameLib Include="$(Managed)\Puck*.dll;$(Managed)\Unity*.dll;$(Managed)\DOTween.dll;$(Managed)\Newtonsoft.Json.dll;$(Managed)\0Harmony.dll;$(ModPath)"
+             Exclude="$(Managed)\PuckSolo.dll;$(Managed)\PuckCamera.dll;$(Managed)\PuckTeams.dll"/>
+    <Reference Include="@(GameLib)">
+      <HintPath>%(GameLib.FullPath)</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>
