@@ -161,6 +161,28 @@ class StudiesTest(TestCase):
             away = short.step({**seen, "close_control": 0.}, (0., -5., *memory[2:]))
             self.assertEqual(away.memory[1], 0)
 
+    def test_feet_that_turn_inside(self):
+        """With the net on his stick side he turns at a steady pace. On the other side and near the net he is Cradle."""
+        from math import cos, sin
+        from phl_brains import compile_brain
+        from phl_brains.sensors import FIELDS
+        from research.approach import make_feet
+        far = "puck_gap", "distance", "threat", "mate_gap"
+        still = {**dict.fromkeys(FIELDS, 0.), **{k: 20. for k in FIELDS if k.endswith(far)}, "close_control": 1.,
+                 "stamina": 1., "puck.ahead": 1.7, "puck.distance": 1.7, "own_goal.ahead": -50., "attack_ahead": 1.}
+        memory = (0., 0., 0., 1., 0., 1., 0., 0.)                       # he looks straight up the ice and the puck is his
+        for players in make_feet.FORMATS:
+            inside, plain = (compile_brain(json.dumps(make_feet.named(f, players))) for f in ("inside", "none"))
+            for hand in (1., -1.):
+                for off, away, turns in ((.6, 30., True), (-.6, 30., False), (.6, 20., False), (.6, 46., False)):
+                    seen = {**still, "hand": hand, "puck.right": -.9 * hand, "goal.distance": away,
+                            "goal.right": away * sin(off) * hand, "goal.ahead": away * cos(off)}
+                    with self.subTest(players=players, hand=hand, off=off, away=away):
+                        now, before = inside.step(seen, memory), plain.step(seen, memory)
+                        self.assertEqual(now.controls["strafe"] == hand, turns)     # the puck lies to the other side
+                        if not turns:
+                            self.assertEqual(now, before)
+
     def test_cradle_lines(self):
         for r in load("cradle_lines")["runs"].values():
             self.has("cradle_lines", "| {} | {:.0f}% [{:.0f}, {:.0f}] | {:.1f} | {:.1f} | {}, {} |".format(

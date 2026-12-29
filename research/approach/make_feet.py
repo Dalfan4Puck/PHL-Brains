@@ -9,6 +9,9 @@ net. Memory cell 7 at 1 switches these feet off, as in Cradle Lines. None of the
 
 "short" is the way people turn (sides.py): the puck settles, one hard turn to the net, then straight again. Memory cell 1
 is its clock. Below 0 he is turning, above 0 it counts the decisions since the puck settled. A learned wrist can read it.
+
+"inside" needs hands that hold the puck in a turn, such as Touch (examples/craft). With the net on his stick side he turns
+to it at a steady pace and no longer curls after the puck. With the net on the other side he is Cradle.
 """
 from argparse import ArgumentParser
 from pathlib import Path
@@ -26,6 +29,7 @@ LOOSE = .5                  # free: his feet follow the puck to the side half as
 SETTLED, LONGEST = 9, 12    # short: decisions with the puck before a turn, and the longest turn, 0.3 and 0.4 s
 OFF, DONE = .44, .17        # radians: he turns when the net is 25 degrees off his nose or more, and stops at 10
 FAR = 45                    # and only this close to the net, where we saw people do it
+PACE, EAGER = 1., 3         # inside: radians per second at most, and how much of the angle he wants to close in a second
 AHEAD = .5                  # sprint: only with the puck this far in front of him
 
 
@@ -64,9 +68,9 @@ def cut(brain, players):
 
 
 def build(gather, players="teams", pieces=()):
-    """players: teams or alone. pieces: any of sprint, net, free and early, or onesided, or short."""
-    if players not in FORMATS or not set(pieces) <= {"sprint", "net", "free", "early", "onesided", "short"}:
-        raise ValueError("Choose teams or alone, and any of sprint, net, free, early, onesided and short")
+    """players: teams or alone. pieces: any of sprint, net, free and early, or one of onesided, short, inside."""
+    if players not in FORMATS or not set(pieces) <= {"sprint", "net", "free", "early", "onesided", "short", "inside"}:
+        raise ValueError("Choose teams or alone, and any of sprint, net, free, early, onesided, short and inside")
     if "onesided" in pieces:
         pieces = {*pieces, "net", "free", "early"}
     brain = lines.build(gather)
@@ -83,16 +87,24 @@ def build(gather, players="teams", pieces=()):
         feet["sprint"] = ["and", close, [">", "puck.ahead", AHEAD]]
     if "short" in pieces:
         short_turns(brain, feet)
-    brain["name"] = "Cradle Turn" if "short" in pieces else "Cradle Arrive" if pieces else "Cradle Lines"
+    if "inside" in pieces:
+        want = ["clip", lines.mul(EAGER, ["atan2", "goal.right", "goal.ahead"]), -PACE, PACE]
+        there = lines.every(carrying(), [">", lines.side("goal.right"), 0])
+        feet["strafe"] = ["if", there, lines.mul(lines.KEEN, lines.sub(want, lines.TURNING)), feet["strafe"]]
+    brain["name"] = "Cradle Turn" if {"short", "inside"} & {*pieces} else "Cradle Arrive" if pieces else "Cradle Lines"
     return json.loads(json.dumps(cut(brain, players)))
+
+
+def carrying():
+    """Is he where we saw people turn, 22 to 45 metres from the net?"""
+    return ["<", ["abs", lines.sub("goal.distance", (lines.NET + FAR) / 2)], (FAR - lines.NET) / 2]
 
 
 def short_turns(brain, feet):
     """Turn with the full key while the clock is below 0. Else his feet are those of Cradle."""
     clock, off = "mem.1", ["abs", ["atan2", "goal.right", "goal.ahead"]]
     feet["strafe"] = ["if", ["<", clock, 0], lines.mul(9, "goal.right"), feet["strafe"]]
-    there = ["<", ["abs", lines.sub("goal.distance", (lines.NET + FAR) / 2)], (FAR - lines.NET) / 2]
-    begin = lines.every([">=", clock, SETTLED], [">", off, OFF], there)
+    begin = lines.every([">=", clock, SETTLED], [">", off, OFF], carrying())
     turning = ["if", ["<", off, DONE], 0, lines.add(clock, 1)]
     settling = ["if", begin, -LONGEST, ["min", SETTLED, lines.add(clock, 1)]]
     brain["memory"]["1"] = ["if", ["not", "close_control"], 0, ["if", ["<", clock, 0], turning, settling]]
