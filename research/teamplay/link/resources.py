@@ -1,0 +1,27 @@
+"""File sizes and SHA-256 digests for ctu-link-v1."""
+
+ASSETS = {
+    "link-duel-inputs.npz": [6196194, "6036282a768d4deeb4e1ddbf8e1f8ceb1ed42e56e0a5bc14a159b5de90b81570"],
+    "link-duel.json": [219815, "8615e936f79f921aaa71ac84bd4fd5d8edcac7a03bd9e5a3ce83ec8252129b0f"],
+    "link-duel.zip": [41744864, "1c1c8efe8cf01a366dabb84ef8aa546eb23d0bf550541a7f47fa2a260fee12e6"],
+    "link-feet-inputs.npz": [6074048, "aff716417b9f601cc79465733bf05aa42314efc78396629a9eb79335a5ff62a3"],
+    "link-feet-plans.zip": [179968, "bf0781ea556397e064375b62279e62a70491efd200545718b3e9e6e6505aad3a"],
+    "link-feet.json": [128994, "1bf4b607701ee23f7a5d7d003aae35fd337feb91a4af66b520b4c452961a1033"],
+    "link-feet.zip": [52726526, "acf027b08830d0ec5a6eb60049e6555943bb8d6fc4407b13c3f709ec13696f3e"],
+    "link-lanes-inputs.npz": [6086607, "d4c33048550fc06ac330b497a86ac4657695580ab40c156f175b44d473b36578"],
+    "link-lanes-plans.zip": [191073, "6a93d2e4bef31995d09e61d1c5660640344ec9d2c661960b53d2270801bb1ceb"],
+    "link-lanes.json": [133548, "38f13acbe3bbceace1968ee4d3dfef22a4f5f95804324b72d89a39dd94a1b1b7"],
+    "link-lanes.zip": [52757347, "1bfadca5f69e65d1025e8b646fa094197bf0a94b0d8acce182b495e061f30a48"],
+    "link-pair-inputs.npz": [7426051, "47f25d294409f140f698333f2fbf32dd93d4dfb2224e63f0a2bd08406d58b7fd"],
+    "link-pair-plans.zip": [284068, "488bda50723324b525c1af6f872f555dc0d4120d10ed5d819c5c35286bec1ccc"],
+    "link-pair.json": [188012, "5e965c27dce3c8dcc8f501d0272240db200518c4e2f9efb3be8e3c5c639be9e4"],
+    "link-pair.zip": [56950210, "443c5ada9d40f2fbbc0ec0fed58d88bbe1a2fcbcf8ed308720fc8d35f26208f7"],
+    "link-switch-inputs.npz": [6531325, "94e046cbf23a1714fdbb8743381721efc088967a8f7c365eb7775109d1b6b55d"],
+    "link-switch-plans.zip": [193681, "9209ef1a91081ce340c2962e3bf46e3692de306250668b67793636aa671bdb15"],
+    "link-switch.json": [126823, "e420df07347404e204e23eb247667fa1b19588cd70998525f18c9511f179925c"],
+    "link-switch.zip": [56776505, "082f8a82245e58be248c46d91d0e78a4fed782d2bdd868a58af78fd54e1559eb"],
+    "link-team-inputs.npz": [10567456, "d5349555613f1a2283207246155e9720448dabd5c3e1878fe2386cb337289b49"],
+    "link-team-plans.zip": [310906, "6689230aae009e419107a704998ad6a4cfba08895fbddb5a95e9a7b5044fd048"],
+    "link-team.json": [216273, "2b82475afc7517db42a941334f5328ec521cdcbc57e859f770108a7ec5563b80"],
+    "link-team.zip": [91670099, "fa2ec19546e5d4d0786619afff1442dca24ca3fa33d9ece2816f3ea3166b4f08"],
+}

@@ -4,6 +4,7 @@ What we tried, what we found and how far it has been checked. Read the answers b
 
 | Study | Answer | [Checked](../CONTRIBUTING.md#what-a-result-can-claim) |
 |---|---|---|
+| [Can a strong solo skater help a full line?](teamplay/link/README.md) | Link won control time on all ten paired duel starts. Its 5v5 team completed 9 transfers to Outlet’s 26. Recheck 96 shifts or train the network | Local run |
 | [How good was the original house team?](teamplay/STOCK.md) | Outlet completed 12 transfers in 5v5. It lost the control comparison to Gather on all six paired 1v1 starts. Watch both or check any of ten lineups | Local run |
 | [Can one network control a whole line?](teamplay/README.md) | Yes. We checked the team interface on 34 lineups and replayed 480 decisions in eight local CTU trials. This checks the wiring. Playing strength is open | Local run |
 | [Does copying more human skating win more pucks?](race_line/README.md) | No. The body got closer to the human route and the blade got farther from the puck | Recomputed |

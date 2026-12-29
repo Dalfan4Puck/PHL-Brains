@@ -4,6 +4,8 @@ Give a network every skater on one side at once. It can play one forward or all 
 
 [Watch the original Outlet team and check 120 CTU shifts](STOCK.md). Compare 1v1 through 5v5, isolate the featured forward or see what the house planner asked each skater to do.
 
+[Try Link against Outlet](link/README.md). Use the replay-trained network, step through a [bar-down goal](https://dalfan4puck.github.io/PHL-Brains/drive/link.html?view=eyes) and check where passing broke down in 5v5. All 96 shifts include the exact observations seen by the candidate.
+
 ## 1. Test the interface on any machine
 
 Use Python 3.11–3.13, NumPy 2.3.5 and a checkout of [PHL-Brains](https://github.com/Dalfan4Puck/PHL-Brains). Run the commands at the root. The first command works offline. The second downloads the verified public 5v5 tapes and reconstructs both teams' observations on a full shift.
