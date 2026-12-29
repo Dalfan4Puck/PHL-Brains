@@ -35,6 +35,17 @@ The three rink rows used every fourth start.
 
 [forecast-1.json](forecast-1.json) says for each of the 468 attacks how likely each of two new players has shot or lost the puck at every half second. Its SHA-256 `16d238a9…8826` [was posted](https://github.com/Dalfan4Puck/PHL-Brains/issues/13#issuecomment-8202857051) before anybody outside the test machine had seen a result.
 
+**Written on 29 December, 23:40 UTC, before the result was out: four laws behind this forecast were wrong.** We measured them half an hour after the forecast was posted, on 180 other shifts of the game. The forecast stays as it is.
+
+| What | Used for the forecast | The game |
+|:--|:--|:--|
+| Drag of a puck above 20 m/s | 0.3 per second | 0.3 + 0.0004215 · (speed − 20)³ per second |
+| End boards | 46.5 m from the middle | 45.75 m |
+| Posts and bar | 1.80 m | 1.71 m and 1.675 m, 0.42 m in front of the goal line |
+| Speed that a puck keeps when it hits a post | 55% | none |
+
+The forecast says who shoots and who loses the puck, not who scores. A shot counts from the moment it leaves the stick, and a carried puck moves at 5 to 12 m/s, where the old drag was right. So we do not expect these errors to help or hurt much. We have not measured that.
+
 ## Limits
 
 One skater, a goalie, no rival, no teammates. The rink does not know blocked shots, falls or fights for the puck. The code follows with the finished study.
