@@ -148,6 +148,43 @@ class StudiesTest(TestCase):
         for r in (first, second):
             self.assertAlmostEqual(sum(x["share"] for x in r["by_angle"]), 1, delta=.005)
 
+    def test_set_up_in_range(self):
+        r = json.loads((RESEARCH / "approach/ready.json").read_text(encoding="utf-8"))
+        kinds, everybody, bots = ("set up", "in front", "wrong side"), r["people"], [r[k] for k in r if k.endswith("touch")]
+        first = everybody["at first"]
+        self.assertEqual(sum(first.values()), everybody["visits"])
+        self.has("approach", "| People, 120 games of 5v5 | {:,} | {} | {:.0%} |".format(
+            everybody["visits"], " | ".join(f"{first[k] / everybody['visits']:.0%}" for k in kinds),
+            everybody["wrong side, set up later"] / first["wrong side"]))
+        n, wrong = sum(b["visits"] for b in bots), sum(b["at first"]["wrong side"] for b in bots)
+        self.has("approach", "| 24 recorded 1v1 shifts with Touch | {} | {} | {} of {} |".format(
+            n, " | ".join(f"{sum(b['at first'][k] for b in bots) / n:.0%}" for k in kinds),
+            sum(b["wrong side, set up later"] for b in bots), wrong))
+        by, late = everybody["by moving"], everybody["half a second after the wrong side"]
+        self.has("approach", f"need {everybody['seconds until then']} seconds", "{puck} moved the puck across, {nose} turned".format(**by),
+                 "side" f"s {everybody['the puck changes sides, per second']} times per second",
+                 *("{:.0f}% [{:.0f}, {:.0f}]".format(*(100 * v for v in late[k]["hard_shot"]))
+                   for k in ("moved the puck", "turned", "not set up")),
+                 "{:.0f} points [{:.0f}, {:.0f}]".format(*(100 * v for v in late["on equal terms"]["puck minus turn"])
+                                                         ).replace("-", "−"))
+
+    @skipUnless(find_spec("numpy"), "NumPy required")
+    def test_visits(self):
+        import numpy as np
+        from research.approach.ready import FRONT, READY, WRONG, crossings, pose, visits
+        net, puck = np.array([40, -40, 5, 5, 40, 40.]), np.array([-1, -1, 1, .1, 1, .2])
+        self.assertEqual(pose(net, puck).tolist(), [READY, WRONG, READY, FRONT, WRONG, FRONT])
+        n = 60
+        far, side, has = np.linspace(25, 19, n), np.where(np.arange(n) < 45, 1., -1.), np.arange(n) < 50
+        (hard, *kept), = visits(far, np.zeros(n), side, has)
+        start = int(np.argmax(far < 22))
+        self.assertFalse(hard)
+        self.assertEqual([len(v) for v in kept], [50 - start] * 4)
+        self.assertEqual(crossings(kept[2], kept[3]), 1)
+        (hard, *kept), = visits(far, np.zeros(n), side, has, [40])
+        self.assertTrue(hard)
+        self.assertEqual(len(kept[0]), 40 - start)
+
     @skipUnless(find_spec("numpy"), "NumPy required")
     def test_one_moment_before_a_shot(self):
         import numpy as np

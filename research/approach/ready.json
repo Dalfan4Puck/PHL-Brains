@@ -1,0 +1,269 @@
+{
+ "people, packs 1-8": {
+  "visits": 5730,
+  "at first": {
+   "set up": 3116,
+   "in front": 1157,
+   "wrong side": 1457
+  },
+  "wrong side, set up later": 734,
+  "by moving": {
+   "puck": 390,
+   "nose": 332,
+   "both": 12
+  },
+  "seconds until then": 0.4,
+  "seconds with the puck": 4838.6,
+  "the puck changes sides, per second": 0.67,
+  "turning, rad/s": 0.89,
+  "half a second after the wrong side": {
+   "not set up": {
+    "visits": 498,
+    "hard_shot": [
+     0.261,
+     0.226,
+     0.297
+    ]
+   },
+   "moved the puck": {
+    "visits": 115,
+    "hard_shot": [
+     0.426,
+     0.34,
+     0.518
+    ]
+   },
+   "turned": {
+    "visits": 126,
+    "hard_shot": [
+     0.254,
+     0.177,
+     0.333
+    ]
+   },
+   "puck minus turn": [
+    0.172,
+    0.046,
+    0.289
+   ],
+   "puck minus not set up": [
+    0.165,
+    0.068,
+    0.267
+   ],
+   "on equal terms": {
+    "puck minus turn": [
+     0.069,
+     -0.055,
+     0.196
+    ],
+    "puck minus not set up": [
+     0.09,
+     -0.007,
+     0.195
+    ],
+    "turn minus not set up": [
+     0.021,
+     -0.064,
+     0.102
+    ]
+   }
+  }
+ },
+ "people, packs 9-12": {
+  "visits": 2880,
+  "at first": {
+   "set up": 1589,
+   "in front": 642,
+   "wrong side": 649
+  },
+  "wrong side, set up later": 321,
+  "by moving": {
+   "puck": 164,
+   "nose": 147,
+   "both": 10
+  },
+  "seconds until then": 0.47,
+  "seconds with the puck": 2657.9,
+  "the puck changes sides, per second": 0.64,
+  "turning, rad/s": 0.83,
+  "half a second after the wrong side": {
+   "not set up": {
+    "visits": 236,
+    "hard_shot": [
+     0.233,
+     0.187,
+     0.284
+    ]
+   },
+   "moved the puck": {
+    "visits": 49,
+    "hard_shot": [
+     0.367,
+     0.22,
+     0.5
+    ]
+   },
+   "turned": {
+    "visits": 43,
+    "hard_shot": [
+     0.116,
+     0.026,
+     0.213
+    ]
+   },
+   "puck minus turn": [
+    0.251,
+    0.1,
+    0.4
+   ],
+   "puck minus not set up": [
+    0.134,
+    -0.014,
+    0.282
+   ],
+   "on equal terms": {
+    "puck minus turn": [
+     0.129,
+     -0.064,
+     0.314
+    ],
+    "puck minus not set up": [
+     0.068,
+     -0.078,
+     0.219
+    ],
+    "turn minus not set up": [
+     -0.061,
+     -0.179,
+     0.075
+    ]
+   }
+  }
+ },
+ "people": {
+  "visits": 8610,
+  "at first": {
+   "set up": 4705,
+   "in front": 1799,
+   "wrong side": 2106
+  },
+  "wrong side, set up later": 1055,
+  "by moving": {
+   "puck": 554,
+   "nose": 479,
+   "both": 22
+  },
+  "seconds until then": 0.43,
+  "seconds with the puck": 7496.5,
+  "the puck changes sides, per second": 0.66,
+  "turning, rad/s": 0.87,
+  "half a second after the wrong side": {
+   "not set up": {
+    "visits": 734,
+    "hard_shot": [
+     0.252,
+     0.222,
+     0.283
+    ]
+   },
+   "moved the puck": {
+    "visits": 164,
+    "hard_shot": [
+     0.409,
+     0.335,
+     0.478
+    ]
+   },
+   "turned": {
+    "visits": 169,
+    "hard_shot": [
+     0.219,
+     0.155,
+     0.281
+    ]
+   },
+   "puck minus turn": [
+    0.19,
+    0.104,
+    0.281
+   ],
+   "puck minus not set up": [
+    0.156,
+    0.074,
+    0.233
+   ],
+   "on equal terms": {
+    "puck minus turn": [
+     0.08,
+     -0.022,
+     0.183
+    ],
+    "puck minus not set up": [
+     0.083,
+     0.001,
+     0.164
+    ],
+    "turn minus not set up": [
+     0.003,
+     -0.067,
+     0.073
+    ]
+   }
+  }
+ },
+ "none-touch": {
+  "visits": 11,
+  "at first": {
+   "set up": 4,
+   "in front": 2,
+   "wrong side": 5
+  },
+  "wrong side, set up later": 0,
+  "by moving": {
+   "puck": 0,
+   "nose": 0,
+   "both": 0
+  },
+  "seconds until then": null,
+  "seconds with the puck": 8.0,
+  "the puck changes sides, per second": 0.63,
+  "turning, rad/s": 0.6
+ },
+ "short-touch": {
+  "visits": 11,
+  "at first": {
+   "set up": 4,
+   "in front": 2,
+   "wrong side": 5
+  },
+  "wrong side, set up later": 1,
+  "by moving": {
+   "puck": 1,
+   "nose": 0,
+   "both": 0
+  },
+  "seconds until then": 1.67,
+  "seconds with the puck": 8.6,
+  "the puck changes sides, per second": 0.58,
+  "turning, rad/s": 0.46
+ },
+ "inside-touch": {
+  "visits": 16,
+  "at first": {
+   "set up": 6,
+   "in front": 6,
+   "wrong side": 4
+  },
+  "wrong side, set up later": 2,
+  "by moving": {
+   "puck": 1,
+   "nose": 1,
+   "both": 0
+  },
+  "seconds until then": 1.2,
+  "seconds with the puck": 18.3,
+  "the puck changes sides, per second": 0.38,
+  "turning, rad/s": 0.49
+ }
+}

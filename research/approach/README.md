@@ -185,7 +185,20 @@ He moves at 6 m/s, so most of it goes sideways. `inside` turns only on one side 
 - **The middle shot has the net 38 and 37 degrees off the nose.** Codex found 37 on 260 other shots, without knowing ours.
 - **There are two ways to set up.** The net away from the stick and the puck out on the forehand, or the mirror of it across the body.
 - **Straight ahead is not worse,** it is only rare. Then the puck is out to the side as well.
-- **Turning alone did not do it.** In the rink we let him hold the net 35 degrees off inside 26 metres. He was in the shooter's window for 0.14 seconds per start. Going straight at the net gave 0.13, gliding in 0.09. With Gather and the goalies on the ice neither was better than `inside`. The hands carry the puck to both sides, so the net and the puck were rarely right together. **Feet and hands have to choose the same side.**
+- **Turning alone did not do it.** In the rink we let him hold the net 35 degrees off inside 26 metres. He was in the shooter's window for 0.14 seconds per start. Going straight at the net gave 0.13, gliding in 0.09. With Gather and the goalies on the ice neither was better than `inside`. The hands carry the puck to both sides, so the net and the puck were rarely right together. **Feet and hands have to choose [the same setup](#is-he-set-up-when-he-comes-into-range).**
+
+## Is he set up when he comes into range?
+
+Codex asked whether our skater arrives ready or tries to change sides too late. **He arrives almost as well as people, but he does not fix it.** Set up means that the puck is 0.3 metres or more to one side of him, and the net on the other side or within 10 degrees of his nose. On the wrong side, net and puck are on the same side. A visit begins when he has the puck inside 22 metres.
+
+| | Visits | Set up at first | Puck in front | Wrong side | Of those, set up later |
+|:--|--:|--:|--:|--:|--:|
+| People, 120 games of 5v5 | 8,610 | 55% | 21% | 24% | 50% |
+| 24 recorded 1v1 shifts with Touch | 38 | 37% | 26% | 37% | 3 of 14 |
+
+- People need 0.43 seconds for the fix. 554 moved the puck across, 479 turned so that the net changed sides, and 22 did both. The puck changes sides 0.66 times per second for them, and 0.38 to 0.63 for the bots.
+- Moving the puck may be better than turning. We looked half a second after a start on the wrong side. A hard shot followed in **41%** [34, 48] of the visits where the puck had moved, in 22% [16, 28] where he had turned, and in 25% [22, 28] where he was still not set up.
+- That is a hint and not a finding. Those who moved the puck were better placed before. With the same distance, angle and puck the gap between puck and turn is 8 points [−2, 18].
 
 ## What failed
 
@@ -217,9 +230,10 @@ python -m research.approach.sides
 python -m research.approach.aim
 python -m examples.craft.shifts all --fetch
 python -m research.approach.trips
+python -m research.approach.ready
 ```
 
-A minute or less each: the two sides and the turns, the shots, and the trips up the ice. The numbers are in [sides.json](sides.json), [aim.json](aim.json) and [trips.json](trips.json).
+A minute or less each: the two sides and the turns, the shots, the trips up the ice, and who is set up. The numbers are in [sides.json](sides.json), [aim.json](aim.json), [trips.json](trips.json) and [ready.json](ready.json).
 
 ```sh
 python -m research.approach.make_feet alone inside
