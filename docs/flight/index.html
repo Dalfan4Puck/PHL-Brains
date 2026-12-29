@@ -8,7 +8,8 @@
 <link rel="stylesheet" href="../motion/motion.css?v=1">
 <link rel="stylesheet" href="flight.css?v=1">
 <script defer src="paths.js?v=1"></script>
-<script defer src="flight.js?v=1"></script>
+<script defer src="snap.js?v=1"></script>
+<script defer src="flight.js?v=2"></script>
 </head>
 <body>
 <header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 44 36" width="40" height="32" aria-hidden="true"><path d="M10 3h28L18 31h-8L25 10H5z" fill="#5ee2c9"/><path d="M4 14h14l-5 7H0z" fill="#fff"/><ellipse cx="31" cy="26" rx="10" ry="4" fill="#fff"/><path d="M21 24v5q10 7 20 0v-5q-10 6-20 0Z" fill="#64ddc5"/></svg>PHL <b>Brains</b></a>
@@ -17,12 +18,12 @@
 <section class="intro">
 <div><div class="eyebrow">Shot lab &nbsp; / &nbsp; 317 starts &nbsp; / &nbsp; CTU S5</div>
 <h1>Where the puck goes</h1>
-<p>Compare the first push with the flight of the puck after it leaves the blade.</p></div>
+<p>Compare the first push with the flight of the puck. <a href="?model=snap&amp;start=20">Watch Snap’s release →</a></p></div>
 <div id="aggregate"><strong>—</strong><span>Empty-net goals</span></div>
 </section>
 <div class="pick">
-<label>Wrist model<select id="model"><option value="drive">Drive · held</option><option value="linear">Drive · interpolated</option><option value="pulse">Pulse · held</option></select></label>
-<label>Filter<select id="filter"><option value="all">All approaches</option><option value="miss">Looked in, missed</option><option value="goal">Goals</option><option value="quick">Quick, hard goals</option><option value="corner">High corners</option><option value="gain">Drive gained a quick goal</option><option value="loss">Pulse kept a quick goal</option></select></label>
+<label>Wrist model<select id="model"><option value="drive">Drive · held</option><option value="linear">Drive · interpolated</option><option value="snap">Snap · held</option><option value="glide">Snap · interpolated</option><option value="pulse">Pulse · held</option></select></label>
+<label>Filter<select id="filter"><option value="all">All approaches</option><option value="miss">Looked in, missed</option><option value="goal">Goals</option><option value="quick">Quick, hard goals</option><option value="corner">High corners</option><option value="power">36 m/s or faster</option><option value="gain">Drive gained a quick goal</option><option value="loss">Pulse kept a quick goal</option></select></label>
 <label>Starting play<select id="which"></select></label>
 <div class="pager"><button id="prev" aria-label="Previous approach">←</button><button id="next" aria-label="Next approach">→</button></div>
 </div>
