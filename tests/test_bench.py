@@ -7,11 +7,35 @@ try:
 except ImportError:
     np = None
 else:
-    from examples import bench
+    from examples import bench, decisions
 
 
 @unittest.skipIf(np is None, "Install NumPy")
 class BenchTest(unittest.TestCase):
+    def test_full_table_and_source_clocks(self):
+        rows = []
+        total = np.zeros(4, dtype=int)
+        for name in bench.PACKS:
+            _, _, *shape = decisions.FILES[name + ".npz"]
+            records = list(bench.choices(name))
+            self.assertEqual(len(records), sum(shape[:2]))
+            total += shape
+            rows.extend(records)
+        self.assertEqual(total.tolist(), [1509, 1647, 81898, 272992])
+        calls = [r for r in rows if r["action"] == "pass"]
+        at_slot = [r for r in calls if r["entry_slot"] == "1"]
+        self.assertEqual((len(calls), len(at_slot)), (316, 141))
+        self.assertEqual(sum(r["wrist_changed"] == "1" for r in at_slot), 49)
+
+    def test_archive_offsets(self):
+        data = {k: np.zeros(shape, dtype=t) for k, (t, shape) in decisions.schema(0, 0, 12, 36).items()}
+        data["counts"][:] = [0, 0, 1, 3]
+        legs = [dict(frames=1, physics=dict(ticks=3))] * 12
+        self.assertEqual(len(list(decisions.split(data, legs))), 12)
+        data["counts"][1:, 3] = 2
+        with self.assertRaises(ValueError):
+            list(decisions.split(data, legs))
+
     def test_opening_packs(self):
         for pack, n, p, a in [("team-2v2-g", 249, 21, 2), ("s5-dev", 450, 53, 3)]:
             rows = list(bench.choices(pack))
