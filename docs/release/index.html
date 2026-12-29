@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'">
+<title>Compare releases · PHL Brains</title>
+<link rel="stylesheet" href="../motion/motion.css?v=1">
+<link rel="stylesheet" href="shots.css?v=1">
+<script src="tapes.js?v=1" defer></script>
+<script src="shots.js?v=1" defer></script>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 44 36" width="40" height="32" aria-hidden="true"><path d="M10 3h28L18 31h-8L25 10H5z" fill="#5ee2c9"/><path d="M4 14h14l-5 7H0z" fill="#fff"/><ellipse cx="31" cy="26" rx="10" ry="4" fill="#fff"/><path d="M21 24v5q10 7 20 0v-5q-10 6-20 0Z" fill="#64ddc5"/></svg>PHL <b>Brains</b></a>
+<a href="../motion/">Watch the hands</a><a href="https://github.com/Dalfan4Puck/PHL-Brains/issues/1">Discuss ↗</a></div></header>
+<main class="wrap">
+<div class="intro">
+  <div><div class="eyebrow">Shot lab &nbsp; / &nbsp; 1v0 practice &nbsp; / &nbsp; 100 Hz</div>
+  <h1>Compare the releases</h1>
+  <p>Watch three swings from the same starting pose. Follow the orange puck through contact.</p></div>
+  <label class="choice" for="which">Starting pose<select id="which"></select></label>
+</div>
+<noscript>Enable JavaScript to step through the recorded shots.</noscript>
+<section id="study" aria-label="Three recorded shots" hidden>
+  <div class="toolbar">
+    <div id="filters" role="group" aria-label="Which starting poses">
+      <button data-case="all">All 105</button><button data-case="mid">12–20 m</button>
+      <button data-case="fast">Fast gains</button><button data-case="loss">Lost target</button>
+      <button data-case="back">Backhand</button>
+    </div>
+    <div role="group" aria-label="Browse shots"><button id="prior">← Previous</button><button id="forward">Next →</button></div>
+  </div>
+  <div class="stage">
+    <div class="lanes">
+      <article>
+        <h2>Repeat<small id="badge0"></small></h2>
+        <canvas width="720" height="544" id="ice0" aria-label="Repeat swing seen from above"></canvas>
+        <div class="facts" id="facts0"></div>
+      </article>
+      <article>
+        <h2>Power<small id="badge1"></small></h2>
+        <canvas width="720" height="544" id="ice1" aria-label="Power swing seen from above"></canvas>
+        <div class="facts" id="facts1"></div>
+      </article>
+      <article>
+        <h2>Quick<small id="badge2"></small></h2>
+        <canvas width="720" height="544" id="ice2" aria-label="Quick swing seen from above"></canvas>
+        <div class="facts" id="facts2"></div>
+      </article>
+    </div>
+    <div class="legend"><span class="blade">Blade · hollow above 18 cm</span><span class="puck">Puck</span><span id="note">Inset shows projected placement at the net</span></div>
+    <div class="controls">
+      <input type="range" id="clock" aria-label="Shared physics tick" min="0" max="43" value="0">
+      <button id="play">Play</button>
+      <button id="prev" aria-label="Back 10 milliseconds">−1</button>
+      <button id="next" aria-label="Forward 10 milliseconds">+1</button>
+      <select id="rate" aria-label="Playback speed"><option value=".125">⅛×</option><option value=".25" selected>¼×</option><option value=".5">½×</option><option value="1">1×</option></select>
+      <output id="timestamp" for="clock"></output>
+      <label class="trails"><input type="checkbox" id="trails" checked> Trails</label>
+    </div>
+  </div>
+  <p id="explain" aria-live="polite"></p>
+  <div class="notes">
+    <section>
+      <h2 id="headline">All starting poses</h2>
+      <table><thead><tr><th>Choice</th><th>On frame</th><th>Placed</th><th>Fast</th><th>Contact</th></tr></thead><tbody id="stats"></tbody></table>
+      <p>Fast counts on-frame shots at 32 m/s or more. Placed means high or in an outer third. Contact is the median time to the strongest touch on shots headed for the net.</p>
+    </section>
+    <section>
+      <h2>What changes</h2>
+      <p><b>Repeat</b> replays the network’s pick from 24 swings. <b>Power</b> and <b>Quick</b> choose from 768 new swings. Quick also favors earlier contact and fewer abrupt changes of direction.</p>
+      <p>The camera moves with the skater. Each clip is a CTU S5 recording from a synthetic start. The net inset projects the shot before any save or deflection. There’s no opponent or goalie in this drill.</p>
+      <p><a href="https://github.com/Dalfan4Puck/PHL-Brains/tree/main/examples/release">Get the data and train a model ↗</a> · <a href="../motion/">Watch full carries</a></p>
+    </section>
+  </div>
+</section>
+</main>
+</body>
+</html>

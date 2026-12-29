@@ -12,6 +12,8 @@
 
 ## Team progress
 
+[**Compare three releases in slow motion**](https://dalfan4puck.github.io/PHL-Brains/release/?start=103) on the same puck. Inspect contact at 100 Hz or [jump to a backhand](https://dalfan4puck.github.io/PHL-Brains/release/?start=34&group=back).
+
 [**Watch the hands**](https://dalfan4puck.github.io/PHL-Brains/motion/) in a PHL carry and a bot carry together. Slow down the shot, step through a side change and [check your own recordings](progress/MOTION.md).
 
 [**Explore the scoreboard and film**](https://dalfan4puck.github.io/PHL-Brains/) · [Game measurements](progress/README.md) · [How we compare players](BENCHMARK.md) · [Data and definitions](HOCKEY.md) · [Participants](participants/README.md)
