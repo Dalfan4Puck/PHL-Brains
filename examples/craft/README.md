@@ -4,6 +4,8 @@
 
 [Train both models on CUDA](TRAIN.md) · [Results and two contrasting plays](../../research/turns/README.md) · [Controls](../../REFERENCE.md) · [Pulse and the shooter](../pulse/README.md)
 
+[Watch Touch play 1v1 against Gather](https://dalfan4puck.github.io/PHL-Brains/entries/inside-touch.html?shift=8&time=11.4) · [Compare three skating approaches and run the full forward](../../research/entries/README.md)
+
 ## Try it without the game
 
 Install NumPy. These commands work from the repository root. The recordings and weights are already here.
