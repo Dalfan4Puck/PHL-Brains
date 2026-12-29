@@ -1,11 +1,11 @@
 # Who picks up the loose pucks when our forward has teammates?
 
-**In small games, often nobody.** In 2v2 a loose puck that was our forward's to take lay untouched for at least another second during 3.4 of every 30 seconds. In 3v3 it was 1.9 and in 5v5 only 0.5. For people it is 0.2. So a better pickup can win something in 2v2 and 3v3, and not much for one forward in a full line.
+**In small games, often nobody.** In 2v2 a loose puck that was our forward's to take lay untouched for at least another second during 3.4 of every 30 seconds. In 3v3 it was 1.9 and in 5v5 only 0.5. For people it is 0.2. **An entry that keeps Gather's network on with teammates was first to 70% of them in a real 2v2,** against 38% for Edge.
 
 | | |
 |---|---|
-| Status | Answered for the published films. The bot entry needs a run |
-| Checked | Recomputed. The matches are still to come |
+| Status | Answered for the published films. The bot entry has played 2v2. 5v5 is still to come |
+| Checked | Recomputed by a reviewer from the published films. The match is self-reported |
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code |
 | Needs the game | No for the tables. Yes for the entry |
 
@@ -53,6 +53,24 @@ This is our main measure. An approach starts when a loose puck within 7 metres b
 Without teammates it presses the same keys as Gather, with the stick within 0.001 degrees. After a fall, with the puck in the air, or when somebody else has it, the new rules are off.
 
 [Its drill report](gather-lines.dev.json) says little about the change. The old drill holds the stick on [the wrong side of the body](../practice_skater/README.md), and this brain aims for the right one. There its blade ends 0.40 metres farther from the puck than Rush's.
+
+### What happened in the game
+
+Codex [played it against Rush](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180647567) on 29 December, 2v2 with goalies, D01 to D06 from both sides, 342 seconds.
+
+| 2v2 with goalies | Predicted | **Gather Lines** | Edge | Stride |
+|:--|--:|--:|--:|--:|
+| **He is first** | 60% (48 to 72%) | **35 of 50, 70%** | 15 of 40 | 16 of 40 |
+| Nobody within 3 s | 5 (2 to 8) | 5 | 12 | 11 |
+| Team control, seconds per minute | 8 (6 to 13) | **16.3** | 4.9 | 4.9 |
+| Team shots | no more than before | 1 | 2 | 3 |
+| Goals, for and against | no call | 0–1 | 0–3 | 0–3 |
+
+- **It wins the pucks.** Our simulated shifts had said 30 of 45. Team control went up more than we expected.
+- **Two starts carry much of it.** D05 and D06 gave 22 of the 35. Without them it is 13 of 23.
+- **It does nothing with them.** He took no shot at all. In his 30 carries of half a second or more, half brought the puck no more than 0.2 metres closer to the net. He spent 25 seconds against the boards. In D04 red he had a free lane down the wing, came within 8 metres of the net and skated behind it.
+
+That is the next problem: [carry the puck up the ice](../up_ice/README.md).
 
 ### Prediction, written before any real match
 
@@ -126,7 +144,7 @@ We tuned the brain on the games behind the 2v2 rows. The 5v5 rows use other game
 
 ## Limits
 
-- **It has not played a match.** The films show the gap. Only the simulations say that this brain closes it.
+- **One set of matches, against one opponent.** Nobody has repeated it, and 5v5 is not played yet.
 - **Few starts.** Each bot row is six starts from both sides, always against Rush.
 - **He wins pucks and does not know what comes next.** We expect no more shots.
 - **More bumping.** In the simulated 5v5 races he ran into another skater in 7% of the starts, against 2% with Stride.

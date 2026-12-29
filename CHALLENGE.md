@@ -29,7 +29,7 @@ We start with one skater and add people. Each step keeps what the last one won.
 | 1 | Win more loose pucks than Edge in 1v1 | Yes | **Done.** [Gather](examples/GATHER.md), 18 starts from both sides |
 | 2 | Keep them. Lose far fewer pucks that nobody was taking | Yes | In progress. [Cradle](research/cradle/README.md) is ready for a match |
 | 3 | Turn a carry into more shots on target, without losing control time | Yes | In progress. [Holding far shots](research/when_to_shoot/README.md#what-happened-in-the-game) was not enough. He also has to [carry the puck up the ice](research/up_ice/README.md) |
-| 4 | Win loose pucks with teammates on the ice, 2v2 and 5v5 | Yes | In progress. [Gather Lines](research/line_pickup/README.md) is ready for a match |
+| 4 | Win loose pucks with teammates on the ice, 2v2 and 5v5 | Yes | **First step done.** [Gather Lines](research/line_pickup/README.md) was first to 70% of its loose pucks in 2v2, Edge to 38%. 5v5 is next |
 | 5 | A practice rink without the game that ranks brains the way the game does | No | In progress. [The pond](benchmarks/pond/README.md) sees large gaps, not small ones |
 | 6 | 120 new match starts | To play them | [List ready](research/more_starts/README.md). It still needs [a new runner version](research/more_starts/CUTTING.md#a-new-benchmark-version) |
 | 7 | A [supported](BENCHMARK.md#words-for-a-result) gain in time in control over Edge, against Rush, in 5v5 | Yes | Open |
