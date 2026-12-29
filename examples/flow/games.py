@@ -1,4 +1,4 @@
-"""Verify the two Flow series, replay the decisions and render their actual swings."""
+"""Verify the Flow series, replay the decisions and render their actual swings."""
 
 from argparse import ArgumentParser
 from pathlib import Path
@@ -11,6 +11,10 @@ from . import records
 DEST = Path(__file__).resolve().parents[2] / "docs" / "drive"
 # 1-based shift, zero-based request. These are recording bookmarks only.
 REQUESTS = {
+    "finish": [[3, 251], [10, 776], [12, 11]],
+    "course": [[2, 15], [3, 128], [7, 435], [8, 291], [12, 16], [12, 63], [12, 184], [12, 873]],
+    "coach": [[3, 776], [6, 653], [8, 83], [11, 802], [12, 13]],
+    "snap": [[2, 15], [2, 316], [4, 668], [5, 172], [5, 581], [6, 709], [7, 215], [9, 679], [12, 20]],
     "smooth": [[2, 15], [2, 316], [2, 677], [4, 668], [5, 172], [6, 709], [7, 215], [9, 679], [12, 20]],
     "active": [
         [2, 15],
@@ -28,11 +32,43 @@ REQUESTS = {
 }
 
 
-def footage(folder=records.DEFAULT, fetch=False, *, audit=False):
+FIRST = ("active", "smooth")
+MORE = ("snap", "coach", "course", "finish")
+
+
+def build(style):
+    """Reconstruct each variant, including switches for skating and the wrist."""
+    from .player import Flow
+
+    if style not in REQUESTS:
+        raise ValueError("Unknown player")
+    return Flow(
+        hands="standard"
+        if style in ("finish", "course")
+        else "smooth"
+        if style in ("coach", "snap")
+        else style,
+        release="snap" if style == "snap" else "finish",
+        routes=style not in ("coach", "finish"),
+    )
+
+
+def matched(snap, finish):
+    """Verify the entire shared lead-in. Both choose a swing on command 709 of shift 6."""
+    start = round(709 * 10 / 3)
+    for key, n in [("commands", 709), ("b", 710), ("f", 710), ("ticks", start), ("wrists", start)]:
+        if not np.array_equal(snap[key][:n], finish[key][:n]):
+            raise ValueError(f"Different approaches in {key}")
+    if np.array_equal(snap["commands"][709], finish["commands"][709]):
+        raise ValueError("Expected different shots")
+
+
+def footage(folder=records.DEFAULT, fetch=False, *, audit=False, more=False):
     from progress.build import film
 
     clips = []
-    for style in ("active", "smooth"):
+    page = b"routes.html" if more else b"flow.html"
+    for style in MORE if more else FIRST:
         movies = []
         for j, leg, t, _ in records.shifts(folder, fetch, style=style, audit=audit):
             b = t["b"]
@@ -44,28 +80,47 @@ def footage(folder=records.DEFAULT, fetch=False, *, audit=False):
                     continue
                 c = duels.clip(j, leg, t, k)
                 c["style"] = style
-                clips.append(c)
+                if style == "snap" and j == 6 and k == 709:
+                    _, peer, tape, _ = next(
+                        v for v in records.shifts(folder, fetch, style="smooth") if v[0] == j
+                    )
+                    matched(t, tape)
+                    # Only this shot passed the plane one tick before the goal flag appeared.
+                    end = c["shot"]["end"]
+                    if (
+                        c["shot"]["result"] != "plane"
+                        or leg["goal"] != -1
+                        or t["ticks"][end, 11]
+                        or t["ticks"][end + 1, 11] != -1
+                        or tape["ticks"][end + 1, 11]
+                    ):
+                        raise ValueError("Check goal timing")
+                    c["shot"] = dict(c["shot"], scoredTick=end + 1)
+                    compare = duels.clip(j, peer, tape, k)
+                    compare["style"] = "smooth"
+                    clips[:0] = [c, compare]
+                else:
+                    clips.append(c)
         key = "flow-" + style
         raw = film(
             records.meet(folder, style=style),
             movies,
             dict(candidate="Flow " + style.title(), opponent="Gather", id=key),
         )
-        raw = raw.replace(f"../index.html?run={key}".encode(), b"flow.html").replace(
+        raw = raw.replace(f"../index.html?run={key}".encode(), page).replace(
             b"All benchmarks", b"Flow swings"
         )
         yield key + ".html", raw
     packet = dict(clips=clips, half=tracking.HALF, net=tracking.NET, height=tracking.HEIGHT)
     body = json.dumps(packet, sort_keys=True, separators=(",", ":"), allow_nan=False)
-    yield "strokes.js", ("window.FLOW_GAMES=" + body + ";\n").encode("ascii")
+    if more:
+        yield "routes.js", ("window.ROUTE_GAMES=" + body + ";\n").encode("ascii")
+    else:
+        yield "strokes.js", ("window.FLOW_GAMES=" + body + ";\n").encode("ascii")
 
 
 def tally(folder, style, fetch=False, *, check=False):
-    entry = None
-    if check:
-        from .player import Flow
-
-        entry = Flow(hands=style, release="finish")
+    entry = build(style) if check else None
     totals = np.zeros((2, 7))
     steps = ticks = 0
     for j, leg, t, obs in records.shifts(folder, fetch, style=style, audit=True):
@@ -156,8 +211,9 @@ def main():
         "--verify-web", action="store_true", help="Rebuild and compare against GitHub Pages source"
     )
     p.add_argument("--human", type=Path, help="Also measure carries in a local public replay directory")
+    p.add_argument("--more", action="store_true", help="Also fetch and compare four route and shot variants")
     args = p.parse_args()
-    for name in REQUESTS:
+    for name in tuple(REQUESTS) if args.more else FIRST:
         tally(args.folder, name, args.fetch, check=args.check)
         form_result(name, game_poses(args.folder, name))
     if args.human:
@@ -166,7 +222,11 @@ def main():
         local = args.folder / "replays"
         if args.film:
             local.mkdir(exist_ok=False)
-        for filename, blob in footage(args.folder):
+        from itertools import chain
+
+        for filename, blob in chain(
+            footage(args.folder), footage(args.folder, more=True) if args.more else ()
+        ):
             if args.verify_web and (DEST / filename).read_bytes() != blob:
                 raise ValueError(f"Rebuild {filename}")
             if args.film:
