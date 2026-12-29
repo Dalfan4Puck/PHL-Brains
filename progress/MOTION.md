@@ -21,6 +21,7 @@ One full second under clear control, averaging 6–8.2 m/s with at least 3 m on 
 | [Tempo vs Gather, public 1v1](https://dalfan4puck.github.io/PHL-Brains/motion/?run=tempoT&clip=across&view=hands) | 32 | 13 | 3.75 m | +5.00 m | 9 | 2 |
 | [Advance vs Gather, development 1v1](https://dalfan4puck.github.io/PHL-Brains/motion/?run=advance&clip=usual&view=hands) | 4 | 2 | 2.25 m | +5.72 m | 0 | 0 |
 | [Cradle vs Gather, development 1v1](https://dalfan4puck.github.io/PHL-Brains/motion/?run=cradle&clip=usual&view=hands) | 41 | 6 | 0.35 m | +6.22 m | 3 | 0 |
+| [Cradle vs Gather, public 1v1](https://dalfan4puck.github.io/PHL-Brains/motion/?run=cradleT&clip=usual&view=hands) | 151 | 17 | 0.34 m | +5.44 m | 6 | 0 |
 | [Patient vs Gather, development 1v1](https://dalfan4puck.github.io/PHL-Brains/motion/?run=patient&clip=usual&view=hands) | 10 | 3 | 1.91 m | +6.37 m | 2 | 0 |
 
 [Tempo on 18 public starts](compare/tempo-test.md) retained 212 of 317 handling moves. Its retained moves per minute rose from 7.89 to 12.17 over the baseline. The fraction kept changed little, from 67.30% to 66.88%. Tempo took eight shots to its opponent’s 18. All three of Tempo’s on-target shots were high or near an edge. Goals finished 1–1. The 30 Hz viewer estimates two on target. The result uses the 100 Hz contact recording. A good second of fast skating does not represent an entire shift.

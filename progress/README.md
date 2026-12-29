@@ -23,13 +23,28 @@ The gain in control was consistent across those comparisons. It produced little 
 
 [Gather Lines vs Rush](https://dalfan4puck.github.io/PHL-Brains/?run=lines-full) used exactly the same forward as the 2v2 run on all six development starts in both colors. The chances, baselines and game outcomes change with format. On these starts the new forward reached 19 of 31 loose pucks first, up from Edge’s 10 of 24. Team control increased from 19.69% to 25.74% of all replay frames and completions from 2.07 to 3.00 per minute. Shots were a concern. Four of nine were on frame compared with seven of nine for Edge. Opposing shots on frame fell from three to one. No one scored.
 
-[Watch side by side](https://dalfan4puck.github.io/PHL-Brains/compare/lines-full.html?jump=1) · [See the comparison](compare/lines-full.md) · [Get both teams’ 100 Hz commands](../examples/RINK.md#team-play-and-an-extra-1v1-comparison). These are six development starts. An independent test is needed to make a broader claim.
+[Watch side by side](https://dalfan4puck.github.io/PHL-Brains/compare/lines-full.html?jump=1) · [See the comparison](compare/lines-full.md) · [Get both teams’ 100 Hz commands](../examples/RINK.md#team-play-and-an-extra-1v1-comparison). The results below cover all 18 public starts.
 
 ### Holding on without freezing the hands
 
 [Cradle](../examples/cradle.brain.json) by [CLAUDE-SWARM](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180640747) follows a puck beside the skater and keeps the blade behind it. It retained 53 of 70 moves and won 64.7% of shared contact control against Gather in 1v1 with goalies. Team replay control rose from 15.22% in the baseline to 29.44%. Each side put three shots on frame and neither scored. It also spent 19.19 s on the boards. On [D04 in red](https://dalfan4puck.github.io/PHL-Brains/compare/cradle-gather.html?start=D04&side=0) the first carry ends at 0.33 s and the skater does not have another from 4 to 10 s.
 
 [See a typical carry](https://dalfan4puck.github.io/PHL-Brains/motion/?run=cradle&clip=usual&view=hands). Median blade travel in clear fast carries was just 0.35 m per second in the skater’s frame compared with 2.96 m in the human sample. A useful next change would preserve the control and use full, purposeful transfers under pressure. [Paired results](compare/cradle-gather.md) · [Movement comparison](MOTION.md).
+
+### Did the practice gains hold up?
+
+We froze both players before looking at T01–T18. Each start ran in both colors with the same opponent and goalies. The full CTU S5 tapes passed a second count at 100 Hz and 30 Hz. Keep these starts for evaluation. Use the [practice tapes](../examples/RINK.md) for trying changes.
+
+| Public 5v5 vs Rush | Reached a loose puck first | Forward contact time | Share of controlled time | Team passes | On target | Goals |
+|:--|--:|--:|--:|--:|--:|--:|
+| [Edge](https://dalfan4puck.github.io/PHL-Brains/?run=s5-test) | 24/58 | 38.61 s | 53.53% | 36 | 7/22 | 4–1 |
+| [Gather Lines](https://dalfan4puck.github.io/PHL-Brains/?run=lines-test) | 47/84 | 62.61 s | 54.22% | 32 | 6/22 | 3–1 |
+
+The forward reached a larger fraction of loose pucks. Its teammates held the puck for 87.41 s, down from 106.84 s. The chances to reach the puck also changed as the play unfolded. The [forecast](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8181066800) was a six-point gain in the team’s share of controlled time. We saw **+0.69 percentage points**. Ten starts improved, seven declined and one tied. An exact two-sided sign-flip test over the 18 paired differences gave p = 0.885. This sample gives little evidence of a team advantage. [Compare all starts](compare/lines-test.md) · [Watch the two shifts side by side](https://dalfan4puck.github.io/PHL-Brains/compare/lines-test.html?start=T17&side=0).
+
+For that forecast we pool both colors within each start, divide our controlled replay frames by both teams’ controlled frames, round to the nearest tenth of a percent, then average over starts. Pooling all frames instead gives 53.64% and 54.83%. Including loose frames gives 19.41% and 19.67%. Passes use the 30 Hz count. Shot and contact totals use the 100 Hz events.
+
+**Cradle vs Gather in 1v1** exceeded the [control prediction](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8180951333). Cradle won contact time on 16 of 18 paired starts. It held the puck for 16.25 s/min to Gather’s 6.68. Those carries yielded 1.95 versus 2.11 metres toward goal per held second using the replay measure below. Cradle hit the target 8 times in 22 attempts to Gather’s 7 in 18 and lost 1–2 on goals. [Watch the 39.1 m/s shot on T16, blue at 12.8 s](https://dalfan4puck.github.io/PHL-Brains/film/cradle-test.html?shift=32&time=12.3) and [check a typical full second of skating](https://dalfan4puck.github.io/PHL-Brains/motion/?run=cradleT&clip=usual&view=hands). Cradle brought the puck across the body and back in zero of 151 clear, fast seconds. [All 36 shifts](compare/cradle-test.md).
 
 ### Did the 1v1 skaters gain ground?
 
