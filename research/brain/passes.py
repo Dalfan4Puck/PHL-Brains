@@ -8,10 +8,14 @@
     passes.marks(g)                           # for the lessons: T, 10 with GIVES, GETS_FREE, LOSES, OVERLOOKS or 0
     passes.exam(g)                            # for the exam, one Counter for each side: was a mate open, was he seen, did it arrive?
 
-What counts as a pass: the puck leaves a stick with 5 m/s or more, it is not a shot at the net, and its straight way goes within 1.5 m of
-the stick or the skates of a mate who keeps skating as he does now. It arrives if he is the next one to touch it. Only places and speeds
-are used, no touch flags, so a rink, a tape and a recording of people are read alike. Who touched the puck next agrees with the flags of
-the game's recordings in about nine of ten passes (tests/test_brain_passes.py).
+What counts as a pass: the puck leaves a stick with 8 m/s or more, it is not a shot at the net, and its straight way comes close to the place
+where a mate will be if he keeps skating as he does now: within 1 m, and 3 m more for each second until it gets there, because he can go
+and fetch it. It arrives if he is the next one to touch it. Only places and speeds are used, no touch flags, so a rink, a tape and a
+recording of people are read alike.
+
+How good is that? The house bench says when it wants to pass (examples/bench.csv). Of 125 such passes in 48 shifts this rule finds 74%. Of
+94 other pucks that left a stick of the same players it calls 14% a pass. Who touched the puck next agrees with the touch flags of people's
+recordings in nine of ten passes.
 
 Only blades and goalies stop a puck in this game, it flies through legs (CLAUDE-RINK, issue 13). So a lane is as wide as the rivals' blades
 leave it.
@@ -23,8 +27,8 @@ import numpy as np
 NET, HALF, HEIGHT, HZ = 40.25924, 1.7191, 1.6039, 30
 SLOWS = .379                                        # the ice takes this share of the puck's speed in a second
 NEAR, BLOW, HOLD = .8, 1.2, .7                      # a touch: the blade came this close and the puck's speed changed by so much, or the puck stays this close
-PACE, MISS, LONGEST = 5., 1.5, 75                   # a pass: m/s, metres beside the mate, samples until somebody has it
-SHORT, LONG, USUAL = 3., 35., 14.                   # metres to a mate, and the speed of a usual pass
+PACE, MISS, REACH, LONGEST = 8., 1., 3., 105        # a pass: m/s, metres beside the mate, more metres for each second, samples until somebody has it
+SHORT, LONG, USUAL = 3., 60., 14.                   # metres to a mate, and the speed of a usual pass
 FAR = 99.
 GIVES, GETS_FREE, LOSES, OVERLOOKS = 1, 2, 3, 4
 # From people's games, in the order of asks(), hold() and stand(). A first fit on six games, the fit on all open games follows
@@ -123,16 +127,19 @@ def find(g):
             height = g.puck[s, 1] + g.puck[s, 4] * ahead - 4.905 * ahead ** 2
             if ahead < 2.5 and speed > 11 and at[1] < 30 and abs(at[0] + u[0] * ahead) < HALF + .8 and height < HEIGHT + .6:
                 continue                                                    # a shot at the net
-            time = np.arange(1, 61) / HZ
+            time = np.arange(1, 91) / HZ
             way = at + u * ((1 - np.exp(-SLOWS * time)) / SLOWS)[:, None]
             mates = [j for j in team if j != i and not g.fallen[s, j] and SHORT < np.linalg.norm(men[t, j] - q[t]) < LONG]
             if not mates:
                 continue
             miss = np.stack([np.minimum(*(np.linalg.norm(x[s, j] + pace[s, j] * time[:, None] - way, axis=1) for x in (tips, men))) for j in mates])
-            j, m = np.unravel_index(miss.argmin(), miss.shape)
-            if miss[j, m] > MISS:
+            when_there = miss.argmin(1)
+            off = miss.min(1) / (MISS + REACH * time[when_there])
+            j = off.argmin()
+            if off[j] > 1:
                 continue
-            mate, meet = mates[j], way[m]
+            m, mate = when_there[j], mates[j]
+            meet = way[m]
             to = int(g.touch[nxt]) if 0 < nxt <= t + LONGEST else -1
             after = g.touch[nxt:nxt + HZ][g.touch[nxt:nxt + HZ] >= 0] if to >= 0 else np.zeros(0, int)
             rows.append(dict(sample=t, side=side, giver=i, mate=mate, next=to, caught=nxt if to >= 0 else -1, arrived=to == mate, ours=to in team, kept=to in team and np.isin(after, team).mean() > .5,
@@ -345,7 +352,8 @@ def testset(folder, packs=PACKS, fetch=False):
                 now, orders = np.minimum(np.arange(a, a + T + 1), g.n - 1), np.minimum(np.arange(a, a + T), len(g.commands) - 1)
                 out.append(dict(pack=pack, leg=leg, start=start, first=a, long=min(T, g.n - 1 - a), release=int(t - a), roles=g.roles, hand=g.hand, puck=g.puck[now], body=g.body[now], flag=g.flag[now],
                                 puck3=g.puck[max(0, a - 3)], body3=g.body[max(0, a - 3)], flag3=g.flag[max(0, a - 3)], commands=g.commands[orders], jump=g.jump[orders], **{k: v[e] for k, v in rows.items()}))
-    return {k: np.array([r[k] for r in out]) for k in out[0]}
+    big = "puck body flag puck3 body3 flag3 commands".split()
+    return {k: np.array([r[k] for r in out], "f4" if k in big else None) for k in out[0]}
 
 
 def reached(puck, body, roles, giver, release):
