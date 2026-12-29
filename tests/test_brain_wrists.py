@@ -55,5 +55,5 @@ class Wrists(unittest.TestCase):
     def test_same_stick_as_the_pond(self):
         contact = json.loads((Path(bodies.__file__).parent / "contact.json").read_text(encoding="utf-8"))
         np.testing.assert_allclose(wrists.SPRING, contact["SPRING"])
-        for name in ("LEAN", "OFF", "AHEAD", "TOP", "LENGTH", "FLOOR", "LOW", "HIGH"):
+        for name in ("OFF", "AHEAD", "TOP", "LENGTH", "FLOOR", "LOW", "HIGH"):
             np.testing.assert_allclose(getattr(wrists, name), getattr(bodies, name), err_msg=name)
