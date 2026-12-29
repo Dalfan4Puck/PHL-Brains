@@ -10,7 +10,8 @@ import numpy as np
 
 from research.shift_ledger.ledger import NET
 
-ZONES = 8, 16, 28, 45, 62                       # metres from the attacked net. Behind the goal line, up to 16 m, is a zone of its own
+ZONES = 8, 16, 28, 45, 62                       # metres from the attacked net. The ice behind the goal line is a zone of its own
+CLOSE = 4.0                                     # metres. A defender between puck and net who is farther away than this does not disturb
 STEP, LONG = 0.2, 30.0                          # seconds
 KEPT = 24                                       # a spell cut off by the horn borrows at most so many endings from others
 
@@ -20,7 +21,7 @@ class Model:
 
     def __init__(self, shifts, chance, helpers=(), weight=0.1, zones=ZONES, step=STEP):
         self.chance, self.zones, self.step, self.T = chance, zones, step, int(LONG / step)
-        self.half = 3 * (len(zones) + 1)
+        self.half = 3 * (len(zones) + 2)
         self.names = sorted({h["start"] for h in shifts})
         extra = sorted({h["start"] for h in helpers})
         self.home = {n: i for i, n in enumerate(self.names)} | {"+" + n: len(self.names) + i for i, n in enumerate(extra)}
@@ -32,15 +33,15 @@ class Model:
         self.first = [r for r in self.rows if r["own"] and r["last"] is None]
         self.follow()
 
-    def zone(self, d):
-        return int(np.digitize(d, self.zones))
+    def zone(self, x, out):
+        return 0 if out <= 0 else 1 + int(np.digitize(np.hypot(x, out), self.zones))
 
-    def kind(self, who, d, behind, rival):
-        """Number of a kind of spell. The last digit: the other one is beaten (0), goal side and near (1), goal side and far away (2)."""
-        return (0 if who == "us" else self.half) + 3 * self.zone(d) + (0 if behind > 0 else 1 if rival < 4 else 2)
+    def kind(self, who, x, out, behind, rival):
+        """Number of a kind of spell. Modulo 3: the other one is beaten (0), goal side and near (1), goal side and far away (2)."""
+        return (0 if who == "us" else self.half) + 3 * self.zone(x, out) + (0 if behind > 0 else 1 if rival < CLOSE else 2)
 
     def begin(self, r):
-        return self.kind(r["who"], r["d0"], r["behind"], r["rival"])
+        return self.kind(r["who"], r["x0"], r["out0"], r["behind"], r["rival"])
 
     def follow(self):
         """What came after each spell: (weight, seconds, kind of the next spell, that spell). After the horn or a goal it is borrowed."""
@@ -54,7 +55,7 @@ class Model:
                 pool[r["who"], r["ended"]].append(r["links"][0][1:])
         for r in self.rows:
             if r["links"] is None and r["ended"] == "end":
-                r["links"] = [(1.0, 0.0, self.kind(r["who"], r["d1"], r["left"], r["body"]), None)]
+                r["links"] = [(1.0, 0.0, self.kind(r["who"], r["x1"], r["out1"], r["left"], r["body"]), None)]
             elif r["links"] is None:
                 ends = pool[r["who"], r["ended"]]
                 q = ends if r["goal"] else [z for z in ends if z[0] >= r["length"] - r["end"]]
@@ -110,7 +111,7 @@ class Model:
         """He does not lose it this way in so many of the cases. The puck stays with him where he lost it."""
         def f(r, lines):
             if r["who"] == "us" and r["ended"] == how:
-                still = self.kind("us", r["d1"], r["left"], r["body"])
+                still = self.kind("us", r["x1"], r["out1"], r["left"], r["body"])
                 return [(share, *lines[0][1:3], r["dur"], still)] + [(w * (1 - share), *z) for w, *z in lines]
         return f
 
@@ -131,19 +132,21 @@ class Model:
             return [(w / total, r["dur"], p, r["dur"] + t, n) for w, t, n in after]
         return f
 
-    def goalside(self, share=1.0, within=99.0):
-        """He is between the puck and our net when they get it, as near or as far away as he is when he does get there."""
-        near = defaultdict(float)
+    def goalside(self, share=1.0, near=False):
+        """He is between the puck and our net when they get it, as near or as far away as he is when he does get there. With "near" he is
+        always within four metres, also when he stood goal side but far away."""
+        seen = defaultdict(float)
         for r in self.rows:
             if r["who"] == "them":
-                near[self.begin(r)] += r["w"]
+                seen[self.begin(r)] += r["w"]
 
         def f(r, lines):
             out = []
             for w, t1, p, t2, n in lines:
-                a, b = near[n + 1], near[n + 2]
-                if n >= self.half and n % 3 == 0 and a + b and (n - self.half) // 3 <= self.zone(within):
-                    out += [(w * share * a / (a + b), t1, p, t2, n + 1), (w * share * b / (a + b), t1, p, t2, n + 2), (w * (1 - share), t1, p, t2, n)]
+                zone, now = n - n % 3, n % 3
+                a, b = (1, 0) if near else (seen[zone + 1], seen[zone + 2])
+                if n >= self.half and now != 1 and (near or now == 0) and a + b:
+                    out += [(w * share * a / (a + b), t1, p, t2, zone + 1), (w * share * b / (a + b), t1, p, t2, zone + 2), (w * (1 - share), t1, p, t2, n)]
                 else:
                     out.append((w, t1, p, t2, n))
             return out
@@ -155,7 +158,7 @@ class Model:
             out = []
             for (w, t1, p, t2, n), (_, t, _, q) in zip(lines, r["links"]):
                 if q is not None and q["who"] == "them" and which(r, q, t):
-                    ours = self.kind("us", float(np.hypot(q["x0"], 2 * NET - q["out0"])), -1.0, 1.0)
+                    ours = self.kind("us", q["x0"], 2 * NET - q["out0"], -1.0, 1.0)
                     out += [(w * share, t1, p, t2, ours), (w * (1 - share), t1, p, t2, n)]
                 else:
                     out.append((w, t1, p, t2, n))
@@ -166,7 +169,7 @@ class Model:
         """No shots from farther away than this. He keeps the puck instead."""
         def f(r, lines):
             if r["who"] == "us" and r["d"] is not None and r["d"] > far:
-                return [(1.0, r["dur"], 0.0, r["dur"], self.kind("us", r["d"], r["late"], r["close"]))]
+                return [(1.0, r["dur"], 0.0, r["dur"], self.kind("us", r["x"], r["out"], r["late"], r["close"]))]
         return f
 
     @staticmethod
@@ -181,10 +184,11 @@ def race(r, q, t):
 
 
 def our_net(r, q, t):
-    """They pick up a loose puck within 8 m of our net."""
-    return t >= 0.3 and q["d0"] < 8
+    """They pick up a loose puck in front of our net, within 16 m."""
+    return t >= 0.3 and q["out0"] > 0 and q["d0"] < 16
 
 
 def their_net(r, q, t):
-    """The same puck in front of their net: they clear what we could have shot."""
-    return t >= 0.3 and np.hypot(q["x0"], 2 * NET - q["out0"]) < 8
+    """The same place in front of their net: they clear a puck that we could have shot."""
+    out = 2 * NET - q["out0"]
+    return t >= 0.3 and out > 0 and np.hypot(q["x0"], out) < 16
