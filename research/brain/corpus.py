@@ -21,6 +21,7 @@ THE SHAPES, float32 if nothing else is said. [2, 4] are red slots 0 to 3 and blu
     controls          n, T, 2, 4, 8   what each skater orders AT tick t. It shows up in the state of tick t + 1
     before            n, 2, 4, 8      the order one tick before the window, for the memory of the network
     mask              n, T, 2, 4      bool: learn from this skater at this tick. Not from fallen or missing ones
+    sure              n, T, 2, 4      bool: his two stick angles can be trusted too. Always true for bots
     who               n, 2, 4 int64   who played: an index into WHO
     weight            n               the chance of this window under fair drawing, divided by its real chance
     game, tick        n int64         where the window starts: lessons.names[game], and the tick in that file
@@ -42,6 +43,7 @@ People's "sprint" is the sprint that really happened: a key held with an empty t
 are not recorded, see angles(). Bots' shifts begin with the 4th tick, because see.look needs the state three ticks earlier.
 """
 
+import hashlib
 import json
 import os
 import time
@@ -104,13 +106,31 @@ def positions(z):
     return role
 
 
-def angles(body, flag, hand):
-    """Pitch and yaw that each player gave at each tick of one stretch. body: T, 10, 13. Gives T, 10, 2 in degrees.
+def wrists():
+    """The part that reads people's stick angles from their blades, or None as long as it does not exist."""
+    try:
+        from research.brain import wrists as part
+        return part
+    except ImportError:
+        return None
 
-    A stand-in until wrists.py exists: the aim that puts the stick where the blade is two ticks later. On the tapes of
-    bots, where the aim is known, it is 1.7 degrees off in pitch and 0.8 in yaw in the middle case, 7.5 cm on the ice
-    when the aim moves fast. One tick later or earlier is three times worse.
+
+def edition():
+    """What a finished file was made with. When one of these changes, build makes the file again."""
+    part = wrists()
+    return f"{MADE} " + (hashlib.sha256(Path(part.__file__).read_bytes()).hexdigest()[:12] if part else "stand-in")
+
+
+def angles(body, flag, hand, roles):
+    """Pitch and yaw that each player gave at each tick of one stretch, and where they can be trusted. T, 10, 2 and T, 10.
+
+    wrists.py turns the rule of the stick round. Without it there is a stand-in: the aim that puts the stick where the
+    blade is two ticks later. On the tapes of bots, where the aim is known, that is 1.7 degrees off in pitch and 0.8 in
+    yaw in the middle case, 7.5 cm on the ice when the aim moves fast. One tick later or earlier is three times worse.
     """
+    part = wrists()
+    if part:
+        return part.infer(body.astype("f4"), flag, hand, np.asarray(roles))[:2]
     b = body[np.minimum(np.arange(len(body)) + 2, len(body) - 1)]
     front = b[..., 4:6] / np.maximum(np.linalg.norm(b[..., 4:6], axis=-1, keepdims=True), 1e-4)
     right = np.stack((front[..., 1], -front[..., 0]), -1) * hand[..., None]
@@ -118,7 +138,7 @@ def angles(body, flag, hand):
     x, z = (tip * right).sum(-1) + .5, (tip * front).sum(-1) - .3        # seen from the top hand: REFERENCE.md
     pitch = np.degrees(np.arccos(np.clip(np.hypot(x, z) / 2.5, 0, 1)))
     pitch = np.where(b[..., 8] > 1.5, -pitch, pitch)
-    return np.stack((pitch.clip(-25, 80), (np.degrees(np.arctan2(x, z)) * hand).clip(-92.5, 92.5)), -1)
+    return np.stack((pitch.clip(-25, 80), (np.degrees(np.arctan2(x, z)) * hand).clip(-92.5, 92.5)), -1), flag[..., 3] == 0
 
 
 def happened(puck, body, fallen, roles):
@@ -138,26 +158,27 @@ def happened(puck, body, fallen, roles):
 
 
 def lesson(name, stretches, **info):
-    """The arrays of one file. A stretch: dict(puck, body, flag, hand, roles, who, order, aim, tick, goal), T ticks each."""
-    rows = {k: np.concatenate([s[k] for s in stretches]) for k in ("puck", "body", "flag", "order", "aim", "tick")}
+    """The arrays of one file. A stretch: dict(puck, body, flag, hand, roles, who, order, aim, sure, tick, goal), T ticks each."""
+    rows = {k: np.concatenate([s[k] for s in stretches]) for k in ("puck", "body", "flag", "order", "aim", "sure", "tick")}
     seat, start = list(SKATERS), np.cumsum([0, *(len(s["puck"]) for s in stretches)])
     events = [happened(s["puck"], s["body"], s["flag"][..., 3], s["roles"]) for s in stretches]
     return dict(
         puck=whole(rows["puck"], PUCK), body=whole(rows["body"], BODY), keys=pack(rows["flag"]),
-        order=pack(rows["order"][:, seat]), aim=whole(rows["aim"][:, seat], ANGLE), tick=rows["tick"].astype("i4"),
+        order=pack(rows["order"][:, seat]) | rows["sure"][:, seat].astype("i2") << 12, aim=whole(rows["aim"][:, seat], ANGLE), tick=rows["tick"].astype("i4"),
         start=start, owner=np.concatenate([e[0] for e in events]).astype("i1"),
         passes=np.array([(a + i, j, b + i, k) for i, e in zip(start, events) for a, j, b, k in e[1]], "i4").reshape(-1, 4),
         shots=np.array([(a + i, j, on) for i, e in zip(start, events) for a, j, on in e[2]], "i4").reshape(-1, 3),
         **{k: np.array([s[k] for s in stretches], "i1") for k in ("hand", "roles", "who", "goal")},
-        info=np.array(json.dumps(dict(name=name, format=FORMAT, made=MADE, **info))))
+        info=np.array(json.dumps(dict(name=name, format=FORMAT, made=edition(), **info))))
 
 
 def stretch(puck, body, flag, hand, tick, who, goal=0):
     """One unbroken piece of a recording. The orders of its last ticks are not known, so they go."""
     up = body[:, :, 1] * np.where(np.arange(10) < 5, 1, -1)
-    aim = angles(body, flag, np.broadcast_to(hand, body.shape[:2]).astype("f4"))
-    return dict(puck=puck[:-END], body=body[:-END], flag=flag[:-END], order=flag[1:1 - END], aim=aim[:-END], tick=tick[:-END],
-                hand=hand, who=[WHO.index(who)] * 10, roles=[*positions(up[:, :4]), 3, *positions(up[:, 5:9]), 3], goal=goal)
+    roles = [*positions(up[:, :4]), 3, *positions(up[:, 5:9]), 3]
+    aim, sure = angles(body, flag, np.broadcast_to(hand, body.shape[:2]).astype("f4"), roles)
+    return dict(puck=puck[:-END], body=body[:-END], flag=flag[:-END], order=flag[1:1 - END], aim=aim[:-END], sure=sure[:-END],
+                tick=tick[:-END], hand=hand, who=[WHO.index(who)] * 10, roles=roles, goal=goal)
 
 
 def person(name, tier, packs):
@@ -190,7 +211,7 @@ def shift(tape, roles, red, blue, goal=0):
     order = np.concatenate((orders[..., 2:5], b[1:T + 1, :, 3:4], orders[..., [0, 1, 5]]), -1).astype("i4")
     who = [WHO.index("house" if r else "nobody") for r in roles]
     who[0], who[5] = (WHO.index(w) if r else 0 for w, r in ((red, roles[0]), (blue, roles[5])))
-    return dict(puck=tape["f"][:T, 4:10], body=body, flag=flag, order=order, aim=orders[..., 6:8], tick=np.arange(T),
+    return dict(puck=tape["f"][:T, 4:10], body=body, flag=flag, order=order, aim=orders[..., 6:8], sure=np.ones((T, 10), bool), tick=np.arange(T),
                 hand=hand[0], who=who, roles=roles, goal=goal)
 
 
@@ -268,7 +289,7 @@ def done(path):
     """True if this file was finished by this version."""
     try:
         with np.load(path, allow_pickle=False) as z:
-            return json.loads(str(z["info"]))["made"] == MADE
+            return json.loads(str(z["info"]))["made"] == edition()
     except Exception:                                   # missing, broken or old: it is made again
         return False
 
@@ -354,6 +375,7 @@ class Batch:
     controls: "torch.Tensor"
     before: "torch.Tensor"
     mask: "torch.Tensor"
+    sure: "torch.Tensor"
     who: "torch.Tensor"
     weight: "torch.Tensor"
     game: "torch.Tensor"
@@ -513,11 +535,12 @@ class Corpus:
         puck = self.puck[ticks[:, LAG:]].float() * self.steps["puck"] * sign["puck"][:, None]
         body = self.body[ticks].float() * self.steps["body"] * sign["body"][:, None, None] * there
         flag = unpack(self.keys[ticks]) * sign["flag"][:, None, None] * there
-        order = unpack(self.order[ticks[:, LAG - 1:]])
+        orders = self.order[ticks[:, LAG - 1:]]
+        order = unpack(orders)
         aim = self.aim[ticks[:, LAG - 1:]].float() * ANGLE
         skater = (roles[:, self.seats] % 3 > 0)
         controls = torch.cat((order[..., [4, 5, 0, 1, 2, 6]], aim), -1) * sign["controls"][:, None, None] * skater[:, None, :, None]
-        up = (flag[:, LAG:, self.seats, 3] == 0) & (order[:, 1:, :, 3] == 0)
+        fit = (flag[:, LAG:, self.seats, 3] == 0) & (order[:, 1:, :, 3] == 0) & skater[:, None]
         clock = torch.rand(n, 1, generator=self.random, device=self.device) * max(SHIFT - T / 30, 0) + torch.arange(T, device=self.device) / 30
         wide = lambda a: a[:, None].expand(n, T, 10)
         game = torch.searchsorted(self.first, at, right=True) - 1
@@ -536,7 +559,7 @@ class Corpus:
         later = torch.where(soon < end, self.holder(torch.minimum(soon, end - 1), begin), -2)
         return Batch(puck, body[:, LAG:], flag[:, LAG:], wide(self.hand[s].float() * (1 - 2 * f[:, None])), wide(roles), body[:, :-LAG], flag[:, :-LAG],
                      clock, SHIFT - clock, controls[:, 1:].reshape(n, T, 2, 4, 8), controls[:, 0].reshape(n, 2, 4, 8),
-                     (up & skater[:, None]).view(n, T, 2, 4), self.who[s][:, self.seats].view(n, 2, 4), weight, game, at - self.first[game],
+                     fit.view(n, T, 2, 4), (fit & (orders[:, 1:] >> 12 & 1 > 0)).view(n, T, 2, 4), self.who[s][:, self.seats].view(n, 2, 4), weight, game, at - self.first[game],
                      self.owner[now].long(), self.holder(now, begin), later, self.goal[s][:, None].expand(n, T), (end - now) / 30,
                      *upcoming(self.shots, 1), *upcoming(self.passes, 1, 3))
 

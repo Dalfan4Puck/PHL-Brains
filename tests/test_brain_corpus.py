@@ -68,7 +68,7 @@ class CorpusTests(unittest.TestCase):
         cls.game, cls.aim = made_up(np.random.default_rng(1))
         cls.box = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.box.cleanup)
-        with mock.patch("research.replays.load", lambda name, folder: cls.game):
+        with mock.patch("research.replays.load", lambda name, folder: cls.game), mock.patch.object(corpus, "wrists", lambda: None):
             for name in ("G001", "G085"):
                 corpus.save(Path(cls.box.name) / f"{name}.npz", corpus.person(name, "elite", None))
         cls.lessons = corpus.Corpus(cls.box.name, seed=3)
@@ -103,12 +103,31 @@ class CorpusTests(unittest.TestCase):
         self.assertTrue((b.mask.flatten(2).numpy() == ~fallen).all())
 
     def test_stick_angles(self):
-        """The stand-in is the aim that puts the stick where the blade is two ticks later."""
+        """The stand-in is the aim that puts the stick where the blade is two ticks later. wrists.py takes its place."""
         T = 8
         b = self.lessons.batch(200, T, mirror=0)
         ticks, _ = self.source(b, T)
         want = self.aim[ticks[:, 3:] + 2][:, :, corpus.SKATERS]
         self.assertLess(np.abs(b.controls[..., 6:].flatten(2, 3).numpy() - want).max(), .3)
+
+    def test_better_angles_take_over(self):
+        """With wrists.py its angles and its doubts go into the lessons, and older files are made again."""
+        class Part:
+            __file__ = __file__
+            infer = staticmethod(lambda body, flag, hand, roles: (np.full((*body.shape[:2], 2), 12.34), body[..., 6] > .5, None))
+        with tempfile.TemporaryDirectory() as box, mock.patch("research.replays.load", lambda name, folder: self.game):
+            path = Path(box) / "G001.npz"
+            with mock.patch.object(corpus, "wrists", lambda: None):
+                corpus.save(path, corpus.person("G001", "elite", None))
+                self.assertTrue(corpus.done(path))
+            with mock.patch.object(corpus, "wrists", lambda: Part):
+                self.assertFalse(corpus.done(path))
+                corpus.save(path, corpus.person("G001", "elite", None))
+                self.assertTrue(corpus.done(path))
+            b = corpus.Corpus(box).batch(50, 4, mirror=0)
+        self.assertTrue(torch.allclose(b.controls[..., 6:], torch.tensor(12.34)))
+        full = b.body[:, :, corpus.SKATERS, 6].view(b.mask.shape) > .5
+        self.assertTrue(torch.equal(b.sure, b.mask & full) and 0 < b.sure.float().mean() < b.mask.float().mean())
 
     def test_mirror(self):
         """What a skater sees in the mirror: left and right change places, nothing else changes."""
