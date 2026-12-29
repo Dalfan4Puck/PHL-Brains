@@ -61,6 +61,26 @@ The solo commands save `result.npz` and print your player next to both frozen re
 
 The player stores 73 numbers per skater. The [skating brain](../cradle.brain.json) gets `mem.7` set during a wrist handoff. The default plan `quick` uses the active timing model and prefers early hard shots. Try `front` for transfers only on frontal entries, `early` for more room to start a placed shot, or `narrow` for the original pose test. A swing plays eight requests, coasts for one and blends back. Each decision can move at most one roll notch, 14° pitch or 27° yaw. A carry uses a smaller 11.5° and 17° limit. These constraints limit jumps. Check the physical blade as well.
 
+## Does the forward see the net?
+
+Run [the window count](chances.py) without training or game files. This first command fetches one public practice pack. The second downloads the remaining packs in the comparison. Omit `--fetch` once cached.
+
+```sh
+python -m examples.pulse.chances --fetch
+python -m examples.pulse.chances --tape all --fetch
+```
+
+The 11 series use D01–04 in both colors, from 1v1 to 5v5. We checked 74,852 decisions by the candidate skater. Different series feature different skaters, and these are fixed recordings. Neither shooter can change what happens next.
+
+| Shooting window | Raw frames | Frames with view | Raw visits | Raw visits with any view | Visits after filtering |
+|---|---:|---:|---:|---:|---:|
+| Film | 202 | 52 | 25 | 13 | 13 |
+| Pulse | 345 | 90 | 49 | 21 | 21 |
+
+A raw frame passes the current-pose check. A visible one also has at least 5° between the posts from the forecast puck position 150 ms later. Group frames within three decision indices to count a visit. Filtering before grouping can split a visit. The last column counts the groups left after the filter. Capping Pulse at Film’s 21.5 m instead of allowing 23.5 m leaves 19 visible visits.
+
+`python -m examples.pulse --tape cradle-gather` gives the decision indices in `raw_pose_frames`, the filtered `pose_frames` and the actual selector's `swing_starts` on those observations. Use the difference to tell whether the feet, the angle or the swing choice is limiting a player.
+
 ## Train on GPU or CPU
 
 Add PyTorch to your environment. Use `--device cpu` without CUDA. Each run writes to a new path and evaluates the resulting weights. For a quick installation check, add `--steps 2`. The original run used 295 steps per timing network and 3,675 steps per release network. We reproduced each array on the same GPU and software. Floating point results can differ on other systems.
