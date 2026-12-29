@@ -1,0 +1,811 @@
+"""Learning to win: one brain plays itself, its older versions and others in a fast rink, in every line-up at once.
+
+    python -m research.brain.selfplay OUT --start brain.npz --minutes 240 --memory 8
+    python -m research.brain.selfplay OUT --smoke              a test of a minute, on a processor too
+    python -m research.brain.selfplay OUT --toy --minutes 3    the toy rink and the small network of toy.py
+
+The same command again goes on where it stopped. OUT gets state.npz (everything, every five minutes), log.jsonl (one
+line of numbers per minute), older/ (earlier versions) and at the end brain.npz with its SHA-256 and summary.txt.
+
+The method is proximal policy optimisation. A piece is T decisions of all rinks. The network plays it, then learns from it
+a few times. A goal counts +1 or -1 for the whole team. The helpers are differences of a potential: whatever a player does,
+their sum over a shift, each later one worth a bit less, is minus the potential of the start. So nobody can collect them.
+"""
+
+import argparse
+import hashlib
+import json
+import math
+import os
+import sys
+import time
+from dataclasses import asdict, dataclass, fields, replace
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import torch
+
+from research.brain.see import FAR, NET, look
+
+HZ, TOKENS = 30, 4                                  # tokens of a skater: feet, yaw, pitch, roll
+SKATERS = [0, 1, 2, 3, 5, 6, 7, 8]
+KINDS = ("self", "older", "first", "people", "house")   # who sits on the other bench
+COUNTS = ("shifts", "minutes", "goals", "puck", "shots", "passes", "steals", "falls", "stuck", "skaters")
+WEIGHTS = (.3, .1)                                  # of the two helpers. A goal is 1
+
+
+@dataclass
+class Plan:
+    """Every number that somebody may want to change."""
+    rinks: int = 2048
+    piece: int = 32             # decisions between two lessons
+    hold: int = 1               # the feet choose again every so many decisions, the stick always
+    half_life: float = 10.      # seconds after which a goal counts half
+    lam: float = .95
+    rate: float = 3e-4          # of learning. It moves by itself, so that a lesson changes the play by about `change`
+    change: float = .01
+    epochs: int = 2
+    batches: int = 4
+    clip: float = .2
+    entropy: float = .003       # pay for staying curious
+    value: float = .5
+    helpers: float = 1.         # at the start. Zero after `helpers_end` minutes
+    helpers_end: float = 80.
+    price: float = .05          # of playing unlike the network that learned from people. Halves every `price_half` minutes
+    price_half: float = 60.
+    price_floor: float = .005   # never less than this
+    older: float = .2           # share of the rinks against older versions
+    first: float = .05          # against the frozen first version
+    people: float = .05         # against the first version in other styles
+    house: float = .0           # against the copy of the house player
+    slots: int = 4              # older versions on the ice at the same time
+    keep: int = 40              # older versions remembered
+    snapshot: int = 100         # lessons between two snapshots
+    swap: int = 25              # lessons between two changes of an older version on the ice
+    goalies: float = .85        # share of the shifts with goalies
+    seconds: float = 30.        # longest shift
+    short: float = .5           # share of the shifts that end earlier, at any time after a fifth of it
+    styles: tuple = ()          # for the people's bench, numbers of net.py
+    seed: int = 0
+
+
+# ------------------------------------------------------------------------------------------------ rewards and returns
+
+def helpers(puck, body, roles):
+    """Two potentials between -1 and 1, seen from red. A function of the moment alone, so nothing can be collected twice."""
+    ahead = puck[:, [0, 2]] + .4 * puck[:, [3, 5]]                      # where the puck will be in .4 s
+    ahead = ahead.clamp(ahead.new_tensor((-22., -46.)), ahead.new_tensor((22., 46.)))
+    far = [(ahead - ahead.new_tensor((0., way * NET))).norm(dim=-1) for way in (1, -1)]
+    near = torch.exp(-far[0] / 12) - torch.exp(-far[1] / 12)
+    gap = (body[:, SKATERS, 7:10] - puck[:, None, :3]).norm(dim=-1)
+    gap = torch.where(roles[:, SKATERS] > 0, gap, FAR).view(-1, 2, 4).amin(-1)
+    ours = torch.exp(-gap[:, 0] / 3) - torch.exp(-gap[:, 1] / 3)
+    return torch.stack((near, ours), -1)
+
+
+def gains(reward, value, last, over, gamma, lam):
+    """How much better than expected each decision went. reward, value, over: T, B. last: B, the value after the piece."""
+    out, ahead, after = torch.zeros_like(value), torch.zeros_like(last), last
+    for t in range(len(reward) - 1, -1, -1):
+        on = (~over[t]).to(value)
+        ahead = reward[t] + gamma * on * after - value[t] + gamma * lam * on * ahead
+        out[t], after = ahead, value[t]
+    return out
+
+
+def mean(x, there):
+    """The mean over the skaters who are there."""
+    return (x * there).sum(-1) / there.sum(-1).clamp(min=1)
+
+
+# ------------------------------------------------------------------------------------------------ many shifts at once
+
+class Bench:
+    """One network and the sides that it plays. Side 2 r is red in rink r, side 2 r + 1 is blue."""
+
+    def __init__(self, net, sides, hold=1, style=None):
+        self.net, self.sides, self.hold, self.style = net, sides, hold, style
+        self.memory = net.start(len(sides), sides.device)
+        self.tokens = torch.zeros(len(sides), 4, TOKENS, dtype=torch.long, device=sides.device)
+
+    def act(self, obs, roles, clock, rng):
+        """The orders of this bench, and which tokens were really drawn."""
+        roles, held = roles[self.sides], torch.zeros_like(self.tokens, dtype=torch.bool)
+        held[..., 0] = (clock[self.sides // 2] % self.hold != 0)[:, None]
+        keep = (held, self.tokens) if self.hold > 1 else None
+        orders, self.tokens, logp, value, self.memory = self.net.act(
+            obs[self.sides], roles, self.memory, self.style, 1., rng, keep)
+        there = roles > 0
+        return orders, logp, mean(value, there), there[..., None] & ~held
+
+    def cut(self, over):
+        """A new shift begins in these rinks: nobody remembers the old one."""
+        self.memory = self.memory * ~over[self.sides // 2].view(-1, *[1] * (self.memory.dim() - 1))
+
+
+class Arena:
+    """The rinks, who plays in them, the clocks and the counters."""
+
+    def __init__(self, plan, rink, starts, brain, older=(), first=None, house=None):
+        self.plan, self.rink, self.starts = plan, rink, starts
+        n, dev = plan.rinks, rink.puck.device
+        self.n, self.device, self.rng = n, dev, torch.Generator(dev).manual_seed(plan.seed + 1)
+        rows, begin = torch.arange(n, device=dev), 0
+        self.kind = torch.zeros(n, dtype=torch.long, device=dev)
+        self.slot = torch.full((n,), -1, device=dev)
+        self.benches, tail = [], n
+        for k, net, share in (*[(1, net, plan.older / len(older)) for net in older], (2, first, plan.first),
+                              (3, first, plan.people if plan.styles else 0), (4, house, plan.house)):
+            part = rows[tail - int(n * share):tail] if net is not None else rows[:0]
+            if len(part):
+                tail -= len(part)
+                self.kind[part] = k
+                self.slot[part] = len(self.benches) if k == 1 else -1
+                self.benches.append(Bench(net, 2 * part + 1 - part % 2, plan.hold if k < 3 else 1))
+                if k == 3:
+                    self.benches[-1].style = torch.full((len(part),), plan.styles[0], device=dev)
+        both, one = rows[:tail], rows[tail:]
+        self.me = Bench(brain, torch.cat((2 * both, 2 * both + 1, 2 * one + one % 2)).sort().values, plan.hold)
+        self.side = torch.where(self.kind == 0, 0, rows % 2)            # the side whose numbers are counted
+        self.clock, self.limit, self.owner, self.since = (torch.zeros(n, dtype=torch.long, device=dev) for _ in range(4))
+        self.line = torch.zeros(n, 2, dtype=torch.long, device=dev)
+        self.fresh, self.shot = (torch.zeros(n, dtype=torch.bool, device=dev) for _ in range(2))
+        self.fell, self.spot = torch.zeros(n, 8, dtype=torch.bool, device=dev), torch.zeros(n, 2, device=dev)
+        self.weight = torch.stack([self.lineups(solo=k == 0) for k in range(len(KINDS))]).to(dev)
+        self.tally = torch.zeros(len(KINDS), 5, 5, 2, len(COUNTS), dtype=torch.float64, device=dev)
+        self.score = torch.zeros(max(1, len(older)), 2, dtype=torch.float64, device=dev)
+        self.refill(rows)
+        self.limit = (self.limit * self.rand(n)).long().clamp(min=10)   # so that not all shifts end at the same moment
+        self.phi = self.potential()
+
+    @staticmethod
+    def lineups(solo):
+        """How often each line-up is drawn, [mine, theirs]. Later the hard ones come more often."""
+        w = torch.zeros(5, 5)
+        for a in range(1, 5):
+            for b in range(1, 5):
+                w[a, b] = 1. if abs(a - b) < 2 else .6
+            w[a, 0] = solo * (1.5 if a == 1 else .3)
+        return w
+
+    def rand(self, n):
+        return torch.rand(n, generator=self.rng, device=self.device)
+
+    def potential(self):
+        h = helpers(self.rink.puck, self.rink.body, self.rink.roles)
+        return (h * h.new_tensor(WEIGHTS)).sum(-1)
+
+    def refill(self, rows):
+        """New shifts for these rinks: a line-up, a start and a clock."""
+        n, kind = len(rows), self.kind[rows]
+        pick = torch.multinomial(self.weight[kind].flatten(1), 1, generator=self.rng)[:, 0]
+        mine, theirs = pick // 5, pick % 5
+        flip = torch.where(kind == 0, self.rand(n) < .5, self.side[rows] == 1)
+        line = torch.stack((torch.where(flip, theirs, mine), torch.where(flip, mine, theirs)), -1)
+        self.line[rows] = line
+        self.rink.reset(rows, self.starts(line, self.rand(n) < self.plan.goalies, self.rng))
+        top = int(self.plan.seconds * HZ)
+        short = (top * (.2 + .8 * self.rand(n))).long()
+        self.limit[rows] = torch.where(self.rand(n) < self.plan.short, short, top)
+        self.clock[rows], self.owner[rows], self.since[rows] = 0, -1, 0
+        self.fresh[rows], self.shot[rows], self.fell[rows] = True, False, False
+        for b in self.benches:
+            if b.style is not None:                                     # another style for the people's bench
+                ways = torch.tensor(self.plan.styles, device=self.device)
+                new = ways[(self.rand(self.n) * len(ways)).long()][b.sides // 2]
+                again = torch.zeros(self.n, dtype=torch.bool, device=self.device)
+                again[rows] = True
+                b.style = torch.where(again[b.sides // 2], new, b.style)
+
+    def seen(self):
+        r = self.rink
+        obs = look(r.puck, r.body, r.flag, r.hand, r.roles, r.body3, r.flag3, self.clock / HZ, (self.limit - self.clock) / HZ)
+        return obs.flatten(0, 1), r.roles[:, SKATERS].view(-1, 4)
+
+    @torch.no_grad()
+    def play(self, scale=0.):
+        """One piece. Returns everything that the lesson needs, only for the sides that the brain played itself."""
+        me, r, d = self.me, self.rink, {}
+        gamma = .5 ** (1 / (self.plan.half_life * HZ))
+        begin, rows, way = me.memory, me.sides // 2, 1. - 2 * (me.sides % 2)
+        fresh = torch.zeros(self.n, dtype=torch.bool, device=self.device)
+        for _ in range(self.plan.piece):
+            obs, roles = self.seen()
+            out = torch.zeros(2 * self.n, 4, 8, device=self.device)
+            out[me.sides], logp, value, drawn = me.act(obs, roles, self.clock, self.rng)
+            for b in self.benches:
+                out[b.sides] = b.act(obs, roles, self.clock, self.rng)[0]
+            r.step(out.view(self.n, 2, 4, 8))
+            self.clock += 1
+            over = (r.goal != 0) | (self.clock >= self.limit)
+            reward = r.goal + scale * (gamma * self.potential() * ~over - self.phi)
+            self.watch(over)
+            for k, v in dict(obs=obs[me.sides], roles=roles[me.sides], tokens=me.tokens, logp=logp, value=value, drawn=drawn,
+                             fresh=fresh[rows], reward=reward[rows] * way, over=over[rows]).items():
+                d.setdefault(k, []).append(v)
+            again = over.nonzero()[:, 0]
+            if len(again):
+                self.refill(again)
+                for b in (me, *self.benches):
+                    b.cut(over)
+            self.phi, fresh = self.potential(), over
+        obs, roles = self.seen()
+        last = me.net.act(obs[me.sides], roles[me.sides], me.memory, me.style, 1., self.rng)[3]
+        d = SimpleNamespace(**{k: torch.stack(v) for k, v in d.items()}, memory=begin)
+        d.gain = gains(d.reward, d.value, mean(last, roles[me.sides] > 0), d.over, gamma, self.plan.lam)
+        d.back, d.team = d.gain + d.value, (d.roles > 0).any(-1)
+        return d
+
+    def watch(self, over):
+        """Count goals, time with the puck, shots, passes, falls and time stuck, for each kind of rival and line-up."""
+        r, me = self.rink, self.side
+        body, puck, here = r.body[:, SKATERS], r.puck, r.roles[:, SKATERS] > 0
+        at, v = puck[:, [0, 2]], puck[:, [3, 5]]
+        gap = torch.where(here, (body[..., 7:10] - puck[:, None, :3]).norm(dim=-1), FAR)
+        near, who = gap.min(-1)
+        slip = (body[torch.arange(self.n, device=self.device), who, 2:4] - v).norm(dim=-1)
+        has = (near < .88) & (slip < 8) & (puck[:, 1] < .5)
+        new = has & (self.owner >= 0) & (who != self.owner)
+        mate = who // 4 == self.owner // 4
+        passed = new & mate & (self.since < 90) & ((at - self.spot).norm(dim=-1) > 2)
+        way = 1. - 2 * (self.owner // 4)                                # the last man with the puck attacks that way
+        fast = v[:, 1] * way
+        cross = at[:, 0] + v[:, 0] * (NET - at[:, 1] * way) / fast.clamp(min=1e-3)
+        shoot = ~has & (self.owner >= 0) & (self.since < 10) & (fast > 8) & (cross.abs() < 1.9) & ~self.shot
+        self.shot = (self.shot | shoot) & ~has
+        team = torch.where(has, who, self.owner) // 4
+        self.owner = torch.where(has, who, self.owner)
+        self.since = torch.where(has, 0, self.since + 1)
+        self.spot = torch.where(has[:, None], at, self.spot)
+        down = r.flag[:, SKATERS, 3] > .5
+        p = body[..., :2].abs()
+        edge = (p[..., 0] > 21.2) | (p[..., 1] > 45.2) | ((p - p.new_tensor((9., 33.))).clamp(min=0).norm(dim=-1) > 12.2)
+        net = (p[..., 0] < 2.6) & (p[..., 1] > 39.2) & (p[..., 1] < 42.3)
+        stuck = here & (edge | net) & (body[..., 2:4].norm(dim=-1) < 1)
+        seat, tick, out = torch.arange(8, device=self.device) // 4, 1 / HZ / 60, []
+        for s in (me, 1 - me):
+            own = seat == s[:, None]
+            out.append(torch.stack((over, over * 0 + tick, r.goal == 1 - 2 * s, (has & (team == s)) * tick, shoot & (team == s),
+                                    passed & (team == s), new & ~mate & (team == s), (down & ~self.fell & own).sum(-1),
+                                    (stuck & own).sum(-1) * tick, (here & own).sum(-1) * tick), -1).double())
+        self.fell = down
+        mine, theirs = self.line.gather(1, me[:, None])[:, 0], self.line.gather(1, 1 - me[:, None])[:, 0]
+        self.tally.index_put_((self.kind, mine, theirs), torch.stack(out, 1), accumulate=True)
+        done = over & self.fresh & (self.slot >= 0)
+        res = torch.stack((.5 + .5 * r.goal * (1 - 2 * me), torch.ones_like(near)), -1) * done[:, None]
+        self.score.index_add_(0, self.slot.clamp(min=0), res.double())
+
+    KEPT = ("clock", "limit", "line", "fresh", "owner", "since", "spot", "shot", "fell", "weight", "tally", "score", "phi")
+
+    def state(self):
+        return {k: getattr(self, k) for k in self.KEPT} | {
+            "rink": self.rink.state(), "rng": self.rng.get_state(),
+            "benches": [{k: getattr(b, k) for k in ("memory", "tokens", "style") if getattr(b, k) is not None}
+                        for b in (self.me, *self.benches)]}
+
+    def load(self, state):
+        self.rink.load(state["rink"])
+        self.rng.set_state(state["rng"].cpu())
+        for k in self.KEPT:
+            setattr(self, k, state[k].to(self.device).clone())
+        for b, one in zip((self.me, *self.benches), state["benches"], strict=True):
+            for k, v in one.items():
+                setattr(b, k, v.to(self.device).clone())
+
+
+# ------------------------------------------------------------------------------------------------ one lesson
+
+class Teacher:
+    """Turns pieces of play into better weights."""
+
+    def __init__(self, plan, brain, people=None):
+        self.plan, self.brain, self.people, self.chunk = plan, brain, people, 10 ** 9
+        self.weights = [p for p in brain.parameters() if p.requires_grad]
+        self.adam = torch.optim.Adam(self.weights, lr=plan.rate, eps=1e-5)
+        self.rng = torch.Generator().manual_seed(plan.seed + 2)
+        self.memory = None                                              # of the network that learned from people
+
+    def loss(self, d, j, price, q=None):
+        """The loss of the sides j and what to report. Only tokens that somebody really drew count."""
+        p = self.plan
+        logp, _, value, tables = self.brain.evaluate(
+            d.obs[:, j], d.roles[:, j], d.memory[j], d.tokens[:, j], d.fresh[:, j], None, True)[:4]
+        drawn, there, up = d.drawn[:, j], d.roles[:, j] > 0, d.gain[:, j, None]
+        man = drawn.any(-1)
+        step = ((logp - d.logp[:, j]) * drawn).sum(-1)
+        ratio = step.exp()
+        play = -torch.minimum(ratio * up, ratio.clamp(1 - p.clip, 1 + p.clip) * up) * man
+        curious = torch.stack([-(z.exp() * z).sum(-1) for z in tables], -1) * drawn
+        away = torch.zeros_like(play)
+        if q is not None:
+            away = (torch.stack([(z.exp() * (z - o[:, j])).sum(-1) for z, o in zip(tables, q)], -1) * drawn).sum(-1)
+        wrong = (value - d.back[:, j, None]).square() * there
+        total = (play.sum() - p.entropy * curious.sum() + price * away.sum()) / d.men + p.value * wrong.sum() / d.all
+        info = torch.stack((*(curious.sum((0, 1, 2)) / d.men), away.sum() / d.men, wrong.sum() / d.all,
+                            ((ratio - 1 - step) * man).sum() / d.men, (((ratio - 1).abs() > p.clip) * man).sum() / d.men))
+        return total, info.detach()
+
+    INFO = ("feet", "yaw", "pitch", "roll", "unlike", "miss", "change", "clipped", "push")
+
+    def lesson(self, d, price=0.):
+        """All epochs over one piece. d comes from Arena.play. Returns numbers for the report."""
+        p, B, team = self.plan, d.value.shape[1], d.team
+        gain, back = d.gain[team], d.back[team]
+        trust = 1 - gain.square().mean() / (back - back.mean()).square().mean().clamp(min=1e-9)
+        d.gain = (d.gain - gain.mean()) / (gain.std() + 1e-6)
+        q = self.like_people(d) if price > 0 and self.people is not None else None
+        infos = []
+        for _ in range(p.epochs):
+            for j in torch.randperm(B, generator=self.rng).tensor_split(p.batches):
+                j = j.to(team.device)
+                d.men, d.all = d.drawn[:, j].any(-1).sum().clamp(min=1), (d.roles[:, j] > 0).sum().clamp(min=1)
+                infos.append(self.step(d, j, price, q))
+        info = torch.stack(infos)
+        out = dict(zip(self.INFO, info.mean(0).tolist())) | dict(
+            trust=float(trust), rate=self.adam.param_groups[0]["lr"], change=float(info[-p.batches:, self.INFO.index("change")].mean()))
+        rate = out["rate"] * (1.5 if out["change"] < p.change / 2 else 1 / 1.5 if out["change"] > p.change * 2 else 1)
+        self.adam.param_groups[0]["lr"] = min(max(rate, 1e-5), 1e-3)
+        return out
+
+    def step(self, d, j, price, q):
+        """One step of the optimiser. If the card is full, the batch is cut into smaller parts and starts again."""
+        while True:
+            try:
+                self.adam.zero_grad(set_to_none=True)
+                info = 0
+                for part in j.split(self.chunk):
+                    total, one = self.loss(d, part, price, q)
+                    total.backward()
+                    info = info + one
+                break
+            except torch.OutOfMemoryError:
+                total = one = None
+                self.adam.zero_grad(set_to_none=True)
+                torch.cuda.empty_cache()
+                self.chunk = min(self.chunk, len(j)) // 2
+                if self.chunk < 8:
+                    raise
+        push = torch.nn.utils.clip_grad_norm_(self.weights, .5)
+        self.adam.step()
+        return torch.cat((info, push.detach()[None]))
+
+    @torch.no_grad()
+    def like_people(self, d):
+        """What the network that learned from people would have done in the same moments: a table for every token."""
+        B = d.value.shape[1]
+        if self.memory is None:
+            self.memory = self.people.start(B, d.obs.device)
+        tables, memory = [], []
+        for j in torch.arange(B, device=d.obs.device).split(min(self.chunk, 1024)):
+            out = self.people.evaluate(d.obs[:, j], d.roles[:, j], self.memory[j], d.tokens[:, j], d.fresh[:, j], None, True)
+            tables.append(out[3]), memory.append(out[4])
+        self.memory = torch.cat(memory) * ~d.over[-1].view(-1, *[1] * (memory[0].dim() - 1))
+        return [torch.cat(t, 1) for t in zip(*tables)]
+
+
+# ------------------------------------------------------------------------------------------------ files without pickle
+
+def flat(tree, at=""):
+    """A tree of dicts, lists, tensors and numbers as named plain arrays."""
+    if isinstance(tree, (dict, list, tuple)):
+        for k, v in tree.items() if isinstance(tree, dict) else enumerate(tree):
+            yield from flat(v, f"{at}{k}/")
+    else:
+        yield at[:-1], tree.detach().cpu().numpy() if torch.is_tensor(tree) else np.asarray(tree)
+
+
+def nest(arrays, device="cpu"):
+    """The tree again. Numbers in names become lists."""
+    tree = {}
+    for name, a in arrays.items():
+        *way, last = name.split("/")
+        spot = tree
+        for k in way:
+            spot = spot.setdefault(k, {})
+        spot[last] = a if a.dtype.kind in "US" else torch.from_numpy(a.copy()).to(device)
+
+    def lists(t):
+        if not isinstance(t, dict):
+            return t
+        t = {k: lists(v) for k, v in t.items()}
+        return [t[str(i)] for i in range(len(t))] if t and all(k.isdigit() for k in t) else t
+    return lists(tree)
+
+
+def write(path, tree):
+    """The old file stays until the new one is complete."""
+    part = path.with_name(path.name + ".part")
+    with part.open("wb") as f:
+        np.savez(f, **dict(flat(tree)))
+    for wait in (0, 1, 5, 20):                                          # a virus scanner may hold the file for a moment
+        time.sleep(wait)
+        try:
+            return os.replace(part, path)
+        except PermissionError:
+            pass
+    raise PermissionError(f"Cannot replace {path.name}. Is it open somewhere?")
+
+
+def read(path, device="cpu"):
+    with np.load(path, allow_pickle=False) as z:
+        return nest({k: z[k] for k in z.files}, device)
+
+
+# ------------------------------------------------------------------------------------------------ the training
+
+class Explosion(Exception):
+    """The training went wrong. The text says how."""
+
+
+class Training:
+    """Everything together. turn() is one piece of play and one lesson."""
+
+    def __init__(self, out, plan, brain, make, starts, house=None, device="cpu"):
+        self.out, self.plan, self.device = Path(out), plan, torch.device(device)
+        (self.out / "older").mkdir(parents=True, exist_ok=True)
+        self.brain, self.house = brain.to(self.device).train(), house
+        still = lambda: self.copy(brain)
+        self.first, self.others = still(), [still() for _ in range(plan.slots if plan.older > 0 else 0)]
+        self.arena = Arena(plan, make(plan.rinks, self.device, plan.seed), starts, self.brain, self.others, self.first, house)
+        self.teacher = Teacher(plan, self.brain, self.first if plan.price > 0 else None)
+        self.dice = np.random.default_rng(plan.seed + 3)
+        self.lessons, self.minutes, self.decisions = 0, 0., 0
+        self.pool, self.ice, self.history, self.recent = [], [0] * len(self.others), [], []
+        self.snapshot()
+
+    def copy(self, brain):
+        import copy
+        return copy.deepcopy(brain).to(self.device).eval().requires_grad_(False)
+
+    # how strong the helpers and the price are after so many minutes
+
+    def helper(self):
+        return self.plan.helpers * max(0., 1 - self.minutes / max(self.plan.helpers_end, 1e-9))
+
+    def price(self):
+        return max(self.plan.price * .5 ** (self.minutes / self.plan.price_half), self.plan.price_floor) if self.plan.price > 0 else 0.
+
+    # older versions
+
+    def snapshot(self):
+        """Remember the brain as it is now. The easiest one leaves when there are too many, never the first."""
+        weights = {k: v.detach().cpu().clone() for k, v in self.brain.state_dict().items()}
+        self.pool.append(dict(name=f"{self.lessons:06d}", weights=weights, score=.5, shifts=0.))
+        write(self.out / "older" / f"{self.lessons:06d}.npz", weights)
+        if len(self.pool) > self.plan.keep:
+            free = [k for k in range(1, len(self.pool) - 1) if k not in self.ice]
+            k = max(free, key=lambda k: self.pool[k]["score"])
+            self.pool.pop(k)
+            self.ice = [i - (i > k) for i in self.ice]
+
+    def swap(self):
+        """Write down how the older versions did, then change one of them. Hard ones come more often."""
+        for slot, (points, shifts) in enumerate(self.arena.score[:len(self.others)].tolist()):
+            if shifts:
+                one = self.pool[self.ice[slot]]
+                weight = 200 / (200 + shifts)
+                one["score"], one["shifts"] = one["score"] * weight + points / shifts * (1 - weight), one["shifts"] + shifts
+        self.arena.score.zero_()
+        slot = self.lessons // self.plan.swap % len(self.others)
+        p = np.array([(1 - one["score"]) ** 2 + .02 for one in self.pool])
+        self.ice[slot] = int(self.dice.choice(len(p), p=p / p.sum()))
+        self.others[slot].load_state_dict(self.pool[self.ice[slot]]["weights"])
+        self.arena.fresh &= self.arena.slot != slot                     # shifts with two different rivals do not count
+        for b in self.arena.benches:
+            if b.net is self.others[slot]:
+                b.memory = b.memory * 0
+
+    def turn(self, minutes=None):
+        """One piece, one lesson. minutes: how long it took, for tests that must not depend on the clock."""
+        begin = time.perf_counter()
+        d = self.arena.play(self.helper())
+        middle = time.perf_counter()
+        info = self.teacher.lesson(d, self.price())
+        self.lessons += 1
+        self.decisions += int((d.roles > 0).sum())
+        if self.others and self.lessons % self.plan.swap == 0:
+            self.swap()
+        if self.lessons % self.plan.snapshot == 0:
+            self.snapshot()
+        end = time.perf_counter()
+        self.minutes += (end - begin) / 60 if minutes is None else minutes
+        info |= dict(playing=(middle - begin) / (end - begin), men=int((d.roles > 0).sum()), seconds=end - begin,
+                     paid=float(d.reward[d.team].abs().mean()))
+        self.recent.append(info)
+        self.guard(info)
+        return info
+
+    def guard(self, info):
+        """Better a stop with a clear line than four lost hours."""
+        bad = [k for k in ("feet", "yaw", "miss", "change", "push", "trust") if not math.isfinite(info[k])]
+        if bad:
+            raise Explosion(f"{', '.join(bad)} is not a number after {self.lessons} lessons")
+        curious = info["feet"] + info["yaw"] + info["pitch"]
+        if self.lessons == 1:
+            self.begin = curious
+        if curious < .05 * self.begin:
+            raise Explosion(f"the play has frozen: curiosity {curious:.3f}, at the start {self.begin:.3f}")
+        lately = [i["change"] for i in self.recent[-10:]]
+        if len(lately) == 10 and min(lately) > 20 * self.plan.change:
+            raise Explosion(f"ten lessons in a row changed the play by more than {min(lately):.2f}")
+
+    # numbers for people
+
+    def report(self):
+        """One line of numbers about the time since the last one, and the same in log.jsonl."""
+        a, r, names = self.arena, self.recent, [k for k in self.recent[-1] if k not in ("men", "seconds")]
+        t = a.tally.cpu().numpy().copy()
+        a.tally.zero_()
+        self.history = [*self.history, t][-60:]
+        mean_ = {k: float(np.mean([i[k] for i in r])) for k in names}
+        men, seconds = sum(i["men"] for i in r), sum(i["seconds"] for i in r)
+        self.recent = r[-10:]
+        for i in self.recent:
+            i["men"] = i["seconds"] = 0
+        now = dict(minutes=round(self.minutes, 2), lessons=self.lessons, decisions=self.decisions, speed=round(men / max(seconds, 1e-9)),
+                   helper=round(self.helper(), 4), price=round(self.price(), 5), **{k: float(f"{v:.4g}") for k, v in mean_.items()})
+        now["against"] = {KINDS[k]: self.numbers(t[k].sum((0, 1))) for k in range(len(KINDS)) if t[k].sum()}
+        with (self.out / "log.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps(now | {"lineups": self.lineups(t)}) + "\n")
+        long = sum(self.history[-10:])                                  # goals are rare, so these are of the last ten lines
+        old, me = long[1:4].sum((0, 1, 2)), t.sum((0, 1, 2))
+        n = self.numbers(me)
+        self.weigh(sum(self.history[-20:]))
+        return (f"{self.minutes:6.1f} min | {self.decisions / 1e6:.2f}M decisions, {now['speed']:,}/s | against older ones {int(old[0, 2])}-{int(old[1, 2])}"
+                f" in {old[0, 1]:.0f} min | an hour: goals {n['goals'][0]:.0f}, shots {n['shots'][0]:.0f}, passes {n['passes'][0]:.0f}, falls {n['falls'][0]:.0f}"
+                f" | puck {n['puck'][0]:.0%}, stuck {n['stuck'][0]:.1%} | curious {mean_['feet']:.2f} {mean_['yaw']:.2f} {mean_['pitch']:.2f}"
+                f", unlike {mean_['unlike']:.3f}, trust {mean_['trust']:.2f}, change {mean_['change']:.4f}, rate {mean_['rate']:.1e}, helpers {now['helper']:.2f}")
+
+    @staticmethod
+    def numbers(t):
+        """[mine, theirs] of everything: goals, shots, passes, steals and falls in 60 minutes of play, puck and stuck as shares."""
+        out, minutes = {}, max(t[0, 1], 1e-9)
+        for k, name in enumerate(COUNTS):
+            by = np.array([1, 1]) if name in ("shifts", "minutes", "skaters") else np.array([minutes, minutes]) if name == "puck" else \
+                np.maximum(t[:, 9], 1e-9) if name == "stuck" else np.array([minutes, minutes]) / 60
+            out[name] = [round(float(v), 4) for v in t[:, k] / by]
+        return out
+
+    @staticmethod
+    def lineups(t):
+        """Goals for, goals against and minutes of every line-up, against others than itself, and of itself."""
+        table = {}
+        for name, part in (("others", t[1:]), ("self", t[:1])):
+            part = part.sum(0)
+            table[name] = {f"{a}v{b}": [int(part[a, b, 0, 2]), int(part[a, b, 1, 2]), round(float(part[a, b, 0, 1]), 2)]
+                           for a in range(1, 5) for b in range(5) if part[a, b, 0, 1] > 0}
+        return table
+
+    def weigh(self, t):
+        """The line-ups that go badly against older ones come more often. A line-up is judged from both sides together."""
+        t = t[1:].sum(0)
+        diff, time_ = t[:, :, 0, 2] - t[:, :, 1, 2], t[:, :, 0, 1]
+        diff, time_ = diff + diff.T, time_ + time_.T
+        rate = diff / (time_ + 20)                                      # goals a minute, near zero while there is little play
+        spread = max(float(np.abs(rate[1:, 1:]).max()), .1)
+        hard = torch.from_numpy(np.exp(-np.clip(rate / spread, -1, 1))).float().to(self.device)
+        for k in range(len(KINDS)):
+            self.arena.weight[k] = Arena.lineups(k == 0).to(self.device) * hard
+
+    # stop and go on
+
+    def state(self):
+        adam = self.teacher.adam.state_dict()
+        return dict(
+            plan=json.dumps(asdict(self.plan)), lessons=self.lessons, minutes=self.minutes, decisions=self.decisions, begin=getattr(self, "begin", 0.),
+            brain=self.brain.state_dict(), first=self.first.state_dict(), others=[o.state_dict() for o in self.others], ice=np.array(self.ice, int),
+            adam={f"n{i}": one for i, one in adam["state"].items()}, rate=adam["param_groups"][0]["lr"],
+            pool=[dict(name=one["name"], score=one["score"], shifts=one["shifts"]) for one in self.pool],
+            dice=json.dumps(self.dice.bit_generator.state), order=self.teacher.rng.get_state(), arena=self.arena.state(),
+            memory=self.teacher.memory if self.teacher.memory is not None else [], chunk=self.teacher.chunk,
+            history=[h for h in self.history[-60:]], recent=[{k: v for k, v in i.items()} for i in self.recent[-10:]])
+
+    def save(self):
+        write(self.out / "state.npz", self.state())
+
+    def load(self):
+        s = read(self.out / "state.npz", self.device)
+        self.lessons, self.minutes, self.decisions, self.begin = int(s["lessons"]), float(s["minutes"]), int(s["decisions"]), float(s["begin"])
+        self.brain.load_state_dict(s["brain"])
+        self.first.load_state_dict(s["first"])
+        for net, one in zip(self.others, s.get("others", [])):
+            net.load_state_dict(one)
+        self.ice = s["ice"].tolist()
+        if "adam" in s:
+            adam = self.teacher.adam.state_dict()
+            adam["state"] = {int(i[1:]): one for i, one in s["adam"].items()}
+            self.teacher.adam.load_state_dict(adam)
+        self.teacher.adam.param_groups[0]["lr"] = float(s["rate"])
+        self.pool = [dict(name=str(one["name"]), score=float(one["score"]), shifts=float(one["shifts"]),
+                          weights=read(self.out / "older" / f"{one['name']}.npz")) for one in s["pool"]]
+        for one in self.pool:                                           # names with points are no lists
+            one["weights"] = {k: v for k, v in one["weights"].items()}
+        self.dice.bit_generator.state = json.loads(str(s["dice"]))
+        self.teacher.rng.set_state(s["order"].cpu())
+        self.arena.load(s["arena"])
+        self.teacher.memory, self.teacher.chunk = s.get("memory"), int(s["chunk"])
+        self.history = [h.cpu().numpy() for h in s.get("history", [])]
+        self.recent = [{k: float(v) for k, v in i.items()} for i in s.get("recent", [])]
+
+
+# ------------------------------------------------------------------------------------------------ the exam and the command
+
+def exam(plan, brain, other, make, starts, rinks, decisions, device="cpu", seed=77):
+    """brain against other in every line-up, shifts of 30 s to the first goal, both on both sides. Learns nothing.
+
+    Returns counts [mine, theirs, brain and other, COUNTS] for real contests, and the same for brain and other alone on the ice."""
+    alone, tables = [], None
+    for nets in ((brain, other), (brain, None), (other, None)):
+        p = replace(plan, rinks=rinks if nets[1] is not None else max(8, rinks // 8), older=0., first=float(nets[1] is not None), people=0.,
+                    house=0., short=0., seed=seed, piece=30, goalies=1.)
+        a = Arena(p, make(p.rinks, device, seed), starts, nets[0], (), nets[1])
+        if nets[1] is None:
+            a.weight[0, 1:, 1:] = 0
+            a.refill(torch.arange(p.rinks, device=device))
+        a.tally.zero_()
+        for _ in range(decisions // 30):
+            a.play()
+        if nets[1] is not None:
+            tables = a.tally[2].cpu().numpy()
+        else:
+            alone.append(a.tally[0, :, 0].cpu().numpy())
+    return tables, alone
+
+
+def table(tables, alone, names=("brain", "first")):
+    """The exam as text. Both sides of a line-up are added up, so the brain was as often the many as the few."""
+    lines = [f"{'line-up':8} {'minutes':>8} {'goals':>11} {'an hour':>13} {'shots':>11} {'passes':>11} {'puck':>11}   {names[0]} : {names[1]}"]
+    put = lambda a, b, f="{:.0f}": f"{f.format(a)} : {f.format(b)}"
+    total = np.zeros((2, len(COUNTS)))
+    row = lambda name, me, him, m: lines.append(
+        f"{name:8} {m:8.0f} {put(me[2], him[2]):>11} {put(me[2] / m * 60, him[2] / m * 60, '{:.1f}'):>13} {put(me[4], him[4]):>11}"
+        f" {put(me[5], him[5]):>11} {put(100 * me[3] / m, 100 * him[3] / m, '{:.0f}%'):>11}")
+    for a in range(1, 5):
+        for b in range(1, a + 1):
+            t = tables[a, b] + (tables[b, a] if a != b else 0)
+            if t[0, 1]:
+                row(f"{a}v{b}", t[0], t[1], t[0, 1])
+                total += t
+    if total[0, 1]:
+        row("all", total[0], total[1], total[0, 1])
+        g = total[:, 2]
+        wide = 1.96 * math.sqrt(max(g.sum(), 1))
+        lines.append(f"goals for minus against: {g[0] - g[1]:+.0f}, chance alone gives up to {wide:.0f} either way")
+    for a in range(1, 5):
+        me, him = (t[a, 0] for t in alone)
+        if me[1] and him[1]:
+            lines.append(f"{a}v0      {me[1]:8.0f} minutes alone, goals an hour {me[2] / me[1] * 60:.1f} : {him[2] / him[1] * 60:.1f}")
+    return "\n".join(lines), total
+
+
+class Openings:
+    """Starts from people's games (starts.py), a pool of `each` for every line-up. Half of them as often as in play, the other half
+    near a net or with the puck on a stick, because goals are rare."""
+
+    HOT = {"rush": 3, "breakaway": 3, "carry": 2, "loose front": 2, "rebound": 2, "shot": 2, "battle": 1, "pass": 1, "loose open": 1}
+
+    def __init__(self, device, each=1024, seed=0, folder=None):
+        from research.brain import starts as book
+        self.each, more, pools = each, {} if folder is None else {"folder": folder}, []
+        self.at = torch.zeros(5, 5, dtype=torch.long, device=device)
+        keys = ("puck", "body", "flag", "hand", "roles", "body3", "flag3")
+        for red in range(5):
+            for blue in range(5):
+                if red + blue:
+                    name = f"{red}v{blue}" if red else f"{blue}v0"
+                    two = [book.starts(name, n, seed=seed + 100 * red + 10 * blue + k, kind=kind, **more)
+                           for k, (n, kind) in enumerate(((each // 2, None), (each - each // 2, self.HOT)))]
+                    two = two if red else [book.turned(s) for s in two]
+                    self.at[red, blue] = len(pools) * each
+                    pools.append({k: np.concatenate([s[k] for s in two]) for k in keys})
+        self.all = {k: torch.as_tensor(np.concatenate([q[k] for q in pools]), device=device) for k in keys}
+        self.all = {k: v.float() if v.is_floating_point() else v.long() for k, v in self.all.items()}
+
+    def __call__(self, line, goalie, rng):
+        pick = (torch.rand(len(line), generator=rng, device=line.device) * self.each).long().clamp(max=self.each - 1)
+        out = {k: v[self.at[line[:, 0], line[:, 1]] + pick] for k, v in self.all.items()}
+        keep = goalie[:, None] | (torch.arange(10, device=line.device) % 5 != 4)
+        for k, v in out.items():
+            if k != "puck":
+                out[k] = v * keep.view(*keep.shape, *[1] * (v.dim() - 2)).to(v)
+        return out
+
+
+def finish(t, make, starts, rinks, decisions, name="brain.npz", note=""):
+    """The exam against the first version, the result file and a summary that can be pasted."""
+    was = t.brain.training
+    t.brain.eval()
+    text, total = table(*exam(t.plan, t.brain, t.first, make, starts, rinks, decisions, t.device))
+    t.brain.train(was)
+    path = t.out / name
+    if hasattr(t.brain, "config"):
+        from research.brain import net
+        net.save(t.brain, path, made="selfplay", minutes=round(t.minutes, 1), decisions=t.decisions, hold=t.plan.hold)
+    else:
+        write(path, t.brain.state_dict())
+    code = hashlib.sha256(path.read_bytes()).hexdigest()
+    text = (f"SELF-PLAY {note}\n{t.minutes:.1f} minutes, {t.lessons} lessons, {t.decisions / 1e6:.1f} million decisions of skaters on {t.device}\n"
+            f"The exam in the practice rink: the brain against its own first version, counted for both sides of every line-up\n{text}\n"
+            f"{path.name} SHA-256 {code}\n")
+    (t.out / "summary.txt").write_text(text, encoding="utf-8")
+    print(text, flush=True)
+    return total
+
+
+def main(argv=None):
+    a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    a.add_argument("out")
+    a.add_argument("--start", help="brain.npz of the network that learned from people")
+    a.add_argument("--minutes", type=float, default=240, help="of training, all runs of this folder together")
+    a.add_argument("--memory", type=float, default=8, help="gigabytes of the graphics card that this may use")
+    a.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    a.add_argument("--smoke", action="store_true", help="everything once, small")
+    a.add_argument("--toy", action="store_true", help="the toy rink and the small network of toy.py")
+    a.add_argument("--shape", default="small", help="size of the network when there is no --start")
+    a.add_argument("--starts", help="folder of moments.npz, see starts.py")
+    a.add_argument("--set", nargs="*", default=[], metavar="NAME=VALUE", help="any number of Plan")
+    a = a.parse_args(argv)
+    out, kinds = Path(a.out), {f.name: type(f.default) for f in fields(Plan)}
+    given = {k: kinds[k](float(v)) for k, v in (x.split("=") for x in a.set)}
+    if a.smoke:
+        given = dict(rinks=32, older=.25, slots=2, first=.1, people=0., snapshot=2, swap=1, seconds=4., piece=16) | given
+        a.minutes = min(a.minutes, .4)
+    plan = Plan(**given)
+    torch.manual_seed(plan.seed)
+    if a.device.startswith("cuda"):
+        whole = torch.cuda.get_device_properties(a.device).total_memory / 2 ** 30
+        torch.cuda.set_per_process_memory_fraction(min(1., a.memory / whole), a.device)
+        torch.backends.cuda.matmul.allow_tf32 = torch.backends.cudnn.allow_tf32 = True
+        print(f"{torch.cuda.get_device_name(a.device)}, {whole:.1f} GB, this training takes at most {a.memory:g}")
+    if a.toy:
+        from research.brain import toy
+        brain, make, starts = toy.Small(seed=plan.seed), toy.Rink, toy.starts
+        plan = replace(plan, price=0.)
+    else:
+        from research.brain import net
+        from research.brain.rink import Rink as make
+        brain = net.load(a.start, a.device) if a.start else net.Brain(**net.SHAPES[a.shape])
+        starts = Openings(a.device, 64 if a.smoke else 2048, plan.seed, a.starts)
+        plan = plan if a.start else replace(plan, price=0.)             # nobody to stay close to
+    t = Training(out, plan, brain, make, starts, device=a.device)
+    if (out / "state.npz").exists():
+        t.load()
+        print(f"Goes on after {t.minutes:.1f} minutes and {t.lessons} lessons")
+    else:
+        t.save()
+    print(f"{sum(p.numel() for p in brain.parameters()):,} weights, {plan.rinks} rinks, {len(t.arena.me.sides)} sides learn", flush=True)
+    line, kept, falls, note = time.monotonic(), time.monotonic(), 0, ""
+    try:
+        while t.minutes < a.minutes:
+            try:
+                t.turn()
+                now = time.monotonic()
+                if now - line > (5 if a.smoke else 60):
+                    print(t.report(), flush=True)
+                    line = now
+                if now - kept > (10 if a.smoke else 300):
+                    t.save()
+                    kept = now
+            except Explosion as bang:
+                falls += 1
+                print(f"EXPLODED: {bang}", flush=True)
+                if falls > 3:
+                    raise
+                t.load()
+                t.teacher.adam.param_groups[0]["lr"] /= 2 ** falls
+                print(f"Back to minute {t.minutes:.1f} with a smaller step, try {falls} of 3", flush=True)
+        t.save()
+    except Explosion as bang:
+        note = f"STOPPED ITSELF: {bang}. The numbers are of the last good state"
+        t.load()
+    except KeyboardInterrupt:
+        t.save()
+        note = "stopped by hand, the same command goes on"
+    small = a.smoke or a.device == "cpu"
+    finish(t, make, starts, 16 if a.smoke else 128 if small else 2048, 90 if a.smoke else 1800, note=note)
+    return 3 if note.startswith("STOPPED") else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
