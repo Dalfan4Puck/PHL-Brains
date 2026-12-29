@@ -171,19 +171,53 @@ class StudiesTest(TestCase):
     @skipUnless(find_spec("numpy"), "NumPy required")
     def test_visits(self):
         import numpy as np
-        from research.approach.ready import FRONT, READY, WRONG, crossings, pose, visits
+        from research.approach.ready import FRONT, READY, WAYS, WRONG, crossings, fixed_by, pose, visits
         net, puck = np.array([40, -40, 5, 5, 40, 40.]), np.array([-1, -1, 1, .1, 1, .2])
         self.assertEqual(pose(net, puck).tolist(), [READY, WRONG, READY, FRONT, WRONG, FRONT])
         n = 60
         far, side, has = np.linspace(25, 19, n), np.where(np.arange(n) < 45, 1., -1.), np.arange(n) < 50
-        (hard, *kept), = visits(far, np.zeros(n), side, has)
         start = int(np.argmax(far < 22))
-        self.assertFalse(hard)
-        self.assertEqual([len(v) for v in kept], [50 - start] * 4)
-        self.assertEqual(crossings(kept[2], kept[3]), 1)
-        (hard, *kept), = visits(far, np.zeros(n), side, has, [40])
-        self.assertTrue(hard)
-        self.assertEqual(len(kept[0]), 40 - start)
+        self.assertEqual(list(visits(far, has)), [(False, slice(start, 50))])
+        self.assertEqual(list(visits(far, has, [40])), [(True, slice(start, 40))])
+        self.assertEqual(crossings(side[start:50], has[start:50]), 1)
+        # the net stays on the stick side while the puck goes across, or the puck stays and he turns past the net
+        self.assertEqual([WAYS[k] for k in fixed_by(np.array([40, 40, 40.]), np.array([1, .1, -1]))],
+                         ["not set up", "not set up", "puck"])
+        self.assertEqual([WAYS[k] for k in fixed_by(np.array([40, 15, 5, -20.]), np.ones(4))],
+                         ["not set up", "not set up", "nose", "nose"])
+
+    @skipUnless(find_spec("numpy"), "NumPy required")
+    def test_export_reads_what_a_brain_reads(self):
+        """Our sensors for a replay are the ones the game hands to a brain."""
+        import numpy as np
+        from phl_brains import FIELDS
+        from phl_brains.ctu.geometry import blade, rot
+        from phl_brains.ctu.skater import view
+        from research.approach.export import features, sensors
+        rng, roles = np.random.default_rng(4), np.array([1, 1, 2, 2, 3] * 2, "i1")
+        for me, hand in ((0, 1), (0, -1), (5, 1), (5, -1)):
+            b = np.zeros((10, 35), "f4")
+            b[:, 0], b[:, 1], b[:, 2] = [1] * 5 + [-1] * 5, hand, 1
+            b[me, 2], b[me, 4:7], b[me, 11:14] = 0, [-6, 0, 9], [2, 0, 5]
+            for part in (slice(7, 11), slice(25, 29)):
+                q = rng.normal(size=4) * ([0, 1, 0, 1] if part.start == 7 else 1)
+                b[me, part] = q / np.linalg.norm(q)
+            b[me, 17], b[me, 19:22], b[me, 22:25], b[me, 29:35] = .6, [1, 0, 1], [-5.5, 1, 10], rng.normal(size=6)
+            tip, moves = (v[0] for v in blade(b[me:me + 1]))
+            puck = np.r_[tip + [.2, 0, .3], 1., .1, 4.].astype("f4")
+            puck[1] = .1
+            told = view(b, b, puck, roles, me, np.zeros(8), 0, 90)
+            nose = rot(b[me:me + 1, 7:11], [0., 0., 1.])[0]
+            body, flag = np.zeros((2, 10, 13)), np.zeros((2, 10, 7), int)
+            body[:, me] = [*b[me, [4, 6, 11, 13]], *nose[[0, 2]], .6, *tip, *moves]
+            flag[:, me, [0, 2]], flag[1, me, 4:6] = 1, (-1, 1)
+            z = sensors(np.tile(puck, (2, 1)), body, flag, me, hand)
+            for i, name in enumerate(FIELDS[:41]):
+                if name not in ("time", "remaining", "x", "z") and not name.startswith("own_goal"):
+                    self.assertAlmostEqual(z[0, i], told[name], places=4, msg=name)
+            x = features(z, flag, me)
+            self.assertEqual(x.shape, (2, 67))
+            self.assertEqual(x[0, 9:14].tolist(), [-hand, 1, 1, 0, 1])
 
     @skipUnless(find_spec("numpy"), "NumPy required")
     def test_one_moment_before_a_shot(self):

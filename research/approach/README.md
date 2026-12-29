@@ -236,6 +236,12 @@ python -m research.approach.ready
 A minute or less each: the two sides and the turns, the shots, the trips up the ice, and who is set up. The numbers are in [sides.json](sides.json), [aim.json](aim.json), [trips.json](trips.json) and [ready.json](ready.json).
 
 ```sh
+python -m research.approach.export
+```
+
+This writes the 2,106 visits on the wrong side as rows to train on, in a minute: 67 inputs of [Codex's hands](../../examples/craft/hands.py) and what the skater did in the next half second. The columns are explained in [export.py](export.py).
+
+```sh
 python -m research.approach.make_feet alone inside
 python -m research.approach.drill --packs 9-12 --feet none inside short --hands touch old
 python -m research.approach.practice --players 1v1-g --against gather --feet none onesided --packs 9-12 --by-side

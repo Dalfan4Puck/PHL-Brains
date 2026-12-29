@@ -24,6 +24,7 @@ SHIFTS = "none-touch", "short-touch", "inside-touch"
 OUT, AHEAD = .3, 10                     # metres to the side of him, degrees off his nose
 WRONG, FRONT, READY = -1, 0, 1
 BRIDGE, SHORTEST = 15, 6                # decisions without the puck, decisions of a visit
+WAYS = "not set up", "puck", "nose", "both"
 LATER, STILL = 15, 20                   # the second look, and how long a visit must last to count for it
 
 
@@ -41,7 +42,7 @@ def seen(puck, body, me, hand):
     return np.linalg.norm(to, axis=1), net, ((puck[:, [0, 2]] - body[:, me, :2]) * right).sum(1)
 
 
-def visits(far, net, side, has, hard=()):
+def visits(far, has, hard=()):
     """Every visit of one skater: did it end with a hard shot, and its moments up to the last one with the puck."""
     t, n = 0, len(far)
     while t < n:
@@ -56,23 +57,27 @@ def visits(far, net, side, has, hard=()):
             t += 1
         t = max(t, start + 1)
         if last - start + 1 >= SHORTEST:
-            part = slice(start, last + 1)
-            yield any(start <= s <= last + 3 for s in hard), far[part], net[part], side[part], has[part]
+            yield any(start <= s <= last + 3 for s in hard), slice(start, last + 1)
+
+
+def carried(game):
+    """All visits of a game: its stretch, the skater, his hand, far, net, side and has there, and the visit."""
+    for k, part in enumerate(game.stretches()):
+        puck, body = game.puck[part].astype(float), game.body[part].astype(float)
+        if len(puck) < 20:
+            continue
+        gap = np.linalg.norm(body[:, :, 7:10] - puck[:, None, :3], axis=2)
+        own, hard = holder(puck, body), list(shots(puck, gap, np.linalg.norm(body[:, :, 2:4], axis=2), SKATERS))
+        for me in np.flatnonzero(SKATERS):
+            all_of_it = *seen(puck, body, me, game.hand[k][me]), own == me
+            for v in visits(all_of_it[0], own == me, [s["frame"] for s in hard if s["actor"] == me]):
+                yield part, int(me), int(game.hand[k][me]), all_of_it, *v
 
 
 def people(names):
     for name in names:
-        game = load(name)
-        for k, part in enumerate(game.stretches()):
-            puck, body = game.puck[part].astype(float), game.body[part].astype(float)
-            if len(puck) < 20:
-                continue
-            gap = np.linalg.norm(body[:, :, 7:10] - puck[:, None, :3], axis=2)
-            own, hard = holder(puck, body), list(shots(puck, gap, np.linalg.norm(body[:, :, 2:4], axis=2), SKATERS))
-            for me in np.flatnonzero(SKATERS):
-                mine = [s["frame"] for s in hard if s["actor"] == me]
-                for v in visits(*seen(puck, body, me, game.hand[k][me]), own == me, mine):
-                    yield name, *v
+        for *_, all_of_it, hard, visit in carried(load(name)):
+            yield name, hard, *(v[visit] for v in all_of_it)
 
 
 def bots(name, folder):
@@ -81,8 +86,15 @@ def bots(name, folder):
         roles, me = np.array(leg["roles"]), 0 if j % 2 else 5
         shift = from_tape(tape, roles)
         puck, body = shift.puck.astype(float), shift.body.astype(float)
-        for v in visits(*seen(puck, body, me, shift.hand[0][me]), holder(puck, body, roles > 0) == me):
-            yield j // 2, *v
+        all_of_it = *seen(puck, body, me, shift.hand[0][me]), holder(puck, body, roles > 0) == me
+        for hard, visit in visits(all_of_it[0], all_of_it[-1]):
+            yield j // 2, hard, *(v[visit] for v in all_of_it)
+
+
+def fixed_by(net, side):
+    """For a visit that starts on the wrong side: how he got set up, as a number in WAYS for every moment."""
+    puck, nose = side * side[0] < 0, (net * net[0] < 0) | (abs(net) <= AHEAD)
+    return np.where(pose(net, side) != READY, 0, puck + 2 * nose)
 
 
 def crossings(side, has):
@@ -97,12 +109,11 @@ def summary(found):
     turn = np.concatenate([abs(np.diff(np.unwrap(np.radians(net)))) * HZ for *_, net, _, _ in found])
     fixed, ways, waits = 0, dict(puck=0, nose=0, both=0), []
     for *_, net, side, _ in (v for v, k in zip(found, first) if k == WRONG):
-        good = pose(net, side) == READY
-        at = np.flatnonzero(good[1:] & good[:-1]) + 1       # two decisions in a row
+        how = fixed_by(net, side)
+        at = np.flatnonzero((how[1:] > 0) & (how[:-1] > 0)) + 1     # two decisions in a row
         if len(at):
             t, fixed = at[0], fixed + 1
-            puck, nose = side[t] * side[0] < 0, net[t] * net[0] < 0 or abs(net[t]) <= AHEAD
-            ways["both" if puck and nose else "puck" if puck else "nose"] += 1
+            ways[WAYS[how[t]]] += 1
             waits.append(t / HZ)
     changes = sum(crossings(side, has) for *_, side, has in found)
     return {"visits": len(found), "at first": {k: int((first == v).sum()) for k, v in
