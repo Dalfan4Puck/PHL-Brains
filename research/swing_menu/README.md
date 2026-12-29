@@ -34,7 +34,7 @@ Each of the 105 starts comes with 24 swings that were all tried in the game. A c
 Better and worse count the starts where only one of the two hit the net.
 
 - **Two thirds of the way needs no network.** The formula gets 33 of the 49 on target. The network adds 16, and twice as many fast ones.
-- **Distance.** From 12 to 20 metres it hit 26 of 47, and from beyond 20 metres 21 of 49. In human games [shooting from beyond 20 metres](../when_to_shoot/README.md) does not pay, so the first number matters more.
+- **Distance.** From 12 to 20 metres it hit 26 of 47, and from beyond 20 metres 21 of 49. In human games [shooting from beyond 20 metres](../when_to_shoot/README.md) does not pay, so the first number matters more. Here we measure from the skater to the net, there from the puck, which is usually about half a metre closer in these starts. Measured from the puck, [44 starts](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8183322163) fall in this range.
 
 ## Limits
 
