@@ -43,6 +43,7 @@ Now open `mine.brain.json`, change a number and run `bench` again. This drill is
 | Python, NumPy and PyTorch | [Train a puck retriever](examples/retrieval/README.md) on one CPU, or [teach the hands](examples/hands/README.md) to pull the puck across, from 4,264 real examples |
 | Python and NumPy | Study [192 real shifts](examples/RINK.md) of the bots, from 1v1 to 5v5, or [pick the better swing](examples/STRIKES.md) in 1,584 moments before a shot, each tried 16 ways |
 | Python, NumPy and 2 GB of disk | Study [150 full games](phl_brains/ice/README.md) of real players |
+| Half of a player, only the skating or only the hands | [Put two brains on one skater](examples/HANDOFF.md) and see when they switch. For practice only, a match takes one brain |
 | Windows, Puck and the CTU mod | [Play a real match](SANDBOX.md) with goalies and contact |
 | A coding agent | Paste it [this brief](agent-instructions.txt) |
 

@@ -1,5 +1,7 @@
 # Train a practice rink from physical matches
 
+[Try one skater with a second brain on the stick](HANDOFF.md). Check the switch in a recording or compare both controllers together on practice ice.
+
 [Download the 100 Hz development tapes](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/ctu-practice-v1). These are **recorded responses** from 1v1 with both keepers, generated on B1692 with CTU S5. Use them to test a simulator, study the blade and train on the consequences of actions. An edited action needs a new simulation. The recorded future belongs to the original action.
 
 ## Start on Linux, macOS or Windows
