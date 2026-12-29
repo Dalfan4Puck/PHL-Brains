@@ -4,9 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import numpy as np
-
 try:
+    import numpy as np
     import torch
     from research.brain import corpus, learn, net, see
     from research.brain.player import Player
