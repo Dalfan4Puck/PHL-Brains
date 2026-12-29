@@ -373,10 +373,11 @@ class School:
             return False
         self.scaler.unscale_(self.opt)
         size = torch.nn.utils.clip_grad_norm_(self.brain.parameters(), 1.)
-        good = self.scaler.is_enabled() or bool(torch.isfinite(size))
+        good, scale = self.scaler.is_enabled() or bool(torch.isfinite(size)), self.scaler.get_scale()
         if good:
             self.scaler.step(self.opt)
         self.scaler.update()
+        good &= self.scaler.get_scale() >= scale       # the scale fell: the numbers were too big for half precision, and the step was left out
         self.opt.zero_grad(set_to_none=True)
         if not good:
             now["skipped"] += 1
@@ -429,7 +430,7 @@ class School:
         part = self.state.with_suffix(".part")
         torch.save(dict(brain=self.brain.state_dict(), slow=self.slow.state_dict(), opt=self.opt.state_dict(), scaler=self.scaler.state_dict(),
                         now=json.dumps(self.now)), part)
-        part.replace(self.state)
+        net.swap(part, self.state)
         self.slow.style = 1 + net.LUCK * 3 * self.now["luck"]          # play like a person in a top game when it went well
         self.sha = net.save(self.slow, self.out / "brain.npz", step=self.now["step"], minutes=round(self.now["spent"] / 60, 1), decisions=self.now["read"])
         self.write()
@@ -440,7 +441,7 @@ class School:
                                repeat=self.lazy, **now, **more, log=self.now["log"]), indent=1)
         part = self.out / "learn.part"
         part.write_text(text, encoding="utf-8")
-        part.replace(self.out / "learn.json")
+        net.swap(part, self.out / "learn.json")
 
     def report(self):
         """The big check at the end and the lines that can be pasted."""
@@ -476,7 +477,8 @@ def speed(size, school, seconds=4.):
             return int(x.mask.sum())
 
         x, teams = unpack(b), 8192 if cuda else 64
-        obs, roles = x.obs[0].repeat(teams, 1, 1)[:teams], x.roles.repeat(teams, 1)[:teams]
+        many = teams // len(x.roles) + 1
+        obs, roles = x.obs[0].repeat(many, 1, 1)[:teams], x.roles.repeat(many, 1)[:teams]
         memory = brain.start(teams)
 
         def play():
@@ -530,7 +532,8 @@ def main(argv=None):
     if a.smoke:
         for old in ("state.pt", "brain.npz", "learn.json"):
             (a.out / old).unlink(missing_ok=True)
-        school = School("toy", a.out, 60, a.memory_gb, a.device, windows=4, length=16, seed=a.seed, size=a.size or "middle")
+        card = (a.device or "cuda" if torch.cuda.is_available() else "cpu").startswith("cuda")
+        school = School("toy", a.out, 60, a.memory_gb, a.device, windows=0 if card else 4, length=T if card else 16, seed=a.seed, size=a.size or "middle")
         school.run(stop=3)
         ok = playable(a.out)
         for size in net.SHAPES if school.cuda else ("small",):
