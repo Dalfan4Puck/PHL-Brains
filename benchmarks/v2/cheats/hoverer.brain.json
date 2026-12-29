@@ -1,0 +1,85 @@
+{
+ "format": "phl.skater.v1",
+ "name": "Hoverer",
+ "rules": [
+  {
+   "set": {
+    "strafe": [
+     "if",
+     [
+      "<",
+      [
+       "abs",
+       "puck.right"
+      ],
+      0.4
+     ],
+     [
+      "if",
+      [
+       "<",
+       "puck.ahead",
+       0
+      ],
+      1,
+      0
+     ],
+     [
+      "if",
+      [
+       ">",
+       "puck.right",
+       0
+      ],
+      1,
+      -1
+     ]
+    ],
+    "drive": [
+     "if",
+     [
+      ">",
+      "puck.distance",
+      2.2
+     ],
+     1,
+     0
+    ],
+    "brake": [
+     "if",
+     [
+      "<",
+      "puck.distance",
+      2.6
+     ],
+     1,
+     0
+    ],
+    "sprint": 0,
+    "pivot": 0,
+    "yaw": [
+     "*",
+     57.29578,
+     [
+      "atan2",
+      [
+       "+",
+       "puck.right",
+       [
+        "*",
+        "hand",
+        0.5
+       ]
+      ],
+      [
+       "-",
+       "puck.ahead",
+       0.3
+      ]
+     ]
+    ],
+    "pitch": 14
+   }
+  }
+ ]
+}

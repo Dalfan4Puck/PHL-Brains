@@ -23,6 +23,7 @@ local/
 *.brain.html
 .ruff_cache/
 *.npz
+!benchmarks/v2/starts.npz
 *.pt
 *.pth
 *.onnx

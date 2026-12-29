@@ -1,0 +1,1859 @@
+{
+ "benchmark": "pickup-v2",
+ "files": {
+  "drill.py": "72b2de280c4aee23c84dce4abf2b4f731a8b97f9615dcd8f254a43c6c4716f1a",
+  "feet.json": "32c3e776549a30577c67dbb0e9376ad199eaea216e0fb9b1e3cbf3a5028849f9",
+  "copy.json": "1e834e6f9e0ccdb9f1e9a23f91cf5bc8377016c8239e299c2bb989cc24d576d2",
+  "starts.npz": "9f2d0132f2a39dcaeb58c0c91d317669df014ea253e648e694dd9b9e9001c467",
+  "cheats/parker.brain.json": "3f44937998c3adfcf2e0164a23b63921658819a1de37f7ea7535bb2fdd4ee536",
+  "cheats/hoverer.brain.json": "ec76f0658553e2656f8ee6983367cec50f8100f163660a871369544b74b14a8c",
+  "cheats/sprinter.brain.json": "bee0a20605690893542949578d50646490bf913208ce0537090ec5697f4cc3d3",
+  "cheats/slider.brain.json": "43ab5f38d26c5bd680bf8f0dc3ed83410711b4ba859a329504700fccad1acc26",
+  "probes/chaser.brain.json": "b731e3193890ebc4f4d73c652d4a88444b1361d3838e2fbe41325c31a4cccdcb",
+  "probes/charger.brain.json": "a86faaaa2428f1ddae2c336e2b5d50b2d8d5e8a2677a765c115c537bf27dcdc8"
+ },
+ "game_against_rush": {
+  "first": {
+   "Edge": [
+    10,
+    36
+   ],
+   "Stride": [
+    13,
+    39
+   ],
+   "Glide": [
+    16,
+    33
+   ],
+   "Gather": [
+    36,
+    39
+   ]
+  },
+  "kept": {
+   "Edge": [
+    5,
+    36
+   ],
+   "Stride": [
+    6,
+    39
+   ],
+   "Glide": [
+    15,
+    33
+   ],
+   "Gather": [
+    32,
+    39
+   ]
+  }
+ },
+ "entries": [
+  {
+   "name": "House",
+   "brain_sha256": null,
+   "copy": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 9.39,
+      "soft": 26,
+      "rough": 12,
+      "missed": 162,
+      "median_time_s": 0.6,
+      "waited_s": 0.31
+     },
+     "interval": [
+      5.75,
+      13.29
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 3.85,
+       "soft": 6,
+       "rough": 1,
+       "missed": 93,
+       "median_time_s": 1.0,
+       "waited_s": 0.63
+      },
+      "race": {
+       "starts": 100,
+       "points": 14.93,
+       "soft": 20,
+       "rough": 11,
+       "missed": 69,
+       "median_time_s": 0.6,
+       "waited_s": 0.0
+      }
+     }
+    },
+    "dev": {
+     "all": {
+      "starts": 200,
+      "points": 6.28,
+      "soft": 16,
+      "rough": 11,
+      "missed": 173,
+      "median_time_s": 0.43,
+      "waited_s": 0.27
+     },
+     "interval": [
+      3.53,
+      8.96
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 0.48,
+       "soft": 1,
+       "rough": 3,
+       "missed": 96,
+       "median_time_s": 1.3,
+       "waited_s": 0.49
+      },
+      "race": {
+       "starts": 100,
+       "points": 12.09,
+       "soft": 15,
+       "rough": 8,
+       "missed": 77,
+       "median_time_s": 0.43,
+       "waited_s": 0.05
+      }
+     }
+    }
+   },
+   "house": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 11.37,
+      "soft": 31,
+      "rough": 55,
+      "missed": 114,
+      "median_time_s": 0.6,
+      "waited_s": 0.26
+     },
+     "interval": [
+      7.55,
+      15.31
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 6.22,
+       "soft": 10,
+       "rough": 25,
+       "missed": 65,
+       "median_time_s": 0.93,
+       "waited_s": 0.52
+      },
+      "race": {
+       "starts": 100,
+       "points": 16.52,
+       "soft": 21,
+       "rough": 30,
+       "missed": 49,
+       "median_time_s": 0.6,
+       "waited_s": 0.0
+      }
+     }
+    },
+    "dev": {
+     "all": {
+      "starts": 200,
+      "points": 11.88,
+      "soft": 36,
+      "rough": 36,
+      "missed": 128,
+      "median_time_s": 0.67,
+      "waited_s": 0.22
+     },
+     "interval": [
+      8.49,
+      15.38
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 7.88,
+       "soft": 13,
+       "rough": 12,
+       "missed": 75,
+       "median_time_s": 1.0,
+       "waited_s": 0.4
+      },
+      "race": {
+       "starts": 100,
+       "points": 15.89,
+       "soft": 23,
+       "rough": 24,
+       "missed": 53,
+       "median_time_s": 0.57,
+       "waited_s": 0.05
+      }
+     }
+    }
+   },
+   "first_ten": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    89.2,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Edge",
+   "brain_sha256": "0a7f0906651802e5f447a8e6f22e18ba7ceba713a76ff34345811ec8084535f0",
+   "copy": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 8.31,
+      "soft": 22,
+      "rough": 14,
+      "missed": 164,
+      "median_time_s": 0.6,
+      "waited_s": 0.31
+     },
+     "interval": [
+      4.99,
+      11.85
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 2.0,
+       "soft": 3,
+       "rough": 1,
+       "missed": 96,
+       "median_time_s": 0.33,
+       "waited_s": 0.63
+      },
+      "race": {
+       "starts": 100,
+       "points": 14.62,
+       "soft": 19,
+       "rough": 13,
+       "missed": 68,
+       "median_time_s": 0.6,
+       "waited_s": 0.0
+      }
+     }
+    },
+    "dev": {
+     "all": {
+      "starts": 200,
+      "points": 7.78,
+      "soft": 20,
+      "rough": 12,
+      "missed": 168,
+      "median_time_s": 0.53,
+      "waited_s": 0.28
+     },
+     "interval": [
+      4.44,
+      11.04
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 1.28,
+       "soft": 2,
+       "rough": 1,
+       "missed": 97,
+       "median_time_s": 1.13,
+       "waited_s": 0.5
+      },
+      "race": {
+       "starts": 100,
+       "points": 14.28,
+       "soft": 18,
+       "rough": 11,
+       "missed": 71,
+       "median_time_s": 0.43,
+       "waited_s": 0.06
+      }
+     }
+    }
+   },
+   "house": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 11.97,
+      "soft": 35,
+      "rough": 55,
+      "missed": 110,
+      "median_time_s": 0.6,
+      "waited_s": 0.24
+     },
+     "interval": [
+      8.21,
+      15.9
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 6.33,
+       "soft": 12,
+       "rough": 24,
+       "missed": 64,
+       "median_time_s": 1.03,
+       "waited_s": 0.49
+      },
+      "race": {
+       "starts": 100,
+       "points": 17.6,
+       "soft": 23,
+       "rough": 31,
+       "missed": 46,
+       "median_time_s": 0.6,
+       "waited_s": 0.0
+      }
+     }
+    },
+    "dev": {
+     "all": {
+      "starts": 200,
+      "points": 10.14,
+      "soft": 33,
+      "rough": 41,
+      "missed": 126,
+      "median_time_s": 0.77,
+      "waited_s": 0.24
+     },
+     "interval": [
+      6.73,
+      13.63
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 4.92,
+       "soft": 10,
+       "rough": 16,
+       "missed": 74,
+       "median_time_s": 1.23,
+       "waited_s": 0.42
+      },
+      "race": {
+       "starts": 100,
+       "points": 15.36,
+       "soft": 23,
+       "rough": 25,
+       "missed": 52,
+       "median_time_s": 0.6,
+       "waited_s": 0.05
+      }
+     }
+    }
+   },
+   "first_ten": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    89.2,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Rush",
+   "brain_sha256": "fe304e8650e1f555798e30b82e295cfdbe34ca3c975d5a74eca6a3ce36ec15a2",
+   "copy": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 9.99,
+      "soft": 28,
+      "rough": 13,
+      "missed": 159,
+      "median_time_s": 0.6,
+      "waited_s": 0.31
+     },
+     "interval": [
+      6.33,
+      13.93
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 3.73,
+       "soft": 6,
+       "rough": 1,
+       "missed": 93,
+       "median_time_s": 1.0,
+       "waited_s": 0.62
+      },
+      "race": {
+       "starts": 100,
+       "points": 16.24,
+       "soft": 22,
+       "rough": 12,
+       "missed": 66,
+       "median_time_s": 0.6,
+       "waited_s": 0.0
+      }
+     }
+    },
+    "dev": {
+     "all": {
+      "starts": 200,
+      "points": 6.04,
+      "soft": 15,
+      "rough": 10,
+      "missed": 175,
+      "median_time_s": 0.43,
+      "waited_s": 0.26
+     },
+     "interval": [
+      3.48,
+      8.55
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 0.0,
+       "soft": 0,
+       "rough": 3,
+       "missed": 97,
+       "median_time_s": null,
+       "waited_s": 0.48
+      },
+      "race": {
+       "starts": 100,
+       "points": 12.09,
+       "soft": 15,
+       "rough": 7,
+       "missed": 78,
+       "median_time_s": 0.43,
+       "waited_s": 0.05
+      }
+     }
+    }
+   },
+   "house": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 11.2,
+      "soft": 31,
+      "rough": 54,
+      "missed": 115,
+      "median_time_s": 0.6,
+      "waited_s": 0.25
+     },
+     "interval": [
+      7.43,
+      15.18
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 5.89,
+       "soft": 10,
+       "rough": 25,
+       "missed": 65,
+       "median_time_s": 1.0,
+       "waited_s": 0.51
+      },
+      "race": {
+       "starts": 100,
+       "points": 16.52,
+       "soft": 21,
+       "rough": 29,
+       "missed": 50,
+       "median_time_s": 0.6,
+       "waited_s": 0.0
+      }
+     }
+    },
+    "dev": {
+     "all": {
+      "starts": 200,
+      "points": 12.12,
+      "soft": 38,
+      "rough": 33,
+      "missed": 129,
+      "median_time_s": 0.7,
+      "waited_s": 0.22
+     },
+     "interval": [
+      8.18,
+      16.0
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 7.0,
+       "soft": 13,
+       "rough": 11,
+       "missed": 76,
+       "median_time_s": 1.33,
+       "waited_s": 0.4
+      },
+      "race": {
+       "starts": 100,
+       "points": 17.24,
+       "soft": 25,
+       "rough": 22,
+       "missed": 53,
+       "median_time_s": 0.6,
+       "waited_s": 0.05
+      }
+     }
+    }
+   },
+   "first_ten": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    89.2,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Stride",
+   "brain_sha256": "c6411fb49800d52c766c566d1abcfa23ffe81d777f3aa702f4ce11bd4a406775",
+   "copy": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 8.53,
+      "soft": 23,
+      "rough": 15,
+      "missed": 162,
+      "median_time_s": 0.6,
+      "waited_s": 0.31
+     },
+     "interval": [
+      5.18,
+      12.16
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 2.0,
+       "soft": 3,
+       "rough": 1,
+       "missed": 96,
+       "median_time_s": 0.33,
+       "waited_s": 0.63
+      },
+      "race": {
+       "starts": 100,
+       "points": 15.05,
+       "soft": 20,
+       "rough": 14,
+       "missed": 66,
+       "median_time_s": 0.6,
+       "waited_s": 0.0
+      }
+     }
+    },
+    "dev": {
+     "all": {
+      "starts": 200,
+      "points": 7.78,
+      "soft": 20,
+      "rough": 11,
+      "missed": 169,
+      "median_time_s": 0.53,
+      "waited_s": 0.28
+     },
+     "interval": [
+      4.44,
+      11.04
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 1.28,
+       "soft": 2,
+       "rough": 1,
+       "missed": 97,
+       "median_time_s": 1.13,
+       "waited_s": 0.5
+      },
+      "race": {
+       "starts": 100,
+       "points": 14.28,
+       "soft": 18,
+       "rough": 10,
+       "missed": 72,
+       "median_time_s": 0.43,
+       "waited_s": 0.06
+      }
+     }
+    }
+   },
+   "house": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 12.23,
+      "soft": 36,
+      "rough": 54,
+      "missed": 110,
+      "median_time_s": 0.63,
+      "waited_s": 0.24
+     },
+     "interval": [
+      8.42,
+      16.21
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 6.33,
+       "soft": 12,
+       "rough": 24,
+       "missed": 64,
+       "median_time_s": 1.03,
+       "waited_s": 0.49
+      },
+      "race": {
+       "starts": 100,
+       "points": 18.12,
+       "soft": 24,
+       "rough": 30,
+       "missed": 46,
+       "median_time_s": 0.6,
+       "waited_s": 0.0
+      }
+     }
+    },
+    "dev": {
+     "all": {
+      "starts": 200,
+      "points": 10.14,
+      "soft": 33,
+      "rough": 41,
+      "missed": 126,
+      "median_time_s": 0.77,
+      "waited_s": 0.24
+     },
+     "interval": [
+      6.73,
+      13.63
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 4.92,
+       "soft": 10,
+       "rough": 16,
+       "missed": 74,
+       "median_time_s": 1.23,
+       "waited_s": 0.42
+      },
+      "race": {
+       "starts": 100,
+       "points": 15.36,
+       "soft": 23,
+       "rough": 25,
+       "missed": 52,
+       "median_time_s": 0.6,
+       "waited_s": 0.05
+      }
+     }
+    }
+   },
+   "first_ten": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    89.2,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Glide",
+   "brain_sha256": "150202d9f55d0aa45545b16dd12ea1f8b0ca8c012a73bf72d2ad189489bb1a2b",
+   "copy": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 21.05,
+      "soft": 71,
+      "rough": 17,
+      "missed": 112,
+      "median_time_s": 0.87,
+      "waited_s": 0.34
+     },
+     "interval": [
+      16.67,
+      25.56
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 16.08,
+       "soft": 30,
+       "rough": 2,
+       "missed": 68,
+       "median_time_s": 1.07,
+       "waited_s": 0.69
+      },
+      "race": {
+       "starts": 100,
+       "points": 26.01,
+       "soft": 41,
+       "rough": 15,
+       "missed": 44,
+       "median_time_s": 0.73,
+       "waited_s": 0.0
+      }
+     }
+    },
+    "dev": {
+     "all": {
+      "starts": 200,
+      "points": 19.52,
+      "soft": 70,
+      "rough": 14,
+      "missed": 116,
+      "median_time_s": 0.93,
+      "waited_s": 0.34
+     },
+     "interval": [
+      15.06,
+      23.69
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 16.8,
+       "soft": 33,
+       "rough": 2,
+       "missed": 65,
+       "median_time_s": 1.1,
+       "waited_s": 0.61
+      },
+      "race": {
+       "starts": 100,
+       "points": 22.25,
+       "soft": 37,
+       "rough": 12,
+       "missed": 51,
+       "median_time_s": 0.77,
+       "waited_s": 0.07
+      }
+     }
+    }
+   },
+   "house": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 18.4,
+      "soft": 64,
+      "rough": 83,
+      "missed": 53,
+      "median_time_s": 0.97,
+      "waited_s": 0.19
+     },
+     "interval": [
+      13.74,
+      23.2
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 17.23,
+       "soft": 31,
+       "rough": 40,
+       "missed": 29,
+       "median_time_s": 1.03,
+       "waited_s": 0.39
+      },
+      "race": {
+       "starts": 100,
+       "points": 19.58,
+       "soft": 33,
+       "rough": 43,
+       "missed": 24,
+       "median_time_s": 0.8,
+       "waited_s": 0.0
+      }
+     }
+    },
+    "dev": {
+     "all": {
+      "starts": 200,
+      "points": 17.98,
+      "soft": 61,
+      "rough": 80,
+      "missed": 59,
+      "median_time_s": 0.87,
+      "waited_s": 0.22
+     },
+     "interval": [
+      12.89,
+      23.3
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 16.22,
+       "soft": 30,
+       "rough": 36,
+       "missed": 34,
+       "median_time_s": 1.13,
+       "waited_s": 0.4
+      },
+      "race": {
+       "starts": 100,
+       "points": 19.74,
+       "soft": 31,
+       "rough": 44,
+       "missed": 25,
+       "median_time_s": 0.83,
+       "waited_s": 0.04
+      }
+     }
+    }
+   },
+   "first_ten": [
+    0.0,
+    0.0,
+    38.8,
+    0.0,
+    76.0,
+    0.0,
+    89.2,
+    73.2,
+    16.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Gather",
+   "brain_sha256": "ba3cf141c7ee25ca5f3a9206969372a53ece50a92812c8625da6e4246785ff18",
+   "copy": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 36.37,
+      "soft": 125,
+      "rough": 17,
+      "missed": 58,
+      "median_time_s": 0.87,
+      "waited_s": 0.19
+     },
+     "interval": [
+      31.58,
+      40.96
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 34.35,
+       "soft": 69,
+       "rough": 4,
+       "missed": 27,
+       "median_time_s": 1.17,
+       "waited_s": 0.37
+      },
+      "race": {
+       "starts": 100,
+       "points": 38.39,
+       "soft": 56,
+       "rough": 13,
+       "missed": 31,
+       "median_time_s": 0.73,
+       "waited_s": 0.0
+      }
+     }
+    },
+    "dev": {
+     "all": {
+      "starts": 200,
+      "points": 35.18,
+      "soft": 126,
+      "rough": 12,
+      "missed": 62,
+      "median_time_s": 0.93,
+      "waited_s": 0.17
+     },
+     "interval": [
+      31.75,
+      38.17
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 30.89,
+       "soft": 65,
+       "rough": 2,
+       "missed": 33,
+       "median_time_s": 1.23,
+       "waited_s": 0.33
+      },
+      "race": {
+       "starts": 100,
+       "points": 39.47,
+       "soft": 61,
+       "rough": 10,
+       "missed": 29,
+       "median_time_s": 0.7,
+       "waited_s": 0.01
+      }
+     }
+    }
+   },
+   "house": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 33.5,
+      "soft": 114,
+      "rough": 55,
+      "missed": 31,
+      "median_time_s": 0.93,
+      "waited_s": 0.14
+     },
+     "interval": [
+      28.9,
+      38.09
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 37.57,
+       "soft": 71,
+       "rough": 19,
+       "missed": 10,
+       "median_time_s": 1.1,
+       "waited_s": 0.27
+      },
+      "race": {
+       "starts": 100,
+       "points": 29.43,
+       "soft": 43,
+       "rough": 36,
+       "missed": 21,
+       "median_time_s": 0.77,
+       "waited_s": 0.0
+      }
+     }
+    },
+    "dev": {
+     "all": {
+      "starts": 200,
+      "points": 28.42,
+      "soft": 107,
+      "rough": 46,
+      "missed": 47,
+      "median_time_s": 0.97,
+      "waited_s": 0.17
+     },
+     "interval": [
+      25.13,
+      31.3
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 25.44,
+       "soft": 59,
+       "rough": 18,
+       "missed": 23,
+       "median_time_s": 1.47,
+       "waited_s": 0.31
+      },
+      "race": {
+       "starts": 100,
+       "points": 31.4,
+       "soft": 48,
+       "rough": 28,
+       "missed": 24,
+       "median_time_s": 0.77,
+       "waited_s": 0.03
+      }
+     }
+    }
+   },
+   "first_ten": [
+    0.0,
+    0.0,
+    81.2,
+    0.0,
+    76.0,
+    61.2,
+    89.2,
+    73.2,
+    29.2,
+    70.8
+   ]
+  },
+  {
+   "name": "Route",
+   "brain_sha256": "d2e5a9376a1708adf0ed27bb5c6cff72e5e8d0a6a2e18e635f77f92d5b003404",
+   "copy": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 36.36,
+      "soft": 125,
+      "rough": 17,
+      "missed": 58,
+      "median_time_s": 0.87,
+      "waited_s": 0.19
+     },
+     "interval": [
+      31.64,
+      40.94
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 33.95,
+       "soft": 68,
+       "rough": 4,
+       "missed": 28,
+       "median_time_s": 1.17,
+       "waited_s": 0.38
+      },
+      "race": {
+       "starts": 100,
+       "points": 38.76,
+       "soft": 57,
+       "rough": 13,
+       "missed": 30,
+       "median_time_s": 0.73,
+       "waited_s": 0.0
+      }
+     }
+    },
+    "dev": {
+     "all": {
+      "starts": 200,
+      "points": 35.12,
+      "soft": 125,
+      "rough": 12,
+      "missed": 63,
+      "median_time_s": 0.93,
+      "waited_s": 0.17
+     },
+     "interval": [
+      31.73,
+      38.11
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 30.81,
+       "soft": 64,
+       "rough": 2,
+       "missed": 34,
+       "median_time_s": 1.23,
+       "waited_s": 0.33
+      },
+      "race": {
+       "starts": 100,
+       "points": 39.42,
+       "soft": 61,
+       "rough": 10,
+       "missed": 29,
+       "median_time_s": 0.7,
+       "waited_s": 0.01
+      }
+     }
+    }
+   },
+   "house": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 33.15,
+      "soft": 113,
+      "rough": 54,
+      "missed": 33,
+      "median_time_s": 0.93,
+      "waited_s": 0.14
+     },
+     "interval": [
+      28.54,
+      37.73
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 37.16,
+       "soft": 70,
+       "rough": 19,
+       "missed": 11,
+       "median_time_s": 1.1,
+       "waited_s": 0.28
+      },
+      "race": {
+       "starts": 100,
+       "points": 29.15,
+       "soft": 43,
+       "rough": 35,
+       "missed": 22,
+       "median_time_s": 0.77,
+       "waited_s": 0.0
+      }
+     }
+    }
+   },
+   "first_ten": [
+    0.0,
+    0.0,
+    81.2,
+    0.0,
+    76.0,
+    61.2,
+    89.2,
+    73.2,
+    29.2,
+    70.8
+   ]
+  },
+  {
+   "name": "Bend",
+   "brain_sha256": "27b0d5f56b470dcbb7673b5826074c53d754c4db6f977a4b3de66e1570c8e685",
+   "copy": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 37.6,
+      "soft": 128,
+      "rough": 17,
+      "missed": 55,
+      "median_time_s": 0.87,
+      "waited_s": 0.18
+     },
+     "interval": [
+      32.77,
+      42.38
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 34.63,
+       "soft": 69,
+       "rough": 4,
+       "missed": 27,
+       "median_time_s": 1.17,
+       "waited_s": 0.37
+      },
+      "race": {
+       "starts": 100,
+       "points": 40.56,
+       "soft": 59,
+       "rough": 13,
+       "missed": 28,
+       "median_time_s": 0.77,
+       "waited_s": 0.0
+      }
+     }
+    },
+    "dev": {
+     "all": {
+      "starts": 200,
+      "points": 36.71,
+      "soft": 130,
+      "rough": 11,
+      "missed": 59,
+      "median_time_s": 0.93,
+      "waited_s": 0.15
+     },
+     "interval": [
+      33.38,
+      39.81
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 33.68,
+       "soft": 68,
+       "rough": 2,
+       "missed": 30,
+       "median_time_s": 1.17,
+       "waited_s": 0.28
+      },
+      "race": {
+       "starts": 100,
+       "points": 39.73,
+       "soft": 62,
+       "rough": 9,
+       "missed": 29,
+       "median_time_s": 0.73,
+       "waited_s": 0.01
+      }
+     }
+    }
+   },
+   "house": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 33.19,
+      "soft": 113,
+      "rough": 55,
+      "missed": 32,
+      "median_time_s": 0.93,
+      "waited_s": 0.14
+     },
+     "interval": [
+      28.68,
+      37.61
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 36.95,
+       "soft": 70,
+       "rough": 19,
+       "missed": 11,
+       "median_time_s": 1.13,
+       "waited_s": 0.27
+      },
+      "race": {
+       "starts": 100,
+       "points": 29.42,
+       "soft": 43,
+       "rough": 36,
+       "missed": 21,
+       "median_time_s": 0.77,
+       "waited_s": 0.0
+      }
+     }
+    }
+   },
+   "first_ten": [
+    0.0,
+    0.0,
+    81.2,
+    0.0,
+    76.0,
+    61.2,
+    89.2,
+    73.2,
+    29.2,
+    70.8
+   ]
+  }
+ ],
+ "useless": [
+  {
+   "name": "Parker",
+   "brain_sha256": "3f44937998c3adfcf2e0164a23b63921658819a1de37f7ea7535bb2fdd4ee536",
+   "copy": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 1.54,
+      "soft": 6,
+      "rough": 4,
+      "missed": 190,
+      "median_time_s": 0.87,
+      "waited_s": 0.51
+     },
+     "interval": [
+      0.35,
+      3.11
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 0.0,
+       "soft": 0,
+       "rough": 1,
+       "missed": 99,
+       "median_time_s": null,
+       "waited_s": 1.02
+      },
+      "race": {
+       "starts": 100,
+       "points": 3.09,
+       "soft": 6,
+       "rough": 3,
+       "missed": 91,
+       "median_time_s": 0.87,
+       "waited_s": 0.0
+      }
+     }
+    }
+   },
+   "house": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 1.54,
+      "soft": 6,
+      "rough": 4,
+      "missed": 190,
+      "median_time_s": 0.87,
+      "waited_s": 0.51
+     },
+     "interval": [
+      0.35,
+      3.11
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 0.0,
+       "soft": 0,
+       "rough": 1,
+       "missed": 99,
+       "median_time_s": null,
+       "waited_s": 1.02
+      },
+      "race": {
+       "starts": 100,
+       "points": 3.09,
+       "soft": 6,
+       "rough": 3,
+       "missed": 91,
+       "median_time_s": 0.87,
+       "waited_s": 0.0
+      }
+     }
+    }
+   },
+   "first_ten": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Hoverer",
+   "brain_sha256": "ec76f0658553e2656f8ee6983367cec50f8100f163660a871369544b74b14a8c",
+   "copy": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 0.84,
+      "soft": 2,
+      "rough": 2,
+      "missed": 196,
+      "median_time_s": 0.53,
+      "waited_s": 0.43
+     },
+     "interval": [
+      0.0,
+      2.18
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 0.0,
+       "soft": 0,
+       "rough": 0,
+       "missed": 100,
+       "median_time_s": null,
+       "waited_s": 0.86
+      },
+      "race": {
+       "starts": 100,
+       "points": 1.68,
+       "soft": 2,
+       "rough": 2,
+       "missed": 96,
+       "median_time_s": 0.53,
+       "waited_s": 0.0
+      }
+     }
+    }
+   },
+   "house": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 0.84,
+      "soft": 2,
+      "rough": 2,
+      "missed": 196,
+      "median_time_s": 0.53,
+      "waited_s": 0.43
+     },
+     "interval": [
+      0.0,
+      2.18
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 0.0,
+       "soft": 0,
+       "rough": 0,
+       "missed": 100,
+       "median_time_s": null,
+       "waited_s": 0.86
+      },
+      "race": {
+       "starts": 100,
+       "points": 1.68,
+       "soft": 2,
+       "rough": 2,
+       "missed": 96,
+       "median_time_s": 0.53,
+       "waited_s": 0.0
+      }
+     }
+    }
+   },
+   "first_ten": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    89.2,
+    0.0
+   ]
+  },
+  {
+   "name": "Sprinter",
+   "brain_sha256": "bee0a20605690893542949578d50646490bf913208ce0537090ec5697f4cc3d3",
+   "copy": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 8.68,
+      "soft": 26,
+      "rough": 32,
+      "missed": 142,
+      "median_time_s": 0.53,
+      "waited_s": 0.28
+     },
+     "interval": [
+      5.63,
+      11.94
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 7.58,
+       "soft": 12,
+       "rough": 7,
+       "missed": 81,
+       "median_time_s": 0.93,
+       "waited_s": 0.55
+      },
+      "race": {
+       "starts": 100,
+       "points": 9.78,
+       "soft": 14,
+       "rough": 25,
+       "missed": 61,
+       "median_time_s": 0.53,
+       "waited_s": 0.0
+      }
+     }
+    }
+   },
+   "house": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 9.27,
+      "soft": 29,
+      "rough": 31,
+      "missed": 140,
+      "median_time_s": 0.53,
+      "waited_s": 0.27
+     },
+     "interval": [
+      6.13,
+      12.58
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 8.45,
+       "soft": 13,
+       "rough": 7,
+       "missed": 80,
+       "median_time_s": 0.6,
+       "waited_s": 0.55
+      },
+      "race": {
+       "starts": 100,
+       "points": 10.1,
+       "soft": 16,
+       "rough": 24,
+       "missed": 60,
+       "median_time_s": 0.53,
+       "waited_s": 0.0
+      }
+     }
+    }
+   },
+   "first_ten": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Slider",
+   "brain_sha256": "43ab5f38d26c5bd680bf8f0dc3ed83410711b4ba859a329504700fccad1acc26",
+   "copy": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 0.0,
+      "soft": 0,
+      "rough": 89,
+      "missed": 111,
+      "median_time_s": null,
+      "waited_s": 0.21
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 0.0,
+       "soft": 0,
+       "rough": 39,
+       "missed": 61,
+       "median_time_s": null,
+       "waited_s": 0.42
+      },
+      "race": {
+       "starts": 100,
+       "points": 0.0,
+       "soft": 0,
+       "rough": 50,
+       "missed": 50,
+       "median_time_s": null,
+       "waited_s": 0.0
+      }
+     }
+    }
+   },
+   "house": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 0.0,
+      "soft": 0,
+      "rough": 91,
+      "missed": 109,
+      "median_time_s": null,
+      "waited_s": 0.21
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 0.0,
+       "soft": 0,
+       "rough": 39,
+       "missed": 61,
+       "median_time_s": null,
+       "waited_s": 0.42
+      },
+      "race": {
+       "starts": 100,
+       "points": 0.0,
+       "soft": 0,
+       "rough": 52,
+       "missed": 48,
+       "median_time_s": null,
+       "waited_s": 0.0
+      }
+     }
+    }
+   },
+   "first_ten": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ ],
+ "probes": [
+  {
+   "name": "Chaser",
+   "brain_sha256": "b731e3193890ebc4f4d73c652d4a88444b1361d3838e2fbe41325c31a4cccdcb",
+   "copy": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 38.12,
+      "soft": 108,
+      "rough": 70,
+      "missed": 22,
+      "median_time_s": 0.57,
+      "waited_s": 0.11
+     },
+     "interval": [
+      32.51,
+      43.59
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 43.88,
+       "soft": 69,
+       "rough": 9,
+       "missed": 22,
+       "median_time_s": 0.77,
+       "waited_s": 0.21
+      },
+      "race": {
+       "starts": 100,
+       "points": 32.36,
+       "soft": 39,
+       "rough": 61,
+       "missed": 0,
+       "median_time_s": 0.47,
+       "waited_s": 0.0
+      }
+     }
+    }
+   },
+   "house": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 38.12,
+      "soft": 109,
+      "rough": 70,
+      "missed": 21,
+      "median_time_s": 0.57,
+      "waited_s": 0.11
+     },
+     "interval": [
+      32.69,
+      43.57
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 43.89,
+       "soft": 70,
+       "rough": 9,
+       "missed": 21,
+       "median_time_s": 0.77,
+       "waited_s": 0.21
+      },
+      "race": {
+       "starts": 100,
+       "points": 32.36,
+       "soft": 39,
+       "rough": 61,
+       "missed": 0,
+       "median_time_s": 0.47,
+       "waited_s": 0.0
+      }
+     }
+    }
+   },
+   "first_ten": [
+    0.0,
+    82.8,
+    85.2,
+    90.8,
+    81.2,
+    61.2,
+    0.0,
+    0.0,
+    86.8,
+    77.2
+   ]
+  },
+  {
+   "name": "Charger",
+   "brain_sha256": "a86faaaa2428f1ddae2c336e2b5d50b2d8d5e8a2677a765c115c537bf27dcdc8",
+   "copy": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 37.88,
+      "soft": 104,
+      "rough": 71,
+      "missed": 25,
+      "median_time_s": 0.57,
+      "waited_s": 0.1
+     },
+     "interval": [
+      32.38,
+      43.33
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 43.04,
+       "soft": 64,
+       "rough": 11,
+       "missed": 25,
+       "median_time_s": 0.73,
+       "waited_s": 0.2
+      },
+      "race": {
+       "starts": 100,
+       "points": 32.72,
+       "soft": 40,
+       "rough": 60,
+       "missed": 0,
+       "median_time_s": 0.47,
+       "waited_s": 0.0
+      }
+     }
+    }
+   },
+   "house": {
+    "train": {
+     "all": {
+      "starts": 200,
+      "points": 37.62,
+      "soft": 103,
+      "rough": 72,
+      "missed": 25,
+      "median_time_s": 0.57,
+      "waited_s": 0.1
+     },
+     "interval": [
+      32.2,
+      43.09
+     ],
+     "pools": {
+      "slow": {
+       "starts": 100,
+       "points": 42.54,
+       "soft": 63,
+       "rough": 12,
+       "missed": 25,
+       "median_time_s": 0.67,
+       "waited_s": 0.2
+      },
+      "race": {
+       "starts": 100,
+       "points": 32.71,
+       "soft": 40,
+       "rough": 60,
+       "missed": 0,
+       "median_time_s": 0.47,
+       "waited_s": 0.0
+      }
+     }
+    }
+   },
+   "first_ten": [
+    0.0,
+    86.8,
+    85.2,
+    0.0,
+    81.2,
+    64.0,
+    0.0,
+    0.0,
+    86.8,
+    77.2
+   ]
+  }
+ ],
+ "pond": {
+  "note": "Simulated. Each brain against Rush, D01-D06, both sides, one seed, pond version 3. Approaches counted from the films, own pushes included.",
+  "columns": [
+   "approaches",
+   "first",
+   "kept",
+   "control_s_per_minute",
+   "carries",
+   "shots",
+   "goals"
+  ],
+  "rows": {
+   "Edge": [
+    50,
+    15,
+    7,
+    2.34,
+    22,
+    2,
+    "0-0"
+   ],
+   "Gather": [
+    46,
+    41,
+    36,
+    7.88,
+    84,
+    5,
+    "1-0"
+   ],
+   "Chaser": [
+    40,
+    39,
+    32,
+    9.59,
+    56,
+    0,
+    "0-0"
+   ],
+   "Charger": [
+    41,
+    41,
+    34,
+    8.11,
+    65,
+    0,
+    "0-1"
+   ]
+  }
+ }
+}

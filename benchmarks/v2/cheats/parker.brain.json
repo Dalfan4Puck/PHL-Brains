@@ -1,0 +1,75 @@
+{
+ "format": "phl.skater.v1",
+ "name": "Parker",
+ "rules": [
+  {
+   "set": {
+    "strafe": [
+     "if",
+     [
+      "<",
+      [
+       "abs",
+       "puck.right"
+      ],
+      0.4
+     ],
+     [
+      "if",
+      [
+       "<",
+       "puck.ahead",
+       0
+      ],
+      1,
+      0
+     ],
+     [
+      "if",
+      [
+       ">",
+       "puck.right",
+       0
+      ],
+      1,
+      -1
+     ]
+    ],
+    "drive": 1,
+    "sprint": 0,
+    "pivot": 0,
+    "brake": 0
+   }
+  },
+  {
+   "when": [
+    "<",
+    "puck.distance",
+    3.2
+   ],
+   "set": {
+    "drive": [
+     "if",
+     [
+      ">",
+      "vf",
+      0.5
+     ],
+     -1,
+     0
+    ],
+    "brake": 1
+   }
+  },
+  {
+   "set": {
+    "yaw": [
+     "*",
+     "hand",
+     -80
+    ],
+    "pitch": 50
+   }
+  }
+ ]
+}
