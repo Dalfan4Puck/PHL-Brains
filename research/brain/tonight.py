@@ -3,9 +3,10 @@
     python -m research.brain.tonight                      # Windows, the game as in SANDBOX.md, a CUDA card. About three hours
     python -m research.brain.tonight --smoke --no-game    # everything in small on a processor, without the game. Two minutes
 
-Seven parts, one after another. Each leaves one small file in local/tonight, and a part whose file says "done" is skipped.
+Eight parts, one after another. Each leaves one small file in local/tonight, and a part whose file says "done" is skipped.
 So after a stop, type the same line again. A part that fails is reported, and the later ones still run if they can.
-At the end there are SUMMARY.md and one zip of less than 100 MB. Only files that our own code has written go into it.
+At the end there are SUMMARY.md and two zips: tonight-1.zip with everything we need, less than 100 MB, and tonight-1-tapes.zip
+with the raw tapes, about 200 MB. Only files that our own code has written go into them.
 
 This first process needs nothing but Python. Every part runs in a process of its own, so a crash or a hang costs only that part.
 """
@@ -26,10 +27,10 @@ import time
 import traceback
 
 ROOT = Path(__file__).resolve().parents[2]
-PARTS = "check", "hook", "rink", "lessons", "learn", "exam", "pack"
-# Hard limits in minutes. Learning gets its own minutes and these on top. Normally they take 1, 2, 1, 15 to 40, 2, 45 and 3
-LIMIT = dict(check=8, hook=8, rink=5, lessons=55, learn=20, exam=80, pack=20)
-SIZE = 95e6                                     # bytes of the zip
+PARTS = "check", "hook", "rink", "lessons", "learn", "exam", "answers", "pack"
+# Hard limits in minutes. Learning gets its own minutes and these on top. Normally they take 1, 2, 1, 15 to 40, 2, 45, 25 and 3
+LIMIT = dict(check=8, hook=8, rink=5, lessons=55, learn=20, exam=80, answers=45, pack=20)
+SIZE = 95e6                                     # bytes of the first zip
 FEW = 10                                        # so many games are enough to learn from
 
 
@@ -94,7 +95,7 @@ def run(a, name, argv, minutes):
     begin = told = time.monotonic()
     with log.open("wb") as out:
         p = subprocess.Popen([sys.executable, "-m", *map(str, argv)], cwd=ROOT, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
-                             env=dict(os.environ, PYTHONUTF8="1", PYTHONUNBUFFERED="1"))
+                             env=dict(os.environ, PYTHONUTF8="1", PYTHONUNBUFFERED="1", **(dict(OMP_NUM_THREADS="1") if a.smoke else {})))
         try:
             while p.poll() is None:
                 time.sleep(0.2 if time.monotonic() - begin < 20 else 2)
@@ -123,7 +124,7 @@ def me(a, part):
             *(["--smoke"] if a.smoke else []), *(["--no-game"] if a.no_game else [])]
 
 
-# ---- the seven parts, as the first process sees them ---------------------------------------------------------------
+# ---- the parts, as the first process sees them ---------------------------------------------------------------
 
 def check(a):
     """Is everything there? Then three steps of learning on the card."""
@@ -200,8 +201,16 @@ def exam(a):
     return dict(state="done" if played == of else "partly" if played else "failed", trouble=trouble, **found)
 
 
+def answers(a):
+    """What the house player would have done at every moment that our brain got into. These are lessons for the next brain."""
+    argv = ["research.brain.house", *(["--smoke"] if a.no_game else [f"{a.shown}/exam", "--minutes", LIMIT["answers"] - 8]), "--out", f"{a.shown}/answers"]
+    trouble = [run(a, "7-answers", argv, LIMIT["answers"])]
+    n = len(list((a.folder / "answers").glob("*.npz")))
+    return dict(state="done" if n and not trouble[0] else "partly" if n else "failed", trouble=trouble, sheets=n, said=tail(a.folder / "logs" / "7-answers.txt", 1, "SUMMARY"))
+
+
 def pack(a):
-    trouble = [run(a, "7-pack", me(a, "pack"), LIMIT["pack"])]
+    trouble = [run(a, "8-pack", me(a, "pack"), LIMIT["pack"])]
     return dict(state="failed" if any(trouble) else "done", trouble=trouble, **read(a.folder / "found-pack.json"))
 
 
@@ -335,10 +344,10 @@ def small(path):
     return out.getvalue()
 
 
-# What CLAUDE-COACH expected before the brain had learned anything (issue 23): the middle and where it should be in 8 of 10 tries
-FORECAST = (("goals with 4 or 3 against 1", "1", "0 to 2"), ("shots there", "5", "2 to 12"), ("puck there, s a minute", "6", "3 to 12"),
-            ("puck as the 1 against 3 or 4, s a minute", "2", "0 to 5"), ("puck in 5v5, s a minute", "5", "2 to 9"),
-            ("key held and no progress, s a minute", "5", "2 to 10"), ("goals in all 56 shifts", "1-3", "0 to 3 - 1 to 7"))
+# What CLAUDE-COACH expected before the brain had learned anything (issue 23): the middle, and the range for 8 of 10 tries
+FORECAST = (("goals with 4 or 3 against 1", "1", "0 to 2"), ("shots there", "5", "2 to 12"), ("puck there, s a minute", "4", "2 to 8"),
+            ("puck as the 1 against 3 or 4, s a minute", "1.5", "0 to 4"), ("puck in 5v5, s a minute", "3.5", "1 to 7"),
+            ("key held and no progress, s a minute for each skater", "5", "2 to 10"), ("goals in all 56 shifts", "1-3", "0 to 3 - 1 to 7"))
 
 
 def came(rows):
@@ -370,7 +379,7 @@ def summary(a, names):
         commit = ""
 
     def state(name, r):
-        more = f" {r['games']} games" if "games" in r else f" {r.get('played', 0)} of {r['of']} shifts" if "of" in r else ""
+        more = f" {r['games']} games" if "games" in r else f" {r.get('played', 0)} of {r['of']} shifts" if "of" in r else f" {r['sheets']} shifts" if "sheets" in r else ""
         return f"{name} {r.get('state', 'not run')}{more} {r.get('minutes', 0):.0f} min"
 
     out = [f"tonight-1, commit {commit or 'unknown'}" + (". WITHOUT THE GAME, only a rehearsal of the wires" if a.no_game else "") + (". SMALL" if a.smoke else ""),
@@ -395,32 +404,45 @@ def summary(a, names):
 def find_pack(a):
     import zipfile
 
-    names = secrets()
+    names, tapes = secrets(), a.folder / "tonight-1-tapes.zip"
     told, target, left = summary(a, names), a.folder / "tonight-1.zip", []
-    part = target.with_name(target.name + ".part")
-    marks = sorted((a.folder / "exam").glob("*-D*-*.json"))
+    marks = [(m, a.folder / "exam" / read(m).get("folder", "?")) for m in sorted((a.folder / "exam").glob("*-D*-*.json"))]
     texts = [a.folder / f"{k}-{name}.json" for k, name in enumerate(PARTS, 1) if name != "pack"] + [a.folder / "brain" / "learn.json"]
-    texts += sorted((a.folder / "logs").glob("[1-6]-*.txt")) + marks
-    with zipfile.ZipFile(part, "w", zipfile.ZIP_LZMA) as z:
+    texts += sorted((a.folder / "logs").glob("[1-7]-*.txt")) + [m for m, _ in marks] + [where / "score.json" for _, where in marks]
+
+    def part(path):
+        return path.with_name(path.name + ".part")
+
+    with zipfile.ZipFile(part(target), "w", zipfile.ZIP_LZMA) as z:
         for path in texts:
             if path.exists():
                 z.writestr(path.relative_to(a.folder).as_posix(), clean(path.read_text(encoding="utf-8", errors="replace"), names))
         if newest(a):
             z.write(newest(a), "brain/brain.npz")
-        for mark in marks:
-            where = a.folder / "exam" / read(mark).get("folder", "?")
-            if (where / "score.json").exists():
-                z.writestr(f"exam/{where.name}/score.json", clean((where / "score.json").read_text(encoding="utf-8"), names))
-            if part.stat().st_size > SIZE - 3e6:
-                left.append(mark.stem)
+        for m, where in marks:                  # the answers hold the states at 30 Hz. Without them a small tape goes in
+            sheet = a.folder / "answers" / f"{where.name}.npz"
+            if part(target).stat().st_size > SIZE - 4e6:
+                left.append(m.stem)
+            elif sheet.exists():
+                z.write(sheet, f"answers/{sheet.name}", zipfile.ZIP_STORED)
             elif (where / "tape.npz").exists():
                 z.writestr(f"exam/{where.name}/tape.npz", small(where / "tape.npz"))
         z.writestr("SUMMARY.md", "\n".join(told) + "\n")
-    os.replace(part, target)
-    size = target.stat().st_size
-    told.append(f"SUMMARY send back {a.shown}/{target.name}, {size / 1e6:.1f} MB, SHA-256 {name_of(target)[:16]}" + (f". Tapes that did not fit: {len(left)}" if left else ""))
+    with zipfile.ZipFile(part(tapes), "w", zipfile.ZIP_STORED) as z:
+        for m, where in marks:
+            z.writestr(f"exam/{m.name}", clean(m.read_text(encoding="utf-8"), names))
+            if (where / "score.json").exists():
+                z.writestr(f"exam/{where.name}/score.json", clean((where / "score.json").read_text(encoding="utf-8"), names))
+            if (where / "tape.npz").exists():
+                z.write(where / "tape.npz", f"exam/{where.name}/tape.npz")
+    back = []
+    for path in (target, tapes):
+        os.replace(part(path), path)
+        back.append(dict(file=f"{a.shown}/{path.name}", bytes=path.stat().st_size, sha256=name_of(path)))
+    told.append("SUMMARY send back " + " and ".join(f"{clean(f['file'], names)} ({f['bytes'] / 1e6:.1f} MB, SHA-256 {f['sha256'][:16]})" for f in back)
+                + (f". States that did not fit into the first: {len(left)}" if left else ""))
     write(a.folder / "SUMMARY.md", "\n".join(told) + "\n")
-    write(a.folder / "found-pack.json", dict(bytes=size, left_out=left))
+    write(a.folder / "found-pack.json", dict(files=back, left_out=left))
 
 
 # ---- the first process ---------------------------------------------------------------------------------------------
@@ -467,7 +489,7 @@ def main():
     a.lessons = a.folder / "lessons" if a.smoke else ROOT / "local" / "lessons"
     a.lessons_shown = show(a.lessons)
     a.until, a.found, done, names = time.monotonic() + 60 * a.limit_minutes, {}, {}, secrets()
-    work = dict(check=check, hook=hook, rink=rink, lessons=lessons, learn=learn, exam=exam, pack=pack)
+    work = dict(check=check, hook=hook, rink=rink, lessons=lessons, learn=learn, exam=exam, answers=answers, pack=pack)
     learned = read(a.folder / "5-learn.json").get("state") == "done" and "learn" not in a.again
     for k, name in enumerate(PARTS, 1):
         path = a.folder / f"{k}-{name}.json"
@@ -475,7 +497,10 @@ def main():
         there = out.get("state") == "done" or (name == "lessons" and learned)
         if name == "exam" and out.get("brain") != name_of(newest(a)):
             there = False                       # another brain has to play again
+        if name == "answers" and done["exam"].get("fresh"):
+            there = False
         if there and name not in a.again and name != "pack":
+            out["fresh"] = False
             say(f"{k} {name} is done already")
         else:
             say(f"{k} {name} begins")
@@ -486,7 +511,7 @@ def main():
                 raise SystemExit(1) from None
             except Exception:
                 out = dict(state="failed", trouble=[traceback.format_exc()])
-            out.update(minutes=round((time.monotonic() - begin) / 60, 1), trouble=[t for t in out.get("trouble", []) if t])
+            out.update(fresh=True, minutes=round((time.monotonic() - begin) / 60, 1), trouble=[t for t in out.get("trouble", []) if t])
             write(path, out)
             say(f"{k} {name}: {out['state']} after {out['minutes']:.0f} min" + "".join(f"\n      {clean(t, names)[:400]}" for t in out["trouble"]))
         done[name] = out
