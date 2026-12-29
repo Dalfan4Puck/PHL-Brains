@@ -17,6 +17,8 @@ The [original 1v0 study](../drive/README.md) projected the puck’s path 30 ms a
 
 We expected fewer false positives by waiting for separation. The deciding outcome is the goal trigger in CTU. This is a new measurement on two previously explored sets. There was no registered minimum effect. We reran the unchanged players and never retuned them here. The original numbers and their raw files are preserved. Official 1v1 and team scoring already use different logic and are unchanged.
 
+[Choose a better swing from the same start](CHOICES.md) with 26,490 measured alternatives. The 16 Drive finalists include the actual wrist plans and controls for the approach.
+
 ## Repeat the check
 
 From the root of the repository, with Python and NumPy, run these once. They verify size and SHA-256 and save only missing files in `local/flight/`.
