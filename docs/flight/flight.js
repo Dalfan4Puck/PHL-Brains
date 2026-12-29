@@ -5,12 +5,18 @@
     $("missing").textContent="Could not load the recordings.";
     return;
   }
+  const snap=window.PHL_SNAP;
+  const ready=snap?.snap?.length===rows.length&&snap?.glide?.length===rows.length;
+  if(ready)rows.forEach((row,i)=>{ row.snap=snap.snap[i];row.glide=snap.glide[i]; });
+  else for (const opt of $("model").options)if(["snap","glide"].includes(opt.value))opt.disabled=true;
   const colors = {ink:"#142c47", blade:"#008773", ice:"#f5fbff", dash:"#d16820", grid:"#d7e7f0", blue:"#186cbe"};
-  const label={drive:"Drive",pulse:"Pulse",linear:"Drive"};
+  const label={drive:"Drive",pulse:"Pulse",linear:"Drive",...(ready?{snap:"Snap",glide:"Snap"}:{})};
   const query=new URLSearchParams(location.search);
   const tests={
     all:()=>true, miss:v=>v.aimed&&!v.flags[0], goal:v=>v.flags[0], quick:v=>v.flags[5],
-    corner:v=>v.flags[8], gain:(v,r)=>r.drive.flags[5]&&!r.pulse.flags[5], loss:(v,r)=>r.pulse.flags[5]&&!r.drive.flags[5]
+    corner:v=>v.flags[8],power:v=>v.flags[6],
+    gain:(v,r)=>model==="snap"?r.snap.flags[5]&&!r.drive.flags[5]:model==="glide"?r.glide.flags[5]&&!r.linear.flags[5]:r.drive.flags[5]&&!r.pulse.flags[5],
+    loss:(v,r)=>model==="snap"?r.drive.flags[5]&&!r.snap.flags[5]:model==="glide"?r.linear.flags[5]&&!r.glide.flags[5]:r.pulse.flags[5]&&!r.drive.flags[5]
   };
   let model=Object.hasOwn(label,query.get("model")) ? query.get("model") : "drive";
   let filter=Object.hasOwn(tests,query.get("filter")) ? query.get("filter") : "all";
@@ -147,6 +153,9 @@
   function reset() {
     const current=rows.filter(r=>r[model].flags[0]).length;
     $("aggregate").firstElementChild.textContent=current+" / "+rows.length;
+    const compareSnap=["snap","glide"].includes(model);
+    $("filter").querySelector('[value=gain]').textContent=compareSnap?"Snap gained a quick goal":"Drive gained a quick goal";
+    $("filter").querySelector('[value=loss]').textContent=compareSnap?"Drive kept a quick goal":"Pulse kept a quick goal";
     for(const q of Array.from($("filter").options)){
       q.disabled=!rows.some(r=>tests[q.value](r[model],r))||(["gain","loss"].includes(q.value)&&model==="linear");
     }
