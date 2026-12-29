@@ -46,6 +46,21 @@ def made_up(rng, lengths=(200, 40, 330)):
                 np.ones(n), start, hand, np.ones(len(lengths), bool)), aim
 
 
+def rehearsed():
+    """A play by the book: slot 0 has the puck until tick 30 and passes, slot 1 has it from 60 to 100, shoots and scores."""
+    n = 132
+    body, flag, puck = np.zeros((n, 10, 13), "f4"), np.zeros((n, 10, 7), "i4"), np.zeros((n, 6), "f4")
+    place = [(0, 0), (0, 12), (-9, -9), (9, -9), (0, -39), (-12, 20), (12, 20), (-12, 5), (12, 5), (3, 39)]
+    body[..., :2], body[:, :5, 5], body[:, 5:, 5] = place, 1, -1
+    body[..., 7:10] = body[..., [0, 0, 1]] * [1, 0, 1] + np.where(np.arange(10) < 5, 1, -1)[:, None] * [.3, 0, 1] + [0, .03, 0]
+    speed = np.zeros(n)
+    speed[31:61], speed[101:] = 12, 27
+    puck[:, 5], puck[:, 0], puck[:, 1] = speed, .4, .05
+    puck[:, 2] = 1.1 + np.cumsum(speed) / 30
+    return Game("G002", "1692", puck, body, flag, np.zeros((n, 10, 2)), np.zeros(n, int), np.arange(n), np.ones(n), np.array([0, n]),
+                np.ones((1, 10), int), np.ones(1, bool))
+
+
 @unittest.skipUnless(torch, "PyTorch is not installed")
 class CorpusTests(unittest.TestCase):
     @classmethod
@@ -53,7 +68,7 @@ class CorpusTests(unittest.TestCase):
         cls.game, cls.aim = made_up(np.random.default_rng(1))
         cls.box = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.box.cleanup)
-        with mock.patch("research.replays.load", lambda name, folder: cls.game):
+        with mock.patch("research.replays.load", lambda name, folder: cls.game), mock.patch.object(corpus, "wrists", lambda: None):
             for name in ("G001", "G085"):
                 corpus.save(Path(cls.box.name) / f"{name}.npz", corpus.person(name, "elite", None))
         cls.lessons = corpus.Corpus(cls.box.name, seed=3)
@@ -88,12 +103,31 @@ class CorpusTests(unittest.TestCase):
         self.assertTrue((b.mask.flatten(2).numpy() == ~fallen).all())
 
     def test_stick_angles(self):
-        """The stand-in is the aim that puts the stick where the blade is two ticks later."""
+        """The stand-in is the aim that puts the stick where the blade is two ticks later. wrists.py takes its place."""
         T = 8
         b = self.lessons.batch(200, T, mirror=0)
         ticks, _ = self.source(b, T)
         want = self.aim[ticks[:, 3:] + 2][:, :, corpus.SKATERS]
         self.assertLess(np.abs(b.controls[..., 6:].flatten(2, 3).numpy() - want).max(), .3)
+
+    def test_better_angles_take_over(self):
+        """With wrists.py its angles and its doubts go into the lessons, and older files are made again."""
+        class Part:
+            __file__ = __file__
+            infer = staticmethod(lambda body, flag, hand, roles: (np.full((*body.shape[:2], 2), 12.34), body[..., 6] > .5, None))
+        with tempfile.TemporaryDirectory() as box, mock.patch("research.replays.load", lambda name, folder: self.game):
+            path = Path(box) / "G001.npz"
+            with mock.patch.object(corpus, "wrists", lambda: None):
+                corpus.save(path, corpus.person("G001", "elite", None))
+                self.assertTrue(corpus.done(path))
+            with mock.patch.object(corpus, "wrists", lambda: Part):
+                self.assertFalse(corpus.done(path))
+                corpus.save(path, corpus.person("G001", "elite", None))
+                self.assertTrue(corpus.done(path))
+            b = corpus.Corpus(box).batch(50, 4, mirror=0)
+        self.assertTrue(torch.allclose(b.controls[..., 6:], torch.tensor(12.34)))
+        full = b.body[:, :, corpus.SKATERS, 6].view(b.mask.shape) > .5
+        self.assertTrue(torch.equal(b.sure, b.mask & full) and 0 < b.sure.float().mean() < b.mask.float().mean())
 
     def test_mirror(self):
         """What a skater sees in the mirror: left and right change places, nothing else changes."""
@@ -120,6 +154,25 @@ class CorpusTests(unittest.TestCase):
         self.assertTrue(torch.equal(first.puck, second.puck) and torch.equal(first.controls, second.controls))
         self.assertEqual(self.lessons.names, ["G001"])
         self.assertEqual(corpus.Corpus(self.box.name, games="check").names, ["G085"])
+
+    def test_what_came_after(self):
+        with tempfile.TemporaryDirectory() as box, mock.patch("research.replays.load", lambda name, folder: rehearsed()):
+            corpus.save(Path(box) / "G002.npz", corpus.person("G002", "ranked", None))
+            lessons = corpus.Corpus(box)
+        at = torch.tensor([3, 20, 40, 65, 95])
+        n = len(at)
+        b = lessons.window(at, torch.zeros(n, dtype=torch.long), torch.ones(n), 6, torch.zeros(n, dtype=torch.bool))
+        t = at[:, None] + torch.arange(6)
+        stop = 132 - corpus.END
+        self.assertEqual(b.owner[:, 0].tolist(), [0, 0, -1, 1, 1])
+        self.assertEqual(b.held[:, 0].tolist(), [0, 0, 0, 1, 1])
+        self.assertEqual(b.later[:, 0].tolist(), [1, 1, 1, 1, -2])
+        self.assertTrue((b.goal == 1).all() and torch.allclose(b.goal_in, (stop - t) / 30))
+        leaves, shoots = 30, 100                                        # the last tick on the stick
+        self.assertEqual(b.passer[:, 0].tolist(), [0, 0, -1, -1, -1])
+        self.assertEqual(b.receiver[:, 0].tolist(), [1, 1, -1, -1, -1])
+        self.assertTrue(torch.allclose(b.pass_in[:2], (leaves - t[:2]) / 30, atol=.04) and (b.pass_in[2:] == 99).all())
+        self.assertTrue((b.shot[:, 0] == 1).all() and torch.allclose(b.shot_in, (shoots - t) / 30, atol=.04))
 
     def test_roles(self):
         b = self.lessons.batch(4, 8)
