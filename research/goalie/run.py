@@ -1,7 +1,8 @@
 """What gets past the goalie? Needs numpy.
 
     python -m research.goalie.run              the goalie of our matches, from the films in progress/runs. Ten seconds
-    python -m research.goalie.run --people     and the goalies of 120 human games. Needs packs 1-12, a few minutes the first time
+    python -m research.goalie.run --people     and the goalies of 112 human games. Needs packs 1-12, a few minutes the first time
+    python -m research.goalie.drill --fetch    the same goalie in Codex's shooting drill, and the numbers behind the save rule
 
 Writes results.json. Everything is turned so that the goalie stands at +z: x is sideways, "out" is the distance from the goal line.
 A shot's line runs straight from the stick to where it reached the goal line.
@@ -25,6 +26,11 @@ SECONDS, GAPS = ((0, .2), (.2, .45), (.45, 99)), ((0, .35), (.35, 99))
 SIDE, QUICK, NEAR, WIDEST = 20, 24, (2, 12), 60             # a quick crossing: 20 degrees each side of the middle within 0.8 s
 TURN = (0, .2), (.2, .4), (.4, 9)                           # change of the sine of the puck's angle in half a second
 DRAWS = 4000
+CLOSED = {f"G{n}" for n in range(113, 121)}                 # kept for the final test of our shooters, so nobody reads them here
+
+
+def interval(values):
+    return np.percentile(values, (2.5, 97.5)).tolist()
 
 
 def room(puck, aim, goalie):
@@ -63,6 +69,7 @@ def on_target(recorded):
     """Different shots on target. The same start gives nearly the same shot in many runs, and we count it once."""
     out = []
     for r in recorded:
+        crossed = [t for t, _ in crossings(r["puck"], r["goalie"])]
         for e in r["shots"]:
             if not e["onTarget"] or e["result"] not in ("goal", "plane", "keeper"):
                 continue
@@ -73,6 +80,7 @@ def on_target(recorded):
             shot = dict(flight=(x, out_, max(r["puck"][j, 1], .05), e["speed"], aim, e["xy"][1], *r["goalie"][j], *pace),
                         run=r["run"], start=r["start"], side=r["side"], actor=e["actor"], tick=e["tick"], out=out_, speed=e["speed"],
                         goal=e["result"] != "keeper", metres=math.hypot(x, out_), gap=gap,
+                        crossed=any(t <= e["tick"] * .3 <= t + HZ for t in crossed),
                         seconds=float(part * math.hypot(aim - x, out_) / e["speed"]))
             if not any(s["start"] == shot["start"] and s["actor"] == shot["actor"] and s["goal"] == shot["goal"]
                        and abs(s["tick"] - shot["tick"]) <= 5 and abs(s["out"] - out_) < .5 and abs(s["speed"] - shot["speed"]) < 2
@@ -120,16 +128,31 @@ def late(rows):
                                             for k, (p, g) in enumerate(middle)])
 
 
+def sorts(says, goal):
+    """How often a goal gets the higher number when we take one goal and one save."""
+    pairs = says[goal][:, None] - says[~goal]
+    return float((pairs > 0).mean() + (pairs == 0).mean() / 2)
+
+
 def rule(shots):
-    """What the save rule of examples/finish says about these shots. It comes from the drill and has seen none of them."""
+    """What the save rule of examples/finish says about these shots. It comes from the drill and has seen none of them.
+    The intervals come from drawing whole starting positions, because their shots are alike."""
     x, out, high, speed, aim, end, gx, gout, vx, vout = np.array([s["flight"] for s in shots], float).T
     t, _ = fly(np.hypot(aim - x, out), speed, 0, high)
     rise = (end - high + .48 * G * t * t) / np.maximum(t * (1 - .25 * t), .01)      # back from the height on the goal line
     says = beaten(*beside((gx, gout, vx, vout), (x, out), aim, speed, rise, high), weights()["rule"])
-    goal = np.array([s["goal"] for s in shots])
-    pairs = says[goal][:, None] - says[~goal]
-    return dict(expected=float(says.sum()), goal_above_save=float((pairs > 0).mean() + (pairs == 0).mean() / 2),
-                sure=[int(goal[says >= .5].sum()), int((says >= .5).sum())], hopeless=[int(goal[says < .1].sum()), int((says < .1).sum())])
+    goal, near = np.array([s["goal"] for s in shots]), -np.array([s["metres"] for s in shots])
+    start = np.array([s["start"] for s in shots])
+    names, rng, more, ahead = np.unique(start), np.random.default_rng(3), [], []
+    for _ in range(DRAWS):
+        k = np.concatenate([np.flatnonzero(start == n) for n in rng.choice(names, len(names))])
+        if 0 < goal[k].sum() < len(k):
+            more.append(goal[k].sum() - says[k].sum())
+            ahead.append(sorts(says[k], goal[k]) - sorts(near[k], goal[k]))
+    rows = [(low, high, (says >= low) & (says < high)) for low, high in ((0, .1), (.1, .5), (.5, 1))]
+    return dict(expected=float(says.sum()), more_came=[float(goal.sum() - says.sum()), *interval(more)], starts=len(names),
+                rows=[dict(says=[low, high], shots=int(k.sum()), expected=float(says[k].sum()), goals=int(goal[k].sum())) for low, high, k in rows],
+                goal_above_save=sorts(says, goal), distance_alone=sorts(near, goal), ahead_of_distance=interval(ahead))
 
 
 def house():
@@ -149,17 +172,21 @@ def house():
                 metres=[count(shots, ("metres", m)) for m in METRES],
                 grid=[[count(shots, ("gap", g), ("seconds", s)) for s in SECONDS] for g in GAPS],
                 hard_from_7_to_16_m=count(shots, ("metres", METRES[1]), ("speed", (30, 99))),
-                late=late(rows), shot_within_a_second=shot_after, goals_of_these=scored, rule=rule(shots))
+                late=late(rows), shot_within_a_second=shot_after, goals_of_these=scored,
+                goals_without_a_crossing=sum(s["goal"] and not s["crossed"] for s in shots), rule=rule(shots))
 
 
 def people():
     from phl_brains.ctu.tracking import HALF, HEIGHT, shots
     from research.replays import games, load
     from research.when_to_shoot.run import SKATERS, scorers
-    out, rows = [], []
+    out, rows, every = [], [], 0
     for name in games("train"):
+        if name in CLOSED:
+            continue
         g = load(name)
         won = scorers(g)
+        every += int((won != 0).sum())
         gap = np.linalg.norm(g.body[:, :, 7:10] - g.puck[:, None, :3], axis=-1)
         pace = np.linalg.norm(g.body[:, :, 2:4], axis=-1)
         for k, (a, z) in enumerate(zip(g.start, g.start[1:])):
@@ -169,21 +196,22 @@ def people():
                 rows += [follow(puck, goalie, t, to) for t, to in crossings(puck, goalie)] if z - a > 60 else []
             hard = list(shots(g.puck[a:z], gap[a:z], pace[a:z], SKATERS))
             for n, s in enumerate(hard):
-                side, t = (1 if s["actor"] < 5 else -1), min(a + s["frame"] + 1, z - 1)
+                side, last, t = (1 if s["actor"] < 5 else -1), a + s["frame"], min(a + s["frame"] + 1, z - 1)
                 x, y, d = g.puck[t, 0] * side, float(g.puck[t, 1]), NET - g.puck[t, 2] * side
                 vx, vy, vz = g.puck[t, 3] * side, float(g.puck[t, 4]), g.puck[t, 5] * side
                 if vz <= 1 or d <= 0:
                     continue
-                # The same rule for saved and scored shots: free flight from the first sample after the stick.
+                # The same rule for saved and scored shots: free flight from the first sample after the stick. The distance and the
+                # turn are those of the last sample on the stick.
                 aim, high = x + vx * d / vz, y + vy * d / vz - 4.905 * (d / vz) ** 2
                 if abs(aim) > HALF or high > HEIGHT:
                     continue
                 again = any((e["actor"] < 5) == (side > 0) for e in hard[n + 1:])
                 keeper = g.body[t, 9 if side > 0 else 4, :2] * side
                 far, part = room((x, d), aim, (keeper[0], NET - keeper[1]))
-                angle = [g.puck[q, 0] * side / max(math.hypot(g.puck[q, 0], NET - g.puck[q, 2] * side), .1) for q in (t, max(a, t - 15))]
+                angle = [g.puck[q, 0] * side / max(math.hypot(g.puck[q, 0], NET - g.puck[q, 2] * side), .1) for q in (last, max(a, last - 15))]
                 out.append(dict(game=name, goal=bool(won[k] == side and not again and z - 1 - a <= s["arrival"] + 6),
-                                metres=math.hypot(x, d), gap=far, seconds=float(part * d / vz), turn=abs(angle[0] - angle[1])))
+                                metres=math.hypot(g.puck[last, 0], NET - g.puck[last, 2] * side), gap=far, seconds=float(part * d / vz), turn=abs(angle[0] - angle[1])))
     names = sorted({s["game"] for s in out})
     draws = np.random.default_rng(1).multinomial(len(names), np.full(len(names), 1 / len(names)), DRAWS)
 
@@ -193,7 +221,7 @@ def people():
         drawn = draws @ by
         return [*by.sum(0).tolist(), *np.nanpercentile(drawn[:, 0] / np.maximum(drawn[:, 1], 1), (2.5, 97.5)).tolist()]
 
-    return dict(games=len(names), on_target=share(), metres=[share(("metres", m)) for m in METRES],
+    return dict(games=len(names), all_goals=every, on_target=share(), metres=[share(("metres", m)) for m in METRES],
                 grid=[[share(("gap", g), ("seconds", s)) for s in SECONDS] for g in GAPS],
                 turn=[dict(metres=m, by_turn=[share(("metres", m), ("turn", t)) for t in TURN]) for m in ((0, 5), (5, 9), (9, 16))],
                 late=late(rows))
@@ -201,7 +229,7 @@ def people():
 
 def main():
     p = ArgumentParser(description=__doc__)
-    p.add_argument("--people", action="store_true", help="Also read the 120 human games.")
+    p.add_argument("--people", action="store_true", help="Also read the 112 open human games.")
     args = p.parse_args()
     target = HERE / "results.json"
     report = json.loads(target.read_text(encoding="utf-8")) if target.exists() else {}
