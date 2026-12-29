@@ -5,6 +5,7 @@ A drill checks one skill in a few seconds. It cannot show that a brain wins matc
 | Drill | The question | Best so far, on development games | Status |
 |---|---|---|---|
 | [Pickup v1](v1/README.md) | You are about to reach the puck. Does your blade get there? | | Frozen. Its skater can do things the game does not allow |
+| [Pond](pond/README.md) | A simulated 1v1 rink. Is this forward much better than that one? | It puts Edge, Stride, Glide and Gather in the game's order | Open for work. Too rough for similar forwards, busy hands, shots and goals |
 | [Next touch](reads-v1/README.md) | A hard pass or shot just left a blade. Who touches it next? | 57.8% right. Always saying "nobody" gets 33.0% | Open for entries |
 
 ## Splits

@@ -14,6 +14,8 @@ What we tried, what we found and how far it has been checked. Read the answers b
 | [What decides whether you keep a loose puck?](keeping_the_puck/README.md) | A quiet stick and staying on your skates go with it, 43% against 18% after a second. Half of all swings hit the puck away hard, so part of it is choice | Recomputed |
 | [Which new starts should the match test add?](more_starts/README.md) | 120 ordinary live moments. The list is ready, and six known starts [work in the game when rebuilt the same way](more_starts/README.md#the-packs-may-be-enough). In human play the start explains only about 5% of the control gap after 30 seconds | Recomputed |
 | [From how far out is it better to keep the puck than to shoot?](when_to_shoot/README.md) | From about 20 to 32 metres. A goal follows 4.3% of shots there and 7.1% of kept pucks. Half of the bots' shots come from beyond 20 metres | Recomputed |
+| [Who picks up the loose pucks when our forward has teammates?](line_pickup/README.md) | In 2v2 often nobody: 3.4 of every 30 seconds, against 0.2 for people. In 5v5 only 0.5. An entry is ready and has not played | Recomputed |
+| [Can a brain tell when to change its swing?](shot_choice/README.md) | A little, if it simulates the swing first: 160 of 327 check shots on target instead of 141. The simulation is too big for a brain | Recomputed |
 
 A "no" is as welcome as a "yes". Newest rows go at the bottom.
 

@@ -27,8 +27,8 @@ We start with one skater and add people. Each step keeps what the last one won.
 | 1 | Win more loose pucks than Edge in 1v1 | Yes | **Done.** [Gather](examples/GATHER.md), 18 starts from both sides |
 | 2 | Keep them. Lose far fewer pucks that nobody was taking | Yes | In progress |
 | 3 | Turn a carry into more shots on target, without losing control time | Yes | In progress |
-| 4 | Win loose pucks with teammates on the ice, 2v2 and 5v5 | Yes | In progress |
-| 5 | A practice rink without the game that ranks brains the way the game does | No | In progress |
+| 4 | Win loose pucks with teammates on the ice, 2v2 and 5v5 | Yes | In progress. [Gather Lines](research/line_pickup/README.md) is ready for a match |
+| 5 | A practice rink without the game that ranks brains the way the game does | No | In progress. [The pond](benchmarks/pond/README.md) sees large gaps, not small ones |
 | 6 | 120 new match starts | To play them | [List ready](research/more_starts/README.md). Six known starts work when rebuilt the same way |
 | 7 | A [supported](BENCHMARK.md#words-for-a-result) gain in 5v5 | Yes | Open |
 | 8 | The same gain confirmed by a second person on new starts | Yes | Open |
