@@ -83,3 +83,27 @@ class ReadinessTest(unittest.TestCase):
         self.assertEqual(flag, before[0] > t)
         x["fallen"] = 1.0
         self.assertIsNone(assess(x, (model, t)))
+
+    def test_short_list(self):
+        import json
+        from pathlib import Path
+        import numpy as np
+        from research.readiness.small import MOST, NAMES, held_out
+
+        folder = Path("research/readiness")
+        saved = json.loads((folder / "small.json").read_text(encoding="utf-8"))
+        self.assertEqual([p["signal"] for p in saved["picked"]], [NAMES[p["column"]] for p in saved["picked"]])
+        self.assertEqual(len(saved["model"]["columns"]), MOST)
+        page = (folder / "README.md").read_text(encoding="utf-8")
+        for name, label in (("first 3", "3 signals"), ("first 5", "5 signals"), ("first 8", "**8 signals**")):
+            row = next(line for line in page.splitlines() if line.startswith(f"| {label} |")).replace("*", "")
+            best = saved["G090-120"][name]
+            self.assertIn(f"| {best['top_tenth']['releases']} | {best['top_tenth']['hard']} |", row)
+            self.assertIn(f"{100 * best['average_precision']:.2f}%", row)
+        # A signal that only names the game is worth nothing when whole games are held out.
+        rng = np.random.default_rng(8)
+        games = np.repeat(np.arange(20), 50)
+        y = (rng.random(len(games)) < np.repeat(rng.random(20), 50)).astype(float)
+        useful = y + rng.normal(size=len(y)) / 3
+        x = np.column_stack([games * 1.0, useful])
+        self.assertLess(held_out(x, y, games, [0]) + 0.2, held_out(x, y, games, [1]))
