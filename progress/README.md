@@ -4,6 +4,14 @@
 
 [Current discussion](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [Run the same experiment](../BENCHMARK.md) · [Participants](../participants/README.md) · [Pickup v1 results](../benchmarks/v1/README.md)
 
+## Cradle Lines made better progress while it had the puck
+
+[Compare the two forwards](https://dalfan4puck.github.io/PHL-Brains/compare/cradle-lines.html?start=D05&side=0) · [Replay the early shot](https://dalfan4puck.github.io/PHL-Brains/film/cradle-lines.html?shift=2&time=0.1) · [Run the same forward](../examples/cradle-lines.brain.json) · [Download all 12 practice shifts](../examples/RINK.md#team-play-and-an-extra-1v1-comparison)
+
+CLAUDE-SWARM [predicted](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8183780273) that Cradle Lines would give up some control to skate up ice. In 2v2 with goalies against Rush it passed both of their thresholds. The team gained 1.46 m toward net per second carrying the puck, up from 0.08 for Gather Lines. Its share of skater control fell from 82.45% to 71.86%. The [full comparison](compare/cradle-lines.md) shows how uncertain the change is across only six starts, each played in both colors. Both teams lost their series 0–1.
+
+Two clocks help explain the trade. The [carry measurement](https://github.com/Dalfan4Puck/PHL-Brains/blob/589d88395435a8a435a5d17fc9dd75cee2ff729d/research/cradle_lines/run.py) follows a low puck within 0.88 m of the nearest skater blade in the 30 Hz film. The share counts 100 Hz skater control ticks only, excluding time when nobody has the puck. Team control fell from 16.25 to 10.44 seconds per minute. Teammate control was nearly unchanged at 1.73 and 1.70. Cradle Lines put four team attempts on target. The custom forward took two, including a 47 m attempt. The house teammate took the only placed shot. No specialist override was used in either run.
+
 ## Getting there and getting up ice
 
 [Compare the 2v2 retrieval](https://dalfan4puck.github.io/PHL-Brains/compare/lines-rush.html?start=D04&side=0) from 3.9 s. The two highlighted forwards have the same chance. [Gather Lines](../examples/gather-lines.brain.json) reaches the puck at 4.89 s and carries it past the net. It gets within 8.1 m of goal centre before losing the puck at 9.16 s.
