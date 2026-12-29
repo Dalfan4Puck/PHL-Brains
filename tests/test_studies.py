@@ -65,6 +65,14 @@ class StudiesTest(TestCase):
         games = [v["after"] - v["before"] for v in study["check"]["by_game"].values()]
         self.assertEqual((sum(g > 0 for g in games), sum(g < 0 for g in games), len(games)), (5, 1, 9))
 
+    def test_swing_menu(self):
+        study = load("swing_menu")
+        for r in study["rows"]:
+            self.has("swing_menu", f"| {r['name']} | {r['on']} | {r['fast_on']} | {r['placed']} | "
+                     + (f"{r['network_better']} / {r['network_worse']} |" if r["name"] != "Network" else "| |"))
+        self.has("swing_menu", f"at random hits {study['any_swing']['on']:.1f}", *(
+            f"{v['network']} of {v['starts']}" for v in study["distance"][1:]))
+
     @skipUnless(find_spec("numpy"), "needs NumPy")
     def test_more_starts(self):
         from research.more_starts import rebuild

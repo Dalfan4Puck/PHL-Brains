@@ -1,0 +1,108 @@
+{
+ "starts": 105,
+ "any_swing": {
+  "on": 11.67,
+  "fast_on": 1.208
+ },
+ "rows": [
+  {
+   "name": "Standard swing",
+   "starts": 105,
+   "shots": 105,
+   "on": 8,
+   "placed": 2,
+   "fast_on": 0,
+   "fast_placed": 0,
+   "mps_on": 23.21,
+   "contact_ms_on": 180.0,
+   "network_better": 42,
+   "network_worse": 1,
+   "p": 1e-11
+  },
+  {
+   "name": "Best single swing",
+   "starts": 105,
+   "shots": 88,
+   "on": 14,
+   "placed": 6,
+   "fast_on": 1,
+   "fast_placed": 1,
+   "mps_on": 25.49,
+   "contact_ms_on": 185.0,
+   "network_better": 39,
+   "network_worse": 4,
+   "p": 3.108e-08
+  },
+  {
+   "name": "Simple formula",
+   "starts": 105,
+   "shots": 99,
+   "on": 33,
+   "placed": 9,
+   "fast_on": 7,
+   "fast_placed": 5,
+   "mps_on": 28.1,
+   "contact_ms_on": 210.0,
+   "network_better": 22,
+   "network_worse": 6,
+   "p": 0.003719
+  },
+  {
+   "name": "The 40 most similar swings",
+   "starts": 105,
+   "shots": 98,
+   "on": 35,
+   "placed": 11,
+   "fast_on": 7,
+   "fast_placed": 4,
+   "mps_on": 28.53,
+   "contact_ms_on": 200.0,
+   "network_better": 19,
+   "network_worse": 5,
+   "p": 0.006611
+  },
+  {
+   "name": "Network",
+   "starts": 105,
+   "shots": 104,
+   "on": 49,
+   "placed": 16,
+   "fast_on": 15,
+   "fast_placed": 11,
+   "mps_on": 28.53,
+   "contact_ms_on": 200.0,
+   "network_better": 0,
+   "network_worse": 0,
+   "p": 1
+  }
+ ],
+ "distance": [
+  {
+   "metres": [
+    0,
+    12
+   ],
+   "starts": 9,
+   "any_swing": 0.8333,
+   "network": 2
+  },
+  {
+   "metres": [
+    12,
+    20
+   ],
+   "starts": 47,
+   "any_swing": 6.083,
+   "network": 26
+  },
+  {
+   "metres": [
+    20,
+    60
+   ],
+   "starts": 49,
+   "any_swing": 4.75,
+   "network": 21
+  }
+ ]
+}
