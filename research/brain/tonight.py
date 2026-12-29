@@ -178,10 +178,10 @@ def lessons(a):
     argv += ["--smoke"] if a.smoke else ["--limit-minutes", 40, *(["--packs", a.packs] if a.packs else [])]
     for _ in range(2):
         trouble.append(run(a, "4-lessons", argv, LIMIT["lessons"]))
-        if not trouble[-1]:
+        count, wrong = games(a, 4)
+        n = count["games"]
+        if not trouble[-1] or n >= 100:
             break
-    count, wrong = games(a, 4)
-    n = count["games"]
     state = "failed" if n < (3 if a.smoke else FEW) else "done" if not trouble[-1] and (a.smoke or n >= 100) else "partly"
     return dict(state=state, **count, trouble=[wrong, *trouble], said=tail(a.folder / "logs" / "4-lessons.txt", 3, "SUMMARY"))
 
@@ -194,7 +194,9 @@ def learn(a):
     trouble = []
     argv = ["research.brain.learn", "--lessons", a.lessons_shown, "--out", f"{a.shown}/brain", "--minutes", a.minutes, "--memory-gb", a.memory_gb]
     argv += ["--windows", 2] if a.smoke else []
-    for _ in range(3):
+    for k in range(3):
+        if k == 2 and not newest(a):            # the card does not want to. A weak brain is better than none
+            argv += ["--device", "cpu", "--minutes", min(a.minutes, 15)]
         trouble.append(run(a, "5-learn", argv, a.minutes + LIMIT["learn"]))
         said = tail(a.folder / "logs" / "5-learn.txt", 8, "SUMMARY")
         early = [s for s in said if "ended early" in s]
@@ -312,9 +314,9 @@ def find_rink(a):
 
 
 def find_lessons(a):
-    from .corpus import done
+    from .corpus import made
 
-    names = [p.stem for p in sorted(a.lessons.glob("*.npz")) if done(p)]
+    names = [p.stem for p in sorted(a.lessons.glob("*.npz")) if made(p)]
     people = sum(bool(re.fullmatch(r"[GE]\d+", n)) for n in names)
     write(a.folder / "found-lessons.json", dict(games=people, bots=len(names) - people))
     print(people, "games of people,", len(names) - people, "series of bots")
