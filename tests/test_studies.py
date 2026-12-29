@@ -337,6 +337,24 @@ class StudiesTest(TestCase):
                  "calls {early} of the 2,520 swings on target, and {goals} go in. Only {both} are the same".format(**found),
                  f"In {found['possible']} of the 105 starts")
 
+    def test_goalie(self):
+        house, people = load("goalie")["house"], load("goalie")["people"]
+        (near, near_shots), (goals, shots) = house["metres"][0], house["on_target"]
+        self.has("goalie", f"{near} of {near_shots} shots on target from less than 7 m, and {goals - near} of {shots - near_shots} from farther",
+                 "{} series with {:,} films".format(house["runs"], house["films"]),
+                 *(f"| {n} | {g} |" for g, n in house["metres"]),
+                 "{} of {:,} shots on target went in, in {} human games".format(*people["on_target"][:2], people["games"]),
+                 "The films have {} such crossings".format(house["late"]["crossings"]))
+        for part, who in ((house, "House goalie, metres from the middle"), (people, "People's goalies")):
+            at = {r["seconds"]: r["goalie"] for r in part["late"]["after"]}
+            self.has("goalie", f"| {who} | " + " | ".join(f"{at[s]:.1f}".replace("-", "−") for s in (0, .3, .5, .8)) + " |")
+        for r in people["turn"]:
+            for g, n, *_ in r["by_turn"]:
+                self.has("goalie", f"{g} of {n}")
+        rule = house["rule"]
+        self.has("goalie", f"{rule['goal_above_save']:.0%} of the time", "{} of {} went in".format(*rule["sure"]), "it was {} of {}".format(*rule["hopeless"]),
+                 f"it expected {rule['expected']:.0f} goals and {goals} came")
+
     @skipUnless(find_spec("numpy"), "needs NumPy")
     def test_more_starts(self):
         from research.more_starts import rebuild
