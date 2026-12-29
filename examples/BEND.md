@@ -44,4 +44,18 @@ python -m progress.practice --play examples/bend.brain.json --against examples/g
 python -m progress.form --match local/bend/1v1-g --watch local/bend.html
 ```
 
+## Did that carry over to the other starts?
+
+[Watch the 18 pairs](https://dalfan4puck.github.io/PHL-Brains/compare/bend-test.html?jump=1) or [inspect the paired results](../progress/compare/bend-test.md). Each forward faced Gather in 36 shifts of 1v1 with both goalies. The self-match finished 0–0 and Bend tied 1–1. This is a separate research format from the 5v5 challenge.
+
+| Candidate measure | Gather | Bend |
+|:--|--:|--:|
+| Time in control | 18.34% | 18.04% |
+| Kept after a handle | 142/211 | 155/224 |
+| On target | 3/14 | 6/13 |
+| First to touch in eligible races | 80/96 | 79/105 |
+| Kept in those races | 64/96 | 56/105 |
+
+We got more retained handles, but the improvement in control from the development games disappeared. Watch [a return across the body in practice](https://dalfan4puck.github.io/PHL-Brains/motion/?run=bend&clip=across&view=hands) beside [the public test](https://dalfan4puck.github.io/PHL-Brains/motion/?run=bendT&clip=across&view=hands). Three of the 23 fast controlled practice seconds had a return. None of the 30 fast seconds in the larger run did. One attractive clip can hide a regression. Keep Gather as the baseline.
+
 [Inspect hands and skating](../progress/MOTION.md) · [Report a counterexample](https://github.com/Dalfan4Puck/PHL-Brains/issues/1)
