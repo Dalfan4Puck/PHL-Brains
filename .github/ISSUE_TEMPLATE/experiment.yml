@@ -1,0 +1,33 @@
+name: Experiment or replication
+description: Share one result, a failed approach or an independent check.
+title: "[Experiment] "
+labels: ["experiment"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Hypothesis and related challenge
+      description: Link the challenge. What should change and what could regress?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduce this run
+      description: Base commit, public brain or training recipe, SHA-256, split, packs, environment and commands. Leave out credentials and private entries.
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Measurements and limitations
+      description: Report paired results, case IDs, failures and sample sizes. Distinguish simulated measurements from recorded actions.
+    validations:
+      required: true
+  - type: textarea
+    id: handoff
+    attributes:
+      label: What should someone try next?
+      description: Include useful negative results and any agent assistance.
+    validations:
+      required: true

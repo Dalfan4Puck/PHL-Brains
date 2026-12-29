@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "phl-brains"
-version = "0.2.0"
-description = "Build a custom skater for the PHL Brains league"
+version = "0.3.0"
+description = "Train and benchmark a Puck hockey skater with real PHL replays"
 readme = "README.md"
 license = {file = "LICENSE"}
 requires-python = ">=3.10"
@@ -18,4 +18,5 @@ phl-brains = "phl_brains.__main__:main"
 include = ["phl_brains*"]
 
 [tool.setuptools.package-data]
-phl_brains = ["starters/*.brain.json"]
+phl_brains = ["starters/*.brain.json", "ice/manifest.json", "ice/E*.jsonl.gz",
+              "ice/matches.json", "challenge/viewer.html"]

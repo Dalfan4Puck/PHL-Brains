@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>PHL Brains · Replay room</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#09111d;--paper:#111e2e;--line:#27384b;--text:#f5f9fc;--muted:#a8bacd;--green:#68e0c0;--gold:#ffcb75}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1210px;margin:0 auto;padding:24px 32px 40px}
+header,.row,.tools,.transport,.badge,.keys,.title,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,footer{justify-content:space-between}
+header{padding-bottom:18px;border-bottom:1px solid var(--line);font-size:12px;font-weight:750;letter-spacing:.11em;text-transform:uppercase}
+header svg{width:45px;height:25px}
+header .badge{color:var(--green)}
+small,.muted,footer{color:var(--muted)}
+h1{font-size:clamp(24px,3vw,36px);line-height:1.15;margin:0;letter-spacing:-.04em}
+.title{margin:18px 0 6px}
+p{margin:0}
+.chip{padding:4px 9px;border-radius:5px;font:600 13px ui-monospace,monospace;background:#243952;color:#caddf3}
+.tools{margin-top:15px;gap:6px}
+button,select{border:1px solid #394b61;padding:9px 14px;background:var(--paper);color:var(--text);border-radius:7px;font:600 14px system-ui;cursor:pointer}
+button:hover,select:hover{border-color:#7eb8cc}
+button[aria-pressed=true],#play{background:var(--green);color:#062a28;border-color:var(--green)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffcf71;outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+.panel{margin-top:18px;border:1px solid var(--line);border-radius:15px;overflow:hidden;background:var(--paper)}
+.canvas{position:relative;background:#162b42}
+canvas{display:block;width:100%;height:clamp(335px,53vh,600px)}
+.keys{justify-content:center;gap:20px;padding:12px 15px;background:#102031;font-size:13px;font-weight:600}
+.keys span{display:inline-flex;align-items:center;gap:7px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%}
+.controls{padding:16px 20px 18px;border-top:1px solid var(--line)}
+.transport{gap:8px}
+#play{min-width:86px}
+#timeline{width:100%;accent-color:var(--green);cursor:pointer;margin:10px 0 14px}
+#time,.stat,.readout{font-variant-numeric:tabular-nums}
+#time{font-size:14px;font-weight:650}
+#phase{color:var(--green);font-weight:600}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:14px}
+article{border:1px solid var(--line);border-radius:10px;padding:14px 17px;background:var(--paper)}
+h2{font-size:15px;margin:0 0 4px}
+.stat{font-size:26px;letter-spacing:-.04em;font-weight:700}
+article small{font-size:13px}
+.readout{font:13px/1.6 ui-monospace,monospace;color:#c3d4e8}
+footer{margin-top:16px;font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:720px){main{padding:16px 12px}.tools{margin:9px 0 0}.keys{gap:7px 14px;font-size:12px}.controls{padding:12px}button,select{padding:8px 11px}.row{gap:7px}canvas{height:340px}#cards{grid-template-columns:1fr}#time{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="badge"><svg aria-hidden="true" viewBox="0 0 45 25"><path fill="#68e0c0" d="M0 6h19l-3 4H3zM4 13h12l2 4H7zM10 20h13l2 3H13z"/><ellipse cx="31" cy="11" rx="12" ry="7" fill="none" stroke="#68e0c0" stroke-width="3"/><path stroke="#68e0c0" fill="none" stroke-width="3" d="M19 11v4q1 7 12 7t12-7v-4"/></svg>PHL Brains</div><span id="caption"></span></header>
+<div class="row">
+<div><div class="title"><h1 id="heading"></h1><span class="chip" id="id"></span></div><p id="desc" class="muted"></p></div>
+<div class="tools"><button id="detail" aria-pressed="true">Follow puck</button><button id="whole" aria-pressed="false">Full rink</button><button id="finish" aria-pressed="false">Full replay</button></div>
+</div>
+<div class="panel">
+<div class="canvas"><canvas id="rink" aria-label="Recorded five-on-five ice hockey positions and skater paths"></canvas></div>
+<div class="keys" id="keys"></div>
+<div class="controls">
+<div class="row"><span id="phase"></span><span id="time"></span></div>
+<input type="range" min="0" step="1" value="0" id="timeline" aria-label="Replay tick">
+<div class="row"><div class="transport">
+<button id="play">Play</button><button id="back" aria-label="Previous frame">&#9664; 1</button><button id="next" aria-label="Next frame">1 &#9654;</button>
+<button id="reset">Restart</button>
+<select id="speed" aria-label="Playback speed"><option value=".1">0.1×</option><option value=".25" selected>0.25×</option><option value=".5">0.5×</option><option value="1">1×</option></select>
+</div><div class="readout" id="puck"></div></div>
+</div>
+</div>
+<section id="cards" aria-label="Measurements"></section>
+<footer><p id="note"></p><span>Space to play · ← / → to step</span></footer>
+</main>
+<script type="application/json" id="data">__PHL_DATA__</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const game=JSON.parse(el("data").textContent),{frames,trials,start,last,focus}=game;
+const rink=el("rink"),ctx=rink.getContext("2d"), bar=el("timeline");
+const race=trials.length>0, colors=["#08735c","#a54b00"], light=["#68e0c0","#ffcb75"];
+const human=focus<5?"#cb314a":"#2460bb";
+const ink="#0d2238", tau=2*Math.PI;
+let full=!race, follow=true, playing=false, t=race?start:0, clock=0;
+const end=()=>full?frames.length-1:last;
+const text=(id,x)=>{el(id).textContent=x};
+text("caption",game.split+"  /  30 Hz");
+text("heading",race?"Race to the puck":"Open play");
+text("id",game.id);
+text("desc",race?"Compare approaches before the recorded first touch.":"Watch the full eight seconds of recorded play.");
+text("note",race?"Bot paths stop before contact. Only the recording continues in Full replay.":"All ten players and the puck follow the recording.");
+el("finish").hidden=!race;
+el("speed").value=race?".25":"1";
+function legend(label,color){
+ const item=document.createElement("span"), dot=document.createElement("i");
+ dot.className="dot";dot.style.backgroundColor=color;item.append(dot,label);el("keys").append(item);
+}
+legend("Recorded skater",focus<5?"#ff7185":"#7eb2ff");
+trials.forEach((p,i)=>legend((i?"Challenger · ":"Reference · ")+p.name,light[i]));
+legend("Puck","#fff");
+function card(title,main,details,color){
+ const article=document.createElement("article");
+ for(const [tag,value] of [["h2",title],["div",main],["small",details]]){
+  const part=document.createElement(tag);part.textContent=value;
+  if(tag==="div")part.className="stat";
+  if(tag==="h2")part.style.color=color;
+  article.append(part);
+ }
+ el("cards").append(article);
+}
+if(race){
+ const [p,b]=frames[last], h=b[focus];
+ card("Recorded skater",Math.hypot(h[4]-p[0],h[5]-p[2],h[6]-p[1]).toFixed(3)+" m","Blade gap one tick before contact","#d3dfec");
+ trials.forEach((a,i)=>{
+  const s=a.score;
+  card((i?"Challenger · ":"Reference · ")+a.name,s.gap_m.toFixed(3)+" m",
+       (s.clean?"Clean arrival":s.flags.length?"Obstructed · "+s.flags.join(", "):"Out of reach")+" · "+s.route_m.toFixed(2)+" m body error",light[i]);
+ });
+}
+function line(x,z,u,v,c,w=.1){
+ ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(z,x);ctx.lineTo(v,u);ctx.stroke();
+}
+function circle(x,z,r,color,stroke="",width=.1){
+ ctx.beginPath();ctx.arc(z,x,r,0,tau);
+ if(color){ctx.fillStyle=color;ctx.fill()}
+ if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}
+}
+function drawIce(){
+ ctx.beginPath();ctx.roundRect(-46.5,-22.5,93,45,13.5);ctx.fillStyle="#eef6fa";ctx.fill();
+ ctx.strokeStyle="#92aec1";ctx.lineWidth=.65;ctx.stroke();
+ ctx.save();ctx.clip();
+ line(-23,0,23,0,"#da8997",.25);circle(0,0,6.6,"","#7dacce",.18);circle(0,0,.48,"#7dacce");
+ for(const s of [-1,1]){
+  line(-23,15*s,23,15*s,"#86b4d8",.43);
+  line(-23,40.26*s,23,40.26*s,"#d48692",.17);
+  circle(0,40.26*s,2.9,"#c9e7f6","#d48692");
+  ctx.beginPath();ctx.roundRect(s>0?40.26:-41.8,-1.62,1.54,3.24,.32);
+  ctx.fillStyle="#a9b8c5";ctx.fill();ctx.strokeStyle="#bd4656";ctx.lineWidth=.21;ctx.stroke();
+  for(const k of [-1,1]){
+   circle(10*k,30*s,5.7,"","#e8acb0",.14);
+   circle(10*k,30*s,.43,"#e69ba2");circle(10*k,11.5*s,.34,"#e69ba2");
+  }
+ }
+ ctx.restore();
+}
+function path(points,c,width,dash){
+ ctx.save();ctx.beginPath();ctx.setLineDash(dash);
+ for(const p of points)ctx.lineTo(p[1],p[0]);
+ ctx.lineWidth=width;ctx.strokeStyle=c;ctx.stroke();ctx.restore();
+}
+function player(p,color,highlight,keeper=false){
+ const [x,z,fx,fz,bx,bz]=p;
+ line(x,z,bx,bz,color,highlight?.16:.105);
+ circle(bx,bz,highlight?.19:.135,color,"#fff",.055);
+ if(keeper){line(x-.7*fz,z+.7*fx,x+.7*fz,z-.7*fx,color,.58)}
+ circle(x,z,highlight?.56:.43,color,"#fff",.095);
+ line(x,z,x+.39*fx,z+.39*fz,"#fff",.11);
+}
+function draw(){
+ const W=rink.clientWidth,H=rink.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+ if(rink.width!==Math.round(W*dpr)||rink.height!==Math.round(H*dpr)){
+  rink.width=Math.round(W*dpr);rink.height=Math.round(H*dpr);
+ }
+ const tick=Math.round(t),[p,b]=frames[tick],me=b[focus];
+ let cx=0,cz=0,s=Math.min((W-18)/94,(H-18)/46);
+ if(follow){
+  const span=Math.hypot(p[0]-me[0],p[2]-me[1]);
+  cx=(p[0]+me[0])/2;cz=(p[2]+me[1])/2;
+  s=Math.max(s,Math.min(W/(span+9),H/(span+8),W/16,H/12));
+ }
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#162b42";ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.translate(W/2,H/2);ctx.scale(s,s);ctx.translate(-cz,-cx);ctx.lineCap="round";ctx.lineJoin="round";
+ drawIce();
+ const past=frames.slice(Math.max(0,tick-18),tick+1);
+ path(past.map(([q])=>[q[0],q[2]]),"#21324468",.094,[.20,.16]);
+ path(past.map(([,q])=>q[focus]),human,.12,[.27,.13]);
+ b.forEach((body,i)=>{if(i!==focus)player(body,i<5?"#ce5264":"#447ec4",false,i%5===4)});
+ player(me,human,true);
+ const fighting=race&&tick>=start&&tick<=last;
+ if(fighting)trials.forEach((a,i)=>{
+  const j=tick-start,here=a.path[j],color=colors[i];
+  path(a.path.slice(0,j+1),color,.105,[]);
+  circle(here[0],here[1],.69+i*.18,"",color,.11);
+  line(here[0],here[1],here[4],here[5],color,.125);
+  circle(here[4],here[5],.22+i*.06,"",color,.13);
+ });
+ circle(p[0],p[2],Math.max(.19,4/s),ink,"#fff",Math.max(.065,1.3/s));
+ ctx.restore();
+ bar.max=end();bar.value=tick;
+ text("time",(tick/30).toFixed(2)+" s  /  "+(end()/30).toFixed(2)+" s  ·  Frame "+tick);
+ text("puck","Puck "+Math.hypot(...p.slice(3)).toFixed(1)+" m/s  ·  "+p[1].toFixed(2)+" m high");
+ text("phase",!race?"Recorded play":tick<start?"Recorded approach":tick===last?"Measurement frame":fighting?"Bot comparison":tick===last+1?"Recorded first touch":"Recorded follow-through");
+ text("play",playing?"Pause":tick===end()?"Replay":"Play");
+ el("back").disabled=tick===0;el("next").disabled=tick===end();
+}
+function animate(now){
+ if(!playing)return;
+ const dt=(now-clock)/1000;clock=now;
+ t=Math.min(end(),t+30*dt*Number(el("speed").value));
+ if(t>=end())playing=false;
+ draw();
+ if(playing)requestAnimationFrame(animate);
+}
+function seek(n){playing=false;t=Math.min(end(),Math.max(0,n));draw()}
+function toggle(){
+ playing=!playing;if(playing){
+  if(t>=end())t=full?0:start;
+  clock=performance.now();requestAnimationFrame(animate);
+ }draw();
+}
+function camera(mode){
+ follow=mode;
+ el("detail").setAttribute("aria-pressed",String(follow));el("whole").setAttribute("aria-pressed",String(!follow));draw();
+}
+el("play").onclick=toggle;
+el("reset").onclick=()=>seek(full?0:start);
+bar.oninput=()=>seek(Number(bar.value));
+el("back").onclick=()=>seek(Math.round(t)-1);el("next").onclick=()=>seek(Math.round(t)+1);
+el("detail").onclick=()=>camera(true);el("whole").onclick=()=>camera(false);
+el("finish").onclick=()=>{
+ full=!full;el("finish").setAttribute("aria-pressed",String(full));seek(full?0:start);
+};
+window.addEventListener("keydown",e=>{
+ if(e.target.matches("select,input")||e.altKey||e.metaKey||e.ctrlKey)return;
+ if(e.code==="Space"&&!e.target.matches("button")){e.preventDefault();toggle()}
+ if(e.code==="ArrowLeft"||e.code==="ArrowRight"){e.preventDefault();seek(Math.round(t)+(e.code==="ArrowRight"?1:-1))}
+});
+window.addEventListener("resize",draw);
+draw();
+</script>
+</body>
+</html>

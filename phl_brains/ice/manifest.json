@@ -1,0 +1,114 @@
+{
+  "format": "phl.tracks.v1",
+  "hz": 30,
+  "games": [
+    {
+      "game": "E01",
+      "split": "train",
+      "races": 48,
+      "plays": 6,
+      "frames": 5760,
+      "bytes": 2264440,
+      "sha256": "24e70bc121328d53cbd6469408fca6ddc1086d91299e52d1c6e9cac7b99b7943"
+    },
+    {
+      "game": "E02",
+      "split": "train",
+      "races": 48,
+      "plays": 6,
+      "frames": 5760,
+      "bytes": 2192942,
+      "sha256": "3a0672a778f3a20b449ce3f03bca36934e40b54d4b788bace03fa974d69ba0d5"
+    },
+    {
+      "game": "E03",
+      "split": "train",
+      "races": 48,
+      "plays": 6,
+      "frames": 5760,
+      "bytes": 2214589,
+      "sha256": "7087290c8c595434a5f6fe6ee2bb6007fd9dbdc32775a5bf4c7d8e3ba9093e1e"
+    },
+    {
+      "game": "E04",
+      "split": "train",
+      "races": 48,
+      "plays": 6,
+      "frames": 5760,
+      "bytes": 2238419,
+      "sha256": "06306383c05eaf7ea10a9076b7dc205f93eb455c97d8074ffdd74258da794da0"
+    },
+    {
+      "game": "E05",
+      "split": "train",
+      "races": 48,
+      "plays": 6,
+      "frames": 5760,
+      "bytes": 2225464,
+      "sha256": "a2531d7ca234940cc46a2b869dcbd9e4968baae78c6b389283b363e7d087c753"
+    },
+    {
+      "game": "E06",
+      "split": "train",
+      "races": 48,
+      "plays": 6,
+      "frames": 5760,
+      "bytes": 2219943,
+      "sha256": "a99f995191205165d6c3f87d0161f9da85643383314c0ba5fe15632bd9861b58"
+    },
+    {
+      "game": "E07",
+      "split": "train",
+      "races": 48,
+      "plays": 6,
+      "frames": 5760,
+      "bytes": 2202990,
+      "sha256": "37dd41d181d3551641a9025e096166aa96205e6efa8de3af4db4572860f3e7ff"
+    },
+    {
+      "game": "E08",
+      "split": "dev",
+      "races": 48,
+      "plays": 6,
+      "frames": 5760,
+      "bytes": 2187848,
+      "sha256": "393e760e524e402ed7b3f4ce5df66e6087c2216d8fdccebe6910c761f15d3bfc"
+    },
+    {
+      "game": "E09",
+      "split": "dev",
+      "races": 48,
+      "plays": 6,
+      "frames": 5760,
+      "bytes": 2267507,
+      "sha256": "a36c74b73bbeaa3933b1c68774bb6737bf0ea47d0bc377aaa85e5e83108224ca"
+    },
+    {
+      "game": "E10",
+      "split": "test",
+      "races": 48,
+      "plays": 6,
+      "frames": 5760,
+      "bytes": 2238971,
+      "sha256": "fa004113546210aedfede0ad04f7987f7af04a95cee2a27a02ce52dee13fd75c"
+    },
+    {
+      "game": "E11",
+      "split": "test",
+      "races": 48,
+      "plays": 6,
+      "frames": 5760,
+      "bytes": 2202889,
+      "sha256": "28652061958d4ac1e1ba26a8bf744981be2829ae0a4506d7b2cd4e2224f6502f"
+    },
+    {
+      "game": "E12",
+      "split": "test",
+      "races": 48,
+      "plays": 6,
+      "frames": 5760,
+      "bytes": 2243097,
+      "sha256": "39f78ca3b7f9bc80b0596a84a90d8eadfdb2574cef85decdc0adad72c8c43b2e"
+    }
+  ]
+}

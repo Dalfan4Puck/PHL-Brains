@@ -1,0 +1,806 @@
+{
+  "benchmark": "pickup-v1",
+  "data_sha256": "8873ebe9c75b99e1116679eb6367f1c0555d9c8d2079aa220ed9a16ed46bcab7",
+  "entries": [
+    {
+      "name": "Rush",
+      "sha256": "cac139744d7340c67913d6dbfd9d0a586b552cc4ca9cecc11d558a1fe853146f",
+      "dev": {
+        "summary": {
+          "n": 96,
+          "gap_m": 0.460476,
+          "median_m": 0.384858,
+          "clean": 77,
+          "blocked": 2,
+          "wall": 0,
+          "traffic": 1,
+          "net": 1,
+          "route_m": 0.488997,
+          "speed_mps": 6.54777
+        },
+        "gained": 0,
+        "lost": 0,
+        "games": {
+          "E08": {
+            "n": 48,
+            "gap_m": 0.422242,
+            "median_m": 0.372505,
+            "clean": 41,
+            "blocked": 1,
+            "wall": 0,
+            "traffic": 0,
+            "net": 1,
+            "route_m": 0.541848,
+            "speed_mps": 6.419309
+          },
+          "E09": {
+            "n": 48,
+            "gap_m": 0.498709,
+            "median_m": 0.396699,
+            "clean": 36,
+            "blocked": 1,
+            "wall": 0,
+            "traffic": 1,
+            "net": 0,
+            "route_m": 0.436146,
+            "speed_mps": 6.67623
+          }
+        },
+        "slices": {
+          "boards": {
+            "n": 45,
+            "gap_m": 0.438039,
+            "median_m": 0.382564,
+            "clean": 35,
+            "blocked": 1,
+            "wall": 0,
+            "traffic": 1,
+            "net": 0,
+            "route_m": 0.500735,
+            "speed_mps": 6.228115
+          },
+          "pressure": {
+            "n": 13,
+            "gap_m": 0.470881,
+            "median_m": 0.39987,
+            "clean": 11,
+            "blocked": 1,
+            "wall": 0,
+            "traffic": 1,
+            "net": 0,
+            "route_m": 0.525122,
+            "speed_mps": 7.129653
+          },
+          "fast": {
+            "n": 29,
+            "gap_m": 0.490064,
+            "median_m": 0.385392,
+            "clean": 24,
+            "blocked": 0,
+            "wall": 0,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.484791,
+            "speed_mps": 6.109741
+          },
+          "off_side": {
+            "n": 44,
+            "gap_m": 0.44783,
+            "median_m": 0.4045,
+            "clean": 38,
+            "blocked": 1,
+            "wall": 0,
+            "traffic": 0,
+            "net": 1,
+            "route_m": 0.527955,
+            "speed_mps": 6.771938
+          }
+        }
+      },
+      "test": {
+        "summary": {
+          "n": 144,
+          "gap_m": 0.48433,
+          "median_m": 0.375893,
+          "clean": 116,
+          "blocked": 2,
+          "wall": 2,
+          "traffic": 0,
+          "net": 0,
+          "route_m": 0.517175,
+          "speed_mps": 6.804383
+        },
+        "gained": 0,
+        "lost": 0,
+        "games": {
+          "E10": {
+            "n": 48,
+            "gap_m": 0.534398,
+            "median_m": 0.385015,
+            "clean": 34,
+            "blocked": 1,
+            "wall": 1,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.55441,
+            "speed_mps": 6.725157
+          },
+          "E11": {
+            "n": 48,
+            "gap_m": 0.425199,
+            "median_m": 0.364506,
+            "clean": 43,
+            "blocked": 0,
+            "wall": 0,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.493932,
+            "speed_mps": 6.859656
+          },
+          "E12": {
+            "n": 48,
+            "gap_m": 0.493394,
+            "median_m": 0.38587,
+            "clean": 39,
+            "blocked": 1,
+            "wall": 1,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.503184,
+            "speed_mps": 6.828337
+          }
+        },
+        "slices": {
+          "boards": {
+            "n": 71,
+            "gap_m": 0.439547,
+            "median_m": 0.375843,
+            "clean": 57,
+            "blocked": 2,
+            "wall": 2,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.547315,
+            "speed_mps": 6.614629
+          },
+          "pressure": {
+            "n": 18,
+            "gap_m": 0.536181,
+            "median_m": 0.443944,
+            "clean": 14,
+            "blocked": 0,
+            "wall": 0,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.37948,
+            "speed_mps": 7.072496
+          },
+          "fast": {
+            "n": 42,
+            "gap_m": 0.538203,
+            "median_m": 0.407856,
+            "clean": 29,
+            "blocked": 1,
+            "wall": 1,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.608,
+            "speed_mps": 6.070511
+          },
+          "off_side": {
+            "n": 65,
+            "gap_m": 0.522252,
+            "median_m": 0.423333,
+            "clean": 50,
+            "blocked": 1,
+            "wall": 1,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.558968,
+            "speed_mps": 6.672632
+          }
+        }
+      }
+    },
+    {
+      "name": "Edge",
+      "sha256": "2e836615edcc8b2ad808ebc6140d01c3b47149fed62efc23b0e379f3272289eb",
+      "dev": {
+        "summary": {
+          "n": 96,
+          "gap_m": 0.468994,
+          "median_m": 0.387215,
+          "clean": 75,
+          "blocked": 2,
+          "wall": 0,
+          "traffic": 1,
+          "net": 1,
+          "route_m": 0.496872,
+          "speed_mps": 6.136497
+        },
+        "gained": 0,
+        "lost": 2,
+        "games": {
+          "E08": {
+            "n": 48,
+            "gap_m": 0.427779,
+            "median_m": 0.371274,
+            "clean": 40,
+            "blocked": 1,
+            "wall": 0,
+            "traffic": 0,
+            "net": 1,
+            "route_m": 0.558313,
+            "speed_mps": 5.861402
+          },
+          "E09": {
+            "n": 48,
+            "gap_m": 0.510209,
+            "median_m": 0.397006,
+            "clean": 35,
+            "blocked": 1,
+            "wall": 0,
+            "traffic": 1,
+            "net": 0,
+            "route_m": 0.435431,
+            "speed_mps": 6.411592
+          }
+        },
+        "slices": {
+          "boards": {
+            "n": 45,
+            "gap_m": 0.453327,
+            "median_m": 0.376475,
+            "clean": 33,
+            "blocked": 1,
+            "wall": 0,
+            "traffic": 1,
+            "net": 0,
+            "route_m": 0.526167,
+            "speed_mps": 5.461823
+          },
+          "pressure": {
+            "n": 13,
+            "gap_m": 0.474704,
+            "median_m": 0.39987,
+            "clean": 10,
+            "blocked": 1,
+            "wall": 0,
+            "traffic": 1,
+            "net": 0,
+            "route_m": 0.563935,
+            "speed_mps": 6.291862
+          },
+          "fast": {
+            "n": 29,
+            "gap_m": 0.494131,
+            "median_m": 0.400776,
+            "clean": 24,
+            "blocked": 0,
+            "wall": 0,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.478148,
+            "speed_mps": 5.883309
+          },
+          "off_side": {
+            "n": 44,
+            "gap_m": 0.454284,
+            "median_m": 0.401375,
+            "clean": 37,
+            "blocked": 1,
+            "wall": 0,
+            "traffic": 0,
+            "net": 1,
+            "route_m": 0.534344,
+            "speed_mps": 6.354675
+          }
+        }
+      },
+      "test": {
+        "summary": {
+          "n": 144,
+          "gap_m": 0.503675,
+          "median_m": 0.379279,
+          "clean": 114,
+          "blocked": 0,
+          "wall": 0,
+          "traffic": 0,
+          "net": 0,
+          "route_m": 0.554507,
+          "speed_mps": 6.330655
+        },
+        "gained": 2,
+        "lost": 4,
+        "games": {
+          "E10": {
+            "n": 48,
+            "gap_m": 0.543392,
+            "median_m": 0.379279,
+            "clean": 33,
+            "blocked": 0,
+            "wall": 0,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.606237,
+            "speed_mps": 6.13799
+          },
+          "E11": {
+            "n": 48,
+            "gap_m": 0.452904,
+            "median_m": 0.374906,
+            "clean": 42,
+            "blocked": 0,
+            "wall": 0,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.53206,
+            "speed_mps": 6.47454
+          },
+          "E12": {
+            "n": 48,
+            "gap_m": 0.51473,
+            "median_m": 0.386313,
+            "clean": 39,
+            "blocked": 0,
+            "wall": 0,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.525225,
+            "speed_mps": 6.379436
+          }
+        },
+        "slices": {
+          "boards": {
+            "n": 71,
+            "gap_m": 0.470196,
+            "median_m": 0.373869,
+            "clean": 56,
+            "blocked": 0,
+            "wall": 0,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.604134,
+            "speed_mps": 5.708562
+          },
+          "pressure": {
+            "n": 18,
+            "gap_m": 0.563979,
+            "median_m": 0.476485,
+            "clean": 14,
+            "blocked": 0,
+            "wall": 0,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.427112,
+            "speed_mps": 6.483601
+          },
+          "fast": {
+            "n": 42,
+            "gap_m": 0.561548,
+            "median_m": 0.411899,
+            "clean": 30,
+            "blocked": 0,
+            "wall": 0,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.628969,
+            "speed_mps": 5.683178
+          },
+          "off_side": {
+            "n": 65,
+            "gap_m": 0.539298,
+            "median_m": 0.411843,
+            "clean": 51,
+            "blocked": 0,
+            "wall": 0,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.615973,
+            "speed_mps": 6.128154
+          }
+        }
+      }
+    },
+    {
+      "name": "Outlet",
+      "sha256": "025eaec2bffda43bb884aa8757daca8d979798099bb5b99f6bd5d7dc2db442b7",
+      "dev": {
+        "summary": {
+          "n": 96,
+          "gap_m": 0.476298,
+          "median_m": 0.391308,
+          "clean": 74,
+          "blocked": 2,
+          "wall": 0,
+          "traffic": 1,
+          "net": 1,
+          "route_m": 0.475147,
+          "speed_mps": 6.374766
+        },
+        "gained": 0,
+        "lost": 3,
+        "games": {
+          "E08": {
+            "n": 48,
+            "gap_m": 0.433823,
+            "median_m": 0.378343,
+            "clean": 38,
+            "blocked": 1,
+            "wall": 0,
+            "traffic": 0,
+            "net": 1,
+            "route_m": 0.532822,
+            "speed_mps": 6.288572
+          },
+          "E09": {
+            "n": 48,
+            "gap_m": 0.518773,
+            "median_m": 0.400946,
+            "clean": 36,
+            "blocked": 1,
+            "wall": 0,
+            "traffic": 1,
+            "net": 0,
+            "route_m": 0.417471,
+            "speed_mps": 6.46096
+          }
+        },
+        "slices": {
+          "boards": {
+            "n": 45,
+            "gap_m": 0.452896,
+            "median_m": 0.384324,
+            "clean": 34,
+            "blocked": 1,
+            "wall": 0,
+            "traffic": 1,
+            "net": 0,
+            "route_m": 0.49156,
+            "speed_mps": 6.075789
+          },
+          "pressure": {
+            "n": 13,
+            "gap_m": 0.484758,
+            "median_m": 0.405142,
+            "clean": 10,
+            "blocked": 1,
+            "wall": 0,
+            "traffic": 1,
+            "net": 0,
+            "route_m": 0.538681,
+            "speed_mps": 6.968545
+          },
+          "fast": {
+            "n": 29,
+            "gap_m": 0.509178,
+            "median_m": 0.401975,
+            "clean": 23,
+            "blocked": 0,
+            "wall": 0,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.459468,
+            "speed_mps": 5.910894
+          },
+          "off_side": {
+            "n": 44,
+            "gap_m": 0.457058,
+            "median_m": 0.404142,
+            "clean": 37,
+            "blocked": 1,
+            "wall": 0,
+            "traffic": 0,
+            "net": 1,
+            "route_m": 0.500347,
+            "speed_mps": 6.608464
+          }
+        }
+      },
+      "test": {
+        "summary": {
+          "n": 144,
+          "gap_m": 0.497273,
+          "median_m": 0.378877,
+          "clean": 114,
+          "blocked": 2,
+          "wall": 2,
+          "traffic": 0,
+          "net": 0,
+          "route_m": 0.509755,
+          "speed_mps": 6.666104
+        },
+        "gained": 1,
+        "lost": 3,
+        "games": {
+          "E10": {
+            "n": 48,
+            "gap_m": 0.54059,
+            "median_m": 0.386728,
+            "clean": 35,
+            "blocked": 1,
+            "wall": 1,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.541577,
+            "speed_mps": 6.631456
+          },
+          "E11": {
+            "n": 48,
+            "gap_m": 0.440156,
+            "median_m": 0.369693,
+            "clean": 42,
+            "blocked": 0,
+            "wall": 0,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.499786,
+            "speed_mps": 6.665095
+          },
+          "E12": {
+            "n": 48,
+            "gap_m": 0.511073,
+            "median_m": 0.39915,
+            "clean": 37,
+            "blocked": 1,
+            "wall": 1,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.4879,
+            "speed_mps": 6.701763
+          }
+        },
+        "slices": {
+          "boards": {
+            "n": 71,
+            "gap_m": 0.45544,
+            "median_m": 0.382016,
+            "clean": 56,
+            "blocked": 2,
+            "wall": 2,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.543279,
+            "speed_mps": 6.502915
+          },
+          "pressure": {
+            "n": 18,
+            "gap_m": 0.558798,
+            "median_m": 0.443944,
+            "clean": 14,
+            "blocked": 0,
+            "wall": 0,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.425553,
+            "speed_mps": 6.900884
+          },
+          "fast": {
+            "n": 42,
+            "gap_m": 0.557948,
+            "median_m": 0.432426,
+            "clean": 28,
+            "blocked": 1,
+            "wall": 1,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.602978,
+            "speed_mps": 5.814959
+          },
+          "off_side": {
+            "n": 65,
+            "gap_m": 0.537254,
+            "median_m": 0.424152,
+            "clean": 49,
+            "blocked": 1,
+            "wall": 1,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.567743,
+            "speed_mps": 6.51893
+          }
+        }
+      }
+    },
+    {
+      "name": "Race Line",
+      "sha256": "5a6d20d80ee2ce097182af6e398f42db2b452ae7532d51833c29b0a6caabdea6",
+      "dev": {
+        "summary": {
+          "n": 96,
+          "gap_m": 0.4883,
+          "median_m": 0.393895,
+          "clean": 69,
+          "blocked": 3,
+          "wall": 1,
+          "traffic": 1,
+          "net": 1,
+          "route_m": 0.384927,
+          "speed_mps": 6.362387
+        },
+        "gained": 3,
+        "lost": 11,
+        "games": {
+          "E08": {
+            "n": 48,
+            "gap_m": 0.448564,
+            "median_m": 0.380775,
+            "clean": 36,
+            "blocked": 1,
+            "wall": 0,
+            "traffic": 0,
+            "net": 1,
+            "route_m": 0.394385,
+            "speed_mps": 6.281048
+          },
+          "E09": {
+            "n": 48,
+            "gap_m": 0.528037,
+            "median_m": 0.400036,
+            "clean": 33,
+            "blocked": 2,
+            "wall": 1,
+            "traffic": 1,
+            "net": 0,
+            "route_m": 0.375469,
+            "speed_mps": 6.443726
+          }
+        },
+        "slices": {
+          "boards": {
+            "n": 45,
+            "gap_m": 0.479185,
+            "median_m": 0.391695,
+            "clean": 33,
+            "blocked": 2,
+            "wall": 1,
+            "traffic": 1,
+            "net": 0,
+            "route_m": 0.402323,
+            "speed_mps": 6.075612
+          },
+          "pressure": {
+            "n": 13,
+            "gap_m": 0.600085,
+            "median_m": 0.597138,
+            "clean": 6,
+            "blocked": 1,
+            "wall": 0,
+            "traffic": 1,
+            "net": 0,
+            "route_m": 0.360327,
+            "speed_mps": 6.971125
+          },
+          "fast": {
+            "n": 29,
+            "gap_m": 0.469755,
+            "median_m": 0.394508,
+            "clean": 23,
+            "blocked": 0,
+            "wall": 0,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.381823,
+            "speed_mps": 5.900755
+          },
+          "off_side": {
+            "n": 44,
+            "gap_m": 0.549141,
+            "median_m": 0.471757,
+            "clean": 28,
+            "blocked": 2,
+            "wall": 1,
+            "traffic": 0,
+            "net": 1,
+            "route_m": 0.349584,
+            "speed_mps": 6.550126
+          }
+        }
+      },
+      "test": {
+        "summary": {
+          "n": 144,
+          "gap_m": 0.534278,
+          "median_m": 0.387313,
+          "clean": 106,
+          "blocked": 4,
+          "wall": 3,
+          "traffic": 1,
+          "net": 0,
+          "route_m": 0.410055,
+          "speed_mps": 6.706067
+        },
+        "gained": 3,
+        "lost": 13,
+        "games": {
+          "E10": {
+            "n": 48,
+            "gap_m": 0.577721,
+            "median_m": 0.397541,
+            "clean": 31,
+            "blocked": 1,
+            "wall": 1,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.440596,
+            "speed_mps": 6.677806
+          },
+          "E11": {
+            "n": 48,
+            "gap_m": 0.464388,
+            "median_m": 0.382175,
+            "clean": 41,
+            "blocked": 1,
+            "wall": 1,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.366759,
+            "speed_mps": 6.723076
+          },
+          "E12": {
+            "n": 48,
+            "gap_m": 0.560724,
+            "median_m": 0.397163,
+            "clean": 34,
+            "blocked": 2,
+            "wall": 1,
+            "traffic": 1,
+            "net": 0,
+            "route_m": 0.422809,
+            "speed_mps": 6.717319
+          }
+        },
+        "slices": {
+          "boards": {
+            "n": 71,
+            "gap_m": 0.499667,
+            "median_m": 0.393556,
+            "clean": 54,
+            "blocked": 3,
+            "wall": 3,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.433718,
+            "speed_mps": 6.514707
+          },
+          "pressure": {
+            "n": 18,
+            "gap_m": 0.641823,
+            "median_m": 0.473788,
+            "clean": 13,
+            "blocked": 1,
+            "wall": 0,
+            "traffic": 1,
+            "net": 0,
+            "route_m": 0.444336,
+            "speed_mps": 6.999408
+          },
+          "fast": {
+            "n": 42,
+            "gap_m": 0.572146,
+            "median_m": 0.430466,
+            "clean": 28,
+            "blocked": 1,
+            "wall": 1,
+            "traffic": 0,
+            "net": 0,
+            "route_m": 0.468043,
+            "speed_mps": 5.886756
+          },
+          "off_side": {
+            "n": 65,
+            "gap_m": 0.638986,
+            "median_m": 0.508726,
+            "clean": 41,
+            "blocked": 3,
+            "wall": 2,
+            "traffic": 1,
+            "net": 0,
+            "route_m": 0.412005,
+            "speed_mps": 6.586209
+          }
+        }
+      }
+    }
+  ]
+}

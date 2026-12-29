@@ -1,0 +1,26 @@
+name: Propose a new challenge
+description: Turn a hockey problem into a reproducible test.
+title: "[Proposal] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What hockey problem are we solving?
+      description: Give a public replay ID, play situation or observed failure. Link any existing work.
+    validations:
+      required: true
+  - type: textarea
+    id: scoring
+    attributes:
+      label: What should be observable and measurable?
+      description: Identify allowed inputs, labels, split, baseline, metric, desired direction and how it could be gamed.
+    validations:
+      required: true
+  - type: textarea
+    id: task
+    attributes:
+      label: Smallest useful first experiment
+      description: Name a reproducible starting point for the next contributor.
+    validations:
+      required: true

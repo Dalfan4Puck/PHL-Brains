@@ -44,8 +44,45 @@ def main(argv=None):
             p.add_argument("--against", type=Path, required=True, help="Previous version file")
         if name in ("replay", "compare"):
             p.add_argument("--log", type=Path, required=True)
+    p = commands.add_parser("bench", help="Score a skater against Rush on real PHL starts")
+    p.add_argument("path", type=Path, nargs="?", help="Defaults to frozen Rush")
+    p.add_argument("--split", choices=("train", "dev", "test"), default="dev")
+    p.add_argument("--json", action="store_true", help="Print one machine-readable report")
+    p.add_argument("--recent", action="store_true", help="Test transfer on pack 13 (dev) or 14 and 15 (test)")
+    p.add_argument("--dir", type=Path, default=Path("local/replays"))
+    p.add_argument("-o", "--out", type=Path, help="Also save the per-case JSON report")
+    p = commands.add_parser("watch", help="Write an interactive offline replay with skater overlays")
+    p.add_argument("clip", nargs="?", default="E09-46", help="Race or open play ID")
+    p.add_argument("path", type=Path, nargs="?", help="Optional challenger brain")
+    p.add_argument("--dir", type=Path, default=Path("local/replays"))
+    p.add_argument("-o", "--out", type=Path, default=Path("rink.brain.html"))
+    p = commands.add_parser("data", help="Check bundled replays or fetch optional full games")
+    p.add_argument("--pack", type=int, nargs="+", help="Download one or more numbered packs")
+    p.add_argument("--dir", type=Path, default=Path("local/replays"))
+    p.add_argument("--list", action="store_true", help="List full-match packs without downloading")
     args = parser.parse_args(argv)
     try:
+        if args.cmd == "bench":
+            from .challenge.bench import display, evaluate
+            result = evaluate(load(args.path) if args.path else None, args.split,
+                              recent=args.recent, directory=args.dir)
+            payload = json.dumps(result, sort_keys=True, allow_nan=False, indent=2) + "\n"
+            if args.out:
+                with args.out.open("xb") as stream:
+                    stream.write(payload.encode())
+            if args.json:
+                print(payload, end="")
+            else:
+                display(result)
+            return 0
+        if args.cmd == "watch":
+            from .challenge.viewer import render
+            write(args.out, render(args.clip, load(args.path) if args.path else None, args.dir))
+            return 0
+        if args.cmd == "data":
+            from .challenge.archive import data_command
+            data_command(args)
+            return 0
         if args.cmd == "init":
             write(args.path, starter(args.starter))
             return 0
@@ -83,7 +120,7 @@ def main(argv=None):
                       f"wall {e['wall']:.2f}m, blade gap {e['gap']:.2f}m")
             print("Review uses recorded observations only. It cannot predict a different score.")
         return 0
-    except (OSError, BrainError) as error:
+    except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         return 1
 
