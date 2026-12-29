@@ -20,6 +20,12 @@ DIGEST = re.compile(r"[0-9a-f]{64}")
 def verify(doc, films):
     spec = doc["spec"]
     legs = doc["legs"]
+    current = series.revision()
+    if spec["runner"] != current:
+        raise ValueError(
+            f"This run used runner {spec['runner'][:12]}, but this checkout has {current[:12]}. "
+            "Use the commit that matches the run."
+        )
     if not (
         spec["format"] == series.FORMAT
         and spec["tuner"] == "s5"
@@ -29,7 +35,6 @@ def verify(doc, films):
         and spec["openings"] == assets.POSES
         and spec["layout"] == assets.LAYOUT
         and spec["human"] == sha(reference.PATH)
-        and spec["runner"] == series.revision()
         and len(spec["brains"]) == 2
         and all(DIGEST.fullmatch(s) for s in spec["brains"])
         and 1 <= len(spec["starts"]) <= 24

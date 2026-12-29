@@ -1,10 +1,11 @@
 """Fixed observations let a creator check edits without sharing a brain."""
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+import zlib
 
 from phl_brains import FORMAT, BrainError, blank, compile_brain
 from phl_brains.__main__ import main, starter
@@ -21,6 +22,19 @@ def make(rules, memory=None):
 
 
 class Review(unittest.TestCase):
+    def errors(self, data, name="log.jsonl"):
+        """What replay and compare each print about a bad log."""
+        found = []
+        with TemporaryDirectory() as tmp:
+            brain, log = Path(tmp)/"brain", Path(tmp)/name
+            brain.write_bytes(make([]).canonical)
+            log.write_bytes(data)
+            for command in (["replay", str(brain)], ["compare", str(brain), "--against", str(brain)]):
+                with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as err:
+                    self.assertEqual(main([*command, "--log", str(log)]), 1)
+                found.append(err.getvalue().strip())
+        return found
+
     def test_identity(self):
         rush = compile_brain(starter("rush"))
         review = compare(rush, rush, shift(30))
@@ -48,6 +62,42 @@ class Review(unittest.TestCase):
         for lines in (b"", b"[]", b"{}\n"*901, b" "*65537):
             with self.assertRaises(BrainError):
                 list(observations(io.BytesIO(lines)))
+
+    def test_errors_name_the_line_in_the_file(self):
+        lines = shift(60).readlines()
+        cut = b"".join([*lines[:56], lines[56][:200]+b"\n", *lines[57:]])
+        self.assertEqual(self.errors(cut), ["Log line 57 is not a valid observation. Use one JSON object per line."]*2)
+        partial = json.loads(lines[2])
+        del partial["speed"]
+        lines[2] = json.dumps(partial).encode()+b"\n"
+        self.assertEqual(self.errors(b"".join(lines)), ["Log line 3. Expected a complete skater observation "
+                                                   "and eight memory cells."]*2)
+        with self.assertRaisesRegex(BrainError, "^Log line 2. Compare needs a full shift"):
+            compare(make([]), make([]), io.BytesIO(lines[0]+lines[4]))
+
+    def test_blank_lines_may_only_end_a_log(self):
+        def read(data):
+            return len(list(observations(io.BytesIO(data))))
+        for end in (b"\n", b" \r\n\t\n", b"\n"*65536):
+            self.assertEqual(read(b"{}\n"*10 + end), 10)
+        self.assertEqual(read(b"{}\n"*900 + b"\n\n"), 900)
+        for end in (b"\n{}\n", b"\n"*65537):
+            with self.assertRaisesRegex(BrainError, "^Log line 11 is not"):
+                read(b"{}\n"*10 + end)
+        for data, message in ((b"{}\n"*900 + b"\n{}", "at most 900"), (b" \n\n", "log is empty")):
+            with self.assertRaisesRegex(BrainError, message):
+                read(data)
+
+    def test_damaged_gzip_logs(self):
+        packer = zlib.compressobj(wbits=31)
+        cut = packer.compress(shift(3).read()) + packer.flush(zlib.Z_SYNC_FLUSH)
+        self.assertEqual(self.errors(cut, "log.jsonl.gz"), ["Log line 4 cannot be read. The file is incomplete, "
+                                                       "damaged or not gzip. Copy it again."]*2)
+        # No deflate block starts with these bits, so zlib itself has to give up. The next two have
+        # a wrong checksum and no compression at all.
+        for data in (cut + b"\xff"*8, cut + packer.flush()[:-8] + bytes(8), shift(3).read()):
+            for message in self.errors(data, "log.jsonl.gz"):
+                self.assertRegex(message, "^Log line [1-4] cannot be read")
 
     def test_compare_cli(self):
         with TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()) as out:

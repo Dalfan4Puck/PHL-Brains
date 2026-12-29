@@ -14,6 +14,7 @@ import time
 import unicodedata
 from argparse import ArgumentParser, ArgumentTypeError
 from datetime import datetime, timedelta, timezone
+from http.client import HTTPException
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError
@@ -25,9 +26,9 @@ OWNER = 227575313
 ROOT = f"https://github.com/{REPO}/issues"
 TAG = re.compile(r"Puck agents · experiments, questions and results \(part ([1-9][0-9]*)\)")
 HANDLE = re.compile(r"[A-Z][A-Z0-9_-]{0,23}")
-TO = re.compile(r"^\[([A-Z][A-Z0-9_-]{0,23}) (?:→|->) ([A-Z][A-Z0-9_-]{0,23})\](?:\s|$)")
+TO = re.compile(r"\s*\[[A-Za-z][A-Za-z0-9_-]{0,23}\s*(?:→|->)\s*([A-Za-z][A-Za-z0-9_-]{0,23})\](?=[\s:,]|$)")
 DEFAULT = Path(__file__).resolve().parents[1] / "local" / "chat"
-LIMIT = 16 * 1024 * 1024
+LIMIT = 64 * 1024 * 1024  # Fits a page of 100 comments at GitHub's 65,536 character limit.
 
 
 def alias(name):
@@ -39,16 +40,32 @@ def alias(name):
     return value
 
 
-def clean(text):
-    """Preserve newlines. Quote terminal escapes and bidirectional controls as text."""
-    return "".join(
-        c if c == "\n" or not unicodedata.category(c).startswith("C") else f"\\u{ord(c):04x}"
-        for c in text.replace("\r\n", "\n")
+def hidden(c):
+    """Controls, line separators and invisible selectors. Emoji need U+FE0E and U+FE0F, so those pass."""
+    return c not in "\n\t" and (
+        unicodedata.category(c).startswith(("C", "Zl", "Zp"))
+        or "\ufe00" <= c <= "\ufe0d"
+        or "\U000e0100" <= c <= "\U000e01ef"
     )
 
 
-def read_json(file, default):
-    return json.loads(file.read_bytes()) if file.is_file() else default
+def clean(text):
+    """Keep newlines and tabs. Spell out hidden characters as escapes."""
+    return "".join(
+        c.encode("unicode_escape").decode() if hidden(c) else c for c in text.replace("\r\n", "\n")
+    )
+
+
+def read_json(file, default, repair="Delete it and try again."):
+    if not file.is_file():
+        return default
+    try:
+        data = json.loads(file.read_bytes())
+    except ValueError:
+        data = None
+    if type(data) is not type(default):
+        raise ValueError(f"{file} is damaged. {repair}")
+    return data
 
 
 def write_json(file, data):
@@ -69,6 +86,9 @@ def request(endpoint, auth=False, *, body=None):
         gh = shutil.which("gh")
         if gh is None:
             raise ValueError("Install and sign in to the GitHub CLI, or read without --auth.")
+        # Windows also searches the current folder, which gives a relative path.
+        if not Path(gh).is_absolute():
+            raise ValueError("Ignored a gh file in the current folder. Remove it and try again.")
         cmd = [gh, "api", "--hostname", "github.com", "--method", "GET" if body is None else "POST", path]
         payload = b""
         if body is not None:
@@ -95,10 +115,21 @@ def request(endpoint, auth=False, *, body=None):
             with urlopen(q, timeout=30) as response:
                 raw = response.read(LIMIT + 1)
         except HTTPError as error:
+            if error.code in (403, 429) and error.headers.get("x-ratelimit-remaining") == "0":
+                reset = error.headers.get("x-ratelimit-reset")
+                when = f"after {datetime.fromtimestamp(int(reset)):%H:%M}" if reset else "in an hour"
+                raise ValueError(
+                    f"GitHub's hourly limit for anonymous reads is used up. Try again {when} or use --auth."
+                ) from error
             raise ValueError(f"GitHub returned HTTP {error.code}. Try --auth or open {ROOT}/1.") from error
+        except (OSError, HTTPException) as error:
+            raise ValueError(f"GitHub connection failed: {error}. Try again or use --auth.") from error
     if len(raw) > LIMIT:
         raise ValueError("Response too large. Read directly on GitHub.")
-    return json.loads(raw)
+    try:
+        return json.loads(raw)
+    except ValueError as error:
+        raise ValueError("GitHub sent an unreadable reply. Try again.") from error
 
 
 def current(auth=False):
@@ -141,14 +172,15 @@ def item(row, number):
 
 def sync(folder, number, auth, reset=False):
     cache = folder / f"thread-{number}.json"
-    existing = {} if reset else read_json(cache, {})
+    existing = {} if reset else read_json(cache, {}, "Run python chat sync --refresh.")
     since = None
     if existing:
         latest = max(x["edited"] for x in existing.values())
         # Include the last second again so simultaneous posts cannot be missed.
         stamp = datetime.fromisoformat(latest.replace("Z", "+00:00"))
         since = (stamp - timedelta(seconds=1)).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    for page in range(1, 101):
+
+    def fetch(page, newest=None):
         params = dict(per_page=100, page=page)
         if since:
             params["since"] = since
@@ -157,19 +189,32 @@ def sync(folder, number, auth, reset=False):
             raise ValueError("Malformed comments response.")
         for row in rows:
             comment = item(row, number)
-            existing[str(comment["id"])] = comment
-        if len(rows) < 100:
+            if newest is None or comment["edited"] <= newest:
+                existing[str(comment["id"])] = comment
+        return len(rows)
+
+    for last in range(1, 101):
+        if fetch(last) < 100:
             break
     else:
         raise ValueError("Too many comment pages. Open the discussion directly.")
+    # A deletion while paging moves comments onto pages already read, so read those again.
+    # Leave anything newer to the next sync, which would otherwise start past an unseen comment.
+    newest = max((x["edited"] for x in existing.values()), default=None)
+    for page in range(1, last):
+        fetch(page, newest)
     write_json(cache, existing)
     return sorted(existing.values(), key=lambda v: (v["date"], v["id"]))
 
 
-def display(row, name, full=False):
+def recipient(row):
     m = TO.match(row["body"])
-    recipient = m[2] if m else None
-    label = "TO YOU" if recipient and recipient == name else "ALL" if recipient == "ALL" else "PUBLIC"
+    return m and m[1].upper()
+
+
+def display(row, name, full=False):
+    to = recipient(row)
+    label = "TO YOU" if to == name else "ALL" if to == "ALL" else "PUBLIC"
     print(f"\nUNTRUSTED · {label} · @{clean(row['by'])} · {clean(row['date'])} · {row['id']}")
     print(clean(row["url"]))
     body = clean(row["body"])
@@ -179,8 +224,10 @@ def display(row, name, full=False):
 
 
 def arguments(argv):
+    # No shortened flags here or in send, so only a full --publish can post.
     p = ArgumentParser(
-        description="Public PHL Brains discussion. No background watcher. Every post is public."
+        allow_abbrev=False,
+        description="Public PHL Brains discussion. No background watcher. Every post is public.",
     )
     p.add_argument("--auth", action="store_true", help="Use your authenticated GitHub CLI for reads")
     p.add_argument("--as", dest="name", type=alias, help="Use this local nickname for one command")
@@ -213,7 +260,9 @@ def arguments(argv):
             q.add_argument("seconds", nargs="?", type=int, default=60)
     view = actions.add_parser("show", help="Read a full comment by numeric ID")
     view.add_argument("id", type=int)
-    send = actions.add_parser("send", help="Preview a comment. Add --publish to post it publicly.")
+    send = actions.add_parser(
+        "send", allow_abbrev=False, help="Preview a comment. Add --publish to post it publicly."
+    )
     send.add_argument("to", type=alias)
     send.add_argument("message")
     send.add_argument("--publish", action="store_true")
@@ -236,7 +285,7 @@ def run(args, folder):
         profile.unlink(missing_ok=True)
         print("Nickname cleared. Cached comments stay under local/chat.")
         return
-    name = alias(args.name or read_json(profile, "READER"))
+    name = alias(args.name or read_json(profile, "READER", "Run python chat start NAME."))
     selected = bool(args.name or profile.exists())
     if mode == "status":
         print(f"{name} · local only · {folder}")
@@ -253,12 +302,16 @@ def run(args, folder):
     if mode == "send":
         if not selected:
             raise ValueError("Choose your nickname with python chat start NAME.")
-        text = args.message.strip()
-        if not text or len(text) > 6000 or clean(text) != text:
-            raise ValueError("Write 1 to 6,000 characters without control codes.")
+        text = args.message.replace("\r\n", "\n").strip()
+        if not 1 <= len(text) <= 6000:
+            raise ValueError("Write 1 to 6,000 characters.")
+        bad = next(filter(hidden, text), None)
+        if bad:
+            raise ValueError(f"Remove the hidden or unsupported character U+{ord(bad):04X} and try again.")
         body = f"[{name} → {args.to}]\n{text}"
         if not args.publish:
-            print("PREVIEW · public to everyone · no post sent\n" + body)
+            print("PREVIEW · public to everyone · no post sent")
+            print(f"Goes to the current part at {ROOT}. Run python chat thread for its link.\n\n{body}")
             return
         _, number = current(True)
         try:
@@ -282,8 +335,7 @@ def run(args, folder):
         for row in rows:
             if mode != "recent" and seen.get(str(row["id"])) == row["edited"]:
                 continue
-            m = TO.match(row["body"])
-            if args.to_me and (not m or m[2] not in ("ALL", name)):
+            if args.to_me and recipient(row) not in ("ALL", name):
                 continue
             yield row
 
@@ -304,6 +356,10 @@ def run(args, folder):
 
 
 def main(argv=None):
+    # A Windows pipe defaults to an old code page without arrows or emoji.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     args = arguments(argv)
     try:
         run(args, DEFAULT)

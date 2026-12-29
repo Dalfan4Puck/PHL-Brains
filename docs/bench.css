@@ -68,6 +68,7 @@ select{font-size:15px;font-weight:620;background:white;border:1px solid #bfceda;
 #shotinfo{font-size:14px;flex:1;color:#30465b;text-align:center}
 #shotinfo b{display:block;font-size:13px;color:#526678;font-weight:600}
 #shotinfo span{display:block;font-weight:650}
+.key,.legend,#shotinfo,#caseHelp{overflow-wrap:anywhere}
 .shot-actions{border-top:1px solid var(--line);padding-top:13px;font-size:14px}
 .shot-actions span{color:var(--mid)}
 #playShot{white-space:nowrap}
@@ -104,11 +105,13 @@ summary{cursor:pointer;font-weight:650}
 .cases-table th span{font-family:ui-monospace,monospace;color:#597084;font-size:13px;margin-right:9px}
 .lower{grid-template-columns:1.75fr 1fr}
 .lower a,.cases>.bar>a{font-size:14px}
+.lower p a{font-size:inherit;overflow-wrap:anywhere}
 pre{background:#f0f4f7;border-radius:9px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;padding:15px;margin-bottom:16px}
 .next a{display:block;margin-top:7px}
 footer{padding:28px 0 36px;gap:23px;font-size:13px;flex-wrap:wrap;color:var(--mid)}
 footer span{margin-left:auto}
 #error{padding:20px;background:#ffe4d5;color:#9a330d}
+#notice:not(:empty){margin-bottom:20px;padding:12px 16px;background:#e7f4f3;color:var(--ink);border:1px solid #bcdcd7;border-radius:9px;overflow-wrap:anywhere}
 @media(max-width:900px){
  .card{padding:20px}.upper{grid-template-columns:1fr 1fr;gap:12px}.goals{gap:8px}.name{font-size:22px}
  .score{gap:8px}.bar{gap:9px}.plot{width:24%;padding-inline:15px}.select{max-width:275px}
@@ -124,8 +127,9 @@ footer span{margin-left:auto}
  .flow>.bar{align-items:flex-start;flex-direction:column}.switch{width:100%}.switch button{flex:1;padding:8px 3px;font-size:13px}
  .plot{display:none}.range{white-space:normal}.measures td,tbody th,th,.range{font-size:12px;padding:10px 5px}
  .measures thead th{padding-inline:4px}.measures th:first-child{width:37%}
- .cases-table{min-width:575px}.legend{gap:12px}.fact{gap:4px}
- .cases-table th:first-child{position:sticky;left:0;background:white}
+ .legend{gap:12px}.fact{gap:4px}.cases-table td{padding:9px 5px}.cases-table tr>:nth-child(4){display:none}
+ .cases-table a{max-width:30vw;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
  footer{gap:10px 20px}footer span{margin:0}.key{font-size:13px}
 }
+@media(max-width:520px){.cases-table a{display:block;margin:4px 0 4px auto;text-align:center}}
 @media(max-width:380px){.room{font-size:12px}.name{font-size:20px}.badge{font-size:10px}.goals{font-size:35px}.card{padding:16px 12px}.shot-actions{font-size:12px}#sample{font-size:12px}}

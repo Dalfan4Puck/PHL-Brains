@@ -100,11 +100,21 @@ def display(report):
         x, y = row["reference"], row["candidate"]
         print(f"{label:<11} {y['n']:4}   {x['gap_m']:6.3f} m   {y['gap_m']:6.3f} m"
               f"    {x['clean']:3} -> {y['clean']:3}       {x['blocked']:2} -> {y['blocked']:2}")
+    if report["brain_sha256"] == report["reference_sha256"]:
+        print("This is Rush against itself, so every change is zero. Bench your own brain to see a difference.")
     print(f"Blade gap change {pair['delta_m']:+.3f} m (lower is better). "
-          f"Gained {pair['gained']} clean arrivals and lost {pair['lost']}.")
-    print(f"Body error {a['route_m']:.3f} -> {b['route_m']:.3f} m. "
-          f"Target <= {a['gap_m']*.90:.6f} m with clean, blocked and route checks.")
-    print(" ".join(f"{name}={'pass' if ok else 'miss'}" for name, ok in report['checks'].items()))
+          f"Body error {a['route_m']:.3f} -> {b['route_m']:.3f} m.")
+    for word, clean in (("gained", True), ("lost", False)):
+        # Biggest change first. Those are the easiest to see in a replay.
+        moved = sorted((c for c in report["cases"]
+                        if c["candidate"]["clean"] == clean != c["reference"]["clean"]),
+                       key=lambda c: -abs(c["candidate"]["gap_m"] - c["reference"]["gap_m"]))
+        print(f"Clean arrivals {word}: {pair[word]}" +
+              (". Watch " + ", ".join(c["id"] for c in moved[:5]) if moved else ""))
+    for name, words in (("ten_percent", f"Gap at most {a['gap_m']*.90:.6f} m, 10% below Rush"),
+                        ("clean", "As many clean arrivals"), ("blocked", "As few blocked races"),
+                        ("route", "Body error at most 0.05 m worse")):
+        print(f"{words}: {'yes' if report['checks'][name] else 'not yet'}")
     worst = sorted(report["cases"], key=lambda c: -c["candidate"]["gap_m"])[:3]
     print("Largest misses", ", ".join(f"{c['id']} ({c['candidate']['gap_m']:.2f} m)" for c in worst))
     print("This is an approach drill. The rest of the rink follows the replay.")

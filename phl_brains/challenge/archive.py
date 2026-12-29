@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from collections import deque
 import gzip
 import hashlib
+from http.client import HTTPException, IncompleteRead
 from importlib.resources import files
 import json
 from pathlib import Path
@@ -40,7 +41,7 @@ def _verify(path, item):
         for buf in iter(lambda: stream.read(1024*1024), b""):
             digest.update(buf)
     if path.stat().st_size != item["bytes"] or digest.hexdigest() != item["sha256"]:
-        raise ValueError(f"Size or SHA-256 mismatch for {path.name}. Check the release or use a fresh directory.")
+        raise ValueError(f"Size or SHA-256 mismatch for {item['file']}. Check the release or use a fresh directory.")
 
 
 def fetch(number: int, directory=DEFAULT) -> Path:
@@ -63,8 +64,12 @@ def fetch(number: int, directory=DEFAULT) -> Path:
                 if remaining < 0:
                     raise ValueError("Oversized replay download.")
                 out.write(chunk)
+        if remaining:
+            raise IncompleteRead(b"", remaining)
         _verify(tmp, part)
         tmp.replace(target)
+    except HTTPException:
+        raise ValueError("The download is incomplete. Run the command again.") from None
     finally:
         tmp.unlink(missing_ok=True)
     return target
@@ -96,7 +101,8 @@ def blocks(number: int, directory=DEFAULT, *, game: str | None = None) -> Iterat
     part = _part(number)
     path = Path(directory) / part["file"]
     if not path.is_file():
-        raise ValueError(f"Missing {path.name}. Get it with python -m phl_brains data --pack {number}")
+        where = "" if Path(directory) == DEFAULT else f' --dir "{Path(directory).as_posix()}"'
+        raise ValueError(f"Missing {path}. Get it with python -m phl_brains data --pack {number}{where}")
     _verify(path, part)
     if game and game not in [entry["id"] for entry in part["games"]]:
         raise ValueError(f"{game} is outside pack {number}.")

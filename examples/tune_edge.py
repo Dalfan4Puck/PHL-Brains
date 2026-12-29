@@ -26,5 +26,7 @@ if __name__ == "__main__":
     p.add_argument("--push", type=float, default=1.35, help="Push distance in metres, from .6 to 2.4")
     p.add_argument("--out", type=Path, default=Path("wide-turn.brain.json"))
     args = p.parse_args()
-    entry = build(args.sprint, args.lead, args.push)
-    write(args.out, entry.canonical)
+    try:
+        write(args.out, build(args.sprint, args.lead, args.push).canonical)
+    except (OSError, ValueError) as exc:
+        p.error(str(exc))

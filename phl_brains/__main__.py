@@ -1,6 +1,7 @@
 """Build a skater file locally without a Puck installation."""
 from argparse import ArgumentParser
 from importlib.resources import files
+from itertools import count
 from pathlib import Path
 import gzip
 import json
@@ -16,7 +17,17 @@ def load(path):
         return compile_brain(stream.read(LIMIT + 1))
 
 
+def fresh(path):
+    """Refuse a bad output path before the work starts. Exclusive opens remain the real guard."""
+    path = Path(path)
+    if path.exists():
+        raise FileExistsError(f"{path} already exists. Choose another name.")
+    if not path.parent.is_dir():
+        raise FileNotFoundError(f"There is no folder {path.parent}. Create it first.")
+
+
 def write(path, content):
+    fresh(path)
     with Path(path).open("xb") as stream:
         stream.write(content)
     print("Saved", path)
@@ -56,33 +67,45 @@ def main(argv=None):
     p.add_argument("clip", nargs="?", default="E09-46", help="Race or open play ID")
     p.add_argument("path", type=Path, nargs="?", help="Optional challenger brain")
     p.add_argument("--dir", type=Path, default=Path("local/replays"))
-    p.add_argument("-o", "--out", type=Path, default=Path("rink.brain.html"))
+    p.add_argument("-o", "--out", type=Path, help="Defaults to a new name such as E09-46.brain.html")
     p = commands.add_parser("data", help="Check bundled replays or fetch optional full games")
     p.add_argument("--pack", type=int, nargs="+", help="Download one or more numbered packs")
     p.add_argument("--dir", type=Path, default=Path("local/replays"))
     p.add_argument("--list", action="store_true", help="List full-match packs without downloading")
+    from . import evidence
+    evidence.options(commands.add_parser("evidence", help="Ask how much a report or a match comparison can show"))
     from .ctu import cli as match
     match.register(commands)
     args = parser.parse_args(argv)
     try:
+        if args.cmd == "evidence":
+            return evidence.run(args)
         if args.cmd == "match":
             return match.run(args)
         if args.cmd == "bench":
             from .challenge.bench import display, evaluate
+            if args.out:
+                fresh(args.out)
             result = evaluate(load(args.path) if args.path else None, args.split,
                               recent=args.recent, directory=args.dir)
             payload = json.dumps(result, sort_keys=True, allow_nan=False, indent=2) + "\n"
-            if args.out:
-                with args.out.open("xb") as stream:
-                    stream.write(payload.encode())
-            if args.json:
-                print(payload, end="")
-            else:
-                display(result)
+            try:  # A failed save must not hide the scores, and a closed pipe must not stop the save.
+                if args.json:
+                    print(payload, end="")
+                else:
+                    display(result)
+            finally:
+                if args.out:
+                    with args.out.open("xb") as stream:
+                        stream.write(payload.encode())
             return 0
         if args.cmd == "watch":
             from .challenge.viewer import render
-            write(args.out, render(args.clip, load(args.path) if args.path else None, args.dir))
+            brain = load(args.path) if args.path else None
+            page = render(args.clip, brain, args.dir)
+            stem = "-".join([args.clip.strip().upper(), *(brain.name.lower().split() if brain else ())])
+            names = (Path(f"{stem}{f'-{n}' if n > 1 else ''}.brain.html") for n in count(1))
+            write(args.out or next(path for path in names if not path.exists()), page)
             return 0
         if args.cmd == "data":
             from .challenge.archive import data_command
@@ -107,7 +130,10 @@ def main(argv=None):
             memory = (0.,) * MEMORY
             with (gzip.open(args.log, "rb") if args.log.suffix == ".gz" else args.log.open("rb")) as stream:
                 for tick, observation in enumerate(observations(stream)):
-                    result = brain.step(observation, memory)
+                    try:
+                        result = brain.step(observation, memory)
+                    except BrainError as error:
+                        raise BrainError(f"Log line {tick + 1}. {error}") from None
                     memory = result.memory
                     print(json.dumps(dict(tick=tick, actions=result.controls, rules=result.fired,
                                           assigned=sorted(result.assigned))))
@@ -125,6 +151,10 @@ def main(argv=None):
                       f"wall {e['wall']:.2f}m, blade gap {e['gap']:.2f}m")
             print("Review uses recorded observations only. It cannot predict a different score.")
         return 0
+    except FileExistsError as error:
+        print(f"{error.filename} already exists. Choose another name." if error.filename else error,
+              file=sys.stderr)
+        return 1
     except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         return 1

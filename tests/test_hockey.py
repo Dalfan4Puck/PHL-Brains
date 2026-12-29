@@ -217,5 +217,6 @@ class Measures(unittest.TestCase):
         self.assertTrue(shot["onTarget"])
         self.assertTrue(shot["distant"])
         self.assertEqual(shot["result"], "keeper")
-        raw[4:, 9] = 5.0
-        self.assertEqual(list(finish.attempts(raw, b, h)), [])
+        for speed, count in ((9.1, 1), (8.9, 0)):
+            raw[4:, 9] = speed
+            self.assertEqual(len(list(finish.attempts(raw, b, h))), count)

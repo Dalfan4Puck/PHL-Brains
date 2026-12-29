@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 from phl_brains import FORMAT, compile_brain
-from phl_brains.__main__ import write
+from phl_brains.__main__ import fresh, write
 from phl_brains.challenge import clips
 from phl_brains.challenge.archive import DEFAULT, catalog, races
 from phl_brains.challenge.data import START, LAST
@@ -76,6 +76,7 @@ if __name__ == "__main__":
     parser.add_argument("--dir", type=Path, default=DEFAULT)
     args = parser.parse_args()
     try:
+        fresh(args.out)
         brain = build(args.pack, args.dir)
         write(args.out, brain.canonical)
     except (OSError, ValueError) as exc:

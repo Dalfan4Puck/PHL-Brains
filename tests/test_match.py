@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from phl_brains import FIELDS
 from phl_brains.ctu import cli, compare, drills, hockey, report, series, viewer
@@ -79,6 +80,7 @@ class Pairing(unittest.TestCase):
         result = report.summarize(spec, legs)
         self.assertEqual(result["goals"], [1, 0])
         self.assertEqual([f["controlTicks"] for f in result["forwards"]], [120, 70])
+        self.assertEqual([t["controlShare"] for t in result["teams"]], [0.631579, 0.368421])
         self.assertEqual([x["counts"]["loose"] for x in result["common"]], [130, 130])
         self.assertEqual([x["counts"]["possession"] for x in result["common"]], [30, 20])
         self.assertEqual(result["human"]["games"], 62)
@@ -128,15 +130,46 @@ class Pairing(unittest.TestCase):
             doc = dict(spec=spec, legs=legs, summary=report.summarize(spec, legs))
             a.write_text(json.dumps(doc), encoding="utf8")
             self.assertIn("Identical entry", compare.compare(a, a))
-            for key in ("runner", "ctu", "environment", "layout", "human"):
-                b.write_text(json.dumps(dict(doc, spec=dict(spec, **{key: "different"}))), encoding="utf8")
-                with self.subTest(key=key), self.assertRaises(ValueError):
-                    compare.compare(a, b)
+            # Every setting must match. Patch read so that only the pairing check can object.
+            for key in sorted(spec.keys() - {"format", "brains"}):
+                other = dict(doc, spec=dict(spec, **{key: "different"}))
+                with self.subTest(key=key), patch.object(compare, "read", side_effect=(doc, other)):
+                    with self.assertRaisesRegex(ValueError, f"different {key}"):
+                        compare.compare(a, b)
             spec["brains"][1] = "different"
             legs[0]["players"][1]["brain"] = legs[1]["players"][0]["brain"] = "different"
             b.write_text(json.dumps(doc), encoding="utf8")
             with self.assertRaisesRegex(ValueError, "opposing"):
                 compare.compare(a, b)
+
+    def test_compare_shows_the_change_and_rechecks_each_run(self):
+        with tempfile.TemporaryDirectory() as directory:
+            a, b = (Path(directory) / s for s in ("a.json", "b.json"))
+            spec, legs = fixture()
+
+            def save(path, **changes):
+                doc = dict(spec=spec, legs=legs, summary=report.summarize(spec, legs))
+                path.write_text(json.dumps(dict(doc, **changes)), encoding="utf8")
+
+            save(a)
+            legs[1]["goal"] = -1
+            legs[1]["metrics"][5]["controlTicks"] = 50
+            save(b)
+            text = compare.compare(a, b)
+            self.assertIn("| Goal difference | +1 | +2 |", text)
+            self.assertIn("| D01 recover | +1 | +0.50 s |", text)
+            legs[0]["initial"] = legs[1]["initial"] = "moved"
+            save(b)
+            with self.assertRaisesRegex(ValueError, "starting positions"):
+                compare.compare(a, b)
+            for change, message in (
+                (dict(summary=dict(report.summarize(spec, legs), goalDifference=9)), "do not agree"),
+                (dict(spec=dict(spec, format="other")), "CTU series"),
+                (dict(spec=dict(spec, starts=spec["starts"] * 25)), "CTU series"),
+            ):
+                save(b, **change)
+                with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                    compare.compare(a, b)
 
     def test_replay_is_offline_and_escapes_embedded_data(self):
         spec, legs = fixture()
