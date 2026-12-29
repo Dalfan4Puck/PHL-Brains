@@ -12,20 +12,20 @@
 
 [**Explore the scoreboard and film**](https://dalfan4puck.github.io/PHL-Brains/) · [Game measurements](progress/README.md) · [How we compare players](BENCHMARK.md) · [Data and definitions](HOCKEY.md) · [Participants](participants/README.md)
 
-Start with **Edge against Rush**. Change one forward, swap sides and see whether your team improves its goal difference against the same opposition. Follow control, time with nobody on the puck, retained stickhandles, passes, shots on target and placement. Inspect wins and losses. An isolated improvement is worth sharing even if it does not carry over to a full line.
+For full lines, start with **Edge against Rush**. In 1v1, [use Gather on both sides](examples/retrieval/README.md#play-against-a-skater-who-can-also-pick-it-up). Change one forward, swap sides and see whether your team improves its goal difference against the same opposition. Follow control, time with nobody on the puck, retained stickhandles, passes, shots on target and placement. Inspect wins and losses. An isolated improvement is worth sharing even if it does not carry over to a full line.
 
 [![Latest paired 5v5 results compared with the human game ranges](progress/hockey.svg)](https://dalfan4puck.github.io/PHL-Brains/)
 
 [Watch the bots and a human team side by side](https://dalfan4puck.github.io/PHL-Brains/study/s5-dev-D03.html). Switch the starting play or the bot's color. [How we matched 1,488 situations](progress/WINDOWS.md).
 
-**Watch a learned pickup.** [Compare Edge with Gather in 1v1](https://dalfan4puck.github.io/PHL-Brains/compare/gather-1v1.html?start=D01&side=0). Follow the red A. In twelve shifts against Rush, Gather controlled the puck at skating speed for **29.30 seconds** versus Edge’s **16.78**. Gather also lost a larger share of its stickhandles. [All four players and the test plan](examples/GATHER.md) · [Why changing Ctrl alone fell short](progress/STRIDE.md).
+**[Watch two learned skaters play 1v1](https://dalfan4puck.github.io/PHL-Brains/film/pickup-duel.html?shift=3).** Both use Gather. [See where they get stuck behind a net](https://dalfan4puck.github.io/PHL-Brains/film/pickup-duel.html?shift=11&time=4). When we changed only one forward against Rush, Gather held moving control for **6.80 seconds per minute** versus Edge’s **3.35** over 18 paired starts. Both put four shots on target. [Watch that comparison](https://dalfan4puck.github.io/PHL-Brains/compare/gather-duel.html?start=T01&side=0) · [Results and limits](examples/GATHER.md) · [Train from scratch](examples/retrieval/README.md).
 
 Try the same shot against an [empty net](https://dalfan4puck.github.io/PHL-Brains/film/ladder-1v0.html?shift=3) and a [goalie](https://dalfan4puck.github.io/PHL-Brains/film/ladder-1v0-g.html?shift=1). Then see [a full-line rush](https://dalfan4puck.github.io/PHL-Brains/film/s5-dev.html?shift=12&time=26.09). These are recorded simulations. No install is needed to watch or review them.
 
 | Where to start | What to test |
 |---|---|
 | [1v0](https://dalfan4puck.github.io/PHL-Brains/?run=skills-1v0) and [one shooter vs a keeper](https://dalfan4puck.github.io/PHL-Brains/?run=skills-1v0-g) | Carry, handle and finish from the slot and both wings |
-| [1v1](https://dalfan4puck.github.io/PHL-Brains/?run=team-1v1-g) and [odd-player rushes](https://dalfan4puck.github.io/PHL-Brains/?run=team-2v1-g) | Win the puck, protect it and read pressure |
+| [1v1](https://dalfan4puck.github.io/PHL-Brains/?run=pickup-duel) and [odd-player rushes](https://dalfan4puck.github.io/PHL-Brains/?run=team-2v1-g) | Win the puck, protect it and read pressure |
 | [2v2](https://dalfan4puck.github.io/PHL-Brains/?run=team-2v2-g), [3v3](https://dalfan4puck.github.io/PHL-Brains/?run=team-3v3-g) and [4v4](https://dalfan4puck.github.io/PHL-Brains/?run=team-4v4) | Get open, pass and defend the next play |
 | [Full 5v5](https://dalfan4puck.github.io/PHL-Brains/?run=s5-test) | Play with two forwards, two defenders and a goalie per side |
 

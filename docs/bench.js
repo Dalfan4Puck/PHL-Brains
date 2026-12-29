@@ -27,6 +27,7 @@ function partner(r){
   return !r.solo&&r.mode!=="1v1"&&r.mode!=="1v1-g";
 }
 function promptFor(r){
+  if(r.id==="pickup-duel")return "Both players use Gather. Watch D02 for a battle along the boards and D06 for a puck trapped behind the net.";
   if(r.id==="gather-1v1"||r.id==="glide-1v1"||r.id==="gather-duel")return "Can a learned approach turn a loose puck into a moving carry and a shot?";
   if(r.stage==="control")return "How much changes when the same two players repeat the same starts?";
   const question={
@@ -63,7 +64,7 @@ function showScore(){
   $("teams").replaceChildren(make("span","name a",r.candidate),
     add(make("span","goals"),String(a),make("i","","–"),String(b)),make("span","name b",r.opponent));
   const [w,d,l]=r.wdl;
-  set("wdl",r.candidate+" across "+r.pairs.length+(r.pairs.length===1?" start":" starts")+"  ·  "+w+" W   "+d+" D   "+l+" L");
+  set("wdl",r.brains[0]===r.brains[1]?"Identical brains · "+r.pairs.length+" starts, each played twice":r.candidate+" across "+r.pairs.length+(r.pairs.length===1?" start":" starts")+"  ·  "+w+" W   "+d+" D   "+l+" L");
   $("facts").replaceChildren();
   for(const [name,values] of [
     ["Time in control",r.common.map(m=>pct(m.rates.control))],
@@ -73,7 +74,7 @@ function showScore(){
   ]){
     $("facts").append(add(make("div","fact"),make("b","",values[0]),make("span","",name),make("b","",values[1])));
   }
-  $("watch").href=film();
+  $("watch").href=r.id==="pickup-duel"?film(2):film();
   const alt=comparisonsFor(r.id)[0];
   $("repeat").hidden=!alt||!!windows;
   if(alt){

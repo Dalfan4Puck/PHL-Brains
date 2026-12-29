@@ -2,6 +2,8 @@
 
 [Gather](gather.brain.json) and [Glide](glide.brain.json) are small neural entries you can [edit or train on one CPU](retrieval/README.md). Both use the same house player and [Stride](stride.brain.json) as their starting point. The new skating controller participates when the skater has no teammates on the ice besides a possible keeper. It hands control back for carrying and shooting. Stay with the regular benchmark for teams.
 
+[Watch Gather on both sides](https://dalfan4puck.github.io/PHL-Brains/film/pickup-duel.html?shift=3) · [Public results](#eighteen-different-starts-against-rush) · [Why the other bots look different](#why-use-gather-on-both-sides)
+
 ## What changed
 
 An empty stretch of ice exposes a weakness in the full-line player. A body can get close to the puck, then overrun it with the blade a metre away. In the [original 1v1](https://dalfan4puck.github.io/PHL-Brains/?run=team-1v1-g), neither skater had clear control for 83.5% of the clock. A [change at the boards](../progress/STRIDE.md) reduced one kind of stall. We still saw long stretches with both players missing a slow puck.
@@ -53,3 +55,33 @@ Dropping any one start and its mirror leaves Gather ahead of Edge by 16.94 to 21
 Watch [D05 in red](https://dalfan4puck.github.io/PHL-Brains/film/gather-1v1.html?shift=9) for a six-move sequence. Then [swap sides](https://dalfan4puck.github.io/PHL-Brains/film/gather-1v1.html?shift=10). Gather had only 1.22 seconds of physical control in blue. On [D04 in blue](https://dalfan4puck.github.io/PHL-Brains/compare/gather-1v1.html?start=D04&side=1), the two runs started together and the first exchange sent the puck down different paths. Watch both all the way through.
 
 To repeat the development run before trying the separate test, replace `--set test` with `--set dev` in both play commands and use fresh output folders.
+
+## Eighteen different starts against Rush
+
+[Compare Edge and Gather](https://dalfan4puck.github.io/PHL-Brains/compare/gather-duel.html?start=T01&side=0) · [All approach times](../progress/recovery.md) · [Drop one start](../progress/compare/gather-duel.md) · [Player selection and plan before the test](https://github.com/Dalfan4Puck/PHL-Brains/blob/436a5c6ecd858ffc0f298629f540854a3b16b6fe/examples/GATHER.md)
+
+| Outcome across 36 shifts each | Edge | Gather |
+|:--|--:|--:|
+| Ice time, seconds | 1,004.77 | 1,028.66 |
+| No clear control | 79.25% | 62.85% |
+| Forward control on replay | 10.12% | 31.47% |
+| First blade impact on eligible approaches | 33/91 | 104/126 |
+| First impact and 0.20 s of control | 20/91 | 87/126 |
+| Wait for a slow puck, seconds per minute | 7.64 | 2.49 |
+| Contact control, seconds per minute | 4.06 | 10.97 |
+| Moving control at 4+ m/s, seconds per minute | 3.35 | 6.80 |
+| Retained handles on replay | 86/122 | 235/313 |
+| On target / shots | 4/12 | 4/19 |
+| Edge or high / on target | 3/4 | 1/4 |
+| Targets against | 3 | 3 |
+| Goals for – against | 1–2 | 1–1 |
+
+The control advantage remains 20.45–22.77 percentage points when leaving out any start and its swap. The number of approaches changed with the trajectories. Ten short opportunities for Edge and seven for Gather lacked enough tape for the full window. The main cost is accuracy. Seven extra shots produced no extra targets and two fewer high or wide placements. A retained move can be a single sweep, so the handle count alone says little about a player's rhythm.
+
+## Why use Gather on both sides?
+
+Edge primarily adjusts stamina and play at the wall. Rush adjusts sprinting and some stick angles. They both rely on team skating for most recoveries, even in a 1v1. [At 22 seconds in the original D02](https://dalfan4puck.github.io/PHL-Brains/film/team-1v1-g.html?shift=3&time=22), Edge blows past a slow puck and coasts with it behind him. Rush backs up. Neither collects it for several seconds. In the paired comparison **only one forward changes**.
+
+[Watch both sides using Gather in D02](https://dalfan4puck.github.io/PHL-Brains/film/pickup-duel.html?shift=3) and [watch D05](https://dalfan4puck.github.io/PHL-Brains/film/pickup-duel.html?shift=9). Both players challenge now. They still give it away. The [D06 miss](https://dalfan4puck.github.io/PHL-Brains/film/pickup-duel.html?shift=11&time=4) shows a second weakness. The puck stops behind the net while both skaters keep driving into the front of it. That one 25.13 s wait accounts for almost all the shared waiting time across six starts.
+
+This is an exhibition and a repeat check. Both entries are byte-identical. In this run all six swaps repeated the skating inputs. Count six different starts. For a real comparison, [build from Gather and keep Gather on the opposite side](retrieval/README.md#play-against-a-skater-who-can-also-pick-it-up). Keep the Rush runs separate.
