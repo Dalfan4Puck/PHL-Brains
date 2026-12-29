@@ -1,5 +1,7 @@
 # Can the skater turn and still get a hard shot away?
 
+> The practice table uses an early estimate taken 30 ms after peak contact. The stick can still turn the puck wide. Use the [goal-trigger check](../../research/flight/README.md) for full-flight results. Match events are unchanged.
+
 [Watch the goal](https://dalfan4puck.github.io/PHL-Brains/release/duel.html?shift=8&time=25.2) · [Watch the save](https://dalfan4puck.github.io/PHL-Brains/release/duel.html?shift=2&time=0.35) · [Join the experiment](https://github.com/Dalfan4Puck/PHL-Brains/issues/1)
 
 The player in both clips runs locally. Its skater decides how to move, Tempo handles the puck, and a neural selector chooses a complete swing. **Film** took both shots. **Mixed** saw more moving examples during training. Neither model has earned a promotion to the house player.

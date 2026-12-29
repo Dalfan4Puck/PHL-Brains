@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="../approach/approach.css?v=1">
 <script src="../approach/plays.js?v=1" defer></script>
 <script src="drive.js?v=1" defer></script>
-<script src="../approach/approach.js?v=2" defer></script>
+<script src="../approach/approach.js?v=3" defer></script>
 </head>
 <body data-player="drive">
 <header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 44 36" width="40" height="32" aria-hidden="true"><path d="M10 3h28L18 31h-8L25 10H5z" fill="#5ee2c9"/><path d="M4 14h14l-5 7H0z" fill="#fff"/><ellipse cx="31" cy="26" rx="10" ry="4" fill="#fff"/><path d="M21 24v5q10 7 20 0v-5q-10 6-20 0Z" fill="#64ddc5"/></svg>PHL <b>Brains</b></a>
@@ -22,6 +22,7 @@
   <p>Compare the human play with two ways to take a shot from the same approach.</p></div>
   <label class="choice">Starting play<select id="which"></select></label>
 </div>
+<p class="note">These labels show early direction. Some shots turn wide before the puck leaves the blade. <a href="../flight/?start=22">See which shots actually scored ↗</a></p>
 <noscript>Enable JavaScript to step through the recordings.</noscript>
 <div id="missing" role="status">Loading 317 approaches…</div>
 <section id="study" hidden aria-label="Synchronized recordings">
@@ -65,16 +66,16 @@
   <div class="notes">
     <section>
       <h2 id="headline">All plays</h2>
-      <table><thead><tr><th>Player</th><th>On net</th><th>Placed</th><th>Hard</th><th>Quick &amp; hard</th></tr></thead><tbody id="stats"></tbody></table>
+      <table><thead><tr><th>Player</th><th>Projected on</th><th>Placed</th><th>Hard</th><th>Quick &amp; hard</th></tr></thead><tbody id="stats"></tbody></table>
       <p>Hard shots reach 32 m/s and project inside the net. Quick ones make their strongest contact within 180 ms of starting a neural swing. Placed shots go high or into an outer third.</p>
-      <p>The two models share the same 317 starting poses. Picking a filter changes the table. Hard gains show plays where only Drive put a hard shot on net. Lost targets show where only Pulse hit the net at any speed.</p>
+      <p>The two models share the same 317 starting poses. Picking a filter changes the table. The filters compare projected direction and speed early in the swing.</p>
       <p><a href="./">Watch Drive face a goalie in 1v1 →</a></p>
     </section>
     <section>
       <h2>What the camera shows</h2>
       <p>The left lane follows an actual PHL player. Their next play could be a pass, carry or shot. The other two lanes replay the skating inputs alone with different hands, starting from a reconstructed pose, in an empty CTU rink.</p>
       <p>Drive learns where to move the puck, then compares 16 swings on speed, timing and placement. Frontal starts have a loading angle below 0.98 radians. The faint line is a guide to the blade, and the trails follow each skater’s own frame of reference.</p>
-      <p>Bot results project free flight after contact at 100 Hz. A swing started late can finish after this 26-frame view. Each clip shows recorded positions until its last sample.</p>
+      <p>The estimate uses puck velocity 30 ms after peak impact. The blade can still be steering it. A swing started late can finish after this 26-frame view. Each clip shows recorded positions until its last sample.</p>
       <p><a href="https://github.com/Dalfan4Puck/PHL-Brains/tree/main/examples/drive">Reproduce the trial ↗</a> · <a href="../motion/">Compare full shifts</a></p>
     </section>
   </div>

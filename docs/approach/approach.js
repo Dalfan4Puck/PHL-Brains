@@ -40,8 +40,8 @@
     return {fields, badge:$("badge"+k), ctx:$("ice"+k).getContext("2d")};
   });
   const ms = lane => lane[1] < 0 || lane[2] < 1 ? null : 10*(lane[2] - Math.floor((10*lane[1]+1)/3));
-  const metric = lane => lane[5] ? (lane[6] ? "Placed" : "On net")
-    : lane[4] ? "Off target" : "No shot";
+  const metric = lane => lane[5] ? (lane[6] ? "Projected edge" : "Projected on")
+    : lane[4] ? "Projected off" : "No shot";
   function link() {
     const url = new URL(location.href);
     url.searchParams.set("start",index+1);

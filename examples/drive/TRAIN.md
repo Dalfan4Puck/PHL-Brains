@@ -1,5 +1,7 @@
 # Train Drive or change the shot choice
 
+> The practice table uses an early estimate taken 30 ms after peak contact. The stick can still turn the puck wide. Use the [goal-trigger check](../../research/flight/README.md) for full-flight results. Match events are unchanged.
+
 **The hockey question** is whether a skater can put more quick, hard shots on net without giving the puck away to get there. The first test takes a few seconds with Python and NumPy. It starts when the player is ready to shoot.
 
 ## Change one decision
