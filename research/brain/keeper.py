@@ -25,10 +25,11 @@ LOWEST = (-1, -1, 0, 0, 0, 0, 0, 0, -1, -1)                     # the first of t
 STEP = 9., 14.                                                 # the most that he moves his wrists in one decision, in degrees
 HIDDEN, PERSON, SIGHT, EACH = 64, 16, 48, 14
 FILE = Path(__file__).with_name("keeper.json")
-# What stops a puck, fitted on 7,700 recorded swings at the real goalie. Right, up (from the ice) and front in his body frame: the middle and half the
-# size of every box, first on his feet, then with the slide key down. A puck nearer than 0.152 m to a box is stopped. Both rows have four boxes, so the first repeats its own
-BOXES = ((((0, .53, .10), (.51, .45, .25)), ((0, 1.16, .14), (.29, .45, .23)), ((0, .53, .10), (.51, .45, .25)), ((0, 1.16, .14), (.29, .45, .23))),
-         (((0, .24, .28), (.65, .19, .30)), ((.71, .18, .18), (.27, .20, .14)), ((-.71, .18, .18), (.27, .20, .14)), ((0, .92, .12), (.38, .60, .24))))
+# What stops a puck. Right, up (from the ice) and front in his body frame: the middle and half the size of every box, first on his feet, then with the
+# slide key down. A puck nearer than 0.152 m to a box is stopped. Both rows have four boxes, so the first repeats its own. Fitted on recorded swings at the
+# real goalie, half of 484 starts. On the other half they miss 4 of 239 real stops on his feet and 39 of 699 with the slide key down.
+BOXES = ((((0, .53, .10), (.51, .45, .25)), ((0, 1.16, .14), (.33, .45, .23)), ((0, .53, .10), (.51, .45, .25)), ((0, 1.16, .14), (.33, .45, .23))),
+         (((0, .24, .26), (.65, .19, .30)), ((.80, .14, .22), (.27, .20, .14)), ((-.80, .14, .22), (.27, .20, .14)), ((0, 1.0, .13), (.38, .60, .24))))
 
 
 class Copy(nn.Module):
