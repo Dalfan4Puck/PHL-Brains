@@ -4,7 +4,7 @@
 
 [Watch the blade pull a shot wide](https://dalfan4puck.github.io/PHL-Brains/flight/?start=22) · [Quick goal](https://dalfan4puck.github.io/PHL-Brains/flight/?start=12) · [Pulse wins this one](https://dalfan4puck.github.io/PHL-Brains/flight/?start=44&model=pulse) · [Download the recordings](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/ctu-flight-v1)
 
-**Next experiments** · [Make a harder, quicker release with Snap](../../examples/snap/README.md) · [Face a moving goalie](GOALIE.md) · [Watch Drive choose a swing](https://dalfan4puck.github.io/PHL-Brains/flight/goalie.html?row=229&left=2&right=0)
+**Next experiments** · [When to shoot in 468 attacks](ATTACK.md) · [Make a harder, quicker release with Snap](../../examples/snap/README.md) · [Face a moving goalie](GOALIE.md) · [Watch Drive choose a swing](https://dalfan4puck.github.io/PHL-Brains/flight/goalie.html?row=229&left=2&right=0)
 
 | | |
 |---|---|

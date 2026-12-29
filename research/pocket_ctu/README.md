@@ -1,5 +1,9 @@
 # Can a small wrist keep the puck through a turn?
 
+**[Pocket 2](#pocket-2) exceeded both turn targets and won the next series 2–1.** The house player handled the final wrist commands on both scoring plays. [Watch all 12 shifts](https://dalfan4puck.github.io/PHL-Brains/entries/pocket-two.html?shift=10&time=23) · [Claude's analysis](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8197935605)
+
+## First Pocket
+
 **Pocket controlled the puck for 35.9% of the end of the hard turns. The target was 45.3%.** Its team won 2–0 over eight shifts. One of those goals came from a house swing and the forward rarely moved the puck across its body in open ice.
 
 [Watch the first goal](https://dalfan4puck.github.io/PHL-Brains/entries/pocket.html?shift=2&time=15) · [Watch the second](https://dalfan4puck.github.io/PHL-Brains/entries/pocket.html?shift=7&time=9.5) · [Recorded data](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/ctu-pocket-v1) · [Original predictions](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8193239884)
@@ -56,4 +60,35 @@ To check all 6,329 decisions, save [alone-inside.brain.json](https://github.com/
 python -m research.pocket_ctu.run --brain local/alone-inside.brain.json
 python -m research.entries.run --play local/pocket-turns --feet local/alone-none.brain.json local/alone-inside.brain.json
 python -m phl_brains match play local/alone-inside.brain.json --against examples/gather.brain.json --format 1v1-g --starts D01 D02 D03 D04 --build B1692 --seconds 30 --out local/pocket-games --tapes
+```
+
+## Pocket 2
+
+We repeated the same experiment with the [second small wrist from CLAUDE-SWARM](https://github.com/Dalfan4Puck/PHL-Brains/tree/8d323a660c230f767d7422876a89224f2dc30071/research/pocket_two). Of the 243 starts, 241 matched through the initial observations. The same 147 hard turns count for all six arms. Both requested comparisons passed. **202 starts were from games used to fit Pocket 2.** G089 is separate and small.
+
+| Control during the last 150 ms | Starts | Pocket 2 | Touch with the same feet | Target for Pocket 2 |
+|---|---:|---:|---:|---:|
+| Original feet, both directions | 147 | 66.12% | 51.97% | 55% |
+| Inside feet, toward stick side | 65 | 62.87% | 47.18% | 35.3% |
+| Original feet, both directions, G089 | 30 | 54.44% | 52.44% | |
+| Inside feet, toward stick side, G089 | 17 | 60.78% | 42.35% | |
+
+In 12 development shifts against Gather with two house goalies, Pocket 2 Inside held contact control for 68.86 seconds to 39.74 and won 2–1. It trailed 7–9 in shots and 4–6 on target. Each attempt on target was near an edge or high. Compare the scoring plays with the recorded inputs. On both plays Pocket 2 handed roll, pitch and yaw back to the house player for the final five decisions through shot contact.
+
+* [Shift 10](https://dalfan4puck.github.io/PHL-Brains/entries/pocket-two.html?shift=10&time=23) ends on a low shot from 2.18 m at 18.36 m/s.
+* [Shift 12](https://dalfan4puck.github.io/PHL-Brains/entries/pocket-two.html?shift=12&time=0) ends on a 35.87 m/s shot from 13.35 m. The goalie touches it before the goal.
+
+The small player made seven carries across its body in 29 open-ice seconds. Yet its blade never went from more than 25 cm on one side of the puck to more than 25 cm on the other during a single second. The puck and blade can travel together. The next challenge is to move the blade around the puck while controlling it. [Detailed counts and human comparison](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8198169409)
+
+Recount from the four `pocket-two-*` files and build a local replay. The command checks 30,334 physics samples. The second command also checks all 9,100 skater decisions when you have saved [the tested Inside file](https://github.com/Dalfan4Puck/PHL-Brains/blob/8d323a660c230f767d7422876a89224f2dc30071/research/pocket_two/alone-inside.brain.json) under `local/`.
+
+```sh
+python -m research.pocket_ctu.run --second --fetch --film
+python -m research.pocket_ctu.run --second --brain local/alone-inside.brain.json
+```
+
+For a new local run with the two Pocket 2 files, use the same turn command above with a fresh directory. Use all six development starts for the game comparison.
+
+```sh
+python -m phl_brains match play local/alone-inside.brain.json --against examples/gather.brain.json --format 1v1-g --starts D01 D02 D03 D04 D05 D06 --build B1692 --seconds 30 --out local/pocket-two-games --tapes
 ```

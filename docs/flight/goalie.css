@@ -42,3 +42,12 @@ canvas{aspect-ratio:100/74}
  #restore{font-size:10px}#lab .controls{gap:4px}#lab button{min-width:0}
  #lab #play{min-width:46px}#lab #before,#lab #after{width:22px;min-width:22px}
 }
+
+.subsets{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:13px;color:var(--mute);font-weight:600}
+.subsets select{width:auto;min-height:32px;font-size:13px;padding:5px 28px 5px 10px}
+.subsets span{margin-left:auto;font-variant-numeric:tabular-nums}
+@media(max-width:590px){
+  .subsets{gap:6px;font-size:11px;margin:0 0 10px}
+  .subsets label{display:none}
+  .subsets select{font-size:11px;max-width:60%}
+}

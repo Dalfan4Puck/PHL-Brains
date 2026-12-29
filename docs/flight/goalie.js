@@ -1,7 +1,10 @@
 "use strict";
 (() => {
   const $ = id => document.getElementById(id);
-  const plays = window.PHL_KEEPER;
+  const attack = Boolean(window.PHL_ATTACK);
+  const plays = attack ? window.PHL_ATTACK : window.PHL_KEEPER;
+  const names = ["Drive","Finish","Wait 25%"];
+  const initialRow = attack ? 203 : 229;
   const query = new URLSearchParams(location.search);
   const sides = ["left","right"];
   const net = 40.25924;
@@ -11,6 +14,7 @@
   function verdict(q) {
     if (q.direct) return "Direct goal";
     if (q.goal >= 0) return "Other goal";
+    if (attack && q.release<0) return q.first<0?"No swing":"No shot";
     if (q.result === "keeper") return q.target ? "Saved" : "Goalie touch";
     return ({none:"No shot",iron:"Post",blocked:"Blocked",wide:"Wide",plane:"No trigger",timeout:"Unresolved"})[q.result];
   }
@@ -125,18 +129,37 @@
   function rebuild() {
     pause();
     const ids=sides.map(side=>Number($(side).value));
+    if(attack)sides.forEach((s,i)=>{$(s).dataset.last=String(ids[i]);});
     choices=ids.map(i=>row.arms[i]);
     tracks=choices.map(unpack);
     time.max=Math.max(...tracks.map(p=>p.length));
     sides.forEach((id,j)=>{
       const q=choices[j], release=q.release;
-      $(id+"Title").textContent=(row.pick===ids[j]?"Drive’s pick":"Alternative")+" · "+ids[j];
+      $(id+"Title").textContent=attack?names[ids[j]]:(row.pick===ids[j]?"Drive’s pick":"Alternative")+" · "+ids[j];
       $(id+"Result").textContent=verdict(q);
       $(id+"Result").dataset.tone=q.goal>=0?"goal":q.result==="keeper"?"save":"";
       $(id+"Time").textContent=release<0?"—":fmt((release+1-row.start)*10);
       $(id+"Speed").textContent=release<0?"—":q.speed.toFixed(1)+" m/s";
       $(id+"Touch").disabled=release<0;
+      if(attack) {
+        const elapsed=release+1-q.first;
+        $(id+"Time").textContent=release<0||q.first<0||elapsed<=0?"—":fmt(elapsed*10);
+        $(id+"Ice").setAttribute("aria-label",names[ids[j]]+", overhead view of the puck, shooter and goalie");
+      }
     });
+    if (attack) {
+      const starts=choices.map(q=>q.first).filter(t=>t>=0);
+      $("request").disabled=!starts.length;
+      $("reason").textContent="G"+row.game+" · "+row.distance.toFixed(1)+" m to net"+
+        (ids.includes(0)&&ids.includes(1)?row.steady?" · Similar approach":" · Approach varies":"");
+      $("reading").textContent=ids[0]===ids[1]?"Both sides show the same recording.":choices.map((q,j)=>{
+        const name=names[ids[j]];
+        const request=q.first<0?name+" never commits to a swing":name+" starts at "+fmt(10*q.first);
+        if(q.goal>=0) return request+" and scores"+(q.direct&&q.corner?" in the top corner":q.direct&&q.placed?" near the edge":"")+" at "+fmt((q.goal+1)*10)+".";
+        if(q.release>=0)return request+". The puck leaves at "+fmt((q.release+1)*10)+(q.result==="iron"?" and hits the frame.":q.result==="keeper"?" and reaches the goalie at "+fmt((q.end+1)*10)+".":".");
+        return request+". No directed shot was recorded.";
+      }).join(" ");
+    } else {
     $("reason").textContent=row.steady?"Same start · "+row.distance.toFixed(1)+" m to goal":"Check reset · excluded from paired results";
     $("reading").textContent= row.row===229 && ids[0]===2 && ids[1]===0 ?
       "The goalie stops Drive’s 42.7 m/s shot. The alternative leaves 20 ms earlier, travels at 37.7 m/s and goes in at the far post. Watch the space on the right as the goalie moves left." :
@@ -147,6 +170,7 @@
         if(q.release>=0)return name+" releases at "+fmt((q.release+1-row.start)*10)+".";
         return name+" has no clean shot.";
       }).join(" "))+" Times are relative to the first swing request. Puck speed is measured along the ice at release.";
+    }
     const q=new URLSearchParams({row:row.row,left:ids[0],right:ids[1]});
     if(location.protocol!=="file:")history.replaceState(null,"","?"+q);
     compare();
@@ -157,11 +181,12 @@
     row=plays[which.selectedIndex];
     // A useful comparison, chosen in hindsight and labeled as such.
     const best=row.arms.findIndex(q=>q.direct!==row.arms[row.pick].direct);
-    const intended=[row.pick,best>=0?best:(row.pick+1)%16];
+    const intended=attack ? [0,1] : [row.pick,best>=0?best:(row.pick+1)%16];
     sides.forEach((id,j)=>{
       const menu=$(id), val=query.get(id);
-      menu.replaceChildren(...row.arms.map((q,n)=>new Option(n+" · "+verdict(q)+(n===row.pick?" ★":""),n)));
-      menu.selectedIndex=requested && /^(?:[0-9]|1[0-5])$/.test(val)?Number(val):intended[j];
+      menu.replaceChildren(...row.arms.map((q,n)=>new Option(attack?names[n]+" · "+verdict(q):n+" · "+verdict(q)+(n===row.pick?" ★":""),n)));
+      const sameMenu=attack&&!requested&&menu.dataset.last!==undefined;
+      menu.selectedIndex=sameMenu?Number(menu.dataset.last):requested && /^(?:[0-9]|1[0-5])$/.test(val)&&Number(val)<row.arms.length?Number(val):intended[j];
     });
     rebuild();
   }
@@ -170,13 +195,51 @@
   which.onchange=()=>select(which.selectedIndex);
   $("prev").onclick=()=>select(which.selectedIndex-1);
   $("next").onclick=()=>select(which.selectedIndex+1);
-  $("restore").onclick=()=>select(which.selectedIndex);
+  if(!attack)$("restore").onclick=()=>select(which.selectedIndex);
+  if(attack) {
+    function filter() {
+      const id=Number(which.value), mode=$("subset").value;
+      const a=Number($("left").value), b=Number($("right").value);
+      let count=0;
+      for(const [i,p] of plays.entries()) {
+        const l=p.arms[a], r=p.arms[b];
+        const allowed=mode==="all" || (mode==="gain"&&l.goal<0&&r.goal>=0)
+          || (mode==="loss"&&l.goal>=0&&r.goal<0)
+          || (mode==="quick"&&(l.quickHard||r.quickHard))
+          || (mode==="delay"&&r.first>=0&&l.first>=0&&r.first>l.first)
+          || (mode==="miss"&&(l.first<0||r.first<0));
+        which.options[i].disabled=!allowed;
+        which.options[i].hidden=!allowed;
+        if(allowed)count++;
+      }
+      $("count").textContent=count+" of "+plays.length+" plays";
+      if(!count) {
+        $("subset").value="all";
+        filter();
+        $("count").textContent="No matches · showing all";
+      } else if(which.options[id].disabled)select(Array.from(which.options).findIndex(opt=>!opt.disabled));
+    }
+    function skip(step) {
+      let j=which.selectedIndex;
+      do {j=(j+step+plays.length)%plays.length;} while(which.options[j].disabled);
+      select(j);
+    }
+    $("subset").onchange=filter;
+    $("next").onclick=()=>skip(1);
+    $("prev").onclick=()=>skip(-1);
+    $("restore").onclick=()=>{
+      $("subset").value="all";
+      delete $("left").dataset.last;delete $("right").dataset.last;
+      select(which.selectedIndex);filter();
+    };
+    sides.forEach(id=>$(id).addEventListener("change",()=>{rebuild();filter();}));
+  }
   sides.forEach((id,j)=>{
-    $(id).onchange=rebuild;
+    if(!attack)$(id).onchange=rebuild;
     $(id+"Touch").onclick=()=>jump(choices[j].release);
   });
   $("before").onclick=()=>jump(tick-1);$("after").onclick=()=>jump(tick+1);
-  $("request").onclick=()=>jump(row.start-1);
+  $("request").onclick=()=>jump(attack?Math.min(...choices.map(q=>q.first).filter(t=>t>=0))-1:row.start-1);
   $("end").onclick=compare;
   time.oninput=()=>jump(Number(time.value)-1);
   $("play").onclick=()=>{
@@ -191,6 +254,6 @@
     }
   });
   window.addEventListener("resize",()=>{draw(0);draw(1);});
-  const initial=plays.findIndex(p=>p.row===Number(query.get("row")||229));
-  select(initial===-1?plays.findIndex(p=>p.row===229):initial,true);
+  const initial=plays.findIndex(p=>p.row===Number(query.get("row")||initialRow));
+  select(initial===-1?plays.findIndex(p=>p.row===initialRow):initial,true);
 })();

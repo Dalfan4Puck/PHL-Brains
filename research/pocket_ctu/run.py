@@ -1,4 +1,4 @@
-"""Recount the Pocket wrist turns and audit eight 1v1 shifts. NumPy only."""
+"""Recount the Pocket wrist turns and audit the 1v1 shifts. NumPy only."""
 
 from argparse import ArgumentParser
 from pathlib import Path
@@ -14,12 +14,17 @@ from research.entries import run as entries
 
 URL = "https://github.com/Dalfan4Puck/PHL-Brains/releases/download/ctu-pocket-v1/"
 ASSETS = {
+    "pocket-two-inputs.npz": (3126613, "6937bc4c8eb9bf20dc5cc4909c997699979b87f7d48d08609e483619cacb371b"),
+    "pocket-two-inside.zip": (21240209, "6cd9f4023403a97b6801607377ebc7f2f6d01ba8192a6df86483d2ac088d0c9c"),
+    "pocket-two-inside.json": (127464, "f7f92aee61d4dd9e5df1ca1a2e2f0038c824d9bfe6b8a7e1df6de42f574faa2c"),
+    "pocket-two-turns.npz": (8476935, "171a68d9f0291055acdc1f00830bb24de624b6e840f325b681020377f66fb760"),
     "pocket-turns.npz": (8394315, "f5172f5ed691de6a778ebeefd4cd5018e7fa9ba20a77d4d2e82e880c3f21058c"),
     "pocket-inside.zip": (14766408, "ad8dcd58dc39647c1fdfa8397291cbe893c2252e7dc1ef9203c2ab46ffca340d"),
     "pocket-inside.json": (84004, "f89110d283d0f0911cca4225736c8476b10c6d883fffaa22e166d6834f66b8fb"),
     "pocket-inputs.npz": (2185043, "801f0b313a4d1ae00f692bd7e3351c372f6101eb62ac2031729fce1b97013312"),
 }
 INSIDE = "de3cc5dbaa7a7b1a4482845417eea44b8390bc2a62824caf194a50b20be775f4"
+SECOND = "b649306248d7df816105951fbad3d5dd60206749f45da06f65a38a7540883c89"
 DEFAULT = Path("local/pocket-ctu")
 
 
@@ -48,9 +53,18 @@ def split(turns):
                 yield title + suffix, int(mask.sum()), end[mask].mean(0), facing[mask].mean(0)
 
 
-def study(folder=DEFAULT, fetch=False):
-    legs = json.loads(asset(folder, "pocket-inside.json", fetch))["legs"]
-    if len(legs) != 8 or any(leg["players"][j % 2]["brain"] != INSIDE for j, leg in enumerate(legs)):
+def stem(second):
+    return "pocket-two" if second else "pocket"
+
+
+def study(folder=DEFAULT, fetch=False, *, second=False):
+    legs = json.loads(asset(folder, stem(second) + "-inside.json", fetch))["legs"]
+    n = 12 if second else 8
+    digest = SECOND if second else INSIDE
+    if len(legs) != n or any(
+        leg["players"][j % 2]["brain"] != digest or leg["start"] != f"D{j // 2 + 1:02d}"
+        for j, leg in enumerate(legs)
+    ):
         raise ValueError("Unexpected pairing")
     spec = dict(
         starts=[[f"D{i + 1:02d}", leg["pose"]] for i, leg in enumerate(legs[::2])],
@@ -59,17 +73,25 @@ def study(folder=DEFAULT, fetch=False):
         mode="1v1-g",
         solo=False,
         frames=900,
-        roles=[[1, 0, 0, 0, 3] * 2 for _ in range(4)],
+        roles=[[1, 0, 0, 0, 3] * 2 for _ in range(n // 2)],
         brains=[p["brain"] for p in legs[0]["players"]],
     )
     return dict(legs=legs, spec=spec, summary=report.summarize(spec, legs))
 
 
-def shifts(folder=DEFAULT, fetch=False):
+def shifts(folder=DEFAULT, fetch=False, *, second=False):
     """Each shift with inputs, assignments, tape and event log. The candidate alternates red then blue."""
-    d = arrays("pocket-inputs.npz", folder, fetch)
-    legs = study(folder, fetch)["legs"]
-    packet = io.BytesIO(asset(folder, "pocket-inside.zip", fetch))
+    d = arrays(stem(second) + "-inputs.npz", folder, fetch)
+    legs = study(folder, fetch, second=second)["legs"]
+    packet = io.BytesIO(asset(folder, stem(second) + "-inside.zip", fetch))
+    size = sum(leg["frames"] for leg in legs)
+    expected = {"obs": (size, len(FIELDS)), "assigned": (size, len(CONTROLS)), "offset": (len(legs) + 1,)}
+    if set(d) != set(expected) or any(
+        d[key].shape != shape or not np.isfinite(d[key]).all() for key, shape in expected.items()
+    ):
+        raise ValueError("Invalid recorded inputs")
+    if d["offset"][0] != 0 or d["offset"][-1] != size or not np.isin(d["assigned"], [0, 1]).all():
+        raise ValueError("Invalid assignments")
     with ZipFile(packet) as z:
         for j, leg in enumerate(legs):
             tape = io.BytesIO(z.read(f"leg-{j + 1:02d}.npz"))
@@ -82,9 +104,9 @@ def shifts(folder=DEFAULT, fetch=False):
                 yield j + 1, leg, dict(t), d["obs"][a:b], d["assigned"][a:b]
 
 
-def verify(brain, obs, assigned, commands):
-    if brain.digest != INSIDE:
-        raise ValueError("Use the original Pocket Turn JSON for this check")
+def verify(brain, obs, assigned, commands, *, second=False):
+    if brain.digest != (SECOND if second else INSIDE):
+        raise ValueError("Use the corresponding Pocket Inside JSON for this check")
     state = (0.0,) * 8
     actions = []
     for k, row in enumerate(obs):
@@ -97,27 +119,31 @@ def verify(brain, obs, assigned, commands):
         raise ValueError("Controls differ")
 
 
-def movie(folder):
+def movie(folder, *, second=False):
     from progress.build import film
 
     clips = []
-    for _, _, t, _, _ in shifts(folder):
+    for _, _, t, _, _ in shifts(folder, second=second):
         b = t["b"]
         people = np.concatenate((b[..., [4, 6]], geometry.blade(b)[0][..., [0, 2]]), axis=-1)
         rows = np.column_stack((t["f"][:, 4:7], people.reshape(len(b), -1)))
         clips.append(np.rint(rows * 100).astype(int).tolist())
-    key = "pocket-inside"
-    raw = film(study(folder), clips, dict(candidate="Pocket", opponent="Gather", id=key))
+    key = stem(second) + "-inside"
+    raw = film(
+        study(folder, second=second),
+        clips,
+        dict(candidate="Pocket 2" if second else "Pocket", opponent="Gather", id=key),
+    )
     link = b"https://github.com/Dalfan4Puck/PHL-Brains/tree/main/research/pocket_ctu"
     return raw.replace(f"../index.html?run={key}".encode(), link).replace(b"All benchmarks", b"Pocket study")
 
 
-def fast_carries(folder=DEFAULT):
+def fast_carries(folder=DEFAULT, *, second=False):
     """Run the common one-second carry test on Pocket's shifts on both sides."""
-    from progress.form import windows, summary, open_ice
+    from progress.form import windows, summary, open_ice, relative
 
     rows = []
-    for j, leg, t, _, _ in shifts(folder):
+    for j, leg, t, _, _ in shifts(folder, second=second):
         raw = t["b"][1:]
         b = np.zeros((*raw.shape[:2], 20), "f")
         b[:, :, :2] = raw[:, :, [4, 6]]
@@ -125,15 +151,21 @@ def fast_carries(folder=DEFAULT):
         b[:, :, 4:6] = geometry.body_axes(raw)[1]
         b[:, :, 7:10] = geometry.blade(raw)[0]
         b[:, :, 19] = raw[:, :, 3]
+        p = np.rint(t["f"][1:, 4:10] * 1000) / 1000
+        b = np.rint(b * 1000) / 1000
         for m in windows(
-            np.rint(t["f"][1:, 4:10] * 1000) / 1000,
-            np.rint(b * 1000) / 1000,
+            p,
+            b,
             np.array(leg["roles"]),
             (5 * ((j - 1) % 2),),
         ):
             if open_ice(m):
-                rows.append(dict(m, key=f"{leg['start']}.{j}"))
-    return summary(rows)
+                segment = slice(m["start"], m["start"] + 30)
+                blade, puck = relative(p[segment], b[segment], m["actor"])
+                face = blade[:, 0] - puck[:, 0]
+                swaps = int(np.count_nonzero(np.diff(np.sign(face[np.abs(face) > 0.25]))))
+                rows.append(dict(m, key=f"{leg['start']}.{j}", swaps=swaps))
+    return dict(summary(rows), bladeSideSwitches25cm=sum(m["swaps"] for m in rows))
 
 
 def main():
@@ -142,18 +174,19 @@ def main():
     p.add_argument("--fetch", action="store_true")
     p.add_argument("--brain", type=Path, help="Recompute decisions from the original Pocket Turn JSON")
     p.add_argument("--film", action="store_true")
+    p.add_argument("--second", action="store_true", help="Use Pocket 2 turns and all 12 development shifts")
     args = p.parse_args()
     brain = compile_brain(args.brain.read_bytes()) if args.brain else None
-    turns = arrays("pocket-turns.npz", args.dir, args.fetch)
+    turns = arrays("pocket-two-turns.npz" if args.second else "pocket-turns.npz", args.dir, args.fetch)
     print("End control and end control facing the net, %")
     print(*entries.NAMES)
     for title, n, end, ready in split(turns):
         print(title, n, (end * 100).round(2), (ready * 100).round(2))
     count = ticks = 0
-    for j, leg, t, obs, assigned in shifts(args.dir, args.fetch):
+    for j, leg, t, obs, assigned in shifts(args.dir, args.fetch, second=args.second):
         actor = 0 if j % 2 else 5
         if brain is not None:
-            verify(brain, obs, assigned, t["commands"][:, actor, :8])
+            verify(brain, obs, assigned, t["commands"][:, actor, :8], second=args.second)
         count += len(obs)
         ticks += len(t["ticks"])
         for e in leg["events"]:
@@ -171,13 +204,15 @@ def main():
                     int(use.sum()),
                     "of",
                     len(use),
+                    "wrist assigned at contact",
+                    "".join("1" if a else "0" for a in assigned[k, 5:8]),
                 )
-    print("Fast carries", fast_carries(args.dir))
-    print("Shift goals", study(args.dir)["summary"]["goals"])
+    print("Fast carries", fast_carries(args.dir, second=args.second))
+    print("Shift goals", study(args.dir, second=args.second)["summary"]["goals"])
     print(ticks, "physics ticks and", count, "decisions", "matched" if brain else "recorded")
     if args.film:
-        t = movie(args.dir)
-        path = args.dir / "pocket.html"
+        t = movie(args.dir, second=args.second)
+        path = args.dir / (stem(args.second) + ".html")
         if path.exists():
             if path.read_bytes() != t:
                 raise FileExistsError(path)
