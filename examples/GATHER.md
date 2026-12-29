@@ -1,6 +1,6 @@
 # Can a skater collect a loose puck and skate away with it?
 
-[Gather](gather.brain.json) and [Glide](glide.brain.json) are small neural entries you can edit or train. Both use the same house player and [Stride](stride.brain.json) as their starting point. The new skating controller participates when the skater has no teammates on the ice besides a possible keeper. It hands control back for carrying and shooting. Stay with the regular benchmark for teams.
+[Gather](gather.brain.json) and [Glide](glide.brain.json) are small neural entries you can [edit or train on one CPU](retrieval/README.md). Both use the same house player and [Stride](stride.brain.json) as their starting point. The new skating controller participates when the skater has no teammates on the ice besides a possible keeper. It hands control back for carrying and shooting. Stay with the regular benchmark for teams.
 
 ## What changed
 
@@ -24,6 +24,7 @@ python -m phl_brains match play examples/gather.brain.json --against rush --form
 python -m phl_brains match audit local/duel-base edge --against rush
 python -m phl_brains match audit local/duel-trial examples/gather.brain.json --against rush
 python -m progress.pairs local/duel-base local/duel-trial --film local/duel.html --locate
+python -m progress.retrieval local/duel-base local/duel-trial --details
 ```
 
 ## Six practice starts

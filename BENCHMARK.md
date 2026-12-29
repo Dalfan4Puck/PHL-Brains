@@ -59,6 +59,8 @@ python -m progress.practice --play my.brain.json --formats 2v2-g 5v5 --out local
 python -m progress.practice --view local/experiment --formats 2v2-g 5v5 --compare local/reference
 ```
 
+For a harder 1v1, use [Gather](examples/GATHER.md) as both the starting player and the fixed opponent. [Train the network and inspect the contacts](examples/retrieval/README.md). The command `python -m progress.retrieval local/base/1v1-g local/trial/1v1-g --details` checks the tapes for missed approaches, first touches and continuous control after contact.
+
 Each run defaults to Rush and B1692. Pick the same `--against`, `--build` and formats for a local comparison. Each format covers six paired starts. Omitting `--formats` runs **120 shifts**. The two solo sets use S01–S06 with a 12 s cap. The eight contested sets use D01–D06 with a 30 s cap. The 5v5 row is the development set. Use the public test only after freezing the candidate.
 
 Practice saves all tapes, audits each format and writes `practice.md` with a link to each scorecard. Keep the console comparison or rerun it with `--view`. Use `--resume` with the original play arguments after an interruption. To find a specific turning point, pass the two individual format folders to `python -m progress.pairs local/reference/2v2-g local/experiment/2v2-g --locate`.

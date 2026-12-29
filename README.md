@@ -56,7 +56,7 @@ python -m phl_brains data --pack 1
 python -m examples.train_pickup --pack 1 --out trained.brain.json
 ```
 
-[Edit a skater](LEAGUE.md) · [160 observations and eight controls](REFERENCE.md) · [Training code](examples/train_pickup.py) · [Public replay release](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/replays-2026-12-v1)
+[Edit a skater](LEAGUE.md) · [160 observations and eight controls](REFERENCE.md) · [Train a 1v1 puck retriever](examples/retrieval/README.md) · [Train a replay entry](examples/train_pickup.py) · [Public replay release](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/replays-2026-12-v1)
 
 The checkout has 576 short approaches and 72 longer plays from 12 PHL Elite games. The separate release has 150 full games in packs of ten. Use packs 1–12 for training, 13 for development and 14–15 for public testing.
 
