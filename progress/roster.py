@@ -12,6 +12,7 @@ ROSTER = {
     "Stride": "examples/stride.brain.json",
     "Glide": "examples/glide.brain.json",
     "Gather": "examples/gather.brain.json",
+    "Route": "examples/route.brain.json",
 }
 
 
