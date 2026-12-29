@@ -49,7 +49,7 @@ The [split manifest](rink.csv) identifies the start, the candidate’s color, bo
 
 ## Team play and an extra 1v1 comparison
 
-The [second release](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/ctu-lines-v1) adds **84 shifts** across seven packs. Use it to see what happens to the same opening with a different forward, including skating and shooting by house teammates. [Split by start](lines.csv). As above, use only D01–D04 to fit. D05 and D06 go together with their color swaps in the check set. The extra recordings use the same six starts.
+The [second release](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/ctu-lines-v1) adds **96 shifts** across eight packs. Use it to see what happens to the same opening with a different forward, including skating and shooting by house teammates. [Split by start](lines.csv). As above, use only D01–D04 to fit. D05 and D06 go together with their color swaps in the check set. The extra recordings use the same six starts.
 
 ```sh
 python -m examples.rink lines-full s5-dev --fetch --audit
@@ -62,12 +62,13 @@ python -m examples.mouse lines --rollout
 | team-2v2-g | 2v2 with goalies | Edge | Rush | 31,543 |
 | stride-2v2 | 2v2 with goalies | Stride | Rush | 31,543 |
 | lines-rush | 2v2 with goalies | Gather Lines | Rush | 34,217 |
+| cradle-lines | 2v2 with goalies | Cradle Lines | Rush | 34,217 |
 | s5-dev | 5v5 | Edge | Rush | 34,736 |
 | stride-dev | 5v5 | Stride | Rush | 34,736 |
 | lines-full | 5v5 | Gather Lines | Rush | 36,000 |
 | cradle-gather | 1v1 with goalies | Cradle | Gather | 36,000 |
 
-The group called `all` keeps the original nine packs for existing scripts. The group called `lines` downloads 287,715,558 bytes with 238,775 physics ticks. To iterate across both from Python, use `for name in rink.MATCHES` after `from examples import rink`. Check the leg’s `roles` array before counting players or assigning teammates. Slot 0 is red’s custom forward and 5 is blue’s. The contender swaps color each leg. There are no T-series test shifts in these training packs.
+The group called `all` keeps the original nine packs for existing scripts. The group called `lines` downloads 321,630,484 bytes with 272,992 physics ticks. To iterate across both from Python, use `for name in rink.MATCHES` after `from examples import rink`. Check the leg’s `roles` array before counting players or assigning teammates. Slot 0 is red’s custom forward and 5 is blue’s. The contender swaps color each leg. There are no T-series test shifts in these training packs.
 
 ## Reproduce mouse and wheel inputs without the engine
 
@@ -76,7 +77,7 @@ python -m examples.mouse gather-1v1 --fetch --rollout
 python -m examples.mouse all --fetch --rollout
 ```
 
-The [decoder](mouse.py) starts with the observed launch aim and roll. It reads only `commands` and `wrists` after that. On all 16 packs (192 shifts, 3,026,958 active player ticks including keepers), these inputs matched all three columns of the 100 Hz report exactly with NumPy 2.3.5 on the recording machine. Without `--rollout`, it restarts each decision from the measured aim. Comparing the two modes can help identify drift. This checks input reconstruction on recordings. Stick motion, player collisions, contact impulses and goals still require a physics model.
+The [decoder](mouse.py) starts with the observed launch aim and roll. It reads only `commands` and `wrists` after that. On all 17 packs (204 shifts, 3,232,260 active player ticks including keepers), these inputs matched all three columns of the 100 Hz report exactly with NumPy 2.3.5 on the recording machine. Without `--rollout`, it restarts each decision from the measured aim. Comparing the two modes can help identify drift. This checks input reconstruction on recordings. Stick motion, player collisions, contact impulses and goals still require a physics model.
 
 ```python
 from examples import rink, mouse

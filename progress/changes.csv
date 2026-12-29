@@ -386,3 +386,23 @@ s5-test,lines-test,,forwardWall,Forward on boards (s / start),0.2144444444444444
 s5-test,lines-test,,forwardNet,Forward on net frame (s / start),0.007777777777777778,0.40555555555555556,0.3977777777777778,,-0.00823529411764706,0.4294117647058823,18,18
 s5-test,lines-test,,forwardHands,fraction,0.71875,0.608696,-0.11005399999999999,,-0.15234500000000006,-0.058033,18,18
 s5-test,lines-test,,forwardPressure,fraction,0.611111,0.625,0.01388900000000004,,-0.038363000000000036,0.08333299999999999,18,18
+lines-rush,cradle-lines,,margin,Goal difference / pair,-0.16666666666666666,-0.16666666666666666,0.0,,0.0,0.0,6,6
+lines-rush,cradle-lines,,free,fraction,0.594057,0.651242,0.05718500000000004,,0.024334999999999996,0.10620200000000002,6,6
+lines-rush,cradle-lines,,unresolved,fraction,0.577594,0.628349,0.050754999999999995,,0.01583000000000001,0.08918999999999999,6,6
+lines-rush,cradle-lines,,control,fraction,0.327813,0.252996,-0.07481700000000002,,-0.109628,-0.031186999999999965,6,6
+lines-rush,cradle-lines,,keptControl,fraction,0.397059,0.323944,-0.07311499999999999,,-0.12816299999999997,-0.04059999999999997,6,6
+lines-rush,cradle-lines,,keptPerMinute,Retained handles / min,6.663419,11.924014,5.2605949999999995,,2.5516829999999997,7.44241,6,6
+lines-rush,cradle-lines,,consistency,fraction,0.666667,0.8,0.13333300000000003,,0.11806799999999995,0.15408299999999997,6,6
+lines-rush,cradle-lines,,passesPerMinute,Completed passes / min,0.350706,0.350706,0.0,,-0.21264100000000002,0.21264100000000002,6,6
+lines-rush,cradle-lines,,targetRate,On target / team-minute,0.0,0.7014057339918753,0.7014057339918753,,0.6000000000000001,0.8505510862246164,6,6
+lines-rush,cradle-lines,,targetShare,fraction,0.0,1.0,1.0,,1.0,1.0,5,6
+lines-rush,cradle-lines,,quality,fraction,,0.25,,,,,0,6
+lines-rush,cradle-lines,,cornerRate,High corners / team-minute,0.0,0.0,0.0,,0.0,0.0,6,6
+lines-rush,cradle-lines,,distanceRate,8+ m on target / team-minute,0.0,0.7014057339918753,0.7014057339918753,,0.6000000000000001,0.8505510862246164,6,6
+lines-rush,cradle-lines,,allowed,Opposing targets / minute,0.35070286699593767,0.5260543004939064,0.17535143349796878,,0.0,0.42527554311230825,6,6
+lines-rush,cradle-lines,,forwardTime,Forward seconds in control / start,13.818333333333333,8.313333333333334,-5.504999999999999,,-7.314,-3.7159999999999993,6,6
+lines-rush,cradle-lines,,forwardMoving,Forward moving in control (s / start),12.241666666666667,7.653333333333333,-4.588333333333334,,-6.030000000000001,-2.7479999999999993,6,6
+lines-rush,cradle-lines,,forwardWall,Forward on boards (s / start),4.198333333333333,0.5083333333333333,-3.69,,-4.5920000000000005,-2.166,6,6
+lines-rush,cradle-lines,,forwardNet,Forward on net frame (s / start),0.0,0.15,0.15,,0.0,0.18,6,6
+lines-rush,cradle-lines,,forwardHands,fraction,0.448276,0.756757,0.308481,,0.27675700000000003,0.32818600000000003,6,6
+lines-rush,cradle-lines,,forwardPressure,fraction,0.461538,0.818182,0.35664399999999996,,0.27272699999999994,0.458333,6,6

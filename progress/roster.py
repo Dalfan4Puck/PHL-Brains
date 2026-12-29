@@ -19,6 +19,7 @@ ROSTER = {
     "Patient": "examples/patient.brain.json",
     "Gather Lines": "examples/gather-lines.brain.json",
     "Cradle": "examples/cradle.brain.json",
+    "Cradle Lines": "examples/cradle-lines.brain.json",
 }
 
 

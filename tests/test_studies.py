@@ -66,7 +66,7 @@ class StudiesTest(TestCase):
         self.assertEqual((sum(g > 0 for g in games), sum(g < 0 for g in games), len(games)), (5, 1, 9))
 
     def test_cradle_lines(self):
-        for r in load("cradle_lines").values():
+        for r in load("cradle_lines")["runs"].values():
             self.has("cradle_lines", "| {} | {:.0f}% [{:.0f}, {:.0f}] | {:.1f} | {:.1f} | {}, {} |".format(
                 "{:.1f} [{:.1f}, {:.1f}]".format(*r["metres_per_second_held"]).replace("-", "−"), *r["share"], r["his"][0],
                 r["mates"][0], r["shots"], r["against"]))

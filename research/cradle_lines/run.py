@@ -13,7 +13,7 @@ import numpy as np
 from research.up_ice.run import HZ, RUNS, carries, shifts
 
 HERE = Path(__file__).resolve().parent
-PUBLISHED = {"team-2v2-g": "Edge", "lines-rush": "Gather Lines", "s5-dev": "Edge", "lines-full": "Gather Lines"}
+PUBLISHED = {"team-2v2-g": "Edge", "lines-rush": "Gather Lines", "cradle-lines": "Cradle Lines", "s5-dev": "Edge", "lines-full": "Gather Lines"}
 DRAWS = 4000
 
 
@@ -42,14 +42,19 @@ def rows(path):
     return out
 
 
-def summary(shifts_of_run):
-    """The numbers of the run, with 95% intervals from redrawing whole starts."""
+def by_start(shifts_of_run):
+    """The sums of each start, and those of redrawn whole starts. The first row is the run itself."""
     starts = sorted({s for s, _ in shifts_of_run})
     each = np.array([np.sum([v for s, v in shifts_of_run if s == name], 0) for name in starts])
     draw = each[np.random.default_rng(0).integers(len(each), size=(DRAWS, len(each)))].sum(1)
+    return starts, each, np.concatenate([each.sum(0)[None], draw])
+
+
+def summary(shifts_of_run):
+    """The numbers of the run, with 95% intervals from redrawing whole starts."""
+    starts, each, both = by_start(shifts_of_run)
 
     def cell(top, bottom, k=1.0):
-        both = np.concatenate([each.sum(0)[None], draw])
         a, b = both[:, top].sum(1), both[:, bottom].sum(1)
         v = k * a / np.maximum(b, 1e-9)
         return [round(float(w), 2) for w in (v[0], *np.quantile(v[1:], (.025, .975)))]
@@ -58,6 +63,18 @@ def summary(shifts_of_run):
                 his_metres_per_second_held=cell([6], [5]), share=cell([0, 1], [0, 1, 2], 100),
                 control=cell([0, 1], [9], 60), his=cell([0], [9], 60), mates=cell([1], [9], 60), rivals=cell([2], [9], 60),
                 shots=int(each[:, 7].sum()), against=int(each[:, 8].sum()))
+
+
+def change(new, old):
+    """The first run minus the second on the same starts, with 95% intervals from redrawing whole starts."""
+    (starts, _, a), (same, _, b) = by_start(new), by_start(old)
+    assert starts == same
+
+    def cell(top, bottom, k=1.0):
+        v = np.subtract(*(k * x[:, top].sum(1) / np.maximum(x[:, bottom].sum(1), 1e-9) for x in (a, b)))
+        return [round(float(w), 2) for w in (v[0], *np.quantile(v[1:], (.025, .975)))]
+
+    return dict(metres_per_second_held=cell([4], [3]), share=cell([0, 1], [0, 1, 2], 100), control=cell([0, 1], [9], 60))
 
 
 def show(name, r):
@@ -75,9 +92,13 @@ def main():
             show(Path(path).name, summary(rows(path)))
         return
     report = {name: dict(forward=forward, **summary(rows(RUNS / name))) for name, forward in PUBLISHED.items()}
-    (HERE / "results.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+    ours = rows(RUNS / "cradle-lines")
+    changes = {PUBLISHED[name]: change(ours, rows(RUNS / name)) for name in ("lines-rush", "team-2v2-g")}
+    (HERE / "results.json").write_text(json.dumps(dict(runs=report, cradle_lines_minus=changes), indent=1) + "\n", encoding="utf-8")
     for name, r in report.items():
         show(f"{r['forward']}, {name}", r)
+    for name, r in changes.items():
+        print(f"Cradle Lines minus {name}, 2v2:", {k: "{:+.1f} [{:+.1f}, {:+.1f}]".format(*v) for k, v in r.items()})
 
 
 if __name__ == "__main__":

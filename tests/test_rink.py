@@ -28,8 +28,8 @@ class RinkTapes(unittest.TestCase):
         data = list(csv.DictReader(rows.splitlines()))
         self.assertFalse(set(rink.LINES) & set(rink.PACKS))
         self.assertEqual(set(rink.LINES) | set(rink.PACKS), set(rink.MATCHES))
-        self.assertEqual(len(data), 84)
-        self.assertEqual(sum(rink.spec(name)[2] for name in rink.LINES), 238775)
+        self.assertEqual(len(data), 96)
+        self.assertEqual(sum(rink.spec(name)[2] for name in rink.LINES), 272992)
         for row in data:
             self.assertEqual(row["check"], str(int(row["start"] in ("D05", "D06"))))
             self.assertEqual(row[row["candidate"]], rink.MATCHES[row["pack"]][0])
