@@ -2,7 +2,7 @@
 
 **Touch** reads the puck, blade, body and skating request 30 times a second. A network imitates a human carry. A second network checks whether a slight change of pitch or yaw would make contact in the next 30 or 40 ms. After a likely touch, the first network gets six decisions to finish the movement.
 
-[Results and two contrasting plays](../../research/turns/README.md) · [Controls](../../REFERENCE.md) · [Pulse and the shooter](../pulse/README.md)
+[Train both models on CUDA](TRAIN.md) · [Results and two contrasting plays](../../research/turns/README.md) · [Controls](../../REFERENCE.md) · [Pulse and the shooter](../pulse/README.md)
 
 ## Try it without the game
 
