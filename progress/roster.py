@@ -28,4 +28,7 @@ def digest_of(player):
 
 
 def labels():
-    return {digest_of(player): name for name, player in ROSTER.items()}
+    names = {digest_of(player): name for name, player in ROSTER.items()}
+    # Experimental player in examples.release.duels, outside the v1 entry format.
+    names["2c3297905b6df697062c0b331f1c186a3a8d4c45054b89e8fdfe44162c868681"] = "Film"
+    return names

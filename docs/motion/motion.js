@@ -64,6 +64,19 @@ function surface(j) {
       const net=(x,y)=>world(x,sign*y);
       curve(g,[net(-1720,40259),net(-1720,41800),net(1720,41800),net(1720,40259)],"#bd2145",6);
     }
+    // Instantaneous scoring aperture at the measured puck. No prediction,
+    // goalie model, reconstructed input or future frame is needed.
+    const attack=c.player<5?1:-1;
+    const [px,,pz]=c.puck[k];
+    const depth=40259.24-attack*pz, half=1719.1;
+    const angle=Math.atan2(2*half*depth,depth*depth+px*px-half*half)*180/Math.PI;
+    if(depth>0 && depth<=30000) {
+      const left=world(-half,40259.24*attack),right=world(half,40259.24*attack);
+      g.beginPath();g.moveTo(...puck);g.lineTo(...left);g.lineTo(...right);g.closePath();
+      g.fillStyle="rgba(24,152,142,.10)";g.fill();
+      curve(g,[left,puck,right],"#88bcb6",2,[8,6]);
+      tag(g,"Goal angle  "+angle.toFixed(1)+"°",24,76,"#10736b");
+    }
     const way=[world(who[0],who[1]),world(who[0]+pin[2]*1.25,who[1]+pin[3]*1.25)];
     curve(g,way,palette.ink,5);
     tag(g,"ATTACK  ↑",24,42);
@@ -111,7 +124,7 @@ function surface(j) {
     tag(g,"Puck  "+h.toFixed(2)+" m",24,ice?574:110,palette.puck);
   }
 }
-function isShot(){return kind==="aim"||kind==="wide";}
+function isShot(){return kind==="aim"||kind==="wide"||kind==="power";}
 function stop() {cancelAnimationFrame(animation);animation=0;$("play").textContent="Play";}
 function paint(t) {
   tick=Math.max(first,Math.min(last,t));
@@ -199,6 +212,7 @@ function selectClip(name){
     quiet:"These are the shortest blade paths at speed in space, or across all full seconds if the sample has no such carries.",
     across:"These are selected examples at speed in space. A return takes priority, then a wide exchange. The table below shows how often they happen.",
     aim:"A shot with a projected flight on target. Each sample prefers high or wide placement, then a release near 12 m. The zero frame is the estimated launch.",
+    power:"Fastest estimated on-target release with at least 0.8 seconds of lead-in. A high point from each recording. A save still counts as on target.",
     wide:"Releases without a confirmed target. A miss, a block or incomplete tracking can all count here. The zero frame is the estimated launch."
   };
   $("explain").textContent=lines[kind]+" "+current.note;
