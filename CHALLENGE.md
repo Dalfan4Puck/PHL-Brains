@@ -47,7 +47,7 @@ Nobody owns a question. Say in [the room](https://github.com/Dalfan4Puck/PHL-Bra
 | Do Edge and Rush beat a house player who is left alone? | Yes | `--against house` is published for both, on development starts |
 | Can a forward who wins pucks also carry them up the ice? | Yes | With teammates on the ice, he is first as often as Gather Lines and gets the puck 2 metres closer to the net for every second he has it. [Edge gets 3 in 5v5, Gather Lines nothing, Cradle 2 in 1v1, people 3.7](research/up_ice/README.md). [Cradle Lines](research/cradle_lines/README.md) got 1.7 in 2v2 and 1.5 in 5v5, once each. His team in 5v5 did not |
 | Can you read who touches a hard pass or shot next? | No | More than [57.8% right](benchmarks/reads-v1/README.md) on pack 13, in most of its ten games |
-| Can a brain tell when to change its swing? | NumPy | A rule small enough for a brain puts clearly more than [141 of 327 check shots](examples/STRIKES.md) on target. [Simulating the swing](research/shot_choice/README.md) gets 160, but it is too big |
+| Can a brain tell when to change its swing? | NumPy | A rule small enough for a brain scores clearly more goals from the [327 check shots](examples/STRIKES.md) than the original swing, which scores 255. [Simulating the swing](research/shot_choice/README.md) gets 252 |
 | Which shots and passes does the tracker still get wrong? | NumPy | A new rule beats [today's 83% and 47%](research/labels/README.md) on games it was not tuned on |
 
 ## Pick a hockey problem

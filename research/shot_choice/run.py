@@ -1,6 +1,7 @@
-"""Pick one of 16 wrist choices by simulating the blade and the puck, then compare with what the game did.
+"""Pick one of 16 wrist choices by simulating the blade and the puck, then compare with an early look at the shot.
 
-Only NumPy. Takes about a minute: python -m research.shot_choice.run
+The early look is where the puck flies 0.03 s after the strongest push. It can still be on the blade then, so goals.py
+counts what really goes in. Only NumPy. Takes about ten seconds: python -m research.shot_choice.run
 Add --other to repeat other versions of the simulation on the fit games.
 """
 from math import erf, pi
@@ -27,6 +28,7 @@ FUTURES = [(yaw, pitch) for yaw in (12, 20, 28) for pitch in (-4, 4)]
 COUNT = 4, 3, 3, 4, 3, 3, 4             # physics steps per decision
 LATE = 1                                # a new aim is felt this many steps later
 WAY = 1                                 # -1 turns the 16 choices the wrong way round, as a control
+LAST = False                            # True reads the simulated puck after the last push, not the hardest. For goals.py
 # How a stick follows its aim and how a puck leaves the blade. Fitted earlier on examples/stick, never on these shots.
 M = dict(
     # top hand and lean, in metres and radians
@@ -151,7 +153,7 @@ def touch(x, v, w, blade, axes, move):
 
 
 def roll(s, aims):
-    """Play all steps. Returns the step of the hardest push and the puck three steps later."""
+    """Play all steps. Returns the step of the hardest push and the puck three steps after it, or after the last push."""
     h, body, x, v = s["h"], s["body"], s["puck"], s["puck_v"]
     lean = tilt(body)
     hand = top_hand(lean, h)
@@ -184,7 +186,7 @@ def roll(s, aims):
         pushes.append(push), xs.append(x), vs.append(v)
     pushes, i = np.array(pushes), np.arange(len(h))
     k = pushes.argmax(0)
-    end = np.minimum(k + 3, TICKS - 1)
+    end = np.minimum((TICKS - 1 - (pushes[::-1] > .02).argmax(0) if LAST else k) + 3, TICKS - 1)
     return np.where(pushes.max(0) > .02, k + 1, -100), np.array(xs)[end, i], np.array(vs)[end, i]
 
 
@@ -407,37 +409,44 @@ def draft(obs):
     return np.array(arm)
 
 
+def choosers(obs, events, actions, value, fold=None):
+    """The swing of every chooser at every start. With folds also of those that learn, each from the other folds only."""
+    gain, fixed = value - value[:, :1], lambda k: np.full(len(obs), k)
+    rows = {"Original": fixed(0), "Hold the main aim": fixed(8), "Always 5 degrees less": fixed(2),
+            "Simulated swing": with_doubt(gain)}
+    if fold is None:
+        return rows
+    worth = outcomes(events)["value"]
+    real = worth - worth[:, :1]
+    only = np.full_like(gain, -9.)
+    only[:, [2, 14]] = gain[:, [2, 14]]
+    extra = np.stack([gain, *(np.broadcast_to(v, gain.shape) for v in
+                              (np.arange(16) > 0, actions[:, 0], actions[:, 1], actions[:, 0]**2.))], -1)
+    extra = extra/np.abs(extra).max((0, 1))
+
+    def on_top(a, b):
+        w = ridge(extra[a, 1:].reshape(-1, 5), real[a, 1:].ravel(), 1e-4)
+        return with_doubt(extra[b] @ w, 0)
+
+    return rows | {"Simulated swing, 5 degrees more or less only": with_doubt(only),
+                   "The same, squeezed into a brain file": draft(obs),
+                   "Simulated swing, any promise": with_doubt(gain, 0),
+                   "Simulation corrected on other games": by_fold(fold, on_top),
+                   "Ridge of the example, other games": by_fold(fold, lambda a, b: strikes.fit(obs[a], events[a])(obs[b])),
+                   "The same formula, retuned": by_fold(fold, lambda a, b: tuned(obs, real, a, b)),
+                   "Best fixed arm of other games": by_fold(fold, lambda a, b: worth[a].mean(0).argmax())}
+
+
 def study(d, keep, actions, learn=True):
     d = {k: d[k][keep] for k in ("groups", "obs", "events")}
     game, obs, events = d["groups"][:, 0], d["obs"], d["events"]
     out = outcomes(events)
     sim = simulate(obs, actions)
     arm, value = choose(sim)
-    n, fixed = len(obs), lambda k: np.full(len(obs), k)
-    rows = {"Original": fixed(0), "Hold the main aim": fixed(8), "Always 5 degrees less": fixed(2),
-            "Simulated swing": arm}
-    report = dict(starts=n, games=len(np.unique(game)))
+    rows = choosers(obs, events, actions, value, folds(game) if learn else None)
+    report = dict(starts=len(obs), games=len(np.unique(game)))
     if learn:
-        fold, gain = folds(game), value - value[:, :1]
-        only = np.full_like(gain, -9.)
-        only[:, [2, 14]] = gain[:, [2, 14]]
-        real = out["value"] - out["value"][:, :1]
-        extra = np.stack([gain, *(np.broadcast_to(v, gain.shape) for v in
-                                  (np.arange(16) > 0, actions[:, 0], actions[:, 1], actions[:, 0]**2.))], -1)
-        extra = extra/np.abs(extra).max((0, 1))
-
-        def on_top(a, b):
-            w = ridge(extra[a, 1:].reshape(-1, 5), real[a, 1:].ravel(), 1e-4)
-            return with_doubt(extra[b] @ w, 0)
-
-        rows |= {"Simulated swing, 5 degrees more or less only": with_doubt(only),
-                 "The same, squeezed into a brain file": draft(obs),
-                 "Simulated swing, any promise": with_doubt(gain, 0),
-                 "Simulation corrected on other games": by_fold(fold, on_top),
-                 "Ridge of the example, other games": by_fold(fold, lambda a, b: strikes.fit(obs[a], events[a])(obs[b])),
-                 "The same formula, retuned": by_fold(fold, lambda a, b: tuned(obs, real, a, b)),
-                 "Best fixed arm of other games": by_fold(fold, lambda a, b: out["value"][a].mean(0).argmax()),
-                 "Hindsight: what the arms next to it did": neighbours(out["value"], actions).argmax(1),
+        rows |= {"Hindsight: what the arms next to it did": neighbours(out["value"], actions).argmax(1),
                  "Hindsight: best of 16": out["value"].argmax(1)}
         report |= dict(headroom=headroom(d, out),
                        physics=physics(sim, events, obs[:, strikes.INPUT.index("goal.distance")]),
@@ -474,14 +483,20 @@ OTHERS = {
     "less grip": dict(M={**M, "grip": .2}), "control: choices the wrong way round": dict(WAY=-1)}
 
 
+def varied(change, obs, actions):
+    """Choose with one part of the simulation changed."""
+    old = {k: globals()[k] for k in change}
+    globals().update(change)
+    arm, value = choose(simulate(obs, actions))
+    globals().update(old)
+    return arm, value
+
+
 def others(d, keep):
     """The same choice with one part of the simulation changed. Fit games only."""
     game, out, rows = d["groups"][keep, 0], outcomes(d["events"][keep]), {}
     for name, change in OTHERS.items():
-        old = {k: globals()[k] for k in change}
-        globals().update(change)
-        arm, value = choose(simulate(d["obs"][keep], d["actions"]))
-        globals().update(old)
+        arm, value = varied(change, d["obs"][keep], d["actions"])
         r = judge(arm, out, game)
         rows[name] = dict(rank_agreement=rank(value, out["value"]), changed=r["changed"], on=r["against_original"]["on"])
         print(f"{name:38}", rows[name], flush=True)

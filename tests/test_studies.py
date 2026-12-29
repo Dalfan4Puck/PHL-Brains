@@ -9,8 +9,13 @@ ROOT = Path(__file__).resolve().parents[1]
 RESEARCH = ROOT / "research"
 
 
-def load(study):
-    return json.loads((RESEARCH / study / "results.json").read_text(encoding="utf-8"))
+def load(study, file="results"):
+    return json.loads((RESEARCH / study / f"{file}.json").read_text(encoding="utf-8"))
+
+
+def whole(v):
+    """A change in whole numbers, with a real minus sign and a plain zero."""
+    return f"{round(v):+}".replace("-", "−") if round(v) else "0"
 
 
 def points(cell, digits=1):
@@ -65,6 +70,92 @@ class StudiesTest(TestCase):
                      f"{after['counts']['on']} of {r['starts']:,}", f"instead of {before['counts']['on']}")
         games = [v["after"] - v["before"] for v in study["check"]["by_game"].values()]
         self.assertEqual((sum(g > 0 for g in games), sum(g < 0 for g in games), len(games)), (5, 1, 9))
+
+    def test_shot_choice_goals(self):
+        """The table of real goals, what the page says about it, and the other pages that quote it."""
+        found, study = load("shot_choice", "goals"), load("shot_choice")
+        rows = found["choosers"]
+        first, mine, brain = (rows[k] for k in ("Original", "Simulated swing", "The same, squeezed into a brain file"))
+        change = lambda r: "{}, {} [{}, {}]".format(r["count"], *map(whole, r["against_original"]))
+        for words, name in {"Simulated swing": "Simulated swing",
+                            "Simulated swing, even for a small promise": "Simulated swing, any promise",
+                            "Only 5 degrees more or less swing": "Simulated swing, 5 degrees more or less only",
+                            "The copy in a brain file": "The same, squeezed into a brain file",
+                            "Simulation, corrected on other games": "Simulation corrected on other games",
+                            "Learned formula of the example": "Ridge of the example, other games",
+                            "The same formula, retuned": "The same formula, retuned",
+                            "Always 5 degrees less": "Always 5 degrees less",
+                            "Always 5 degrees more": "Always 5 degrees more",
+                            "Always the main aim, with a jump": "Hold the main aim"}.items():
+            r = rows[name]
+            self.has("shot_choice", "| {} | {} | {} | {gained} / {lost} | {} / {} / {} | {} |".format(
+                words, r["changed"], change(r["goals"]), *r["goals"]["games"], change(r["hard"]), **r["goals"]))
+        for name, r in study["check"]["policies"].items():      # the same picks as in run.py
+            early = rows[name]["early"]
+            self.assertEqual((early["count"], early["gained"], early["lost"]), (r["counts"]["on"], r["gained"], r["lost"]), name)
+
+        starts, goals, hard = found["starts"], first["goals"]["count"], first["hard"]["count"]
+        some, every, most = found["some_swing_scores"], found["every_swing_scores"], found["by_promise"]["over 0.4"]
+        few = rows["Simulated swing, 5 degrees more or less only"]["placed"]
+        versions = {k: r["goals"]["count"] for k, r in found["other_versions"].items() if k != "as chosen"}
+        control = versions.pop("control: choices the wrong way round")
+        self.assertEqual((len(versions), rows["Always 5 degrees more"]["hard"]["games"]), (11, [0, 0, 9]))
+        self.assertEqual((brain["goals"]["gained"], brain["goals"]["lost"], found["without_an_end"]), (1, 1, 0))
+        self.has("shot_choice", f"| Original | 0 | {goals} | | | {hard} |", f"already scores {goals} times",
+                 "scores from {} of {} moments and the original from {} ({}, interval {} to {})".format(
+                     mine["goals"]["count"], starts, goals, *map(whole, mine["goals"]["against_original"])),
+                 "wins {gained} goals and loses {lost}. Hard goals".format(**mine["goals"]),
+                 f"hardly change, {mine['hard']['count']} instead of {hard}",
+                 "the original scores {:.0f} of {} and the new swing {:.0f}".format(
+                     most["before"] * most["starts"], most["starts"], most["after"] * most["starts"]),
+                 f"score {min(versions.values())} to {max(versions.values())}, and a control", f"wrong way round scores {control}",
+                 *(f"gives {rows[k]['hard']['count']} hard goals instead of {hard}" for k in ("Always 5 degrees more", "Hold the main aim")),
+                 f"In {some} moments at least one", f"could win only {some - goals} more",
+                 f"In {every} moments all 16 go in, and in {starts - some} none. A change drawn at random scores {found['any_change']:.0f}",
+                 f"{few['count']} goals land in the outer or upper third of the net instead of {first['placed']['count']}",
+                 "({} [{}, {}])".format(*map(whole, few["against_original"])),
+                 f"it changes {brain['changed']} of the {starts} swings, wins one goal and loses one",
+                 "gives about {} to {}".format(*map(whole, mine["goals"]["wide_interval"])))
+        hold, more, less, ridge = (rows[k]["goals"]["count"] for k in (
+            "Hold the main aim", "Always 5 degrees more", "Always 5 degrees less", "Ridge of the example, other games"))
+        for page, words in (
+                ("research/README.md", f"scores from {mine['goals']['count']} of {starts} check moments and the original swing from {goals}"),
+                ("CHALLENGE.md", f"which scores {goals}. [Simulating the swing](research/shot_choice/README.md) gets {mine['goals']['count']}"),
+                ("examples/STRIKES.md", f"scores from {goals} of these {starts} starts"),
+                ("examples/STRIKES.md", f"hold {hold}, +5° {more}, −5° {less}, ridge {ridge}")):
+            self.assertIn(words, (ROOT / page).read_text(encoding="utf-8"), page)
+
+    def test_shot_choice_early_look(self):
+        """Why the early look was wrong, and what we tried once the goals were known."""
+        found = load("shot_choice", "goals")
+        first, best, agree = found["choosers"]["Original"], found["best_of_16_by_the_early_look"], found["rank_agreement"]
+        early, seemed = found["choosers"]["Simulated swing"]["early"], found["shots_it_seemed_to"]["gain"]
+        for r in found["touch"]:
+            a, b = r["ticks"]
+            when = f"{a / 100:.2f} s or more" if b == 99 else f"{a / 100:.2f} to {(b - 1) / 100:.2f} s".replace("0.00 ", "0 ")
+            places = (f"{round(r[k], 1) + 0.0:.1f}".replace("-", "−") for k in ("early_place", "place"))
+            self.has("shot_choice", "| {} | {:,} | {:.0%} | {:.0%} | {} m | {} m |".format(when, r["swings"], r["early"], r["goals"], *places))
+        after = {k: r["goals"]["count"] for k, r in found["tried_after_the_look"].items()}
+        self.assertEqual((len(after), max(after.values())), (6, first["goals"]["count"]))       # six tries, and none is better
+        self.has("shot_choice", f"The gain of {early['gained'] - early['lost']} shots",
+                 "calls {early:,} of the {swings:,} swings on target, and {goals:,} go in. Only {both:,} are the same".format(**found),
+                 f"agree on {found['agree']:.0%} of the swings",
+                 "won {starts} shots. The original swing had scored on {original} of them".format(**seemed),
+                 f"the early look ({agree['early']:.2f}, where 1 is perfect) and not at all with the goals ({agree['goals']:.2f})",
+                 f"gets {best['goals']['count']} goals. More of them are well placed, {best['placed']['count']} instead of {first['placed']['count']}",
+                 f"after its last push: {after['reads the puck after the last push']} goals",
+                 "check games: {}, {} and {}".format(*sorted(n for k, n in after.items() if "taught" in k)),
+                 f"no player can know: {after['knows the rest of the swing']}.",
+                 f"after the last push: {after['knows the rest of the swing, reads after the last push']}.",
+                 f"All {found['swings']:,} have a clear end", f"the same in all but {found['early_look_differs_in_the_replay']}")
+
+    @skipUnless(find_spec("numpy"), "NumPy required")
+    def test_goals_are_compared_game_by_game(self):
+        import numpy as np
+        from research.shot_choice.goals import compare
+        new, old, game = (np.array(v) for v in ([1, 1, 0, 0, 1, 1], [0, 1, 1, 0, 1, 1], [7, 7, 8, 8, 9, 9]))
+        r = compare(new > 0, old > 0, game)
+        self.assertEqual([r[k] for k in ("count", "gained", "lost", "games")], [4, 1, 1, [1, 1, 1]])
 
     def test_approach(self):
         study = load("approach")
