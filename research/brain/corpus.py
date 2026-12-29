@@ -1,7 +1,7 @@
 """The school book: people's games and bots' shifts in the shapes of README.md, and the loader that the training uses.
 
     python -m research.brain.corpus build                 # from nothing to finished lessons in local/lessons
-    python -m research.brain.corpus build --smoke         # tiny lessons from the clips in this checkout, no download
+    python -m research.brain.corpus --smoke               # tiny lessons from the clips in this checkout, no download
 
 It fetches the public recordings, checks their SHA-256 and writes one file for each game of people and for each series of
 bots' shifts. After a stop, type it again: finished files stay. --out FOLDER, --packs FOLDER with packs that are already on
@@ -55,7 +55,7 @@ from pathlib import Path
 import numpy as np
 
 FORMAT, MADE = 1, 3                                     # the layout that the loader reads, and the version of the builder
-FOLDER, PACKS, TAPES = Path("local/lessons"), Path("local/replays"), Path("local")
+FOLDER, TRIAL, PACKS, TAPES = Path("local/lessons"), Path("local/lessons-smoke"), Path("local/replays"), Path("local")
 PEOPLE = tuple(f"G{i:03d}" for i in range(1, 113))      # G113 to G120 stay closed, pack 13 is for checks, 14 and 15 are never opened
 CHECK = (*(f"G{i:03d}" for i in range(85, 90)), "E08")   # never in "train"
 SMOKE = dict(E01="train", E02="train", E08="dev", T01="tape")    # what lies in the checkout: clips of people, one tape
@@ -566,8 +566,8 @@ class Corpus:
 
 def main():
     p = ArgumentParser(description="Make the lessons, or look at them")
-    p.add_argument("do", choices=["build", "show"])
-    p.add_argument("--out", type=Path, default=FOLDER, help="the folder of the lessons")
+    p.add_argument("do", nargs="?", default="build", choices=["build", "show"])
+    p.add_argument("--out", type=Path, help=f"the folder of the lessons. {FOLDER.as_posix()}, or {TRIAL.as_posix()} with --smoke")
     p.add_argument("--packs", type=Path, default=PACKS, help="the folder for the downloaded packs, or where they already lie")
     p.add_argument("--tapes", type=Path, default=TAPES, help="the folder for the downloaded shifts of bots")
     p.add_argument("--only", nargs="*", help="only these files, like G061 stock-4v1")
@@ -575,6 +575,7 @@ def main():
     p.add_argument("--smoke", action="store_true", help="tiny lessons from the clips in the checkout, for a test")
     p.add_argument("--device", default="cpu")
     a = p.parse_args()
+    a.out = a.out or (TRIAL if a.smoke else FOLDER)
     missing, count = [], 0
     if a.do == "build":
         count, missing = build(a.out, a.packs, a.limit_minutes, a.only, a.smoke, a.tapes)
