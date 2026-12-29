@@ -10,6 +10,7 @@
 
 - **A learned skater wins loose pucks.** Gather is a small network that trains on one CPU. In 1v1 it touched the puck first on 104 of 126 approaches. Edge, a rule-based forward, managed 33 of 91 from the same 18 starts. [Watch them side by side](https://dalfan4puck.github.io/PHL-Brains/compare/gather-duel.html?start=T01&side=0) · [How it was built](examples/GATHER.md) · [Train your own](examples/retrieval/README.md)
 - **It gives most of them back.** Half of its carries are over within about half a second, mostly with no rival near the puck. Both skaters put four shots on target.
+- **It can now find its way around the net.** [Route](examples/ROUTE.md) is Gather with a planned path. When the puck lay behind the goal, both Gathers used to push against the cage for 25 seconds. [See the same start before and after](https://dalfan4puck.github.io/PHL-Brains/compare/route-gather.html?start=D06&side=1&jump=1). It has not shown a gain in goals.
 - **It only works alone so far.** With teammates on the ice its network switches off. Nobody has built a forward that makes a full line better.
 
 That is the work now: keep the puck, turn a carry into a good shot, then do it with teammates. [Who is on what](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) · [Milestones](CHALLENGE.md#milestones)

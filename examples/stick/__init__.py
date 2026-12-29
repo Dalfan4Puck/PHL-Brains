@@ -3,8 +3,6 @@
 import hashlib
 from pathlib import Path
 
-import numpy as np
-
 FREE, CONTACT = "free", "contact"
 RANDOM, SWEEP, RECEPTION, HOUSE = range(4)
 STYLES = ("random", "sweep", "reception", "house")
@@ -30,6 +28,8 @@ TABLES = {
 
 def load(kind, folder=None):
     """Use a new folder for your own generated data. Hash-check the public rows."""
+    import numpy as np
+
     if kind not in (FREE, CONTACT):
         raise ValueError("Expected free or contact")
     directory = Path(folder) if folder else Path(__file__).parent
