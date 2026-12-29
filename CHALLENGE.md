@@ -15,7 +15,7 @@ We want real hockey on the way there. Win the puck. Keep it through a turn. Find
 ## Where we are
 
 - **We have a skater worth building on.** Gather, a learned brain, beat Edge on time in control in 17 of 18 starts of 1v1 with goalies. [Results and limits](examples/GATHER.md)
-- **Full lines are open.** Edge's team outscored Rush's 4–1 over 36 shifts of 5v5. But the chances were even. By where the puck and players were, [each team should have scored about 2.2 goals](research/danger/README.md). So today that lead looks like luck. [What a run can show](BENCHMARK.md#what-a-run-can-show)
+- **Full lines are open.** Edge's team outscored Rush's 4–1 over 36 shifts of 5v5. That does not make Edge better. Five goals are too few to tell, and [the chances were about even](research/danger/README.md). [What a run can show](BENCHMARK.md#what-a-run-can-show)
 - **Drills can fool you.** Five brains won our old pickup drill because its stick swings from the wrong side. [What went wrong](research/practice_skater/README.md)
 
 ## Milestones

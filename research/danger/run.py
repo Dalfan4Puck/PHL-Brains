@@ -411,7 +411,8 @@ def main():
     report["games_with_60_percent_of_danger"] = on_top(s, m, goals)
     needs = {k: shifts_needed(s, v) for k, v in measures.items()}
     report["measures"] = {k: dict(shifts={kind: span(f, s.games) for kind, f in needs[k].items()}, **links(s, v),
-                                  lead_worth=worth(s, v, goals), same_teams=same_teams(s, v)) for k, v in measures.items()}
+                                  lead_worth=worth(s, v, goals), same_teams=same_teams(s, v))
+                          for k, v in measures.items()}
     report["best_possible_link"] = best_link(s, report["measures"]["Danger"]["same_teams"]["points"][0])
     report["times_fewer_shifts_than_goals"] = {
         kind: span(lambda i: needs["Goals"][kind](i) / f(i), s.games) for kind, f in needs["Danger"].items()}
@@ -466,8 +467,8 @@ def show(r):
     print("\nDanger said, what happened, share of all danger")
     for v in r["calibration"]:
         print(f"  {v['said']:7.2%}  {cell(v['happened'], '.2%'):<24}{v['holds']:.0%}")
-    print(f"\n{'Measure':<27}{'Steady shifts':<22}{'Game-like shifts':<22}{'Usual human gap':<20}{'Worth of a lead':<20}"
-          f"{'Other stretches':<21}Earlier stretches")
+    print(f"\n{'Measure':<27}{'Steady shifts':<22}{'Game-like shifts':<22}{'Usual human gap':<20}"
+          f"{'Worth of a lead':<20}{'Other stretches':<21}Earlier stretches")
     for k, v in r["measures"].items():
         usual = ["-" if n is None else f"{n:,.0f}" for n in v["same_teams"]["shifts"]]
         print(f"{k:<27}{cell(v['shifts']['steady'], ',.0f'):<22}{cell(v['shifts']['game_like'], ',.0f'):<22}"
@@ -478,7 +479,8 @@ def show(r):
         print(f"{k:<44}{cell(v['goals'], '+.2f'):<23}{cell(v['danger'], '+.2f'):<23}{cell(v['zone'], '+.2f')}")
     for k in ("explained_without_the_last_second", "goals_per_danger", "games_with_60_percent_of_danger",
               "best_possible_link", "look_ahead", "times_fewer_shifts_than_goals",
-              "smallest_split_in_a_direct_match", "simulated", "film_rounding", "puck_parked_for_30_s", "match", "development"):
+              "smallest_split_in_a_direct_match", "simulated", "film_rounding", "puck_parked_for_30_s", "match",
+              "development"):
         print(f"\n{k}: {json.dumps(r[k])}")
 
 
