@@ -318,7 +318,7 @@ def exam(g):
 
 # ---------------------------------------------------------------- the test set for a rink: every pass that was tried in the game
 
-EARLY, AFTER = 15, 33                               # decisions before the puck leaves, and after it
+EARLY, AFTER = 15, 75                               # decisions before the puck leaves, and after it
 PACKS = [f"stock-{k}" for k in ("1v1", "2v1", "2v2", "3v1", "3v2", "3v3", "4v1", "4v2", "4v3", "5v5")] + [f"link-{k}" for k in ("pair", "team", "lanes", "feet", "switch")]
 
 
@@ -339,7 +339,7 @@ def recorded(pack, folder, fetch=False):
 
 
 def testset(folder, packs=PACKS, fetch=False):
-    """Every pass that was tried in these shifts, arrived or not. P cases of T + 1 = 49 moments: puck, body, flag and roles, hand, the arrays three decisions
+    """Every pass that was tried in these shifts, arrived or not. P cases of T + 1 = 91 moments: puck, body, flag and roles, hand, the arrays three decisions
     before the first moment (puck3, body3, flag3), and for T decisions commands (P, T, 10, 12: the eight controls, two pads, two dashes) and jump (P, T, 10: the
     wrists go to their aim at once and do not slide). Then long, how many decisions are real, release, giver, mate, next (who touched it next, -1: nobody), arrived
     and what find() says about the pass. Every case begins at a multiple of three decisions, so the 10 ms steps fall as in the game."""
@@ -369,24 +369,28 @@ def grade(rink, cases):
     seats, n = [0, 1, 2, 3, 5, 6, 7, 8], len(cases["long"])
     rink.reset(np.arange(n), {k: cases[k] if k in ("roles", "hand", "puck3", "body3", "flag3") else cases[k][:, 0] for k in ("puck", "body", "flag", "hand", "roles", "puck3", "body3", "flag3")})
     puck, body = [number(rink.puck)], [number(rink.body)]
+    same = (lambda x: x) if isinstance(rink.puck, np.ndarray) else rink.puck.new_tensor            # arrays or tensors, like the rink
     for t in range(cases["commands"].shape[1]):
         u = cases["commands"][:, t]
-        rink.step(u[:, seats, :8].reshape(n, 2, 4, 8), goalies=u[:, [4, 9]], jump=cases["jump"][:, t])
+        rink.step(u[:, seats, :8].reshape(n, 2, 4, 8), goalies=u[:, [4, 9]], jump=same(cases["jump"][:, t]) > 0)
         puck.append(number(rink.puck))
         body.append(number(rink.body))
     return compare(cases, np.stack(puck, 1), np.stack(body, 1))
 
 
 def compare(cases, puck, body):
-    """Game and rink side by side on the same passes. puck and body: the films of the rink, P, T + 1, ..."""
+    """Game and rink side by side on the same passes. puck and body: the films of the rink, P, T + 1, ... The mate skates and holds his stick as recorded,
+    he does not see that the puck comes another way in the rink. So even a good rink has fewer arrivals here. What has to be right is the
+    middle of the speed (1) and of the direction (0): a rink that is wrong there teaches a wrong pass."""
     n, k = len(cases["long"]), np.arange(len(cases["long"]))
     game, rink = (np.array([reached(p[p_][:cases["long"][p_] + 1], b[p_][:cases["long"][p_] + 1], cases["roles"][p_], cases["giver"][p_], cases["release"][p_]) for p_ in range(n)]) == cases["mate"]
                   for p, b in ((cases["puck"], cases["body"]), (puck, body)))
     left = np.minimum(cases["release"] + 2, cases["long"])
     v, u = (p[k, left][:, [3, 5]].astype(float) for p in (cases["puck"], puck))
-    speeds = np.linalg.norm(v, axis=1), np.linalg.norm(u, axis=1)
+    fast, now = np.linalg.norm(v, axis=1), np.linalg.norm(u, axis=1)
+    turned = np.degrees(np.arctan2(v[:, 1] * u[:, 0] - v[:, 0] * u[:, 1], (v * u).sum(1))) * cases["hand"][k, cases["giver"]]
     out = dict(passes=n, arrive_in_the_game=float(game.mean()), arrive_in_the_rink=float(rink.mean()), same_answer=float((game == rink).mean()), arrive_in_both=float((game & rink).sum() / max(game.sum(), 1)),
-               speed_off=float(np.median(abs(speeds[0] - speeds[1]))), degrees_off=float(np.median(np.degrees(np.arccos(np.clip((v * u).sum(1) / np.maximum(speeds[0] * speeds[1], 1e-6), -1, 1))))))
+               speed_of_the_games=np.quantile(now / fast, (.1, .5, .9)).tolist(), degrees_to_the_side_of_his_stick=np.quantile(turned, (.1, .5, .9)).tolist(), degrees_off=float(np.median(abs(turned))))
     for wait in (10, 20, 30):
         t = cases["release"] + wait
         ok = (t <= cases["long"]) & ((cases["caught"] < 0) | (cases["caught"] - cases["sample"] >= wait))

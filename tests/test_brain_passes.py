@@ -117,7 +117,7 @@ class PassesTest(TestCase):
                 self.puck, self.body = (np.stack([x[self.t]] * 2) for x in self.film)
 
         same, wrong = passes.grade(Tape(0), cases), passes.grade(Tape(3), cases)
-        self.assertEqual((same["passes"], same["arrive_in_the_game"], same["arrive_in_the_rink"], same["same_answer"], same["speed_off"]), (2, 1, 1, 1, 0))
+        self.assertEqual((same["passes"], same["arrive_in_the_game"], same["arrive_in_the_rink"], same["same_answer"], same["speed_of_the_games"]), (2, 1, 1, 1, [1, 1, 1]))
         self.assertEqual((wrong["arrive_in_the_rink"], wrong["arrive_in_both"]), (0, 0))
         self.assertAlmostEqual(wrong["after 0.3 s"]["puck_off"], 3)
 
