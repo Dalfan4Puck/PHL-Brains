@@ -91,7 +91,7 @@ def rows(name):
             return np.pad(v[seen], (0, STEPS - (seen.stop - start)))
 
         yield dict(game=int(name[1:]), sample=at, slot=me, hand=hand, shift=game.shift[at], tick=game.offset[at],
-                   period=game.period[at], group=group(int(name[1:])), x=x[start], mask=ahead(np.ones(n, bool)),
+                   period=game.period[at], group=group(int(name[1:])), x=x[start].copy(), mask=ahead(np.ones(n, bool)),
                    puck=ahead(side), net=ahead(net), far=ahead(far), control=ahead(z[:, 40] > 0), near=ahead(has),
                    change=np.pad(fixed_by(net[seen], side[seen]), (0, STEPS - (seen.stop - start))),
                    length=stop - start, end=end)

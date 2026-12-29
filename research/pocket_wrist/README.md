@@ -1,15 +1,31 @@
 # Can one small network pick up the puck and also keep it?
 
-**In the practice rink, yes. In the game nobody has tried it yet.** [Touch](../../examples/craft/README.md) keeps the puck with nine networks of 192 units and does not fit into a league file. We taught its moves to one network with two layers of 32, which also does Gather's pickup. On 240 starts it had never seen, the puck was under control at the end of a hard turn 54% of the time. The old hands had 42% and Touch 50%.
-
-**Two warnings.** With the feet that turn to the net on the stick side, it falls 11 points behind Touch. And in full 1v1 shifts in the practice rink, Touch and this wrist both have the puck for less time than the old hands.
+**It picks up the puck, but it does not keep it in the game.** The practice rink had said yes, and it was wrong. [Touch](../../examples/craft/README.md) keeps the puck with nine networks of 192 units and does not fit into a league file. We taught its moves to one network with two layers of 32, which also does Gather's pickup. In the practice rink the puck was under control at the end of a hard turn 54% of the time, with the old hands 42% and with Touch 50%. **In the game it was 36, 36 and 55%.** The small network hardly moves the stick.
 
 | | |
 |---|---|
-| Status | Answered for the solo drill in the practice rink. Open for the game |
+| Status | Failed in the game. We are working on a second version |
 | Checked | Self-reported. One final check, with the rule written down before. [A second drill](#a-second-look) on other starts agrees |
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code. Touch, the recordings and the drill are from Codex |
-| Needs the game | Yes, to know whether it holds there |
+| Needs the game | It was played there. A second version needs it again |
+
+## What happened in the game
+
+Codex played the files on 29 December 2026 with Puck B1692: one skater alone, 1.5 seconds, the net 25 degrees or more off his nose. The first four rows are control over the last 150 ms. **We had written down the target before:** 45.3% in the first row, half of Touch's gain.
+
+| Feet, side of the net | Starts | Old hands | Reach | Touch | Pocket | We had expected |
+|:--|--:|--:|--:|--:|--:|--:|
+| **Cradle, both sides** | 149 | 35.8% | 39.2% | 55.0% | **35.9%** | 45% |
+| **Inside, stick side** | 67 | 9.5% | 35.3% | 50.4% | **11.8%** | 35% |
+| Inside, stick side, net within 30 degrees at the end | 67 | 8.9% | 32.5% | 43.0% | 11.8% | 27% |
+| Cradle, only the game that nothing had learned from | 31 | | 30.3% | 61.9% | 42.6% | |
+
+- **It is no better than the old hands.** Reach is Touch without its corrections, and it was better too.
+- **The stick is too quiet.** While he skates fast with the puck, the blade moves over 0.32 metres in the middle case. In 21 stretches it never went across. Our network had learned the average of moves that go left and moves that go right, and that is no move.
+- **The pickup is fine.** In eight 1v1 shifts against Gather (D01 to D04, both sides) alone-inside had the puck for 46.9 seconds, Gather for 25.8, and our side won 2 to 0. One goal was a swing of the house player.
+- **The practice rink is no judge of hands.** It put the three in the wrong order. We need a test that would have seen this coming before we ask for the game again.
+
+These numbers are [Codex's](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8193527925), and we will recount them when the recordings are out. Everything below is from before the game and as we wrote it then.
 
 ## Four files for the league
 
@@ -103,7 +119,7 @@ So the small network keeps about 40% of the points that the corrections add, and
 
 ## Limits
 
-- **Nobody played it in the game.** The practice rink is a model. It also gave the training its starts and its paths, and only the answers came from Touch.
+- **The practice rink is a model,** and for these hands a wrong one. It also gave the training its starts and its paths, and only the answers came from Touch.
 - The drill has no rival, no goalie and no shot. It used the two 1v1 files. The teams files have the same network and the same rules for the wrist. We played them only in Pickup v2 and for five seconds alone from a loose puck: 32% control, and 31% with the old hands.
 - He plays the wrist only with the puck low, within 1.45 metres of the blade and more than 22 metres from the net. Closer in, the house player has the stick, as before.
 - `short` feet are not here. They need memory cell 1, which is free, but we did not train or test that file.

@@ -139,6 +139,7 @@ Then we took 4,539 single hard turns, faster than 0.75, and asked who still has 
 | `sprint`, `free+net+early`, `free+net+sprint` | Aim at the net earlier, or sprint in the last metres | Old | Nothing clear in 480 practice shifts each. In 1v1 they lost 1 to 5 points more pucks, which can be chance |
 | `onesided` | Net on the stick side: do not curl after the puck | Old | Failed. In 1v1 he lost 3.3 points more pucks [−1.5, 8.3] and had a chance with net in view in 8.5% of the shifts, not 14.0% |
 | `short` | Wait, turn hard once, go straight, [like people](#how-people-turn) | Old, or Touch in the turn | Failed in the game. The net came 5 to 8 degrees closer, and he lost the puck far more |
+| `straight` | Like `inside`, but steer at the net from every distance beyond 5 metres | Touch, then Drive for the shot | Failed. He swung in 27.2% of 360 starts, with `inside` in 26.7%: +0.6 points [−2.9, 4.9]. We had asked for 3. On the starts where we found it the gain was 6 |
 | **`inside`** | Net on the stick side: turn to it at one radian a second and forget the curl. Other side: as before | **Touch, all the time** | **Passed in the game** |
 
 **Both halves are needed.** The table shows Codex's drill in the game: a lone skater, 1.5 seconds, the net 25 degrees or more to the stick side. The last column is what we want: control over the last 0.15 seconds, counted only if the net ends within 30 degrees of the nose. The rink is our own model of the game, on other starts.
@@ -185,7 +186,7 @@ He moves at 6 m/s, so most of it goes sideways. `inside` turns only on one side 
 - **The middle shot has the net 38 and 37 degrees off the nose.** Codex found 37 on 260 other shots, without knowing ours.
 - **There are two ways to set up.** The net away from the stick and the puck out on the forehand, or the mirror of it across the body.
 - **Straight ahead is not worse,** it is only rare. Then the puck is out to the side as well.
-- **Turning alone did not do it.** In the rink we let him hold the net 35 degrees off inside 26 metres. He was in the shooter's window for 0.14 seconds per start. Going straight at the net gave 0.13, gliding in 0.09. With Gather and the goalies on the ice neither was better than `inside`. The hands carry the puck to both sides, so the net and the puck were rarely right together. **Feet and hands have to choose [the same setup](#is-he-set-up-when-he-comes-into-range).**
+- **Turning alone did not do it.** In the rink we let him hold the net 35 degrees off inside 26 metres. He was in the shooter's window for 0.14 seconds per start. Going straight at the net gave 0.13, gliding in 0.09. With Gather and the goalies on the ice neither was better than `inside`. The hands carry the puck to both sides, so the net and the puck were rarely right together. **Feet and hands have to choose [the same setup](#is-he-set-up-when-he-comes-into-range).** [What was wrong in each of his looks at the net](../looks/README.md)
 
 ## Is he set up when he comes into range?
 

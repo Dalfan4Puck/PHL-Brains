@@ -1,0 +1,1101 @@
+{
+ "Drive": {
+  "looks": 21,
+  "per 10 seconds with the puck": 1.84,
+  "seconds, quarters": [
+   0.17,
+   0.43,
+   0.93
+  ],
+  "ready at some time": [
+   0.286,
+   0.118,
+   0.45
+  ],
+  "shot or swing": [
+   0.238,
+   0.059,
+   0.429
+  ],
+  "moments": 370,
+  "all in order": [
+   0.022,
+   0.007,
+   0.039
+  ],
+  "puck too far from him": [
+   0.265,
+   0.135,
+   0.432
+  ],
+  "puck too near to him": [
+   0.243,
+   0.04,
+   0.451
+  ],
+  "angle too small": [
+   0.495,
+   0.271,
+   0.696
+  ],
+  "angle too big": [
+   0.092,
+   0.0,
+   0.209
+  ],
+  "blade not behind the puck": [
+   0.527,
+   0.406,
+   0.702
+  ],
+  "blade too far from the puck": [
+   0.278,
+   0.127,
+   0.432
+  ],
+  "puck too far or too near": [
+   0.508,
+   0.317,
+   0.661
+  ],
+  "straight at the net for 0.4 s": {
+   "looks": 8,
+   "ready": 1,
+   "later": 1,
+   "stick_side": 1.0,
+   "seconds": 1.47,
+   "degrees turned": 26.61,
+   "metres moved": 0.24,
+   "net off the nose": 26.07
+  },
+  "metres from the nearest spot, quarters": [
+   0.34,
+   0.56,
+   1.31
+  ],
+  "metres to the puck": {
+   "seconds": 114.3,
+   "quarters": [
+    1.62,
+    2.1,
+    2.4
+   ],
+   "too_far": 0.172,
+   "too_near": 0.118
+  },
+  "each look": [
+   {
+    "shift": 2,
+    "time": 0.47,
+    "seconds": 0.23,
+    "metres": [
+     18.8,
+     18.2
+    ],
+    "net": -61,
+    "view": 10,
+    "swing": false,
+    "ready": 0,
+    "puck": [
+     0.3,
+     2.6
+    ],
+    "spot": [
+     0.3,
+     2.2,
+     0.4
+    ],
+    "faults": {
+     "puck too far from him": 0.57,
+     "puck too near to him": 0.0,
+     "angle too small": 0.0,
+     "angle too big": 0.0,
+     "blade not behind the puck": 0.43,
+     "blade too far from the puck": 0.29
+    }
+   },
+   {
+    "shift": 3,
+    "time": 8.37,
+    "seconds": 0.03,
+    "metres": [
+     23.4,
+     23.4
+    ],
+    "net": 57,
+    "view": 9,
+    "swing": true,
+    "ready": 1,
+    "puck": [
+     -0.1,
+     2.3
+    ],
+    "spot": [
+     -0.4,
+     2.2,
+     0.4
+    ],
+    "faults": {
+     "puck too far from him": 0.0,
+     "puck too near to him": 0.0,
+     "angle too small": 0.0,
+     "angle too big": 0.0,
+     "blade not behind the puck": 0.0,
+     "blade too far from the puck": 0.0
+    }
+   },
+   {
+    "shift": 3,
+    "time": 10.83,
+    "seconds": 0.17,
+    "metres": [
+     7.3,
+     7.0
+    ],
+    "net": 48,
+    "view": 18,
+    "swing": false,
+    "ready": 0,
+    "puck": [
+     0.0,
+     2.7
+    ],
+    "spot": [
+     -0.3,
+     2.2,
+     0.6
+    ],
+    "faults": {
+     "puck too far from him": 0.8,
+     "puck too near to him": 0.0,
+     "angle too small": 0.0,
+     "angle too big": 0.0,
+     "blade not behind the puck": 0.2,
+     "blade too far from the puck": 0.2
+    }
+   },
+   {
+    "shift": 3,
+    "time": 21.17,
+    "seconds": 1.47,
+    "metres": [
+     23.3,
+     12.6
+    ],
+    "net": 0,
+    "view": 16,
+    "swing": false,
+    "ready": 0,
+    "puck": [
+     -1.1,
+     0.8
+    ],
+    "spot": [
+     -1.5,
+     1.0,
+     0.5
+    ],
+    "faults": {
+     "puck too far from him": 0.0,
+     "puck too near to him": 1.0,
+     "angle too small": 0.59,
+     "angle too big": 0.0,
+     "blade not behind the puck": 0.0,
+     "blade too far from the puck": 0.61
+    }
+   },
+   {
+    "shift": 3,
+    "time": 23.6,
+    "seconds": 1.17,
+    "metres": [
+     7.7,
+     5.9
+    ],
+    "net": -51,
+    "view": 48,
+    "swing": false,
+    "ready": 0,
+    "puck": [
+     0.0,
+     1.0
+    ],
+    "spot": [
+     0.2,
+     1.3,
+     0.3
+    ],
+    "faults": {
+     "puck too far from him": 0.06,
+     "puck too near to him": 0.4,
+     "angle too small": 0.69,
+     "angle too big": 0.0,
+     "blade not behind the puck": 1.0,
+     "blade too far from the puck": 0.34
+    }
+   },
+   {
+    "shift": 4,
+    "time": 12.47,
+    "seconds": 0.17,
+    "metres": [
+     23.4,
+     22.8
+    ],
+    "net": -48,
+    "view": 7,
+    "swing": false,
+    "ready": 0,
+    "puck": [
+     2.3,
+     0.6
+    ],
+    "spot": [
+     1.5,
+     1.4,
+     1.1
+    ],
+    "faults": {
+     "puck too far from him": 1.0,
+     "puck too near to him": 0.0,
+     "angle too small": 0.0,
+     "angle too big": 1.0,
+     "blade not behind the puck": 1.0,
+     "blade too far from the puck": 1.0
+    }
+   },
+   {
+    "shift": 4,
+    "time": 18.07,
+    "seconds": 0.93,
+    "metres": [
+     19.5,
+     18.6
+    ],
+    "net": 79,
+    "view": 11,
+    "swing": false,
+    "ready": 2,
+    "puck": [
+     -0.6,
+     2.5
+    ],
+    "spot": [
+     -0.6,
+     2.2,
+     0.3
+    ],
+    "faults": {
+     "puck too far from him": 0.0,
+     "puck too near to him": 0.5,
+     "angle too small": 0.14,
+     "angle too big": 0.0,
+     "blade not behind the puck": 0.29,
+     "blade too far from the puck": 0.21
+    }
+   },
+   {
+    "shift": 4,
+    "time": 19.17,
+    "seconds": 0.17,
+    "metres": [
+     18.0,
+     17.4
+    ],
+    "net": 60,
+    "view": 11,
+    "swing": false,
+    "ready": 0,
+    "puck": [
+     0.5,
+     0.1
+    ],
+    "spot": [
+     -0.4,
+     1.5,
+     1.6
+    ],
+    "faults": {
+     "puck too far from him": 0.0,
+     "puck too near to him": 1.0,
+     "angle too small": 1.0,
+     "angle too big": 0.0,
+     "blade not behind the puck": 0.0,
+     "blade too far from the puck": 0.4
+    }
+   },
+   {
+    "shift": 5,
+    "time": 0.9,
+    "seconds": 0.73,
+    "metres": [
+     23.5,
+     18.2
+    ],
+    "net": 9,
+    "view": 9,
+    "swing": false,
+    "ready": 0,
+    "puck": [
+     -0.6,
+     2.6
+    ],
+    "spot": [
+     -1.7,
+     1.6,
+     1.5
+    ],
+    "faults": {
+     "puck too far from him": 0.36,
+     "puck too near to him": 0.0,
+     "angle too small": 1.0,
+     "angle too big": 0.0,
+     "blade not behind the puck": 0.77,
+     "blade too far from the puck": 0.09
+    }
+   },
+   {
+    "shift": 5,
+    "time": 2.8,
+    "seconds": 0.67,
+    "metres": [
+     9.2,
+     4.7
+    ],
+    "net": -18,
+    "view": 47,
+    "swing": false,
+    "ready": 0,
+    "puck": [
+     -0.4,
+     3.2
+    ],
+    "spot": [
+     0.6,
+     2.2,
+     1.4
+    ],
+    "faults": {
+     "puck too far from him": 0.35,
+     "puck too near to him": 0.0,
+     "angle too small": 0.5,
+     "angle too big": 0.0,
+     "blade not behind the puck": 0.95,
+     "blade too far from the puck": 0.05
+    }
+   },
+   {
+    "shift": 7,
+    "time": 20.47,
+    "seconds": 1.4,
+    "metres": [
+     23.4,
+     13.2
+    ],
+    "net": 1,
+    "view": 19,
+    "swing": false,
+    "ready": 0,
+    "puck": [
+     -0.4,
+     2.7
+    ],
+    "spot": [
+     -1.6,
+     1.2,
+     1.9
+    ],
+    "faults": {
+     "puck too far from him": 0.0,
+     "puck too near to him": 0.0,
+     "angle too small": 0.98,
+     "angle too big": 0.0,
+     "blade not behind the puck": 0.57,
+     "blade too far from the puck": 0.0
+    }
+   },
+   {
+    "shift": 8,
+    "time": 3.77,
+    "seconds": 0.17,
+    "metres": [
+     22.6,
+     22.1
+    ],
+    "net": 27,
+    "view": 8,
+    "swing": false,
+    "ready": 0,
+    "puck": [
+     -1.1,
+     1.1
+    ],
+    "spot": [
+     -1.3,
+     1.2,
+     0.2
+    ],
+    "faults": {
+     "puck too far from him": 0.0,
+     "puck too near to him": 1.0,
+     "angle too small": 0.0,
+     "angle too big": 0.0,
+     "blade not behind the puck": 0.8,
+     "blade too far from the puck": 0.2
+    }
+   },
+   {
+    "shift": 8,
+    "time": 20.77,
+    "seconds": 0.63,
+    "metres": [
+     23.2,
+     18.5
+    ],
+    "net": 14,
+    "view": 12,
+    "swing": false,
+    "ready": 0,
+    "puck": [
+     -0.3,
+     3.3
+    ],
+    "spot": [
+     -1.9,
+     2.2,
+     1.9
+    ],
+    "faults": {
+     "puck too far from him": 0.42,
+     "puck too near to him": 0.0,
+     "angle too small": 1.0,
+     "angle too big": 0.0,
+     "blade not behind the puck": 0.26,
+     "blade too far from the puck": 0.42
+    }
+   },
+   {
+    "shift": 9,
+    "time": 23.43,
+    "seconds": 0.03,
+    "metres": [
+     23.5,
+     23.5
+    ],
+    "net": 1,
+    "view": 9,
+    "swing": true,
+    "ready": 1,
+    "puck": [
+     -2.0,
+     2.0
+    ],
+    "spot": [
+     -2.3,
+     1.8,
+     0.3
+    ],
+    "faults": {
+     "puck too far from him": 0.0,
+     "puck too near to him": 0.0,
+     "angle too small": 0.0,
+     "angle too big": 0.0,
+     "blade not behind the puck": 0.0,
+     "blade too far from the puck": 0.0
+    }
+   },
+   {
+    "shift": 10,
+    "time": 23.23,
+    "seconds": 0.23,
+    "metres": [
+     17.4,
+     17.3
+    ],
+    "net": 84,
+    "view": 9,
+    "swing": false,
+    "ready": 0,
+    "puck": [
+     1.5,
+     1.0
+    ],
+    "spot": [
+     0.4,
+     1.7,
+     1.3
+    ],
+    "faults": {
+     "puck too far from him": 0.29,
+     "puck too near to him": 0.0,
+     "angle too small": 1.0,
+     "angle too big": 0.0,
+     "blade not behind the puck": 0.0,
+     "blade too far from the puck": 0.14
+    }
+   },
+   {
+    "shift": 10,
+    "time": 25.87,
+    "seconds": 0.03,
+    "metres": [
+     10.3,
+     10.3
+    ],
+    "net": -63,
+    "view": 22,
+    "swing": true,
+    "ready": 1,
+    "puck": [
+     -0.5,
+     2.6
+    ],
+    "spot": [
+     -0.5,
+     2.2,
+     0.4
+    ],
+    "faults": {
+     "puck too far from him": 0.0,
+     "puck too near to him": 0.0,
+     "angle too small": 0.0,
+     "angle too big": 0.0,
+     "blade not behind the puck": 0.0,
+     "blade too far from the puck": 0.0
+    }
+   },
+   {
+    "shift": 10,
+    "time": 27.37,
+    "seconds": 0.63,
+    "metres": [
+     10.1,
+     9.7
+    ],
+    "net": -8,
+    "view": 25,
+    "swing": false,
+    "ready": 0,
+    "puck": [
+     -2.2,
+     2.6
+    ],
+    "spot": [
+     -2.3,
+     1.8,
+     0.9
+    ],
+    "faults": {
+     "puck too far from him": 1.0,
+     "puck too near to him": 0.0,
+     "angle too small": 0.63,
+     "angle too big": 0.0,
+     "blade not behind the puck": 0.58,
+     "blade too far from the puck": 0.95
+    }
+   },
+   {
+    "shift": 11,
+    "time": 8.03,
+    "seconds": 1.13,
+    "metres": [
+     23.5,
+     18.6
+    ],
+    "net": -42,
+    "view": 10,
+    "swing": false,
+    "ready": 0,
+    "puck": [
+     0.6,
+     2.8
+    ],
+    "spot": [
+     0.6,
+     2.2,
+     0.6
+    ],
+    "faults": {
+     "puck too far from him": 0.29,
+     "puck too near to him": 0.0,
+     "angle too small": 0.0,
+     "angle too big": 0.56,
+     "blade not behind the puck": 1.0,
+     "blade too far from the puck": 0.35
+    }
+   },
+   {
+    "shift": 12,
+    "time": 0.0,
+    "seconds": 0.4,
+    "metres": [
+     16.7,
+     15.2
+    ],
+    "net": 33,
+    "view": 12,
+    "swing": true,
+    "ready": 2,
+    "puck": [
+     -2.6,
+     0.6
+    ],
+    "spot": [
+     -2.4,
+     0.9,
+     0.3
+    ],
+    "faults": {
+     "puck too far from him": 0.0,
+     "puck too near to him": 0.0,
+     "angle too small": 0.0,
+     "angle too big": 0.83,
+     "blade not behind the puck": 0.0,
+     "blade too far from the puck": 0.0
+    }
+   },
+   {
+    "shift": 12,
+    "time": 3.03,
+    "seconds": 0.43,
+    "metres": [
+     6.2,
+     4.6
+    ],
+    "net": -8,
+    "view": 56,
+    "swing": false,
+    "ready": 0,
+    "puck": [
+     -0.2,
+     2.4
+    ],
+    "spot": [
+     0.8,
+     2.2,
+     1.0
+    ],
+    "faults": {
+     "puck too far from him": 0.0,
+     "puck too near to him": 0.62,
+     "angle too small": 1.0,
+     "angle too big": 0.0,
+     "blade not behind the puck": 0.92,
+     "blade too far from the puck": 0.0
+    }
+   },
+   {
+    "shift": 12,
+    "time": 21.17,
+    "seconds": 1.5,
+    "metres": [
+     23.4,
+     12.8
+    ],
+    "net": 1,
+    "view": 14,
+    "swing": true,
+    "ready": 1,
+    "puck": [
+     1.3,
+     2.0
+    ],
+    "spot": [
+     1.4,
+     1.7,
+     0.3
+    ],
+    "faults": {
+     "puck too far from him": 0.64,
+     "puck too near to him": 0.0,
+     "angle too small": 0.0,
+     "angle too big": 0.0,
+     "blade not behind the puck": 0.38,
+     "blade too far from the puck": 0.11
+    }
+   }
+  ]
+ },
+ "people": {
+  "looks": 5768,
+  "per 10 seconds with the puck": 1.73,
+  "seconds, quarters": [
+   0.2,
+   0.4,
+   0.83
+  ],
+  "ready at some time": [
+   0.502,
+   0.49,
+   0.516
+  ],
+  "shot or swing": [
+   0.217,
+   0.205,
+   0.229
+  ],
+  "moments": 99938,
+  "all in order": [
+   0.27,
+   0.26,
+   0.28
+  ],
+  "puck too far from him": [
+   0.044,
+   0.04,
+   0.048
+  ],
+  "puck too near to him": [
+   0.067,
+   0.062,
+   0.072
+  ],
+  "angle too small": [
+   0.513,
+   0.5,
+   0.526
+  ],
+  "angle too big": [
+   0.021,
+   0.018,
+   0.024
+  ],
+  "blade not behind the puck": [
+   0.409,
+   0.399,
+   0.418
+  ],
+  "blade too far from the puck": [
+   0.196,
+   0.192,
+   0.2
+  ],
+  "puck too far or too near": [
+   0.111,
+   0.105,
+   0.117
+  ],
+  "straight at the net for 0.4 s": {
+   "looks": 1378,
+   "ready": 794,
+   "later": 635,
+   "stick_side": 0.63,
+   "seconds": 0.4,
+   "degrees turned": 8.72,
+   "metres moved": 0.59,
+   "net off the nose": 14.8
+  },
+  "metres from the nearest spot, quarters": [
+   0.07,
+   0.57,
+   1.15
+  ],
+  "metres to the puck": {
+   "seconds": 33332.7,
+   "quarters": [
+    1.51,
+    1.78,
+    2.05
+   ],
+   "too_far": 0.054,
+   "too_near": 0.082
+  }
+ },
+ "people, packs 1-8": {
+  "looks": 3812,
+  "per 10 seconds with the puck": 1.72,
+  "seconds, quarters": [
+   0.2,
+   0.4,
+   0.77
+  ],
+  "ready at some time": [
+   0.499,
+   0.484,
+   0.515
+  ],
+  "shot or swing": [
+   0.208,
+   0.192,
+   0.224
+  ],
+  "moments": 63728,
+  "all in order": [
+   0.264,
+   0.252,
+   0.277
+  ],
+  "puck too far from him": [
+   0.045,
+   0.04,
+   0.05
+  ],
+  "puck too near to him": [
+   0.069,
+   0.063,
+   0.076
+  ],
+  "angle too small": [
+   0.507,
+   0.489,
+   0.522
+  ],
+  "angle too big": [
+   0.023,
+   0.02,
+   0.028
+  ],
+  "blade not behind the puck": [
+   0.411,
+   0.396,
+   0.422
+  ],
+  "blade too far from the puck": [
+   0.199,
+   0.194,
+   0.204
+  ],
+  "puck too far or too near": [
+   0.115,
+   0.106,
+   0.122
+  ],
+  "straight at the net for 0.4 s": {
+   "looks": 889,
+   "ready": 499,
+   "later": 400,
+   "stick_side": 0.65,
+   "seconds": 0.43,
+   "degrees turned": 9.87,
+   "metres moved": 0.58,
+   "net off the nose": 14.79
+  },
+  "metres from the nearest spot, quarters": [
+   0.07,
+   0.58,
+   1.15
+  ],
+  "metres to the puck": {
+   "seconds": 22105.1,
+   "quarters": [
+    1.51,
+    1.78,
+    2.06
+   ],
+   "too_far": 0.054,
+   "too_near": 0.082
+  }
+ },
+ "people, packs 9-12": {
+  "looks": 1956,
+  "per 10 seconds with the puck": 1.74,
+  "seconds, quarters": [
+   0.23,
+   0.43,
+   0.9
+  ],
+  "ready at some time": [
+   0.507,
+   0.488,
+   0.528
+  ],
+  "shot or swing": [
+   0.233,
+   0.213,
+   0.253
+  ],
+  "moments": 36210,
+  "all in order": [
+   0.281,
+   0.264,
+   0.298
+  ],
+  "puck too far from him": [
+   0.041,
+   0.034,
+   0.048
+  ],
+  "puck too near to him": [
+   0.063,
+   0.055,
+   0.071
+  ],
+  "angle too small": [
+   0.524,
+   0.5,
+   0.546
+  ],
+  "angle too big": [
+   0.017,
+   0.013,
+   0.022
+  ],
+  "blade not behind the puck": [
+   0.406,
+   0.391,
+   0.419
+  ],
+  "blade too far from the puck": [
+   0.192,
+   0.184,
+   0.198
+  ],
+  "puck too far or too near": [
+   0.104,
+   0.095,
+   0.114
+  ],
+  "straight at the net for 0.4 s": {
+   "looks": 489,
+   "ready": 295,
+   "later": 235,
+   "stick_side": 0.61,
+   "seconds": 0.4,
+   "degrees turned": 7.65,
+   "metres moved": 0.61,
+   "net off the nose": 14.95
+  },
+  "metres from the nearest spot, quarters": [
+   0.07,
+   0.55,
+   1.16
+  ],
+  "metres to the puck": {
+   "seconds": 11227.6,
+   "quarters": [
+    1.51,
+    1.78,
+    2.05
+   ],
+   "too_far": 0.053,
+   "too_near": 0.083
+  }
+ },
+ "people, to the shot": {
+  "looks": 6133,
+  "per 10 seconds with the puck": 1.84,
+  "seconds, quarters": [
+   0.23,
+   0.43,
+   0.87
+  ],
+  "ready at some time": [
+   0.583,
+   0.571,
+   0.595
+  ],
+  "shot or swing": [
+   0.263,
+   0.251,
+   0.277
+  ],
+  "moments": 111665,
+  "all in order": [
+   0.31,
+   0.299,
+   0.32
+  ],
+  "puck too far from him": [
+   0.04,
+   0.037,
+   0.044
+  ],
+  "puck too near to him": [
+   0.064,
+   0.059,
+   0.069
+  ],
+  "angle too small": [
+   0.468,
+   0.455,
+   0.482
+  ],
+  "angle too big": [
+   0.02,
+   0.017,
+   0.023
+  ],
+  "blade not behind the puck": [
+   0.38,
+   0.371,
+   0.389
+  ],
+  "blade too far from the puck": [
+   0.197,
+   0.193,
+   0.201
+  ],
+  "puck too far or too near": [
+   0.105,
+   0.099,
+   0.111
+  ],
+  "straight at the net for 0.4 s": {
+   "looks": 1459,
+   "ready": 979,
+   "later": 811,
+   "stick_side": 0.64,
+   "seconds": 0.43,
+   "degrees turned": 10.66,
+   "metres moved": 0.66,
+   "net off the nose": 16.28
+  },
+  "metres from the nearest spot, quarters": [
+   0.06,
+   0.51,
+   1.12
+  ],
+  "metres to the puck": {
+   "seconds": 33332.7,
+   "quarters": [
+    1.51,
+    1.78,
+    2.05
+   ],
+   "too_far": 0.054,
+   "too_near": 0.082
+  }
+ },
+ "metres to the puck in the 1v1 shifts": {
+  "none-touch": {
+   "seconds": 66.4,
+   "quarters": [
+    1.61,
+    2.07,
+    2.47
+   ],
+   "too_far": 0.199,
+   "too_near": 0.081
+  },
+  "short-touch": {
+   "seconds": 83.2,
+   "quarters": [
+    1.59,
+    1.99,
+    2.37
+   ],
+   "too_far": 0.157,
+   "too_near": 0.087
+  },
+  "inside-touch": {
+   "seconds": 85.4,
+   "quarters": [
+    1.87,
+    2.2,
+    2.45
+   ],
+   "too_far": 0.2,
+   "too_near": 0.073
+  },
+  "Gather, old hands": {
+   "seconds": 124.0,
+   "quarters": [
+    1.23,
+    1.76,
+    2.15
+   ],
+   "too_far": 0.065,
+   "too_near": 0.217
+  }
+ }
+}
