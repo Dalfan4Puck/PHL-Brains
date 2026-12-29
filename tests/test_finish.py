@@ -1,5 +1,9 @@
 """The shooter that sees the goalie: flight, goalie, chance and trigger. No game needed."""
 
+from pathlib import Path
+import contextlib
+import io
+import re
 import unittest
 
 try:
@@ -118,6 +122,14 @@ class FinishTests(unittest.TestCase):
         if not player.hurry(far):
             self.assertEqual(player.Finish(self.coach, least=hope * 1.01 + 1e-6, drill=True).wants(far, old)[0], player.AGAIN)
         self.assertEqual(player.Finish(self.coach, least=0., drill=True).wants(dict(x, fallen=1.), old)[0], player.AGAIN)
+
+    def test_example_on_the_page(self):
+        """The Python lines of the page run as they stand, with NumPy only."""
+        page = Path(player.__file__).with_name("README.md").read_text(encoding="utf-8")
+        lines, = re.findall(r"```python\n(.*?)```", page, re.S)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            exec(lines, {})
+        self.assertRegex(out.getvalue(), r"^\(13, 3\) \d+%\n$")
 
 
 if __name__ == "__main__":
