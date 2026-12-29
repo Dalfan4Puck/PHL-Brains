@@ -49,6 +49,8 @@ print(smoke(Line))  # 66 active sides across 34 lineups
 
 **Working on blocked skaters?** [Try the original Relay 8 traffic predictors](TRAFFIC.md) on the same observations. They estimate what happens to a skater over the next 1.2 seconds of a route, including the risk of getting stuck by the net. The two networks and 37 proposals run offline with NumPy.
 
+[Watch the two matched rushes](https://dalfan4puck.github.io/PHL-Brains/drive/escape.html) and [train a skating network with public replays](RECOVERY.md). The experiment includes recordings, a CPU example and the full CUDA training recipe.
+
 ## 3. Read actual training pairs
 
 ```python

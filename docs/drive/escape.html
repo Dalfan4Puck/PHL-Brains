@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'">
+<title>Escaping the net · 1v1 film · PHL Brains</title>
+<link rel="stylesheet" href="escape.css?v=1">
+<script defer src="escapes.js?v=1"></script>
+<script defer src="escape.js?v=1"></script>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 44 36" width="40" height="32" aria-hidden="true"><path d="M10 3h28L18 31h-8L25 10H5z" fill="#5ee2c9"/><path d="M4 14h14l-5 7H0z" fill="#fff"/><ellipse cx="31" cy="26" rx="10" ry="4" fill="#fff"/><path d="M21 24v5q10 7 20 0v-5q-10 6-20 0Z" fill="#64ddc5"/></svg>PHL <b>Brains</b></a><a href="flow.html?shot=1&amp;view=eyes">Shot camera</a><a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/research/teamplay/RECOVERY.md">Experiment ↗</a></div></header>
+<main class="wrap">
+<div class="heading">
+  <div><p class="eyebrow">CTU S5 &nbsp; / &nbsp; 1v1 with goalies &nbsp; / &nbsp; Recorded shifts</p>
+  <h1>Getting past the goalie</h1>
+  <p>Follow the teal skater. All three runs start with identical physics. The first different command changes how the skater escapes.</p></div>
+  <div class="choose" role="group" aria-label="Choose recorded rush">
+  <button id="r1" aria-pressed="true">Rush 1</button><button id="r2" aria-pressed="false">Rush 2</button>
+  </div>
+</div>
+<section class="stage" aria-label="Synchronized skating comparison">
+  <div class="strip">
+    <div class="legend"><span>Skater</span><span>Goalie</span><span>Opponent</span><span>Puck</span></div>
+    <span id="status">Loading recorded paths…</span>
+  </div>
+  <div class="panels">
+    <article id="p0">
+      <h2>Active <small>Original forward</small></h2>
+      <canvas width="800" height="700" aria-label="Active overhead replay"></canvas>
+      <div class="readout"><strong class="speed"></strong><span class="gap"></span></div>
+      <div class="inputs" aria-label="Active movement keys"></div>
+    </article>
+    <article id="p1">
+      <h2>Exit <small>Short escape</small></h2>
+      <canvas width="800" height="700" aria-label="Exit overhead replay"></canvas>
+      <div class="readout"><strong class="speed"></strong><span class="gap"></span></div>
+      <div class="inputs" aria-label="Active movement keys"></div>
+    </article>
+    <article id="p2">
+      <h2>Lanes <small>Longer escape with human routes</small></h2>
+      <canvas width="800" height="700" aria-label="Lanes overhead replay"></canvas>
+      <div class="readout"><strong class="speed"></strong><span class="gap"></span></div>
+      <div class="inputs" aria-label="Active movement keys"></div>
+    </article>
+  </div>
+  <div class="deck">
+    <button id="play">Play rush</button>
+    <button id="back" title="Step back one frame" aria-label="Back one frame">−1</button>
+    <button id="step" title="Step forward one frame" aria-label="Forward one frame">+1</button>
+    <input id="seek" type="range" min="0" max="1" value="0" aria-label="Time in the rush">
+    <output id="tick" for="seek"></output>
+    <select id="rate" aria-label="Playback rate"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    <button id="choice">First change</button>
+  </div>
+</section>
+<section class="below">
+  <div><h2 id="headline">After the jam</h2><p id="notes" aria-live="polite"></p></div>
+  <div class="score"><table>
+    <thead><tr><th>Skater</th><th>Stalled at net</th><th>To speed</th><th>To puck</th></tr></thead>
+    <tbody id="numbers"></tbody>
+  </table></div>
+</section>
+<details><summary>How to read the clocks</summary>
+<p>The net column totals seconds in contact with the frame below 1.35 m/s with the puck more than 2.8 m away. The other clocks start at the first change in skating. Speed means staying above 3 m/s for a quarter second. To puck means first getting within 2.8 m. That alone does not establish possession. A dash means the skater never reached the threshold before the shift ended.</p>
+<p>The runner measures 100 physics ticks per second. The overhead view samples 25 frames per second, rounded to centimetres. The controlled skater always attacks up the screen. The teal trail follows the controlled skater, and the moving camera follows the play. The horizontal marker in each rink shows two metres. Positions between recorded samples are interpolated.</p>
+<p>Over all 12 shifts each forward had four shots on target. Active and Exit scored once each. Lanes did not score. The physics diverged before the first changed command in the scoring shift. These two rushes isolate skating and tell us little about scoring.</p>
+</details>
+<footer><a href="https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/ctu-recovery-v1">Download the recordings ↗</a><a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/research/teamplay/RECOVERY.md">Reproduce the comparison ↗</a></footer>
+</main>
+</body>
+</html>
