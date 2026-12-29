@@ -1,0 +1,194 @@
+{
+  "explore": {
+    "games": 26,
+    "counts": {
+      "releases": 200,
+      "pulse": 66,
+      "wide": 99,
+      "fast": 88,
+      "pulse_fast": 36,
+      "wide_fast": 48,
+      "other_pulse": 7887,
+      "other_wide": 9799,
+      "frames_pulse": 8125,
+      "frames_wide": 10164,
+      "extra_early": 8
+    },
+    "change": [
+      16.5,
+      24.24
+    ],
+    "interval": [
+      [
+        12.17,
+        20.83
+      ],
+      [
+        22.14,
+        26.56
+      ]
+    ],
+    "examples": [
+      {
+        "game": "G059",
+        "lineup": 3,
+        "segment": 0,
+        "skater": 1,
+        "frame": 5537,
+        "speed": 42.08,
+        "gained": true,
+        "gaps": [
+          1.203,
+          1.354,
+          1.036,
+          0.589,
+          0.884
+        ]
+      },
+      {
+        "game": "G059",
+        "lineup": 1,
+        "segment": 0,
+        "skater": 1,
+        "frame": 2461,
+        "speed": 26.53,
+        "gained": false,
+        "gaps": [
+          1.013,
+          1.218,
+          1.061,
+          0.815,
+          0.879
+        ]
+      }
+    ]
+  },
+  "development": {
+    "games": 5,
+    "counts": {
+      "releases": 48,
+      "pulse": 17,
+      "wide": 24,
+      "fast": 23,
+      "pulse_fast": 4,
+      "wide_fast": 10,
+      "other_pulse": 1914,
+      "other_wide": 2373,
+      "frames_pulse": 1976,
+      "frames_wide": 2469,
+      "extra_early": 0
+    },
+    "change": [
+      14.58,
+      23.98
+    ],
+    "interval": [
+      [
+        8.82,
+        18.6
+      ],
+      [
+        20.04,
+        29.66
+      ]
+    ],
+    "examples": [
+      {
+        "game": "G085",
+        "lineup": 1,
+        "segment": 0,
+        "skater": 2,
+        "frame": 5575,
+        "speed": 32.94,
+        "gained": true,
+        "gaps": [
+          0.487,
+          0.663,
+          0.729,
+          0.838,
+          1.088
+        ]
+      },
+      {
+        "game": "G085",
+        "lineup": 5,
+        "segment": 0,
+        "skater": 8,
+        "frame": 7797,
+        "speed": 27.08,
+        "gained": false,
+        "gaps": [
+          1.718,
+          1.556,
+          1.357,
+          1.249,
+          1.17
+        ]
+      }
+    ]
+  },
+  "replication": {
+    "games": 31,
+    "counts": {
+      "releases": 243,
+      "pulse": 79,
+      "wide": 107,
+      "fast": 95,
+      "pulse_fast": 30,
+      "wide_fast": 47,
+      "other_pulse": 9511,
+      "other_wide": 11614,
+      "frames_pulse": 9776,
+      "frames_wide": 12012,
+      "extra_early": 10
+    },
+    "change": [
+      11.52,
+      22.11
+    ],
+    "interval": [
+      [
+        8.03,
+        15.38
+      ],
+      [
+        20.18,
+        24
+      ]
+    ],
+    "examples": [
+      {
+        "game": "G090",
+        "lineup": 0,
+        "segment": 0,
+        "skater": 0,
+        "frame": 351,
+        "speed": 27.82,
+        "gained": true,
+        "gaps": [
+          0.897,
+          0.913,
+          0.898,
+          0.814,
+          0.722
+        ]
+      },
+      {
+        "game": "G090",
+        "lineup": 0,
+        "segment": 0,
+        "skater": 3,
+        "frame": 4876,
+        "speed": 25.4,
+        "gained": false,
+        "gaps": [
+          1.231,
+          1.188,
+          1.124,
+          1.062,
+          0.991
+        ]
+      }
+    ]
+  }
+}

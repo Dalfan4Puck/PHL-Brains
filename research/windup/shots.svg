@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 734" width="1200" height="734" role="img">
+<title>Two shot preparations in G090</title>
+<desc>The longer backswing finds the first shot sooner. Both rules miss a shot from further out.</desc>
+<style>text{font-family:system-ui,Arial,sans-serif;fill:#d7e4f3} .sm{font-size:15px} .head{font-weight:700;font-size:21px;fill:white} .light{fill:#a7bdd4} .hi{fill:#6eecd1;font-weight:bold} .num{font-weight:650;font-size:17px;fill:#112e47}</style>
+<rect width="1200" height="734" rx="20" fill="#0b182a"/>
+<text x="30" y="44" class="head">How far back does the blade go?</text>
+<circle cx="774" cy="36" r="7" fill="#ffa940"/><text x="790" y="42">Blade</text>
+<circle cx="888" cy="36" r="7" fill="#071222" stroke="#eef6ff" stroke-width="2"/><text x="905" y="42">Puck</text>
+<path d="M992 35h32" stroke="#a4c0da" stroke-width="2" stroke-dasharray="5 3"/><text x="1036" y="42">Gap on ice</text>
+<text x="30" y="73" class="light">PHL · G090 · 30 Hz · Facing up in each frame. Eligibility below uses the full 3D gap.</text>
+<rect x="29" y="92" width="564" height="290" rx="13" fill="#16354a"/>
+<text x="43" y="121" class="head">A    •    A longer backswing gives more time</text>
+<text x="605" y="121" class="sm light">Release frame 351    ·    Slot 0    ·    27.8 m/s</text>
+<text x="129" y="152" text-anchor="middle" class="hi">-267 ms</text>
+<rect x="42" y="162" width="174" height="147" rx="8" fill="#edf6fe"/>
+<path d="M129 179v97" stroke="#c5d9ed" stroke-dasharray="4 5"/>
+<polyline points="123.1,226.7 125.6,226.8 128.2,227.0 131.8,227.5" stroke="#405e7b" stroke-width="3" fill="none" opacity=".48"/>
+<polyline points="153.7,234.4 154.9,235.3 156.5,237.2 158.6,239.9" stroke="#f8a338" stroke-width="3" fill="none" opacity=".48"/>
+<path d="M158.6 239.9L131.8 227.5" stroke="#718ba0" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="129" cy="285" r="13" fill="#2a6c9c"/>
+<path d="M123 287l6-7 6 7" stroke="white" stroke-width="2.3" fill="none"/>
+<circle cx="158.6" cy="239.9" r="7.5" fill="#ffab40" stroke="#a45d14" stroke-width="1.5"/>
+<circle cx="131.8" cy="227.5" r="5.3" fill="#061629" stroke="white" stroke-width="1.5"/>
+<text x="129" y="336" text-anchor="middle">0.897 m</text>
+<text x="129" y="361" text-anchor="middle" class="hi">1.10 m only</text>
+<text x="317" y="152" text-anchor="middle" class="hi">-200 ms</text>
+<rect x="230" y="162" width="174" height="147" rx="8" fill="#edf6fe"/>
+<path d="M317 179v97" stroke="#c5d9ed" stroke-dasharray="4 5"/>
+<polyline points="316.2,227.0 319.8,227.5 322.6,228.1 325.8,228.7" stroke="#405e7b" stroke-width="3" fill="none" opacity=".48"/>
+<polyline points="344.5,237.2 346.6,239.9 348.9,242.8 350.9,244.4" stroke="#f8a338" stroke-width="3" fill="none" opacity=".48"/>
+<path d="M350.9 244.4L325.8 228.7" stroke="#718ba0" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="317" cy="285" r="13" fill="#2a6c9c"/>
+<path d="M311 287l6-7 6 7" stroke="white" stroke-width="2.3" fill="none"/>
+<circle cx="350.9" cy="244.4" r="7.5" fill="#ffab40" stroke="#a45d14" stroke-width="1.5"/>
+<circle cx="325.8" cy="228.7" r="5.3" fill="#061629" stroke="white" stroke-width="1.5"/>
+<text x="317" y="336" text-anchor="middle">0.898 m</text>
+<text x="317" y="361" text-anchor="middle" class="hi">1.10 m only</text>
+<text x="505" y="152" text-anchor="middle" class="hi">-133 ms</text>
+<rect x="418" y="162" width="174" height="147" rx="8" fill="#edf6fe"/>
+<path d="M505 179v97" stroke="#c5d9ed" stroke-dasharray="4 5"/>
+<polyline points="510.6,228.1 513.8,228.7 518.3,229.9 521.9,231.0" stroke="#405e7b" stroke-width="3" fill="none" opacity=".48"/>
+<polyline points="536.9,242.8 538.9,244.4 540.8,244.5 541.4,244.6" stroke="#f8a338" stroke-width="3" fill="none" opacity=".48"/>
+<path d="M541.4 244.6L521.9 231.0" stroke="#718ba0" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="505" cy="285" r="13" fill="#2a6c9c"/>
+<path d="M499 287l6-7 6 7" stroke="white" stroke-width="2.3" fill="none"/>
+<circle cx="541.4" cy="244.6" r="7.5" fill="#ffab40" stroke="#a45d14" stroke-width="1.5"/>
+<circle cx="521.9" cy="231.0" r="5.3" fill="#061629" stroke="white" stroke-width="1.5"/>
+<text x="505" y="336" text-anchor="middle">0.722 m</text>
+<text x="505" y="361" text-anchor="middle" class="hi">1.10 m only</text>
+<text x="693" y="152" text-anchor="middle" class="light">-67 ms</text>
+<rect x="606" y="162" width="174" height="147" rx="8" fill="#edf6fe"/>
+<path d="M693 179v97" stroke="#c5d9ed" stroke-dasharray="4 5"/>
+<polyline points="706.3,229.9 709.9,231.0 713.7,232.4 719.1,234.7" stroke="#405e7b" stroke-width="3" fill="none" opacity=".48"/>
+<polyline points="728.8,244.5 729.4,244.6 729.5,245.3 729.0,244.4" stroke="#f8a338" stroke-width="3" fill="none" opacity=".48"/>
+<path d="M729.0 244.4L719.1 234.7" stroke="#718ba0" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="693" cy="285" r="13" fill="#2a6c9c"/>
+<path d="M687 287l6-7 6 7" stroke="white" stroke-width="2.3" fill="none"/>
+<circle cx="729.0" cy="244.4" r="7.5" fill="#ffab40" stroke="#a45d14" stroke-width="1.5"/>
+<circle cx="719.1" cy="234.7" r="5.3" fill="#061629" stroke="white" stroke-width="1.5"/>
+<text x="693" y="336" text-anchor="middle">0.424 m</text>
+<text x="693" y="361" text-anchor="middle" class="hi">Both</text>
+<text x="881" y="152" text-anchor="middle" class="light">Release</text>
+<rect x="794" y="162" width="174" height="147" rx="8" fill="#edf6fe"/>
+<path d="M881 179v97" stroke="#c5d9ed" stroke-dasharray="4 5"/>
+<polyline points="901.7,232.4 907.1,234.7 909.8,234.3 903.8,219.5" stroke="#405e7b" stroke-width="3" fill="none" opacity=".48"/>
+<polyline points="917.5,245.3 917.0,244.4 915.0,237.7 905.8,223.7" stroke="#f8a338" stroke-width="3" fill="none" opacity=".48"/>
+<path d="M905.8 223.7L903.8 219.5" stroke="#718ba0" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="881" cy="285" r="13" fill="#2a6c9c"/>
+<path d="M875 287l6-7 6 7" stroke="white" stroke-width="2.3" fill="none"/>
+<circle cx="905.8" cy="223.7" r="7.5" fill="#ffab40" stroke="#a45d14" stroke-width="1.5"/>
+<circle cx="903.8" cy="219.5" r="5.3" fill="#061629" stroke="white" stroke-width="1.5"/>
+<text x="881" y="336" text-anchor="middle">0.181 m</text>
+<text x="881" y="361" text-anchor="middle" class="light">Neither</text>
+<text x="1069" y="152" text-anchor="middle" class="light">+67 ms</text>
+<rect x="982" y="162" width="174" height="147" rx="8" fill="#edf6fe"/>
+<path d="M1069 179v97" stroke="#c5d9ed" stroke-dasharray="4 5"/>
+<polyline points="1097.8,234.3 1091.8,219.5 1082.6,195.9 1077.5,178.1" stroke="#405e7b" stroke-width="3" fill="none" opacity=".48"/>
+<polyline points="1103.0,237.7 1093.8,223.7 1090.4,217.9 1102.9,231.7" stroke="#f8a338" stroke-width="3" fill="none" opacity=".48"/>
+<path d="M1102.9 231.7L1077.5 178.1" stroke="#718ba0" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="1069" cy="285" r="13" fill="#2a6c9c"/>
+<path d="M1063 287l6-7 6 7" stroke="white" stroke-width="2.3" fill="none"/>
+<circle cx="1102.9" cy="231.7" r="7.5" fill="#ffab40" stroke="#a45d14" stroke-width="1.5"/>
+<circle cx="1077.5" cy="178.1" r="5.3" fill="#061629" stroke="white" stroke-width="1.5"/>
+<text x="1069" y="336" text-anchor="middle">1.808 m</text>
+<text x="1069" y="361" text-anchor="middle" class="light">Neither</text>
+<rect x="29" y="394" width="564" height="290" rx="13" fill="#16354a"/>
+<text x="43" y="423" class="head">B    •    The shooter is more than 25 m out</text>
+<text x="605" y="423" class="sm light">Release frame 4876    ·    Slot 3    ·    25.4 m/s</text>
+<text x="129" y="454" text-anchor="middle" class="hi">-267 ms</text>
+<rect x="42" y="464" width="174" height="147" rx="8" fill="#edf6fe"/>
+<path d="M129 481v97" stroke="#c5d9ed" stroke-dasharray="4 5"/>
+<polyline points="153.2,487.6 150.7,490.4 147.5,494.1 145.0,497.0" stroke="#405e7b" stroke-width="3" fill="none" opacity=".48"/>
+<polyline points="176.5,525.0 176.5,525.1 175.1,525.6 172.7,526.6" stroke="#f8a338" stroke-width="3" fill="none" opacity=".48"/>
+<path d="M172.7 526.6L145.0 497.0" stroke="#718ba0" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="129" cy="587" r="13" fill="#2a6c9c"/>
+<path d="M123 589l6-7 6 7" stroke="white" stroke-width="2.3" fill="none"/>
+<circle cx="172.7" cy="526.6" r="7.5" fill="#ffab40" stroke="#a45d14" stroke-width="1.5"/>
+<circle cx="145.0" cy="497.0" r="5.3" fill="#061629" stroke="white" stroke-width="1.5"/>
+<text x="129" y="638" text-anchor="middle">1.231 m</text>
+<text x="129" y="663" text-anchor="middle" class="light">Neither</text>
+<text x="317" y="454" text-anchor="middle" class="hi">-200 ms</text>
+<rect x="230" y="464" width="174" height="147" rx="8" fill="#edf6fe"/>
+<path d="M317 481v97" stroke="#c5d9ed" stroke-dasharray="4 5"/>
+<polyline points="335.5,494.1 333.0,497.0 330.7,499.8 327.9,503.6" stroke="#405e7b" stroke-width="3" fill="none" opacity=".48"/>
+<polyline points="363.1,525.6 360.7,526.6 358.0,527.8 354.3,529.6" stroke="#f8a338" stroke-width="3" fill="none" opacity=".48"/>
+<path d="M354.3 529.6L327.9 503.6" stroke="#718ba0" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="317" cy="587" r="13" fill="#2a6c9c"/>
+<path d="M311 589l6-7 6 7" stroke="white" stroke-width="2.3" fill="none"/>
+<circle cx="354.3" cy="529.6" r="7.5" fill="#ffab40" stroke="#a45d14" stroke-width="1.5"/>
+<circle cx="327.9" cy="503.6" r="5.3" fill="#061629" stroke="white" stroke-width="1.5"/>
+<text x="317" y="638" text-anchor="middle">1.124 m</text>
+<text x="317" y="663" text-anchor="middle" class="light">Neither</text>
+<text x="505" y="454" text-anchor="middle" class="hi">-133 ms</text>
+<rect x="418" y="464" width="174" height="147" rx="8" fill="#edf6fe"/>
+<path d="M505 481v97" stroke="#c5d9ed" stroke-dasharray="4 5"/>
+<polyline points="518.7,499.8 515.9,503.6 514.4,506.6 513.4,509.5" stroke="#405e7b" stroke-width="3" fill="none" opacity=".48"/>
+<polyline points="546.0,527.8 542.3,529.6 539.8,530.6 537.4,531.4" stroke="#f8a338" stroke-width="3" fill="none" opacity=".48"/>
+<path d="M537.4 531.4L513.4 509.5" stroke="#718ba0" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="505" cy="587" r="13" fill="#2a6c9c"/>
+<path d="M499 589l6-7 6 7" stroke="white" stroke-width="2.3" fill="none"/>
+<circle cx="537.4" cy="531.4" r="7.5" fill="#ffab40" stroke="#a45d14" stroke-width="1.5"/>
+<circle cx="513.4" cy="509.5" r="5.3" fill="#061629" stroke="white" stroke-width="1.5"/>
+<text x="505" y="638" text-anchor="middle">0.991 m</text>
+<text x="505" y="663" text-anchor="middle" class="light">Neither</text>
+<text x="693" y="454" text-anchor="middle" class="light">-67 ms</text>
+<rect x="606" y="464" width="174" height="147" rx="8" fill="#edf6fe"/>
+<path d="M693 481v97" stroke="#c5d9ed" stroke-dasharray="4 5"/>
+<polyline points="702.4,506.6 701.4,509.5 700.6,513.3 700.3,516.1" stroke="#405e7b" stroke-width="3" fill="none" opacity=".48"/>
+<polyline points="727.8,530.6 725.4,531.4 722.2,531.0 718.9,527.0" stroke="#f8a338" stroke-width="3" fill="none" opacity=".48"/>
+<path d="M718.9 527.0L700.3 516.1" stroke="#718ba0" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="693" cy="587" r="13" fill="#2a6c9c"/>
+<path d="M687 589l6-7 6 7" stroke="white" stroke-width="2.3" fill="none"/>
+<circle cx="718.9" cy="527.0" r="7.5" fill="#ffab40" stroke="#a45d14" stroke-width="1.5"/>
+<circle cx="700.3" cy="516.1" r="5.3" fill="#061629" stroke="white" stroke-width="1.5"/>
+<text x="693" y="638" text-anchor="middle">0.659 m</text>
+<text x="693" y="663" text-anchor="middle" class="light">Neither</text>
+<text x="881" y="454" text-anchor="middle" class="light">Release</text>
+<rect x="794" y="464" width="174" height="147" rx="8" fill="#edf6fe"/>
+<path d="M881 481v97" stroke="#c5d9ed" stroke-dasharray="4 5"/>
+<polyline points="888.6,513.3 888.3,516.1 888.2,519.0 868.3,521.2" stroke="#405e7b" stroke-width="3" fill="none" opacity=".48"/>
+<polyline points="910.2,531.0 906.9,527.0 897.5,519.8 872.1,516.4" stroke="#f8a338" stroke-width="3" fill="none" opacity=".48"/>
+<path d="M872.1 516.4L868.3 521.2" stroke="#718ba0" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="881" cy="587" r="13" fill="#2a6c9c"/>
+<path d="M875 589l6-7 6 7" stroke="white" stroke-width="2.3" fill="none"/>
+<circle cx="872.1" cy="516.4" r="7.5" fill="#ffab40" stroke="#a45d14" stroke-width="1.5"/>
+<circle cx="868.3" cy="521.2" r="5.3" fill="#061629" stroke="white" stroke-width="1.5"/>
+<text x="881" y="638" text-anchor="middle">0.219 m</text>
+<text x="881" y="663" text-anchor="middle" class="light">Neither</text>
+<text x="1069" y="454" text-anchor="middle" class="light">+67 ms</text>
+<rect x="982" y="464" width="174" height="147" rx="8" fill="#edf6fe"/>
+<path d="M1069 481v97" stroke="#c5d9ed" stroke-dasharray="4 5"/>
+<polyline points="1076.2,519.0 1056.3,521.2 1025.4,528.4 991.6,540.4" stroke="#405e7b" stroke-width="3" fill="none" opacity=".48"/>
+<polyline points="1085.5,519.8 1060.1,516.4 1032.4,527.7 1013.4,544.9" stroke="#f8a338" stroke-width="3" fill="none" opacity=".48"/>
+<path d="M1013.4 544.9L991.6 540.4" stroke="#718ba0" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="1069" cy="587" r="13" fill="#2a6c9c"/>
+<path d="M1063 589l6-7 6 7" stroke="white" stroke-width="2.3" fill="none"/>
+<circle cx="1013.4" cy="544.9" r="7.5" fill="#ffab40" stroke="#a45d14" stroke-width="1.5"/>
+<circle cx="991.6" cy="540.4" r="5.3" fill="#061629" stroke="white" stroke-width="1.5"/>
+<text x="1069" y="638" text-anchor="middle">0.692 m</text>
+<text x="1069" y="663" text-anchor="middle" class="light">Neither</text>
+<text x="38" y="717" class="sm light">The shaded columns sample the 4–8 frames before release. Short trails cover the previous 100 ms.</text>
+</svg>
