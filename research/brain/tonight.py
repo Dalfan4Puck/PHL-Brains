@@ -375,6 +375,25 @@ def came(rows):
             f"{sum(r['mine']['jam'] for r in rows) / max(men, 1e-9):.1f}", f"{sum(r['mine']['gf'] for r in rows)}-{sum(r['mine']['ga'] for r in rows)}")
 
 
+def about(path):
+    """Which brain plays the exam: its size, what it has seen, and whose way to play it follows."""
+    import numpy as np
+
+    from .corpus import WHO
+
+    with np.load(path, allow_pickle=False) as z:
+        told, weights = json.loads(z["settings"].tobytes()), sum(z[k].size for k in z.files if k != "settings")
+    shape, notes = told["config"], told.get("notes", {})
+    try:
+        from . import net
+        size, room = next((k for k, s in net.SHAPES.items() if all(shape.get(q) == v for q, v in s.items())), "its own size"), net.LUCK
+    except ImportError:
+        size, room = "size not known", 64
+    who, luck = shape["style"] % room, shape["style"] // room
+    return (f"brain that plays: {size}, {weights:,} weights, learned from {notes.get('decisions', 0) / 1e6:.1f} million decisions in {notes.get('minutes', 0):.0f} min, "
+            f"style {WHO[who] if who < len(WHO) else who} with {('unknown', 'bad', 'even', 'good')[luck]} luck, SHA-256 {name_of(path)[:16]}")
+
+
 def summary(a, names):
     """At most 39 lines, one more comes with the zip. Every line starts with SUMMARY."""
     from . import exam
@@ -398,6 +417,8 @@ def summary(a, names):
     out += [s.removeprefix("SUMMARY ") for s in parts["lessons"].get("said", [])[:1] + parts["learn"].get("said", [])[-5:]]
     if (a.folder / "exam").exists():
         rows = [r for r in exam.marks(a.folder / "exam") if r["brain"] == parts["exam"].get("brain")]
+    if newest(a):
+        out.append(about(newest(a)))
     if rows:
         ms = sorted(r["ms"][0] for r in rows)
         out += [("exam: the brain" if newest(a) else "exam: A BRAIN THAT KNOWS NOTHING") + " in every place of its side, the house player on the other. "
