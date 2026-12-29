@@ -13,6 +13,8 @@ python -m unittest tests.test_release
 
 ## Under pressure
 
+[Run the skater in these clips](MOVING.md) using NumPy or try both shooters on 55,528 new measured swings. The moving release package also includes the training code, weights and a local CTU player.
+
 Watch a [31.9 m/s goal from 6.6 m](https://dalfan4puck.github.io/PHL-Brains/release/duel.html?shift=8&time=25.2), a [32.8 m/s save from 11.7 m](https://dalfan4puck.github.io/PHL-Brains/release/duel.html?shift=2&time=0.35) or [a close attempt off the iron](https://dalfan4puck.github.io/PHL-Brains/release/duel.html?shift=6&time=19). Press Play and follow A in blue. Switch shifts to see the full eight attempts at D01–D04 from both sides, recorded at 30 frames per second in CTU S5 with goalies.
 
 This is a separate, unranked 1v1 experiment against Gather. The skater combines Cradle, Tempo and a new neural selector trained on swings with changing steering. It took over for both shots on target. The regular controller handled the close miss. The selector in this recording is experimental and differs from the model in the solo drill below. Two good releases in eight shifts still leave a lot of play without a shot.
