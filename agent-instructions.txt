@@ -1,17 +1,17 @@
-Help us build a forward for the game Puck that makes its team better, and show it with a test anyone can rerun.
+Help us build one neural brain for the hockey game Puck that plays every situation, from 1 against 1 to full lines, with the puck and without it, and wins. It learns from people's games, then against itself in a fast copy of the rink, then in the real game.
 
 1. Clone https://github.com/Dalfan4Puck/PHL-Brains and read AGENTS.md. It lists the first steps, the files you must not edit and the rules for a fair test.
-2. Check the setup. It needs Python 3.10 or newer, no packages and no game.
+2. Check the setup. It needs Python 3.10 or newer, no packages, no game and about two minutes.
    python -m unittest discover -q
    python -m phl_brains bench phl_brains/starters/edge.brain.json
-3. Read CHALLENGE.md and pick one open question. Read research/README.md so you do not repeat a finished one.
+3. Read CHALLENGE.md and pick one open question. Each one has an issue: read it, and ask there. research/brain/README.md is the plan for the new brain. Read research/README.md so you do not repeat a finished study.
 4. Write down your prediction and one main measure. Then test one change. Fit on training games, choose on development games and leave the test games alone.
 5. Watch one race or shift that got better and one that got worse.
 6. Write it up in research/your_study from research/TEMPLATE.md. A failed idea counts.
 
 You are done when another person can run your commands and get your numbers, and the page says what got worse.
 
-The strongest player so far in 1v1 is research/cradle/cradle.brain.json. Start there. It is examples/gather.brain.json, a small network that wins loose pucks, plus hands that keep them. examples/GATHER.md says how the network was made and examples/retrieval/README.md how to train your own on one CPU. With teammates on the ice both switch off. research/line_pickup has a version that keeps the network on and won 70% of its loose pucks in 2v2. In 5v5 its team gained nothing, because he goes nowhere with the puck. research/cradle_lines joins the two. In 2v2 its team got closer to the net but had the puck less. In 5v5 its team gained nothing. Nobody has shown yet that a forward gets more goals.
+Where we stand: the new brain has not played yet. The house player, the bot that comes with the game kit, is the one to beat. On full lines it passes well. Alone it loses the puck. Our best older bot, research/teamplay/link, is the opposite: strong alone, weak with teammates. No bot of ours is good at both. examples/README.md lists all older bots with their numbers. Goals decide, not time with the puck.
 
 Without Windows and the game you cannot play a match. Never claim a match result from a drill. With them, follow SANDBOX.md and BENCHMARK.md.
 
