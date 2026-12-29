@@ -6,10 +6,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import numpy as np
-
-from research.brain import starts as lib
-
+try:
+    import numpy as np
+    from research.brain import starts as lib
+except ImportError:
+    np = None
 try:
     import torch
     from research.brain import see
@@ -50,6 +51,7 @@ def still(n=60, **places):
     return puck, body
 
 
+@unittest.skipUnless(np, "NumPy is not installed")
 class CutTests(unittest.TestCase):
     @unittest.skipUnless(torch, "PyTorch is not installed")
     def test_same_men_as_in_our_matches(self):
@@ -97,6 +99,7 @@ class CutTests(unittest.TestCase):
                 np.testing.assert_allclose(twice[k], v, atol=1e-6)
 
 
+@unittest.skipUnless(np, "NumPy is not installed")
 class KindTests(unittest.TestCase):
     def main(self, puck, body, at=40):
         fits, side, play, who = lib.situations(puck, body)
@@ -129,6 +132,7 @@ class KindTests(unittest.TestCase):
         self.assertEqual(self.main(puck, body)[0], "battle")
 
 
+@unittest.skipUnless(np, "NumPy is not installed")
 class StartTests(unittest.TestCase):
     def test_from_games_to_starts(self):
         """Two made up games: one to learn from, one for exams."""

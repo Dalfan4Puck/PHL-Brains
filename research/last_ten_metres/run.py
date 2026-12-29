@@ -17,6 +17,7 @@ from research.last_ten_metres import bots
 from research.last_ten_metres.measure import ENDS, LINE, SHORTEST, WINDOWS, carry_rows, clip_of, path, shot_rows, spot_rows, table
 from research.last_ten_metres.sayings import SAYINGS, facts
 from research.last_ten_metres.shots import NET
+from research.last_ten_metres.worth import worth
 
 HERE = Path(__file__).resolve().parent
 GAMES, FIND = range(1, 111), 80         # packs 1 to 11. Packs 1 to 8 find, packs 9 to 11 check
@@ -326,7 +327,7 @@ def results(found):
         games=len(np.unique(c["unit"])), minutes=round(float(found["people"]["minutes"])), goals=int(found["people"]["goals"]),
         shots=len(s["unit"]), on_target=int(s["on"].sum()), goals_inside=int(s["goal"].sum()), soft_goals=int((s["goal"] * (1 - s["hard"])).sum()),
         arrival=arrival(s), carrying={"all": carrying(c), "nobody near": carrying(pick(c, alone)), "a rival within 3 m": carrying(pick(c, c["rival_blade"] < 3))},
-        shooting=shooting(mine), last=last_half_second(mine), off=off_the_line(s), sayings=sayings(s), habits=habits(mine), spot=same_spot(t))}
+        shooting=shooting(mine), last=last_half_second(mine), off=off_the_line(s), worth=worth(s), sayings=sayings(s), habits=habits(mine), spot=same_spot(t))}
     matches, ours = [k for k in found if k.startswith("match ")], {}
     groups = {**{f"drill {k}": [f"drill {k}"] for k in bots.ATTACKS}, "all drills": [f"drill {k}" for k in bots.ATTACKS], "all matches": matches,
               "Flow": [f"match {k}" for k in bots.FLOW], **{k: [k] for k in matches}}
@@ -341,6 +342,8 @@ def results(found):
             r.update(shooting=shooting(after) if len(after["unit"]) >= 10 else None, off=off_the_line(shots)["all"],
                      last=[count(after["goal"][m], after["unit"][m]) for k in range(3) for m in [(shape(after) == k) & (after["on"] > 0)]],
                      sayings={k: count(v[np.isfinite(v)], shots["unit"][np.isfinite(v)]) for k, rule in SAYINGS.items() for v in [rule(shots)]})
+        if name == "all drills":
+            r["worth"] = worth(shots)
     out["ours"] = ours
     return out
 

@@ -58,6 +58,15 @@ Draw a line from the puck to the middle of the net. How far is the goalie from i
 
 Close shots have him off his line more often, but the step is there from both sides of 5.5 metres: 16% to 79% from closer, 15% to 46% from farther.
 
+**What a shot is worth.** Take one goal and one save. How often does a small rule give the goal the higher chance? The rule never saw the game that it foresees, and 50% is guessing.
+
+| The rule knows | People's goalies, 906 shots | House goalie, 158 shots |
+|---|--:|--:|
+| Distance and angle | 65% | 64% |
+| and how far the goalie is off his line | 74% | 75% |
+| and the speed of the shot | 77% | 82% |
+| and where it goes | 81% | 86% |
+
 **The puck gets him off his line when it crosses in front of the shooter.** Here is the puck across his body in the last half second.
 
 | The puck | Shots | Goalie 0.75 m off | Goals per shot on target |
@@ -119,5 +128,6 @@ G075, shift 1, at 131 seconds. He is 4.5 metres out, the goalie lies 1.6 metres 
 | [shots.py](shots.py) | What counts as a shot, on target, a goal and a distance. Shared with the study of passes |
 | [measure.py](measure.py) | One row for every shot, every carry and every spot, from the same code for people and bots |
 | [sayings.py](sayings.py) | What players of Puck say about scoring, as facts about one shot |
+| [worth.py](worth.py) | A small rule that foresees goals |
 | [bots.py](bots.py) | Our own recordings in the shape of a full game |
 | [draw.py](draw.py) | The picture |

@@ -520,6 +520,10 @@ class StudiesTest(TestCase):
                  "gave only {} shots on target from here".format(ours["all matches"]["on_target"]),
                  "comes from {} shots in the drills".format(sum(c[1] for c in ours["all drills"]["off"])))
         self.assertEqual(len(people["habits"]["goal per shot on target"]["holds"]), 5)
+        both = people["worth"], ours["all drills"]["worth"]
+        self.has("last_ten_metres", "| The rule knows | People's goalies, {} shots | House goalie, {} shots |".format(*(w["shots"] for w in both)),
+                 *("| {} | {:.0%} | {:.0%} |".format(title, *(w["pairs"][k] for w in both)) for title, k in zip(
+                     ("Distance and angle", "and how far the goalie is off his line", "and the speed of the shot", "and where it goes"), both[0]["pairs"])))
 
     @skipUnless(find_spec("numpy"), "needs NumPy")
     def test_a_made_up_shot_in_the_last_ten_metres(self):
@@ -557,6 +561,16 @@ class StudiesTest(TestCase):
         (carry,) = carry_rows(clip, 1)
         self.assertTrue(carry["goal"] and carry["actor"] == 0)
         self.assertEqual(list(shot_rows(clip, -1)), [])
+
+    @skipUnless(find_spec("numpy"), "needs NumPy")
+    def test_the_rule_never_saw_the_game_that_it_foresees(self):
+        import numpy as np
+        from research.last_ten_metres.worth import foreseen, pairs
+        rng = np.random.default_rng(1)
+        game, luck = np.repeat(np.arange(40), 50), rng.normal(size=2000)
+        goal = (rng.random(2000) < 1 / (1 + np.exp(-2 * luck))).astype(float)
+        good, blind = pairs(foreseen(luck[:, None], goal, game), goal), pairs(foreseen(rng.normal(size=(2000, 1)), goal, game), goal)
+        self.assertTrue(good > .8 and .4 < blind < .6)
 
     @skipUnless(find_spec("numpy"), "needs NumPy")
     def test_more_starts(self):
