@@ -32,6 +32,7 @@ What we tried, what we found and how far it has been checked. Read the answers b
 | [Can we foresee the game's answer, and does that make better hands?](pocket_two/README.md) | Yes to the first, we think yes to the second. A forecast with the contact model and the game's own rule for control would have seen the first Pocket fail. Trained against it, Pocket 2 keeps the puck to the end of a hard turn 66% of the time, Touch 40%. The game has not answered yet | Self-reported |
 | [He sees the net. What keeps him from shooting?](looks/README.md) | The puck is in the wrong place, and half of the time too far from his body or too near. He was ready in 6 of 21 looks at the net, and people in half of theirs. When he swings, he often drags the puck wide, because he learned from a look at it that comes too early | Recomputed |
 | [What gets past the goalie?](goalie/README.md) | Shots from close, right after the puck has moved across. Our house goalie let in 12 of 22 from under 7 m and 4 of 106 from farther. People score with 61% from under 5 m after a big turn and with 16% after a small one | Self-reported |
+| [Which moves leave the house goalie on the wrong side?](late_goalie/README.md) | Running. The real house goalie now plays without the game, 0.8 cm off after half a second. He follows only the puck and does nothing while he is within 0.53 m of his place | Self-reported |
 
 A "no" is as welcome as a "yes". Newest rows go at the bottom.
 
