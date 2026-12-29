@@ -62,7 +62,7 @@ Eight facts miss something, so read these as "at least". Two checks agree at 30 
 
 [CUTTING.md](CUTTING.md) lists every array to cut from the original recordings. The packs lack only a few of them, and [rebuild.py](rebuild.py) estimates all but the puck's spin. The top of the stick is usually 2 to 3 cm off and at worst 58.
 
-**Rebuilt starts work in the game.** Codex [played D01–D06 in 5v5](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8178543503) from the recorded and from the rebuilt poses. The same player hit the puck first in all 12 shifts, at most 0.05 seconds apart. Then the shifts drift apart. After one second the puck is usually 1.7 m from where it was, after two seconds 6.7 m. So let two brains play the same rebuilt starts, and do not expect the human game to come back.
+**Rebuilt starts work in the game.** Codex [played D01–D06 in 5v5](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8178543503) from the recorded and from the rebuilt poses. The same player hit the puck first in all 12 shifts, at most 0.05 seconds apart. Then the shifts drift apart. With today's script the puck is usually 1.0 m from where it was after one second, and [7.8 m after two](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8178716321). So let two brains play the same rebuilt starts, and do not expect the human game to come back.
 
 ## Limits
 
