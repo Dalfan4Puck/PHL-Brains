@@ -222,8 +222,13 @@ def folder(path):
             continue
         row = json.loads(mark.read_text(encoding="utf-8"))
         if isinstance(row, dict) and row.get("format") == FORMAT:
-            with np.load(path / row["folder"] / "tape.npz", allow_pickle=False) as t:
-                out.append(from_tape({k: t[k] for k in ("f", "b")}, row, row["side"], mark.stem))
+            tape, sheet = path / row["folder"] / "tape.npz", path.parent / "answers" / f"{row['folder']}.npz"
+            with np.load(tape if tape.exists() else sheet, allow_pickle=False) as t:
+                if tape.exists():
+                    out.append(from_tape({k: t[k] for k in ("f", "b")}, row, row["side"], mark.stem))
+                else:                           # the small zip of tonight.py has only the states of research/brain/house.py
+                    roles = np.asarray(row["roles"])
+                    out.append(Shift(row["lineup"], row["start"], row["side"], t["puck"], t["body"], t["flag"], roles, row["goal"], mark.stem))
     return out
 
 
@@ -289,10 +294,16 @@ def rehearsal(dest, play, seconds, red=None, blue=None):
         f[0] = k + 1
         frames.append(SimpleNamespace(f=f.copy(), b=b.copy()))
     Path(dest).mkdir(parents=True)
+    commands = np.stack(commands).astype("f4")
+    extra = np.zeros((n + 1, 10, 12), "f4")                    # the first two columns are the aim of the stick
+    extra[1:, :, :2] = commands[:, :, 6:8]
     with (Path(dest) / "tape.npz").open("xb") as out:
-        np.savez_compressed(out, f=np.stack([v.f for v in frames]), b=np.stack([v.b for v in frames]), commands=np.stack(commands))
-    return dict(start=play.id, roles=play.roles.tolist(), frames=n, goal=0, teams=[dict.fromkeys(TOTALS, 0) for _ in range(2)],
-                callMsMedianP95Max=np.percentile(spent, [50, 95, 100]).round(2).tolist())
+        np.savez_compressed(out, f=np.stack([v.f for v in frames]), b=np.stack([v.b for v in frames]), commands=commands, extra=extra,
+                            spin=np.repeat(play.spin[None], n + 1, 0))
+    result = dict(start=play.id, mode=play.name, roles=play.roles.tolist(), frames=n, duration=n, goal=0, teams=[dict.fromkeys(TOTALS, 0) for _ in range(2)],
+                  callMsMedianP95Max=np.percentile(spent, [50, 95, 100]).round(2).tolist())
+    write(Path(dest) / "score.json", result)
+    return result
 
 
 def sha(path):
@@ -350,6 +361,7 @@ def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, s
                     tape = {k: t[k] for k in ("b", "commands")}
             except Exception:
                 say(f"{mark.stem} went wrong\n{traceback.format_exc()}", flush=True)
+                (where / "tape.npz").unlink(missing_ok=True)       # nobody shall count half a shift
                 continue
             still, took = jammed(tape, result["roles"]), time.monotonic() - clock
             a, b = ({k: result["teams"][s][k] for k in TOTALS} | dict(jam=still[s]) for s in (side, 1 - side))
@@ -398,7 +410,7 @@ def by_place(rows, base=None):
     even = lambda name: name[0] == name[2]
     for name, side in sorted({(r["lineup"], 0 if even(r["lineup"]) else r["side"]) for r in rows}, key=lambda k: (order.index(k[0]), k[1])):
         here = [r for r in rows if r["lineup"] == name and (even(name) or r["side"] == side)]
-        line = dict(lineup=name, men=4 if name == "5v5" else int(name[2 * side]), shifts=len(here), minutes=round(sum(r["frames"] for r in here) / HZ / 60, 1))
+        line = dict(lineup=name, men=4 if name == "5v5" else int(name[2 * side]), shifts=len(here), minutes=round(sum(r["frames"] for r in here) / HZ / 60, 3))
         line["same"] = round(float(np.mean([r["same"] for r in here if r["same"] is not None] or [0])), 2)
         old = [z for r in here for z in base or () if (z["lineup"], z["start"], z["side"]) == (r["lineup"], r["start"], r["side"])]
         for label, group in (("mine", here), ("house", old)):

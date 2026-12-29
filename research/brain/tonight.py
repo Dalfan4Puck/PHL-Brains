@@ -80,18 +80,21 @@ def run(a, name, argv, minutes):
     """One step in its own process. Its words go into logs/NAME.txt. Returns what went wrong, or nothing."""
     log = a.folder / "logs" / f"{name}.txt"
     log.parent.mkdir(exist_ok=True)
-    for k in range(30):                         # Windows does not move a file that somebody still writes
+    if name != "8-pack":                        # there is always time to pack
+        minutes = min(minutes, (a.until - time.monotonic()) / 60 - LIMIT["pack"])
+        if minutes < 0.5:
+            return "no time left"
+    begin = told = time.monotonic()
+    while log.exists():                         # Windows does not move a file that somebody still writes. Then this step runs from an earlier start
         try:
-            if log.exists():
-                os.replace(log, next(p for j in range(1, 1000) if not (p := log.with_name(f"{name}.old-{j}.txt")).exists()))
-            break
+            os.replace(log, next(p for j in range(1, 1000) if not (p := log.with_name(f"{name}.old-{j}.txt")).exists()))
         except PermissionError:
-            if k == 29:
+            if time.monotonic() - begin > 60 * minutes:
                 return "this step still runs from an earlier start. End that Python process and type the line again"
-            time.sleep(2)
-    minutes = min(minutes, (a.until - time.monotonic()) / 60)
-    if minutes < 0.5:
-        return "no time left"
+            if told == begin and time.monotonic() - begin > 5:
+                told = time.monotonic()
+                say(f"  {name} still runs from an earlier start. I wait until it ends")
+            time.sleep(1)
     begin = told = time.monotonic()
     with log.open("wb") as out:
         p = subprocess.Popen([sys.executable, "-m", *map(str, argv)], cwd=ROOT, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
@@ -203,7 +206,7 @@ def exam(a):
 
 def answers(a):
     """What the house player would have done at every moment that our brain got into. These are lessons for the next brain."""
-    argv = ["research.brain.house", *(["--smoke"] if a.no_game else [f"{a.shown}/exam", "--minutes", LIMIT["answers"] - 8]), "--out", f"{a.shown}/answers"]
+    argv = ["research.brain.house", f"{a.shown}/exam", "--minutes", LIMIT["answers"] - 8, "--out", f"{a.shown}/answers"]
     trouble = [run(a, "7-answers", argv, LIMIT["answers"])]
     n = len(list((a.folder / "answers").glob("*.npz")))
     return dict(state="done" if n and not trouble[0] else "partly" if n else "failed", trouble=trouble, sheets=n, said=tail(a.folder / "logs" / "7-answers.txt", 1, "SUMMARY"))
@@ -317,15 +320,20 @@ def secrets():
         for text in {str(path), str(path.resolve()), path.as_posix(), path.resolve().as_posix()}:
             if len(text) > 3:
                 out[text] = out[text.replace("\\", "\\\\")] = word
-    for name in [getpass.getuser(), platform.node(), *(os.environ.get(k) for k in ("USERNAME", "USER", "COMPUTERNAME", "USERDOMAIN"))]:
+    try:
+        user = getpass.getuser()
+    except (OSError, ImportError, KeyError):
+        user = None
+    for name in [user, platform.node(), *(os.environ.get(k) for k in ("USERNAME", "USER", "COMPUTERNAME", "USERDOMAIN"))]:
         if name and len(name) > 2 and name.lower() not in ("root", "user", "admin", "game", "brain", "puck"):
             out[name] = "SOMEBODY"
     return sorted(out.items(), key=lambda x: -len(x[0]))
 
 
 def clean(text, names):
+    """A name only where it stands alone, so that somebody called Sam does not change the word same."""
     for old, new in names:
-        text = re.sub(re.escape(old), new, text, flags=re.IGNORECASE)
+        text = re.sub(rf"(?<![A-Za-z0-9]){re.escape(old)}(?![A-Za-z0-9])", new, text, flags=re.IGNORECASE)
     return text
 
 
@@ -408,7 +416,8 @@ def find_pack(a):
     told, target, left = summary(a, names), a.folder / "tonight-1.zip", []
     marks = [(m, a.folder / "exam" / read(m).get("folder", "?")) for m in sorted((a.folder / "exam").glob("*-D*-*.json"))]
     texts = [a.folder / f"{k}-{name}.json" for k, name in enumerate(PARTS, 1) if name != "pack"] + [a.folder / "brain" / "learn.json"]
-    texts += sorted((a.folder / "logs").glob("[1-7]-*.txt")) + [m for m, _ in marks] + [where / "score.json" for _, where in marks]
+    texts += sorted((a.folder / "logs").glob("[1-7]-*.txt"))
+    plain = [m for m, _ in marks] + [where / "score.json" for _, where in marks]      # only numbers and names of shifts
 
     def part(path):
         return path.with_name(path.name + ".part")
@@ -417,6 +426,9 @@ def find_pack(a):
         for path in texts:
             if path.exists():
                 z.writestr(path.relative_to(a.folder).as_posix(), clean(path.read_text(encoding="utf-8", errors="replace"), names))
+        for path in plain:
+            if path.exists():
+                z.write(path, path.relative_to(a.folder).as_posix())
         if newest(a):
             z.write(newest(a), "brain/brain.npz")
         for m, where in marks:                  # the answers hold the states at 30 Hz. Without them a small tape goes in
@@ -429,12 +441,9 @@ def find_pack(a):
                 z.writestr(f"exam/{where.name}/tape.npz", small(where / "tape.npz"))
         z.writestr("SUMMARY.md", "\n".join(told) + "\n")
     with zipfile.ZipFile(part(tapes), "w", zipfile.ZIP_STORED) as z:
-        for m, where in marks:
-            z.writestr(f"exam/{m.name}", clean(m.read_text(encoding="utf-8"), names))
-            if (where / "score.json").exists():
-                z.writestr(f"exam/{where.name}/score.json", clean((where / "score.json").read_text(encoding="utf-8"), names))
-            if (where / "tape.npz").exists():
-                z.write(where / "tape.npz", f"exam/{where.name}/tape.npz")
+        for path in [*plain, *(where / "tape.npz" for _, where in marks)]:
+            if path.exists():
+                z.write(path, path.relative_to(a.folder).as_posix())
     back = []
     for path in (target, tapes):
         os.replace(part(path), path)
@@ -470,7 +479,7 @@ def main():
     p.add_argument("--memory-gb", type=float, default=8, help="limit for the memory of the card")
     p.add_argument("--packs", type=Path, help="a folder that already has the downloaded replay packs (1.3 GB)")
     p.add_argument("--limit-minutes", type=float, default=270, help="for everything together")
-    p.add_argument("--again", nargs="*", default=[], choices=PARTS, help="do these parts again")
+    p.add_argument("--again", nargs="*", default=[], choices=PARTS, help="do these parts again. What they made before is kept under another name")
     p.add_argument("--smoke", action="store_true", help="everything in small, also on a processor")
     p.add_argument("--no-game", action="store_true", help="a rehearsal of the wires in place of the game")
     p.add_argument("--part", choices=("check", "hook", "rink", "exam", "pack"), help=SUPPRESS)
@@ -504,6 +513,9 @@ def main():
             say(f"{k} {name} is done already")
         else:
             say(f"{k} {name} begins")
+            made = a.folder / dict(learn="brain").get(name, name)
+            if name in a.again and name in ("hook", "learn", "exam", "answers") and made.exists():
+                os.replace(made, next(q for j in range(1, 1000) if not (q := a.folder / f"{made.name}.old-{j}").exists()))
             try:
                 out = work[name](a)
             except KeyboardInterrupt:
