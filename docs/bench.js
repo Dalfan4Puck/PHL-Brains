@@ -27,6 +27,7 @@ function partner(r){
   return !r.solo&&r.mode!=="1v1"&&r.mode!=="1v1-g";
 }
 function promptFor(r){
+  if(r.id==="gather-1v1"||r.id==="glide-1v1"||r.id==="gather-duel")return "Can a learned approach turn a loose puck into a moving carry and a shot?";
   if(r.stage==="control")return "How much changes when the same two players repeat the same starts?";
   const question={
     "1v0":"Can the skater keep control through a turn and release from both wings?",
@@ -41,7 +42,12 @@ function promptFor(r){
   };
   return question[r.mode]||"How well do the bots control the puck, create chances and finish?";
 }
+function comparisonsFor(id){
+  const rank=c=>c.second==="s5-control"?-1:c.second==="gather-1v1"?1:0;
+  return (data.comparisons||[]).filter(c=>c.first===id||c.second===id).sort((a,b)=>rank(b)-rank(a));
+}
 function watchBoth(c){
+  if(c.second==="gather-1v1")return c.page+"?start=D01&side=0";
   const where={"stride-1v1":"D04","stride-2v2":"D03","stride-test":"T11","s5-control":"D04"}[c.second];
   return c.page+(where?"?start="+where+"&side="+(c.second==="stride-2v2"?"0":"1")+"&jump=1":"?jump=1");
 }
@@ -68,9 +74,13 @@ function showScore(){
     $("facts").append(add(make("div","fact"),make("b","",values[0]),make("span","",name),make("b","",values[1])));
   }
   $("watch").href=film();
-  const alt=(data.comparisons||[]).find(c=>c.first===r.id||c.second===r.id);
+  const alt=comparisonsFor(r.id)[0];
   $("repeat").hidden=!alt||!!windows;
-  if(alt)$("repeat").href=watchBoth(alt);
+  if(alt){
+    $("repeat").href=watchBoth(alt);
+    const other=data.runs.find(p=>p.id===(alt.first===r.id?alt.second:alt.first));
+    set("repeat",r.brains[0]===other.brains[0]?"Watch both runs ↗":"Compare with "+other.candidate+" ↗");
+  }
   $("across").hidden=!!windows||!$("repeat").hidden;
   $("peer").hidden=!windows;
   if(windows)$("peer").href=peerLink(active.pairs[0]);
@@ -302,10 +312,10 @@ function showSource(){
   $("report").href=url+"/blob/main/progress/runs/"+r.id+".json";
 }
 function checkComparison(){
-  const options=(data.comparisons||[]).filter(c=>c.first===active.id||c.second===active.id);
+  const options=comparisonsFor(active.id);
   $("check").hidden=!options.length;
   if(!options.length)return;
-  const order=options.slice().sort((a,b)=>Number(a.second==="s5-control")-Number(b.second==="s5-control"));
+  const order=options;
   const get=id=>data.runs.find(r=>r.id===id);
   const same=(a,b)=>a.brains[0]===b.brains[0];
   const name=c=>{
@@ -341,6 +351,7 @@ function checkComparison(){
     addStat("Edge or high / on target",r=>ratio(team(r).placed,team(r).targets));
     if(!a.solo)addStat("Opposing shots on target",r=>r.teams[1].targets);
     addStat("Forward control",r=>secs(player(r).controlTicks));
+    if(a.mode.startsWith("1v1"))addStat("Control at 4+ m/s",r=>secs(player(r).movingTicks));
     addStat("Forward on boards",r=>secs(player(r).wallTicks));
     addStat("Forward slow stops by boards",r=>(r.stops[0].reduce((s,t)=>s+t.frames,0)/30).toFixed(2)+" s");
     $("dual").href=watchBoth(c);

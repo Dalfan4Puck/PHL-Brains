@@ -5,7 +5,14 @@ from pathlib import Path
 from phl_brains.ctu.cli import entry
 
 ROOT = Path(__file__).resolve().parent.parent
-ROSTER = {"Edge": "edge", "Rush": "rush", "House": "house", "Stride": "examples/stride.brain.json"}
+ROSTER = {
+    "Edge": "edge",
+    "Rush": "rush",
+    "House": "house",
+    "Stride": "examples/stride.brain.json",
+    "Glide": "examples/glide.brain.json",
+    "Gather": "examples/gather.brain.json",
+}
 
 
 def digest_of(player):

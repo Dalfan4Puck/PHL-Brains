@@ -25,3 +25,30 @@ python -m phl_brains match audit local/duel-base edge --against rush
 python -m phl_brains match audit local/duel-trial examples/gather.brain.json --against rush
 python -m progress.pairs local/duel-base local/duel-trial --film local/duel.html --locate
 ```
+
+## Six practice starts
+
+[**Watch both players from the first recovery**](https://dalfan4puck.github.io/PHL-Brains/compare/gather-1v1.html?start=D01&side=0) · [Gather scorecard](https://dalfan4puck.github.io/PHL-Brains/?run=gather-1v1) · [Check sensitivity](../progress/compare/gather-1v1.md)
+
+Each player faced Rush in twelve 1v1 shifts with goalies. Both colors played each start. Totals are for the featured forward or its team. A goal stops that shift.
+
+| Measure | Edge | [Stride](../progress/STRIDE.md) | [Glide](../progress/compare/glide-1v1.md) | Gather |
+|:--|--:|--:|--:|--:|
+| Time played | 345.67 s | 345.67 s | 341.33 s | 323.20 s |
+| Neither player in clear control | 83.49% | 80.70% | 71.66% | 63.35% |
+| Player control on replay | 8.02% | 10.02% | 21.46% | 27.43% |
+| Control after physical contact | 17.97 s | 23.32 s | 28.82 s | 54.11 s |
+| Of that, at 4+ m/s | 16.78 s | 21.39 s | 13.86 s | 29.30 s |
+| Retained handles on replay | 27/35 | 34/44 | 43/60 | 74/105 |
+| On target / shots | 4/6 | 4/6 | 3/5 | 4/7 |
+| Edge or high / on target | 0/4 | 0/4 | 1/3 | 1/4 |
+| Targets against | 0 | 0 | 0 | 2 |
+| Goals for – against | 1–0 | 1–0 | 1–0 | 2–0 |
+
+Control on replay is a 30 Hz proximity and movement estimate. Physical control uses 100 Hz data and requires a recent blade contact. [Definitions](../HOCKEY.md). Glide gained time near the puck but gave up moving control. Gather gained both. It controlled the puck at speed for 5.44 seconds per minute of play versus Edge's 2.91.
+
+Dropping any one start and its mirror leaves Gather ahead of Edge by 16.94 to 21.93 percentage points of replay control. There are costs. Gather kept 70.5% of qualifying handles versus Edge's 77.1%, allowed two targets and had the same number of shots on target as Edge. Its extra goal alone is weak evidence.
+
+Watch [D05 in red](https://dalfan4puck.github.io/PHL-Brains/film/gather-1v1.html?shift=9) for a six-move sequence. Then [swap sides](https://dalfan4puck.github.io/PHL-Brains/film/gather-1v1.html?shift=10). Gather had only 1.22 seconds of physical control in blue. On [D04 in blue](https://dalfan4puck.github.io/PHL-Brains/compare/gather-1v1.html?start=D04&side=1), the two runs started together and the first exchange sent the puck down different paths. Watch both all the way through.
+
+To repeat the development run before trying the separate test, replace `--set test` with `--set dev` in both play commands and use fresh output folders.

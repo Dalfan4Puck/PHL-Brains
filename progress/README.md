@@ -34,6 +34,10 @@ Possession alone could make the bots look unusually strong. **Shot placement tel
 
 The [development repeat](control.md) uses the same entries and environment. Ten of twelve shift records matched. The native state changed first on D01 (17.93 s) and D04 (21.72 s) with Edge in blue. On the D04 repeat, the blue team completed an extra transfer at 24.18 s. The next release at 24.35 s [hit the post](https://dalfan4puck.github.io/PHL-Brains/film/s5-control.html?shift=8&time=23.18). [Watch both runs on one clock](https://dalfan4puck.github.io/PHL-Brains/repeat.html?start=D04&side=1&jump=1). The 30 Hz footage first shows a different rounded position at 21.87 s. Use `--locate` to find earlier changes in the 100 Hz tapes. Keep that repeat out of the sample of distinct starts.
 
+### Can we pick up a loose puck and skate with it?
+
+[Gather and Edge start together](https://dalfan4puck.github.io/PHL-Brains/compare/gather-1v1.html?start=D01&side=0). Across the same twelve 1v1 shifts, Gather increased control while moving at least 4 m/s from 2.91 to 5.44 seconds per minute of play. Both put four shots on target. [Compare the four attempts at this problem](../examples/GATHER.md) and [inspect the difficult starts](compare/gather-1v1.md).
+
 ### A skater who wins and still gets stuck
 
 In [1v1 with goalies](https://dalfan4puck.github.io/PHL-Brains/?run=team-1v1-g), Edge won 1–0 but spent 27.43 s moving slowly at the boards while the puck was far away. In [2v2](https://dalfan4puck.github.io/PHL-Brains/?run=team-2v2-g), Edge had more control and one extra completion but no shots on target in a 0–3 loss. [Follow an experiment](STRIDE.md) testing whether the same input helps across both formats and a full line.
