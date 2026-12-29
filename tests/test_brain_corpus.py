@@ -1,5 +1,6 @@
 """The school book tells the truth: states, orders and mirrors against a small made-up game. No download."""
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -227,13 +228,21 @@ class CorpusTests(unittest.TestCase):
         self.assertEqual({corpus.WHO[k] for k in w.who.flatten().tolist()}, {"house"})
 
     def test_smoke(self):
-        """Lessons from the clips in the checkout, in the same shapes, with a part for checks."""
-        with tempfile.TemporaryDirectory() as box, mock.patch.dict(corpus.SMOKE, {"E01": "train", "E08": "dev"}, clear=True), mock.patch("builtins.print"):
-            corpus.build(box, smoke=True)
-            for games, name in (("train", "E01"), ("check", "E08")):
-                lessons = corpus.Corpus(box, games=games)
-                self.assertEqual(lessons.names, [name])
-                self.assertEqual(tuple(lessons.batch(3, 16).look().shape), (3, 16, 2, 4, 152))
+        """The command alone: lessons from the clips in the checkout, in their own folder, in the same shapes, with a part for checks."""
+        here = os.getcwd()
+        with tempfile.TemporaryDirectory() as box, mock.patch.dict(corpus.SMOKE, {"E01": "train", "E08": "dev"}, clear=True), \
+                mock.patch("sys.argv", ["corpus", "--smoke"]), mock.patch("builtins.print") as said:
+            try:
+                os.chdir(box)
+                corpus.main()
+                self.assertFalse(corpus.FOLDER.exists())
+                for games, name in (("train", "E01"), ("check", "E08")):
+                    lessons = corpus.Corpus(corpus.TRIAL, games=games)
+                    self.assertEqual(lessons.names, [name])
+                    self.assertEqual(tuple(lessons.batch(3, 16).look().shape), (3, 16, 2, 4, 152))
+            finally:
+                os.chdir(here)
+        self.assertIn("SUMMARY lessons: 2 files", " ".join(str(c.args[0]) for c in said.call_args_list))
 
 
 if __name__ == "__main__":
