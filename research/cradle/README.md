@@ -113,7 +113,7 @@ python -m progress.retrieval local/cradle-gather --details
 
 Everything in this part is **simulated**, not matches.
 
-**Read this first: the [pond](../../benchmarks/pond/README.md) cannot judge new hands.** It is our simulated rink, and it failed a check on 29 December. We gave it the recorded wrists of [Tempo](../../examples/hands/README.md). It held the puck for 0.87 of 1.5 seconds, and the game held it for 1.42. With still wrists it came out right, 0.92 against 0.89. Cradle has new hands. So the numbers below are no proof that it works, and a bad number would be no proof that it fails.
+**Read this first: the [pond](../../benchmarks/pond/README.md) cannot judge new hands.** It is our simulated rink. With the recorded wrists of [Tempo](../../examples/hands/README.md) it lost the puck too soon, in version 5 and still in version 6. Cradle has new hands. So the numbers below are no proof that it works, and a bad number would be no proof that it fails.
 
 | Simulated, D01 to D06, both colors | Repeats | Control, s/min | Other side | Shots | Other side | Goals |
 |:--|--:|--:|--:|--:|--:|--:|
@@ -122,14 +122,15 @@ Everything in this part is **simulated**, not matches.
 | Cradle against Rush, version 4 | 2 | 15.6 (14.8 and 16.5) | 2.5 | 14 | 2 | 1–1 |
 | Gather against Gather, version 5 | 1 | 6.3 | 6.3 | 2 | 2 | 0–0 |
 
-- **Version 5 is the one in this repository.** We ran Cradle there once, with a repeat number that we had not used before. It was ahead on five of the six starts and far behind on D02, 3.8 against 10.8.
-- **We built Cradle in versions 3 and 4,** so it may have learned their mistakes. You cannot repeat those rows.
+- **These runs came before the real matches.** We ran Cradle once in version 5, with a repeat number that we had not used before. It was ahead on five of the six starts and far behind on D02, 3.8 against 10.8.
+- **We built Cradle in versions 3 and 4,** so it may have learned their mistakes. The repository now has version 6, so you cannot repeat these rows.
+- **Version 6 came after the real matches.** It gives 12.2 seconds against 5.1, and the game gave 13.6 against 7.4. That is no forecast, because version 6 was fitted to recordings that include Cradle.
 - **Do not read the shots and goals as a forecast.** The pond is not good enough for that.
 
-This repeats the first row. It needs the [match setup](../../SANDBOX.md) without the game. It took four minutes here and gave the same numbers twice.
+This repeats the number of version 6. It needs the [match setup](../../SANDBOX.md) without the game and takes about five minutes.
 
 ```sh
-python -c "from benchmarks.pond.pond import play, table; table(play('research/cradle/cradle.brain.json', 'gather', seeds=[17], processes=1))"
+python -c "from benchmarks.pond.pond import play, table; table(play('research/cradle/cradle.brain.json', 'gather', seeds=[0, 1], processes=1))"
 ```
 
 ## What failed

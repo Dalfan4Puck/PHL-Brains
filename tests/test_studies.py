@@ -3,6 +3,7 @@ from importlib.util import find_spec
 from pathlib import Path
 from unittest import TestCase, main, skipUnless
 import json
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
 RESEARCH = ROOT / "research"
@@ -70,6 +71,15 @@ class StudiesTest(TestCase):
             self.has("cradle_lines", "| {} | {:.0f}% [{:.0f}, {:.0f}] | {:.1f} | {:.1f} | {}, {} |".format(
                 "{:.1f} [{:.1f}, {:.1f}]".format(*r["metres_per_second_held"]).replace("-", "−"), *r["share"], r["his"][0],
                 r["mates"][0], r["shots"], r["against"]))
+
+    def test_pond(self):
+        page = (ROOT / "benchmarks" / "pond" / "README.md").read_text(encoding="utf-8")
+        found = re.findall(r"\| (\w+ against \w+) \| Game .*\n\|  \| \*\*Pond 6\*\* \| ([\d.]+) \| ([\d.]+) \|", page)
+        table = {r["pairing"]: r["pond_6"] for r in json.loads((ROOT / "benchmarks" / "pond" / "results.json").read_text(encoding="utf-8"))["big_table"]}
+        self.assertEqual([name for name, *_ in found], list(table))
+        for name, *control in found:
+            for side, value in zip(("forward", "rival"), control):
+                self.assertAlmostEqual(float(value), sum(s[side]["Control s/min"] for s in table[name]) / len(table[name]), delta=.11)
 
     def test_swing_menu(self):
         study = load("swing_menu")

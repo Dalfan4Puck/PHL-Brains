@@ -3,7 +3,8 @@
     python -m benchmarks.pond.hands            replay the recorded wrists, hold the wrists still, let the brain play live
 
 The recording starts one step after the launch. The launch itself comes from the seed of the drill, and the first
-recorded step checks it. Nothing here was used to fit the pond.
+recorded step checks it. No number of the pond was fitted to these attempts, but they showed us two faults that we then
+measured on other tapes and mended, so they are no longer a blind check.
 """
 import argparse
 from pathlib import Path
@@ -19,7 +20,7 @@ from . import bodies, ice
 
 ROOT = Path(__file__).resolve().parents[2]
 ROLES = np.array([1] + [0] * 9)
-SEED, MASS, KEYS = 9507, .374, np.array([0, 1, 0, 0, 0] + [0] * 7, float)        # straight ahead, no sprint. MASS turns a speed change into the game's impulse
+SEED, KEYS = 9507, np.array([0, 1, 0, 0, 0] + [0] * 7, float)                    # straight ahead, no sprint
 
 
 def recording():
@@ -45,9 +46,9 @@ def launch(j, seen):
     man = bodies.Body.__new__(bodies.Body)
     man.hand, man.keeper, man.slide, man.roll = hand, False, 0, hand * notch
     M = man.axes(yaw_body, 0, 0)
-    tip = man.spot(*aim) @ M + centre
-    tip[1] = max(tip[1], bodies.FLOOR)
-    face, _ = man.grip(M, centre, tip)
+    tip, shaft = man.target(*aim, M, centre)
+    tip, man.wood = tip @ M + centre, bodies.carve(shaft @ M)
+    face = man.face()
     b[22:25], b[25:29] = tip - .118 * man.wood[:, 1] - 1.328 * man.wood[:, 2], quaternion(man.wood[None])[0]
     toward = face * hand * -side * [1, 0, 1]
     toward /= np.linalg.norm(toward)
@@ -59,21 +60,21 @@ def play(seen, hands, noise=0):
     """All attempts side by side. hands(k, i, man, puck) gives roll, pitch and yaw of attempt i for decision k."""
     men, x, v, _ = zip(*(launch(j, seen) for j in range(len(seen["puck"]))))
     params, n = ice.load(), len(men)
-    params["NOISE"] = params["NOISE"] if noise else [0, 0, 0]
+    params["NOISE"] = params["NOISE"] if noise else [0, 0]
     puck = ice.Puck(x, v, params=params, noise=ice.Noise(range(n)))
-    pose, y1, y2 = (np.array([getattr(m, k) for m in men])[:, None] for k in ("pose", "y1", "y2"))
+    pose, past = (np.array([getattr(m, k) for m in men])[:, None] for k in ("pose", "past"))
     parts = []
     for k in range(45):
         steps, old = timing(k), np.array([[m.vx, m.vz] for m in men])
         for i, m in enumerate(men):
             m.move(KEYS, np.tile(hands(k, i, m, puck), (steps, 1)), steps)
         D = np.array([m.plan(np.array(params["SPRING"])) for m in men])
-        out = puck.step(D[:, None], pose, y1, y2, np.ones((n, 1)), rink=False)
+        out = puck.step(D[:, None], pose, past, np.ones((n, 1)), rink=False)
         for i, m in enumerate(men):
-            m.settle(out["blades"][i, 0], y1[i, 0].copy(), y2[i, 0].copy())
+            m.settle(out["blades"][i, 0], past[i, 0].copy())
         s, new = np.arange(1, steps + 1)[:, None] / steps, np.array([[m.vx, m.vz] for m in men])
         parts.append(dict(body=D[:, :, [9, 11]], bodyv=old[:, None] * (1 - s) + new[:, None] * s, front=ice.unit(D[:, :, [6, 8]]),
-                          tip=out["blades"][:, 0, :, :3], puck=out["path"][:, :, :3], puckv=out["path"][:, :, 3:6], tap=out["impulse"][:, :, 0] * MASS > .003))
+                          tip=out["blades"][:, 0, :, :3], puck=out["path"][:, :, :3], puckv=out["path"][:, :, 3:6], tap=out["impulse"][:, :, 0] > .003))
     got = {k: np.concatenate([p[k] for p in parts], 1) for k in parts[0]}
     return dict(got, held=held(got))
 

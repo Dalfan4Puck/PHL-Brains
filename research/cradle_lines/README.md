@@ -92,7 +92,7 @@ Codex played it on 29 December: 2v2 with goalies against Rush, D01 to D06 from b
 
 ## What a simulation says
 
-These numbers are **simulated**, not matches, and `run.py` does not repeat them. They come from version 5 of [the pond](../../benchmarks/pond/README.md), with teammates added. Its goalies wander and it judges hands badly, so take them as a direction. 48 shifts for each version, from six starts and four repeats.
+These numbers are **simulated**, not matches, and `run.py` does not repeat them. They come from version 5 of [the pond](../../benchmarks/pond/README.md), with teammates added. The repository now has version 6. In version 5 the goalies wandered, and no version judges hands well, so take the numbers as a direction. 48 shifts for each version, from six starts and four repeats.
 
 | Simulated, against Rush | Gather Lines | Edge | Hand back at the first touch | **Cradle Lines** |
 |:--|--:|--:|--:|--:|

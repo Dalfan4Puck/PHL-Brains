@@ -1,6 +1,6 @@
 """Skaters and goalies of the pond, and the full 48-number rows that the house player reads."""
 import json
-from math import atan2, cos, hypot, radians, sin, sqrt
+from math import atan2, cos, hypot, pi, radians, sin, sqrt
 from pathlib import Path
 
 import numpy as np
@@ -14,13 +14,15 @@ from . import ice
 HERE = Path(__file__).resolve().parent
 OFF, AHEAD, TOP, LENGTH = .50, .30, 1.50, 2.50      # true stick rule: top hand and length
 LOW, HIGH = np.array([-25., -92.5]), np.array([80., 92.5])                # the reach of the wrists, in degrees
-FLOOR = .0286                                       # lowest place of the working point of a blade
+FLOOR = .0286                                       # an aim into the ice is lifted to this height. The blade itself may swing lower
 LEAN = .040, .01603, .0284, .01049                  # lean ahead: how fast it follows per 10 ms and size per m/s. Then to the side per m/s x turn
-KICK = .63                                          # in the first 10 ms after a restored start nothing brakes the stick yet
-SKATE = [(np.array(l["w"]), np.array(l["b"])) for l in json.loads((HERE / "skate.json").read_text(encoding="utf-8"))["layers"]]
-KEEPER = json.loads((HERE / "goalie.json").read_text(encoding="utf-8"))
-BODY = .42                                          # body radius against another skater, guessed
-CAGE = 2.0, 39.75, 41.65                            # half width, front and back of the solid that stops skaters
+HEART = 1.23                                        # height of the point that moves at the player's speed. His skates swing below it
+BEND = np.array([[-90, 3, 10, 20.5, 24, 28, 30, 32, 34, 36, 38, 50, 90], [-90, 3, 10, 19.4, 22.3, 25.4, 26.9, 28.3, 29.5, 30.6, 31, 31.4, 31.4]])
+#                                                     how far the shaft points down, in degrees: aimed, and what the stick does
+KICK = .76, 1.97                                    # after a restored start nothing brakes the stick yet: how far back its last two places seem to be
+SKATER, KEEPER = (json.loads((HERE / "skate.json").read_text(encoding="utf-8"))[k] for k in ("skater", "goalie"))
+BODY = .46                                          # body radius against another player. A bump takes nine tenths of the closing speed
+CAGE = 2.0, 39.75, 41.65                            # half width, front and back of the net, which stops skaters and goalies
 
 
 def clamp(x, lo, hi):
@@ -29,6 +31,27 @@ def clamp(x, lo, hi):
 
 def unit(v):
     return v / max(1e-9, sqrt(float(v @ v)))
+
+
+def lift(spot, M, place):
+    """An aim below the ice counts as the place on the ice above it. spot is in the body frame M."""
+    low = FLOOR - (spot @ M[:, 1] + place[1])
+    return spot + low * M[:, 1] if low > 0 else spot
+
+
+def carve(z):
+    """The three axes of a stick with the shaft z, as columns. The first stays level."""
+    x = unit(np.array([z[2], 0., -z[0]]))
+    return np.stack([x, np.cross(z, x), z], -1)
+
+
+def bow(aim):
+    """Direction of the shaft for an aimed direction in the rink frame. Over the ice it is the same. An aim into the ice only
+    lays the blade down."""
+    flat = np.hypot(aim[..., 0], aim[..., 2])
+    down = np.radians(np.interp(np.degrees(np.arctan2(-aim[..., 1], flat)), *BEND))
+    level = np.cos(down) / np.maximum(flat, 1e-6)
+    return np.stack([aim[..., 0] * level, -np.sin(down), aim[..., 2] * level], -1)
 
 
 class Body:
@@ -50,17 +73,22 @@ class Body:
         self.row = b.astype(float).copy()
         tip, speed = blade(b[None].astype(float))
         self.tip, self.speed, self.rate = tip[0], speed[0], b[32:35].astype(float)
-        self.goals = [self.spot(*self.aim)] * 2             # where the last aims put the blade, in the body frame
         h = .01
         up = rot(b[7:11].astype(float), [0, 1., 0])
         fx, fz = self.front
-        self.lean = float(up[0] * fx + up[2] * fz), float(up[0] * fz - up[2] * fx)
+        self.lean, self.up = (float(up[0] * fx + up[2] * fz), float(up[0] * fz - up[2] * fx)), (float(up[0]), float(up[2]))
         M, c = self.axes(self.yaw, *self.lean), np.array([self.x, self.height, self.z])
-        self.y1 = M @ (self.tip - c)
+        stick = np.stack([rot(b[25:29].astype(float), e) for e in np.eye(3)], -1)
+        self.wood, z = stick, stick[:, 2]
+        self.since, self.swing = 99, float(M[1] @ self.rate) - self.turn
+        self.goals = [self.target(*self.aim, M, c)] * 2     # where the last aims put the blade and the shaft, in the body frame
         back = self.axes(self.yaw - self.turn * h, *self.lean)
         body = np.array([self.vx, 0, self.vz]) * h
-        self.y2 = back @ (self.tip - self.speed * h - c + body) - KICK * (M @ self.speed) * h
-        self.pose = np.concatenate([self.tip, *self.grip(M, c, self.tip)])
+        y, last = M @ (self.tip - c), back @ (self.tip - self.speed * h - c + body)
+        s, before = M @ z, back @ (z - np.cross(self.rate, z) * h)
+        rush = M @ self.speed * h
+        self.past = np.stack([y, last - KICK[0] * rush, 2 * last - y - KICK[1] * rush, 0 * y, s, before, 2 * before - s, 0 * y])
+        self.pose = np.concatenate([self.tip, self.face(), z])
 
     # ---- where things are
     @property
@@ -91,16 +119,15 @@ class Body:
         reach = LENGTH * cos(p)
         return np.array([reach * sin(y) - self.hand * OFF, TOP - self.drop() - LENGTH * sin(p), reach * cos(y) + AHEAD])
 
-    def grip(self, M, centre, tip):
-        """Face normal and shaft for a blade at tip. The face turns 12.5 degrees per roll step."""
-        top, y = np.array([-self.hand * OFF, TOP - self.drop(), AHEAD]) @ M + centre, np.zeros(3)
-        for _ in range(2):
-            z = unit(tip - .118 * y - top)
-            x = unit(np.array([z[2], 0., -z[0]]))
-            y = np.array([z[1] * x[2], z[2] * x[0] - z[0] * x[2], -z[1] * x[0]])
+    def target(self, pitch, yaw, M, place):
+        """What an aim asks of the blade and of the shaft, in the body frame M. Neither goes into the ice."""
+        p, y = radians(pitch), radians(yaw)
+        return lift(self.spot(pitch, yaw), M, place), M @ bow(np.array([cos(p) * sin(y), -sin(p), cos(p) * cos(y)]) @ M)
+
+    def face(self):
+        """Out of the face. It turns 12.5 degrees per roll step around the shaft."""
         a = radians(12.5 * self.roll)
-        self.wood = np.stack([x, y, z], -1)
-        return x * cos(a) + y * sin(a), z
+        return self.wood[:, 0] * cos(a) + self.wood[:, 1] * sin(a)
 
     # ---- one decision
     def move(self, u, path, n):
@@ -109,14 +136,17 @@ class Body:
         plan() then gives the n rows of numbers that ice.py needs, and settle() takes the blade that comes back."""
         h = n / 100
         strafe, drive, sprint, slide, stop = (int(round(float(v))) for v in u[:5])
-        old = self.x, self.z, self.vx, self.vz, self.yaw, self.turn, self.height
-        if self.keeper:
-            self._keep(strafe, drive, sprint, slide, stop, u, h)
-        else:
+        old, self.track = (self.x, self.z, self.vx, self.vz, self.yaw, self.turn, self.height, *self.lean), []
+        on = sprint
+        if not self.keeper:
             on = int(sprint and not slide and self.bar > (0 if self.sprint else .25))
-            self._skate(strafe, drive, on, slide, stop, h)
-            self.bar = clamp(self.bar + (-.714 if on else .10) * h, 0., 1.)
-            self.sprint = on
+        elif slide and u[11] and self.dashed > .3 and self.bar > .1:        # a dash to the side
+            fx, fz = self.front
+            self.vx, self.vz, self.dashed = self.vx + KEEPER["dash"] * u[11] * fz, self.vz - KEEPER["dash"] * u[11] * fx, 0.
+        for _ in range(n):
+            self._skate(KEEPER if self.keeper else SKATER, strafe, drive, on, slide, stop, float(u[10]))
+        self.bar = clamp(self.bar + (-.714 if on else .10) * h, 0., 1.)
+        self.sprint, self.pads = on, [int(self.keeper and slide and v > .5) for v in u[8:10]]
         self.slide, self.stop, self.strafe, self.drive = slide, stop, strafe, drive
         self._solid()
         rest = -.27 if self.keeper and self.slide else -.02 if self.slide else .035
@@ -133,81 +163,92 @@ class Body:
 
     def plan(self, spring):
         """The 10 ms steps between the old and the new place of the body."""
-        (x0, z0, vx0, vz0, yaw0, turn0, y0), n = self.old, self.n
+        (x, z, vx0, vz0, yaw, turn, y0, a, b), n = self.old, self.n
         (aims, rolls), W = self.path, spring
         D = np.zeros((n, ice.DIM))
-        ax, az, al = (self.vx - vx0) * 100 / n, (self.vz - vz0) * 100 / n, (self.turn - turn0) * 100 / n
-        a, b = self.lean
-        M0, turn = self.axes(yaw0, a, b), turn0
+        off = [p - q for p, q in zip((self.x, self.z, self.vx, self.vz), self.track[-1])]      # boards and other players came last
+        M0 = self.axes(yaw, a, b)
         g1, g2 = self.goals
-        for i in range(n):
+        for i, (x, z, vx, vz, yaw, t, a, b) in enumerate(self.track):
             s = (i + 1) / n
-            t, vx, vz = turn0 + s * (self.turn - turn0), vx0 + s * (self.vx - vx0), vz0 + s * (self.vz - vz0)
-            yaw = yaw0 + s * (self.yaw - yaw0)
-            f = vx * sin(yaw) + vz * cos(yaw)
-            a += LEAN[0] * (LEAN[1] * f - a)
-            b += LEAN[2] * (LEAN[3] * f * t - b)
+            vx, vz = vx + s * off[2], vz + s * off[3]
             M = self.axes(yaw, a, b)
-            g = self.spot(*aims[i])
+            place = np.array([x + s * off[0], y0 + s * (self.height - y0), z + s * off[1]])
+            g = self.target(*aims[i], M, place)
             self.roll += int(clamp(int(round(float(rolls[i]))) - self.roll, -1, 1))
             d = D[i]
             d[:9] = M.ravel()
-            d[9:12] = x0 + s * (self.x - x0), y0 + s * (self.height - y0), z0 + s * (self.z - z0)
-            d[12:15] = g * W[0] + g1 * W[1] + g2 * W[2]
-            d[15:18] = M0[:, 0] * ax + M0[:, 2] * az
-            d[18:21], d[21:24] = M0[:, 1] * turn, M0[:, 1] * al
-            d[24:27] = -self.hand * OFF, TOP - self.drop(), AHEAD
-            d[27], d[28] = radians(12.5 * self.roll), FLOOR
-            g1, g2, M0, turn = g, g1, M, t
+            d[9:12] = place
+            d[12:15], d[24:27] = (g[c] * W[3] + g1[c] * W[4] + g2[c] * W[5] for c in (0, 1))
+            d[15:18] = M0[:, 0] * (vx - vx0) * 100 + M0[:, 2] * (vz - vz0) * 100
+            d[18:21], d[21:24] = M0[:, 1] * turn, M0[:, 1] * (t - turn) * 100
+            d[27] = radians(12.5 * self.roll)
+            g1, g2, M0, turn, vx0, vz0 = g, g1, M, t, vx, vz
         self.goals = [g1, g2]
         self.aim = np.array(aims[-1], float)
-        self.frame, self.lean = (M0, D[-1, 9:12]), (a, b)
+        self.frame = M0, D[-1, 9:12]
         return D
 
-    def settle(self, steps, y1, y2):
-        """steps holds tip, face, shaft and speed of the blade after every 10 ms."""
+    def settle(self, steps, past):
+        """steps holds tip, face, shaft and speed of the blade after every 10 ms, past what the spring remembers."""
         before = self.wood
-        self.pose, self.tip, self.speed, self.y1, self.y2 = steps[-1, :9].copy(), steps[-1, :3].copy(), steps[-1, 9:12], y1, y2
-        self.grip(*self.frame, self.tip)
+        self.pose, self.tip, self.speed, self.past = steps[-1, :9].copy(), steps[-1, :3].copy(), steps[-1, 9:12], past
+        self.wood = carve(self.pose[6:])
         d = self.wood @ before.T
         rate = np.array([d[2, 1] - d[1, 2], d[0, 2] - d[2, 0], d[1, 0] - d[0, 1]]) / 2 * 100 / self.n
-        self.write(np.clip(1.5 * rate - .5 * self.rate, -22, 22))
-        self.rate = rate
+        now = np.clip(1.5 * rate - .5 * self.rate, -22, 22)
+        self.write(now)
+        self.rate, self.swing = rate, float(self.frame[0][1] @ now) - self.turn
 
-    def _skate(self, strafe, drive, sprint, slide, stop, h):
-        """The network of skate.py: how the three speeds change per second under these keys."""
+    def _skate(self, K, strafe, drive, sprint, slide, stop, lean):
+        """10 ms on the ice. The rule was read off the matches, all in m/s, m/s2 and per second. On his feet a player speeds up and
+        brakes along one line, his front. A goalie's lean turns that line to the side. In a slide he keeps his direction and slows down."""
+        T = K["turn"]
+        self.since = min(self.since + 1, 99) if slide == self.slide else 0
+        top = T["top"][slide] if slide else T["top"][1] + (T["top"][0] - T["top"][1]) * min(1, self.since / T["settle"])
+        if strafe * self.turn < 0:
+            pull = T["brake"][slide] * strafe - T["fade"] * self.turn
+        elif not strafe:
+            pull = -T["rest"] * self.turn
+        elif abs(self.turn) > top:
+            pull = -T["over"] * self.turn
+        else:
+            pull = T["gain"][2 if slide and self.since < 15 else slide] * strafe - T["fade"] * self.turn
+        pull -= T["recoil"] * self.swing                    # a stick that swings one way turns its player the other way
+        self.slide = slide
+        self.turn += pull * .01
+        self.yaw += self.turn * .01
+        self.dashed += .01
+        if self.keeper:
+            self.lateral += K["lean"] * (lean * (not slide) - self.lateral)
+        way = self.yaw + self.lateral * pi / 2
+        dx, dz = sin(way), cos(way)
+        ahead, side = self.vx * dx + self.vz * dz, self.vx * dz - self.vz * dx
+        if slide:
+            fade = K["slide_stop"] if stop else max(K["slide"], K["dash_fade"][0] - K["dash_fade"][1] * self.dashed) if self.keeper else K["slide"]
+            ahead, side = ahead * (1 - fade * .01), side * (1 - fade * .01)
+        else:
+            if stop:                                        # braking skates do not hold him on his line
+                side *= 1 - K["stop"] * .01
+            else:
+                side -= clamp(side, -K["grip"] * .01, K["grip"] * .01)
+            if drive * ahead < 0:
+                gain = K["brake_turning"] if drive > 0 and strafe and ahead < -.5 else K["brake"]
+            elif abs(ahead) >= K["top"]:
+                gain = K["sprint_over"] if sprint and drive > 0 else 0
+            elif sprint and drive > 0:
+                gain = max(K["sprint"], K["start"][0] - K["start"][1] * ahead)
+            else:
+                gain = K["ahead"] if drive > 0 else K["back"][sprint]
+            ahead += (gain * drive - (K["fade"] + K["stop"] * stop) * ahead - (.22 if ahead > 8.36 else 0)) * .01
+        self.vx, self.vz = ahead * dx + side * dz, ahead * dz - side * dx
+        a, b = self.lean                                    # he leans into speed and turns, around a point HEART above his skates
         fx, fz = self.front
-        r, f = self.local()
-        x = np.array([r / 3, f / 6, self.turn / 2, sprint, slide, stop, strafe, drive])
-        for w, b in SKATE[:-1]:
-            x = np.tanh(x @ w + b)
-        x = (x @ SKATE[-1][0] + SKATE[-1][1]) * 10 * h
-        r, f = r + x[0], f + x[1]
-        vx, vz = r * fz + f * fx, -r * fx + f * fz
-        self.x, self.z = self.x + (self.vx + vx) / 2 * h, self.z + (self.vz + vz) / 2 * h
-        turn = self.turn + x[2]
-        self.yaw += (self.turn + turn) / 2 * h
-        self.vx, self.vz, self.turn = vx, vz, turn
-
-    def _keep(self, strafe, drive, sprint, slide, stop, u, h):
-        fx, fz = self.front
-        r, f = self.local()
-        row = np.array([r, f, self.turn, strafe, drive, sprint, stop, float(u[10]), self.lateral])
-        dv = np.array(KEEPER["slide" if slide else "stand"]) @ row * (h / .0333)
-        self.dashed += h
-        if slide and u[11] and self.dashed > .3 and self.bar > .1:
-            dv[0] += 5.6 * float(u[11])
-            self.dashed = 0.
-        r, f = r + dv[0], f + dv[1]
-        vx, vz = r * fz + f * fx, -r * fx + f * fz
-        self.x, self.z = self.x + (self.vx + vx) / 2 * h, self.z + (self.vz + vz) / 2 * h
-        self.vx, self.vz = vx, vz
-        self.turn += dv[2]
-        self.yaw += self.turn * h
-        self.lateral += .14 * (float(u[10]) * (not slide) - self.lateral)
-        self.bar = clamp(self.bar + (-.714 if sprint else .10) * h, 0., 1.)
-        self.sprint = sprint
-        self.pads = [int(u[8] > .5 and slide), int(u[9] > .5 and slide)]
+        a, b = a + LEAN[0] * (LEAN[1] * (self.vx * fx + self.vz * fz) - a), b + LEAN[2] * (LEAN[3] * (self.vx * fx + self.vz * fz) * self.turn - b)
+        ux, uz = fx * a + fz * b, fz * a - fx * b
+        self.x, self.z = self.x + self.vx * .01 - HEART * (ux - self.up[0]), self.z + self.vz * .01 - HEART * (uz - self.up[1])
+        self.lean, self.up = (a, b), (ux, uz)
+        self.track.append((self.x, self.z, self.vx, self.vz, self.yaw, self.turn, a, b))
 
     def _solid(self):
         clear, nx, nz = motion.boards(self.x, self.z)
@@ -218,22 +259,20 @@ class Body:
             out = max(0., nx * self.vx + nz * self.vz)
             self.vx -= out * nx
             self.vz -= out * nz
-        self.cage = False
-        if not self.keeper:
-            w, front, back = CAGE
-            end = 1 if self.z > 0 else -1
-            z = end * self.z
-            if abs(self.x) < w and front < z < back:
-                self.cage = True
-                gaps = (w - abs(self.x), z - front, back - z)
-                k = gaps.index(min(gaps))
-                if k == 0:
-                    s = 1 if self.x > 0 else -1
-                    self.x, self.vx = s * w, max(0., s * self.vx) * s
-                elif k == 1:
-                    self.z, self.vz = end * front, -max(0., -end * self.vz) * end
-                else:
-                    self.z, self.vz = end * back, max(0., end * self.vz) * end
+        w, front, back = CAGE
+        end = 1 if self.z > 0 else -1
+        z = end * self.z
+        self.cage = abs(self.x) < w and front < z < back
+        if self.cage:
+            gaps = (w - abs(self.x), z - front, back - z)
+            k = gaps.index(min(gaps))
+            if k == 0:
+                s = 1 if self.x > 0 else -1
+                self.x, self.vx = s * w, max(0., s * self.vx) * s
+            elif k == 1:
+                self.z, self.vz = end * front, -max(0., -end * self.vz) * end
+            else:
+                self.z, self.vz = end * back, max(0., end * self.vz) * end
 
     def write(self, rate):
         """The row that a real match would show."""
@@ -267,5 +306,5 @@ def apart(a, b):
     close = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz
     if close > 0:
         for p, s in ((a, -1), (b, 1)):
-            p.vx += s * nx * close * .55
-            p.vz += s * nz * close * .55
+            p.vx += s * nx * close * .45
+            p.vz += s * nz * close * .45

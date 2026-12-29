@@ -123,7 +123,7 @@ class Shift:
         move, wrist = self.pair.apply(frame, command, self.team.skating.wrists(frame, t, command), t, None)
         for i, man in self.men.items():
             man.move(move[i], wrist[i] if i in wrist else move[i, 5:8], timing(t))
-        men = [m for m in self.men.values() if not m.keeper]
+        men = list(self.men.values())
         for a, one in enumerate(men):
             for two in men[a + 1:]:
                 bodies.apart(one, two)
@@ -151,7 +151,7 @@ class Shift:
             people[:, :, q] = z / np.maximum(np.linalg.norm(z, axis=-1, keepdims=True), 1e-6)
         people[:, :, KEYS], people[-1, :, :48] = b[:, KEYS], b
         people[:, :, 48:50] = extra[:, :2]
-        people[:, :, 50], people[:, :, 51] = np.cumsum(impulse > 1e-4, 0), np.cumsum(impulse, 0)
+        people[:, :, 50], people[:, :, 51] = np.cumsum(impulse > ice.FEEL, 0), np.cumsum(impulse, 0)
         for i, man in self.men.items():
             people[:, i, 52], people[:, i, 53] = np.arange(1, n + 1) * man.wall, np.arange(1, n + 1) * man.cage
         for side, i in enumerate((4, 9)):
@@ -209,9 +209,9 @@ def run(jobs, seconds, players="1v1-g", params=None):
     slots = sorted({i for s in shifts for i in s.men})
     here = np.array([[i in s.men for i in slots] for s in shifts])
     each = [(k, j, s.men[i]) for k, s in enumerate(shifts) for j, i in enumerate(slots) if i in s.men]
-    pose, y1, y2 = (np.zeros((*here.shape, c)) for c in (9, 3, 3))
+    pose, past = np.zeros((*here.shape, 9)), np.zeros((*here.shape, 8, 3))
     for k, j, man in each:
-        pose[k, j], y1[k, j], y2[k, j] = man.pose, man.y1, man.y2
+        pose[k, j], past[k, j] = man.pose, man.past
     alive, spring = np.ones(len(shifts), bool), np.array(params["SPRING"])
     with torch.inference_mode(), quick_cross():
         for t in range(ticks):
@@ -221,10 +221,10 @@ def run(jobs, seconds, players="1v1-g", params=None):
             for k in np.flatnonzero(alive):
                 for i, plan in shifts[k].decide(spring).items():
                     D[k, slots.index(i)] = plan
-            out = puck.step(D, pose, y1, y2, here & alive[:, None], live=alive, boxes=keepers(shifts))
+            out = puck.step(D, pose, past, here & alive[:, None], live=alive, boxes=keepers(shifts))
             for k, j, man in each:
                 if alive[k]:
-                    man.settle(out["blades"][k, j], y1[k, j].copy(), y2[k, j].copy())
+                    man.settle(out["blades"][k, j], past[k, j].copy())
             full = np.zeros((len(shifts), timing(t), SLOTS))
             full[:, :, slots] = out["impulse"]
             for k in np.flatnonzero(alive):

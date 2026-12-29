@@ -1,6 +1,6 @@
 """Score or refit the stick and the contact on what was measured in the game.
 
-    python -m benchmarks.pond.fit score [contact.json] [--check 1] [--tapes FOLDER]
+    python -m benchmarks.pond.fit score [contact.json] [--check 1] [--tapes FOLDER] [--packs tempo-gather ...]
     python -m benchmarks.pond.fit fit local/contact.json [--start contact.json] [--gens 70] [--tapes FOLDER]
 
 The stick table (examples/stick) is in the checkout. --tapes also uses the 100 Hz matches of examples/rink.py from FOLDER.
@@ -18,10 +18,10 @@ from examples import stick
 from phl_brains.ctu.geometry import blade
 
 from . import ice
-from .bodies import AHEAD, FLOOR, LENGTH, OFF, TOP
+from .bodies import AHEAD, FLOOR, LENGTH, OFF, TOP, bow
 
-STEP = dict(R=.003, P=.004, T=.003, ROUND=.004, CF=.003, CU=.01, CZ=.02, TH=2., A0=.03, A1=.03, H=.01, MU=.08, GIVE=.1, GIVEL=.3, GIVEH=.2,
-            INERT=.3, BIAS=.15)                                             # what is fitted, and the size of the first tries
+STEP = dict(P=.004, T=.001, ROUND=.002, CU=.004, MU=.08, GIVE=.07, GIVEZ=.06, GIVEL=.15, TWIST=.05, INERT=.4, BIAS=.1)
+PACKS = "cradle-gather",                                                    # used next to the nine packs of rink.PACKS
 DATA = {}
 
 
@@ -46,11 +46,14 @@ def table(kind, check):
     return d
 
 
-def tapes(folder, check):
+def tapes(folder, check, packs=None):
     """Both forwards of the recorded matches. A shift that repeats another one tick for tick counts once."""
     from examples import rink
+    known = *rink.PACKS, *PACKS
+    if packs and set(packs) - set(known):
+        raise ValueError(f"Known packs: {', '.join(known)}")
     parts, seen = [], set()
-    for pack in rink.PACKS:
+    for pack in packs or known:
         for _, r, t in rink.readings(pack, Path(folder)):
             ticks = t["ticks"].astype(float)
             if r["check"] != check or hash(ticks.tobytes()) in seen:
@@ -78,21 +81,32 @@ def join(parts):
     return {k: np.concatenate([d[k] for d in out]) for k in out[0]}
 
 
-def prepare(d, spring):
-    """Everything ice.Puck.step needs for every row, and the places of the blade in the body frame."""
-    q, w, back = d["bodyq"], np.array(spring), lambda a, i: np.concatenate([a[:1].repeat(i, 0), a[:-i]])
-    p, y, roll = np.radians(d["actual_pitch"]), np.radians(d["actual_yaw"]), np.radians(12.5 * d["actual_roll"])
-    aim = np.stack([LENGTH * np.cos(p) * np.sin(y) - OFF * d["hand"], TOP - LENGTH * np.sin(p), LENGTH * np.cos(p) * np.cos(y) + AHEAD], 1)
+def prepare(d, p):
+    """Everything ice.Puck.step needs for every row, and what the spring remembers there: three places and the last blow."""
+    q, w, back = d["bodyq"], np.array(p["SPRING"]), lambda a, i: np.concatenate([a[:1].repeat(i, 0), a[:-i]])
+    pitch, yaw, roll = np.radians(d["actual_pitch"]), np.radians(d["actual_yaw"]), np.radians(12.5 * d["actual_roll"])
+    aim = np.stack([LENGTH * np.cos(pitch) * np.sin(yaw) - OFF * d["hand"], TOP - LENGTH * np.sin(pitch), LENGTH * np.cos(pitch) * np.cos(yaw) + AHEAD], 1)
+    M = np.stack([rot(q, e) for e in np.eye(3)], 1)                                                       # rows: right, up, front
+    low = np.maximum(0, FLOOR - (aim * M[:, :, 1]).sum(1) - d["body"][:, 1])                               # an aim into the ice is lifted onto it
+    aim += low[:, None] * M[:, :, 1]
+    point = np.stack([np.cos(pitch) * np.sin(yaw), -np.sin(pitch), np.cos(pitch) * np.cos(yaw)], 1)
+    point = np.einsum("nij,nj->ni", M, bow(np.einsum("nij,ni->nj", M, point)))
+    pull = lambda a: a * w[3] + back(a, 1) * w[4] + back(a, 2) * w[5]
     before, turned = back(q, 1) * [-1, -1, -1, 1], back(d["bodyw"], 1)
     D = np.zeros((len(q), ice.DIM))
-    for i, e in enumerate(np.eye(3)):
-        D[:, 3 * i:3 * i + 3] = rot(q, e)
-    D[:, 9:12], D[:, 12:15] = d["body"], aim * w[0] + back(aim, 1) * w[1] + back(aim, 2) * w[2]
+    D[:, :9], D[:, 9:12], D[:, 12:15], D[:, 24:27], D[:, 27] = M.reshape(-1, 9), d["body"], pull(aim), pull(point), roll
     D[:, 15:18] = rot(before, (d["bodyv"] - back(d["bodyv"], 1)) * 100)
     D[:, 18:21], D[:, 21:24] = rot(before, turned), rot(before, (d["bodyw"] - turned) * 100)
-    D[:, 24], D[:, 25], D[:, 26], D[:, 27], D[:, 28] = -OFF * d["hand"], TOP, AHEAD, roll, FLOOR
     face = rot(d["stickq"], np.stack([np.cos(roll), np.sin(roll), 0 * roll], -1))
-    return dict(d, D=D, y=rot(q * [-1, -1, -1, 1], d["tip"] - d["body"]), pose=np.concatenate([d["tip"], face, rot(d["stickq"], [0, 0, 1])], 1))
+    inside, shaft = q * [-1, -1, -1, 1], rot(d["stickq"], [0, 0, 1])
+    y, z = rot(inside, d["tip"] - d["body"]), rot(inside, shaft)
+    blow = d["puckv"] - back(d["puckv"], 1) * .997 + (d["puck"] - back(d["puck"], 1)) * 100 - d["puckv"]  # what the last blow gave the puck,
+    blow *= (d["touch"] > 0)[:, None]                                                                     # in speed and in place,
+    lay = ice.dot(blow, shaft)[:, None] * shaft                                                          # and took from the blade
+    bend = p["TWIST"] * np.cross(np.cross(d["puck"] - d["tip"] + p["HANDLE"] * shaft, blow), shaft)
+    took = p["GIVEZ"] * lay + p["GIVE"] * (blow - lay)
+    past = np.stack([y, back(y, 1), back(y, 2), rot(inside, took), z, back(z, 1), back(z, 2), rot(inside, bend)], 1)
+    return dict(d, D=D, past=past, pose=np.concatenate([d["tip"], face, shaft], 1))
 
 
 # ---------------------------------------------------------------- the model on the same moments
@@ -108,17 +122,17 @@ def moments(d, ticks, near=.55):
 def roll(d, t, ticks, p):
     """From the true state at rows t the model runs alone, while the body and the aims follow the record."""
     puck = ice.Puck(d["puck"][t], d["puckv"][t], d["puckw"][t, 1], p)
-    pose, y1, y2 = (a[:, None].copy() for a in (d["pose"][t], d["y"][t], d["y"][t - 1]))
-    out = puck.step(d["D"][t[:, None] + np.arange(1, ticks + 1)][:, None], pose, y1, y2, np.ones((len(t), 1)), rink=False)
+    pose, past = d["pose"][t][:, None].copy(), d["past"][t][:, None].copy()
+    out = puck.step(d["D"][t[:, None] + np.arange(1, ticks + 1)][:, None], pose, past, np.ones((len(t), 1)), rink=False)
     return out["path"], out["blades"][:, 0], out["impulse"][..., 0]
 
 
 def score(d, p, name="", echo=True):
     """How the model does on the measured moments. Returns the shares and misses that the README quotes."""
-    d = prepare(d, p["SPRING"])
+    d = prepare(d, p)
     t = moments(d, 1)
     path, _, blow = roll(d, t, 1, p)
-    touch, says = d["touch"][t + 1] > 0, blow[:, 0] > .02
+    touch, says = d["touch"][t + 1] > 0, blow[:, 0] > ice.FEEL
     miss, big = ice.size(path[:, 0, 3:6] - d["puckv"][t + 1]), ice.size(d["puckv"][t + 1] - d["puckv"][t] * .997)
     out = dict(right=np.mean(touch == says), missed=np.mean(~says[touch]), invented=np.mean(says[~touch]))
     lines = [f"{name}: one step, {len(t)} rows near the blade, {touch.sum()} with a blow. Yes or no right {out['right']:.1%}, "
@@ -126,7 +140,7 @@ def score(d, p, name="", echo=True):
     for lo, hi in ((0, 1), (1, 3), (3, 8)):
         k = touch & (big >= lo) & (big < hi)
         lines.append(f"  blow {lo}-{hi} m/s, n={k.sum()}: puck speed off by {np.median(miss[k]):.2f} (size {np.median(big[k]):.2f})")
-    for ticks in (10, 33, 60):
+    for ticks in (10, 33, 60, 100):
         t = moments(d, ticks, .3)[::7]
         t = t[ice.size(d["puck"][t] - d["tip"][t]) < .3]
         path, tip, _ = roll(d, t, ticks, p)
@@ -144,31 +158,30 @@ def score(d, p, name="", echo=True):
 
 def legal(x, base):
     p = dict(base, **{k: float(v) for k, v in zip(STEP, x)})
-    p["P"] = min(.09, max(.03, p["P"]))
-    p["ROUND"] = min(p["P"] - .005, max(.004, p["ROUND"]))
-    return dict(p, INERT=max(.2, p["INERT"]), **{k: max(.001, p[k]) for k in ("T", "H", "MU", "GIVE", "GIVEH", "BIAS")})
+    p["ROUND"] = min(p["P"] - .005, max(.002, p["ROUND"]))
+    return dict(p, INERT=max(.2, p["INERT"]), BIAS=min(1, max(0, p["BIAS"])), **{k: max(.001, p[k]) for k in ("T", "MU", "GIVE", "GIVEZ", "TWIST")})
 
 
 def setup(folder, base):
     d = [table("contact", 0)] + ([table("holds", 0), tapes(folder, 0)] if folder else [])
-    d, rng = prepare(join(d), base["SPRING"]), np.random.default_rng(0)
+    d, rng = prepare(join(d), base), np.random.default_rng(0)
     one = moments(d, 1)
     touch = d["touch"][one + 1] > 0
     hit = rng.permutation(one[touch])[:8000]
-    DATA.update(d=d, base=base, one=np.r_[hit, rng.permutation(one[~touch])[:len(hit)]], many=[(n, rng.permutation(moments(d, n))[:2500]) for n in (8, 25)])
+    DATA.update(d=d, base=base, one=np.r_[hit, rng.permutation(one[~touch])[:len(hit)]], many=[(n, rng.permutation(moments(d, n))[:m]) for n, m in ((8, 2500), (25, 2500), (50, 1500))])
 
 
 def loss(x):
-    """Mean miss of the puck's speed and the blade's speed after one step, and of the puck's place after 80 and 250 ms."""
+    """Mean miss of the puck's speed and the blade's speed after one step, and of the puck's place after 80, 250 and 500 ms."""
     d, p, t = DATA["d"], legal(x, DATA["base"]), DATA["one"]
     path, tip, _ = roll(d, t, 1, p)
     a = np.minimum(ice.size(path[:, 0, 3:6] - d["puckv"][t + 1]), 4).mean()
     b = np.minimum(ice.size(tip[:, 0, 9:12] - (d["tip"][t + 1] - d["tip"][t]) * 100), 4).mean()
     c = [np.minimum(ice.size(roll(d, t, n, p)[0][:, -1, :3] - d["puck"][t + n]), 1).mean() for n, t in DATA["many"]]
-    return a + .3 * b + 4 * c[0] + 2 * c[1]
+    return a + .3 * b + 4 * c[0] + 2 * c[1] + c[2]
 
 
-def fit(out, base, folder=None, gens=70, processes=2, tries=12):
+def fit(out, base, folder=None, gens=70, processes=1, tries=12):
     m, s = np.array([base[k] for k in STEP], float), np.array(list(STEP.values()))
     n, mu = len(m), tries // 2
     w = np.log(mu + .5) - np.log(np.arange(1, mu + 1))
@@ -204,16 +217,18 @@ def main():
     ask.add_argument("file", nargs="?")
     ask.add_argument("--start")
     ask.add_argument("--tapes", help="Folder with the packs of examples/rink.py")
+    ask.add_argument("--packs", nargs="*", help="Score only these packs, by name")
     ask.add_argument("--check", type=int, default=0)
     ask.add_argument("--gens", type=int, default=70)
+    ask.add_argument("--processes", type=int, default=1)
     a = ask.parse_args()
     if a.what == "fit":
-        return fit(a.file, ice.load(a.start), a.tapes, a.gens)
+        return fit(a.file, ice.load(a.start), a.tapes, a.gens, a.processes)
     p = ice.load(a.file)
     for name in ("contact", "holds"):
         score(table(name, a.check), p, name)
     if a.tapes:
-        score(tapes(a.tapes, a.check), p, "matches")
+        score(tapes(a.tapes, a.check, a.packs), p, "matches")
 
 
 if __name__ == "__main__":
