@@ -1,0 +1,164 @@
+{
+ "starts": 105,
+ "swings": 2520,
+ "any_swing": 12.88,
+ "possible": 93,
+ "early": 280,
+ "goals": 309,
+ "both": 140,
+ "rows": [
+  {
+   "name": "Standard swing",
+   "early": 8,
+   "goals": 2,
+   "hard": 0,
+   "network_better": 28,
+   "network_worse": 0,
+   "p": 7.451e-09
+  },
+  {
+   "name": "Best single swing",
+   "early": 14,
+   "goals": 15,
+   "hard": 5,
+   "network_better": 24,
+   "network_worse": 9,
+   "p": 0.01353
+  },
+  {
+   "name": "Simple formula",
+   "early": 33,
+   "goals": 24,
+   "hard": 11,
+   "network_better": 18,
+   "network_worse": 12,
+   "p": 0.3616
+  },
+  {
+   "name": "The 40 most similar swings",
+   "early": 35,
+   "goals": 28,
+   "hard": 16,
+   "network_better": 17,
+   "network_worse": 15,
+   "p": 0.8601
+  },
+  {
+   "name": "Network",
+   "early": 49,
+   "goals": 30,
+   "hard": 13,
+   "network_better": 0,
+   "network_worse": 0,
+   "p": 1
+  },
+  {
+   "name": "Network and correction",
+   "early": 40,
+   "goals": 55,
+   "hard": 16,
+   "network_better": 7,
+   "network_worse": 32,
+   "p": 7.025e-05
+  }
+ ],
+ "touch": [
+  {
+   "ticks": [
+    2,
+    4
+   ],
+   "swings": 476,
+   "early": 0.145,
+   "goals": 0.1492,
+   "hard": 0.02941,
+   "network": 29,
+   "network_early": 16,
+   "network_goals": 16
+  },
+  {
+   "ticks": [
+    4,
+    6
+   ],
+   "swings": 543,
+   "early": 0.1363,
+   "goals": 0.1584,
+   "hard": 0.03683,
+   "network": 28,
+   "network_early": 16,
+   "network_goals": 10
+  },
+  {
+   "ticks": [
+    6,
+    9
+   ],
+   "swings": 771,
+   "early": 0.1427,
+   "goals": 0.1621,
+   "hard": 0.08171,
+   "network": 28,
+   "network_early": 14,
+   "network_goals": 3
+  },
+  {
+   "ticks": [
+    9,
+    99
+   ],
+   "swings": 174,
+   "early": 0.1264,
+   "goals": 0.1092,
+   "hard": 0.05172,
+   "network": 9,
+   "network_early": 2,
+   "network_goals": 0
+  }
+ ],
+ "correction": {
+  "gain": 25,
+  "interval": [
+   14.0,
+   36.0
+  ],
+  "few_starts": {
+   "10": [
+    38,
+    46,
+    46,
+    40,
+    36
+   ],
+   "20": [
+    40,
+    49,
+    53,
+    47,
+    52
+   ],
+   "40": [
+    54,
+    49,
+    57,
+    53,
+    54
+   ],
+   "80": [
+    54,
+    54,
+    56,
+    51,
+    52
+   ]
+  },
+  "taught_with_the_early_look": 41,
+  "mixed_up": [
+   19,
+   13,
+   19,
+   17,
+   19
+  ]
+ }
+}

@@ -323,6 +323,20 @@ class StudiesTest(TestCase):
         self.has("swing_menu", f"at random hits {study['any_swing']['on']:.1f}", *(
             f"{v['network']} of {v['starts']}" for v in study["distance"][1:]))
 
+    def test_swing_menu_goals(self):
+        found = json.loads((RESEARCH / "swing_menu" / "goals.json").read_text(encoding="utf-8"))
+        for r in found["rows"]:
+            self.has("swing_menu", f"| {r['name']} | {r['goals']} | {r['hard']} | "
+                     + ("| |" if r["name"] == "Network" else f"{r['network_better']} / {r['network_worse']} |"))
+        for r in found["touch"]:
+            self.has("swing_menu", f"| {r['swings']} | {r['goals']:.0%} | {r['hard']:.0%} | {r['network']} | {r['network_early']} | {r['network_goals']} |")
+        better, few = found["correction"], found["correction"]["few_starts"]
+        self.has("swing_menu", "a gain of {} [{:.0f}, {:.0f}]".format(better["gain"], *better["interval"]),
+                 f"with the early look gets {better['taught_with_the_early_look']}", f"it gets {min(better['mixed_up'])} to {max(better['mixed_up'])}",
+                 f"With 20 starts it gets {min(few['20'])} to {max(few['20'])}", f"with 40 starts {min(few['40'])} to {max(few['40'])}",
+                 "calls {early} of the 2,520 swings on target, and {goals} go in. Only {both} are the same".format(**found),
+                 f"In {found['possible']} of the 105 starts")
+
     @skipUnless(find_spec("numpy"), "needs NumPy")
     def test_more_starts(self):
         from research.more_starts import rebuild

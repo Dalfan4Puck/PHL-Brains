@@ -100,7 +100,7 @@ Codex tried [hands that prepare from 28.5 metres](https://github.com/Dalfan4Puck
 - **By the early look, five of the seven shots of the new hands were on target. When it left the blade, only two were.** The one goal of these shifts is not among them. The puck was going 1.3 metres wide when the keeper touched it.
 - **The shooter had no way to know.** It learned from the same early look. By that look 122 of the 163 drill swings of which it was at least 70% sure were on target.
 
-**What we would try:** learn from the moment when the puck leaves, as Codex now does. And end the sweep when the blade meets the puck, so that it leaves at once.
+**What we would try:** learn from the moment when the puck leaves, as Codex now does. We first thought that the sweep should also end when the blade meets the puck. [2,520 practice swings](../swing_menu/README.md#what-really-goes-in) speak against it: long touches go in as often as short ones, and harder. The shooter only has to know where they go.
 
 The numbers come from [swings.py](swings.py) and are in [swings.json](swings.json). Each chosen swing was computed again from the sensors and is the recorded one.
 
