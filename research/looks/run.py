@@ -121,9 +121,9 @@ def person(name):
     return found, np.concatenate(held), whole
 
 
-def drive(folder):
-    from examples.drive.duels import sensors as recorded
-    d, found = recorded(folder), []
+def bot(d):
+    """d: obs (decisions, sensors), offset (where each shift starts, and the end), begins (1 where he starts a swing)."""
+    found = []
     for j, (a, b) in enumerate(zip(d["offset"], d["offset"][1:]), 1):
         found += [dict(e, game=j) for e in looks(d["obs"][a:b], np.flatnonzero(d["begins"][a:b]))]
     return found, reach(d["obs"])
@@ -187,8 +187,15 @@ def main():
     ask = ArgumentParser(description=__doc__.split("\n")[0])
     ask.add_argument("--drive", type=Path, default=Path("local/drive-games"))
     ask.add_argument("--shifts", type=Path, default=Path("local/entries"))
+    ask.add_argument("--reads", type=Path, help="Only count this recording, with obs, offset and begins as in drive-reads.npz")
     args = ask.parse_args()
-    found, held = drive(args.drive)
+    if args.reads:
+        with np.load(args.reads, allow_pickle=False) as f:
+            found, held = bot(dict(f))
+        print(json.dumps(summary(found, held), indent=1))
+        return
+    from examples.drive.duels import sensors as recorded
+    found, held = bot(recorded(args.drive))
     out = {"Drive": summary(found, held)}
     out["Drive"]["each look"] = [dict(shift=e["game"], time=round(e["start"] / HZ, 2), seconds=round(e["n"] / HZ, 2),
                                       metres=[round(float(v), 1) for v in e["metres"]], net=round(e["net"]),
