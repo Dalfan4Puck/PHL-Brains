@@ -128,7 +128,7 @@ def play_one(ice, actor, d, j):
     return profile(data, frames), [first], len(data)
 
 
-def local(d, name, dest):
+def local(d, name, dest, *, actor=None):
     from phl_brains.ctu import cli, series, install
     from phl_brains.ctu.rink import Ice
     from examples.release.skater import Skater
@@ -162,7 +162,8 @@ def local(d, name, dest):
     version = series.cached_version("B1692")
     runtime, _ = install.installed(version)
     body = cli.entry(str(ROOT.parent / "cradle.brain.json"))
-    actor = Skater(body, name) if name in ("film", "mixed") else Pulse(body, name)
+    if actor is None:
+        actor = Skater(body, name) if name in ("film", "mixed") else Pulse(body, name)
     dest.mkdir(parents=True, exist_ok=False)
     rows = []
     extra = []
