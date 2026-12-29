@@ -1,0 +1,26 @@
+# Studies
+
+What we tried, what we found and how far it has been checked. Read the answers before you start, so nobody repeats a dead end. [Open questions](../CHALLENGE.md#open-questions) · [How to add one](../CONTRIBUTING.md#submit-a-study) · [Template](TEMPLATE.md)
+
+| Study | Answer | [Checked](../CONTRIBUTING.md#what-a-result-can-claim) |
+|---|---|---|
+| [Does copying more human skating win more pucks?](race_line/README.md) | No. The body got closer to the human route and the blade got farther from the puck | Recomputed |
+| [Does a match play out the same way twice?](one_repeat/README.md) | Not always. One start split after 8.87 seconds | Recomputed |
+| [Can we trust the pass and shot counts?](labels/README.md) | 83% of counted passes are real. More than half of all transfers are missed | Recomputed |
+| [How many shifts does a claim need?](sample_size/README.md) | About 3,000 for goals, and 130 to 260 for time in control | Recomputed |
+| [Does the practice skater move like the game?](practice_skater/README.md) | The feet do. The stick swings from the wrong side, and five brains built for it lose to Rush once it is fixed | Self-reported |
+| [What decides whether you keep a loose puck?](keeping_the_puck/README.md) | A quiet stick and staying on your skates. People kept it 43% of the time against 18% | Self-reported |
+| [Which new starts should the match test add?](more_starts/README.md) | 120 ordinary live moments. The list is ready. The start explains only 5% of the control difference after 30 seconds | Self-reported |
+
+A "no" is as welcome as a "yes". Newest rows go at the bottom.
+
+## Rerun one
+
+Each folder has a short page, the script and its results.
+
+```sh
+python -m research.one_repeat.run
+python -m tools.check_research
+```
+
+The first line repeats one study. The second recomputes every drill score that comes with a brain. Some scripts need NumPy or the [replay packs](../phl_brains/ice/README.md), and their page says so. [replays.py](replays.py) loads a full game into NumPy arrays.

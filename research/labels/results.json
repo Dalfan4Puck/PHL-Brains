@@ -1,0 +1,41 @@
+{
+ "first 12 games": {
+  "passes": 191,
+  "supported": 157,
+  "opponent touched it": 23,
+  "someone else touched it": 1,
+  "receiver never touched it": 5,
+  "giver had not touched it": 5,
+  "strict": 279,
+  "strict found": 126,
+  "loose": 544,
+  "loose found": 153
+ },
+ "other 108 games": {
+  "passes": 2025,
+  "supported": 1689,
+  "opponent touched it": 251,
+  "someone else touched it": 18,
+  "receiver never touched it": 39,
+  "giver had not touched it": 28,
+  "strict": 2848,
+  "strict found": 1331,
+  "loose": 5557,
+  "loose found": 1653
+ },
+ "median pass rate against the 60-sample window": {
+  "48": -0.365,
+  "54": -0.192,
+  "60": 0.0,
+  "66": 0.178,
+  "72": 0.349
+ },
+ "upright test": {
+  "games_that_match_the_published_reference_without_it": 120,
+  "games_it_changes": 15,
+  "passes": [
+   2218,
+   2216
+  ]
+ }
+}

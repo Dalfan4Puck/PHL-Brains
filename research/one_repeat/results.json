@@ -1,0 +1,28 @@
+[
+ {
+  "start": "D03",
+  "sides": "first listed brain is red",
+  "runs": [
+   "ladder-5v5",
+   "s5-dev"
+  ],
+  "frames_compared": 360,
+  "first_different_frame": 266,
+  "first_different_second": 8.87,
+  "puck_apart_at_end_m": 28.01,
+  "seconds_until_pucks_are_1_m_apart": 9.37
+ },
+ {
+  "start": "D03",
+  "sides": "first listed brain is blue",
+  "runs": [
+   "ladder-5v5",
+   "s5-dev"
+  ],
+  "frames_compared": 360,
+  "first_different_frame": null,
+  "first_different_second": null,
+  "puck_apart_at_end_m": 0.0,
+  "seconds_until_pucks_are_1_m_apart": null
+ }
+]
