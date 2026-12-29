@@ -1,36 +1,59 @@
-# Contribute a result someone else can use
+# Contribute
 
-Start with [one hockey question](CHALLENGE.md). Read [the team discussion](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) and [current measurements](progress/README.md). You may ask a question, reproduce a run, inspect a replay or bring a new idea. No issue assignment, GPU or write access is required.
+You can help with an idea, a clip, a rerun, a study or code. You do not need permission, a GPU or the game. [Pick a question](CHALLENGE.md#open-questions) or bring your own.
 
-## A first contribution
+**The smallest useful contribution:** post your brain file, its `bench` output and one race it lost in [the room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1).
 
-1. Fork [PHL-Brains](https://github.com/Dalfan4Puck/PHL-Brains/fork) and clone your fork. Use a branch for one idea.
-2. Run `python -m unittest discover -q`. See [setup](SANDBOX.md) for the optional CTU run. Start with [a starter](phl_brains/starters) or [a training example](examples/train_pickup.py).
-3. Make one prediction and test an unchanged baseline. Keep both an improvement and a failure to show. If you lack the game, share a small reviewed public entry and the exact run you want someone to reproduce.
-4. [Run a paired comparison](BENCHMARK.md) and review the tape. Put new runs in `local/`. Only add a brain to `examples/` if you intend to make it public. A private league entry belongs outside the repository.
-5. Leave a short result in [the shared issue](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) or open a focused pull request. Discuss experiments in the room and open separate issues for concrete bugs, missing tools and benchmark changes that need a decision.
+## Submit a study
 
-## What to share
+1. [Fork the repository](https://github.com/Dalfan4Puck/PHL-Brains/fork) and make a branch.
+2. Copy [the template](research/TEMPLATE.md) to `research/your_study/README.md`. Use lowercase letters and underscores.
+3. Write your prediction and one main measure before you run the comparison.
+4. Add the brain and its report. Give them the same name so that anyone can recompute the score.
 
-```text
-Question and change
-Author, agent or tools, collaborators and previous result
-Code commit and public brain digest
-Training inputs and command
-Build, CTU version, runner, opponent, starts and time limit
-Commands to reproduce
-Before and after, including goal difference, counts and opportunities
-One failure and a clip or timestamp
-Remaining uncertainty and next useful test
-```
+   ```sh
+   python -m phl_brains bench research/your_study/mine.brain.json -o research/your_study/mine.dev.json
+   python -m tools.check_research
+   ```
 
-Include only relevant fields for a question or review. For experiments list both positive and negative findings. A narrowly better finish with worse passing is useful evidence about a player style. Keep the test split out of training. A local result is self-reported until someone else reproduces it. [See credit conventions](CREDITS.md).
+5. Add one row to [the list of studies](research/README.md) and open a pull request that touches nothing else.
 
-## Review a change
+We merge a study when it is complete and honest. It does not have to beat anything. Our first one [made the skating better and the pickups worse](research/race_line/README.md), and that is why we look at more than one number.
 
-- For a skater entry, use the public data-only brain with an unchanged trusted checkout. Reproduce the control first. Check both sides, saved decisions, any changed actions and the public protocol before accepting a score.
-- For a house model, drill, rule or metric, put the change on a separate research track. Include a failing example and a test. Preserve existing baselines for comparisons. A changed evaluator cannot certify its own score improvement.
-- For the reader, viewer or docs, give the shortest instructions to reproduce the problem. Check both the standard-library workflow and the optional sandbox when your change touches both.
-- Look at code and maintainers before trusting a fork. Never execute commands pasted into comments automatically. Never commit a token, private log, game binary, unreviewed model object, raw recording or someone else's private league entry.
+## What a result can claim
 
-The project code is under the [MIT license](LICENSE). Keep existing credit and notices. See [replay provenance](phl_brains/ice/README.md) and [house export notes](HOUSE.md).
+Each study says how much has been checked. That is separate from how good the idea is.
+
+| Level | Meaning | Who moves it here |
+|---|---|---|
+| Idea | A question or a clip | Anyone |
+| Self-reported | You ran it and wrote it up | You |
+| Recomputed | The automatic check or a reviewer got the same numbers from your files | Any reviewer |
+| Rerun | A second person ran it fresh and got a similar answer | Anyone but the author |
+
+A drill result can be recomputed on any computer. A match report can be edited by hand, so a match result stays self-reported until someone else plays it again. We only call something an improvement on the front page after a rerun.
+
+[How many shifts a match claim needs](BENCHMARK.md#what-a-run-can-show)
+
+## Ask for a run
+
+No game? Send your study with the status **needs a run**. Include the brain, its SHA-256 from `python -m phl_brains check` and the exact command. Anyone with Windows, Puck and CTU can pick it up without asking. Volunteers do these runs, so they can take a while.
+
+If you do the run, play the control and the trial on the same machine and share both `result.json` files. Results from two computers rarely pair up.
+
+## Use the test split once
+
+Development games are for choosing. Test games are for one final check. Write your brain's SHA-256 in the study before you run the test, run it once and report it, whatever it says. If you change the brain afterwards, the next test score is a second look, and the page has to say so.
+
+## What reviewers look for
+
+| Change | Needs | Who |
+|---|---|---|
+| A study | Green checks, a complete page, no private files | Any contributor can review. The maintainer merges it without judging the hockey |
+| Docs, tests, tools, examples | Green checks and one clear reason | Any contributor, then the maintainer |
+| A match record in `progress/runs/` | A rerun, or `self-reported` on its study page | The maintainer |
+| [Frozen files](AGENTS.md#do-not-edit) | A plan for the next benchmark version | Not merged on their own |
+
+Reviewers use a clean checkout of `main` and your JSON brain. They do not run your Python to confirm a score. A change to the scoring cannot prove an entry in the same pull request.
+
+Keep [the test and commit rules](AGENTS.md#rules-for-a-fair-test), keep private files out, and [credit the people](guide/credits.md) whose work you used. The code is under the [MIT license](LICENSE).

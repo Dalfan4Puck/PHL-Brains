@@ -1,82 +1,119 @@
-# How to test a hockey bot
+# How to compare two brains in a match
 
-[Current results and film](https://dalfan4puck.github.io/PHL-Brains/) · [What we are trying to improve](CHALLENGE.md) · [Setup](SANDBOX.md) · [Measures](HOCKEY.md) · [Progress](progress/README.md) · [Previous pickup drill](PICKUP.md)
+**Change one forward, keep everything else the same, and count what the whole team does.** This page is about real matches, which need Windows and the game. Without the game, use [the drills](benchmarks/README.md).
 
-## One reference matchup
+[Film and results](https://dalfan4puck.github.io/PHL-Brains/) · [Setup](SANDBOX.md) · [What the numbers mean](HOCKEY.md) · [Published runs](progress/README.md)
 
-One custom forward per side, matched house skaters and goalies. **Edge versus Rush** is the public starting point. Hold Rush fixed. The candidate takes Edge's place. The main game outcome is the candidate team's goals minus opponent goals over the same set of paired starts. Keep full-team, small-team and solo results separate.
+## The matchup
 
-| Run | Use | Ice time |
+Each team has one custom forward. The other three skaters and the goalie are the same [house players](guide/house.md) on both sides. **Edge against Rush** is the public baseline. Your brain takes Edge's place and Rush stays.
+
+Every start is a recorded moment. It is played twice with the sides swapped, and both forwards begin with an empty memory. The result is goals for minus goals against over the same starts. Keep full-line, small-team and solo results apart.
+
+| Run | Use it to | Size |
 |---|---|---|
-| Ladder | Find failures in ten formats | 24 attempts, 12 s each at most |
-| 5v5 development | Iterate on six situations, each played from both sides | 12 shifts, at most 6 min |
-| 5v5 public test | Freeze the brain and check 18 other starts | 36 shifts, at most 18 min |
-| Identical entries | Check repeatability and bias by color | Re-run complete pairs with the same setup |
-| Additional opposition | Test against another style such as the untouched house player | Repeat both baseline and candidate |
+| Ladder | Find failures in ten formats | 24 attempts, 12 seconds each at most |
+| 5v5 development | Work on an idea | 6 starts, 12 shifts, 30 seconds each at most |
+| 5v5 public test | Check a frozen brain once | 18 starts, 36 shifts |
 
-The current CTU track uses **Puck B1692, CTU 0.6a-b1127, S5**. Keep B1572 with 0.6a-b1124 separate. A goal ends a shift early. Both sides begin from exactly the same observed state with fresh models and memory. In a solo drill each player gets its own attempt. In an uneven matchup both entries take a turn with the extra skater.
+The current setup is Puck B1692 with CTU 0.6a-b1127 and the S5 tuning. B1572 is a separate comparison.
 
-## Reproduce the comparison
+## What we know today
 
-Follow [setup](SANDBOX.md) first. These commands use new output folders and preserve the detailed physics tape for review.
+| Edge against Rush, 12 development shifts | Edge | Rush |
+|---|--:|--:|
+| Goals | 1 | 1 |
+| Time in control | 18.2% | 19.1% |
+| Shots on target | 7 | 2 |
+
+This is one run, and nobody has repeated it. No other brain has a published match. We do not know yet whether Edge or Rush plays better than a house player left alone.
+
+## What a run can show
+
+**Goals are rare, so a short run cannot settle who scores more.** Human games have about one goal in every 3.5 minutes, for both teams together. At that rate, even a brain that scored every single goal would usually not stand out after 36 shifts.
+
+This is how many shifts each brain needs before a real change usually shows. The change is your team going from an even split to 60%.
+
+| Measure | Shifts for each brain |
+|---|--:|
+| Goals | about 3,000 |
+| On-frame shots | 1,700 to 2,700 |
+| Completed passes | 800 to 1,200 |
+| Hard shot attempts | 500 to 650 |
+| Retained handles | 230 to 530 |
+| Time in control | 130 to 260 |
+| Loose time, down 5 points | 80 to 190 |
+
+There are only 24 public starts. That makes 48 shifts. **A bigger set of starts is the most useful thing this project can get.** [Who can help](CHALLENGE.md#open-questions)
+
+None of the cheap measures is a proven step toward goals. In 120 human games, most of the link between them and the score came from the scoring play itself. Only completed passes kept a small link outside it. So a control gain means better puck control, and nothing more yet. [How we worked this out](research/sample_size/README.md)
+
+### Words for a result
+
+Choose **one** measure before you run. Report the others next to it.
+
+| Say | When |
+|---|---|
+| Found a failure | You have one replay and a time |
+| Promising | It improved over the 12 development shifts, with p at most 0.20 |
+| Supported | A frozen brain improved over the 36 test shifts, with p at most 0.05 |
+| Confirmed | At least 240 shifts from 120 new starts, p at most 0.01, and someone else got the same answer |
+| Scores more | Goal difference improved in a run that was big enough for goals from the beginning |
+
+If another measure clearly got worse, call the result **mixed**. If you look at six measures and report the best one, you will find a false "promising" about one time in four. "Not settled" is a useful answer.
+
+### The same shift can play out differently
+
+Start D03 was played twice with the same two brains. With the sides one way round, both runs matched for 12 seconds. With the sides swapped they split after 8.9 seconds, and at 12 seconds the pucks were 28 metres apart. [The two films](research/one_repeat/README.md)
+
+One run of a start is one sample. Play your baseline twice before you trust a small difference.
+
+## Run a comparison
+
+[Set up](SANDBOX.md) first. Play your own Edge baseline on your own machine. The published one only pairs with the exact same Python, packages and host build.
 
 ```sh
-python -m phl_brains match ladder edge --against rush --build B1692 --tapes --out local/ladder
-python -m phl_brains match play edge --against rush --build B1692 --set dev --tapes --out local/base
-python -m phl_brains match audit local/base edge --against rush
-python -m phl_brains init my.brain.json --starter edge
+python -m phl_brains match play edge --against rush --build B1692 --set dev --tapes --out local/edge-dev
+python -m phl_brains init my-forward.brain.json --starter edge
 ```
 
-Edit the new brain. Keep the official runner unchanged. The [programming reference](REFERENCE.md) covers the observation fields, control axes, neural network and memory.
+Edit your brain with [the reference](REFERENCE.md). Leave the runner alone.
 
 ```sh
-python -m phl_brains check my.brain.json
-python -m phl_brains match play my.brain.json --against rush --build B1692 --set dev --tapes --out local/trial
-python -m phl_brains match audit local/trial my.brain.json --against rush
-python -m phl_brains match compare local/base local/trial
+python -m phl_brains match play my-forward.brain.json --against rush --build B1692 --set dev --tapes --out local/mine-dev
+python -m phl_brains match audit local/mine-dev my-forward.brain.json --against rush
+python -m phl_brains match compare local/edge-dev local/mine-dev
+python -m phl_brains evidence series local/edge-dev local/mine-dev --measure control
 ```
 
-A replay file named `match.brain.html` opens locally. Filter for shots, stickhandling, transfers or turnovers. Compare the same start in the same color. Make sure the candidate actually changed a decision. A rule firing can still set the same value as the house player. Use `--resume` with the original arguments if the run was interrupted.
+`match compare` prints both scorecards. `evidence series` compares the two runs start by start and prints the word from the table above. Open `match.brain.html` in both folders and watch the same start from the same side. Check that your brain really changed a decision. A rule can fire and still ask for what the house player wanted anyway.
 
-### Freeze before the public test
+### Test a frozen brain once
 
-Do not fit parameters on test starts. Commit a fixed candidate to your own branch or preserve its hash. Keep your environment unchanged.
+Write down your brain's SHA-256 first. Do not fit or choose anything on the test starts.
 
 ```sh
-python -m phl_brains match play edge --against rush --build B1692 --set test --tapes --out local/base-test
-python -m phl_brains match play my.brain.json --against rush --build B1692 --set test --tapes --out local/trial-test
-python -m phl_brains match audit local/base-test edge --against rush
-python -m phl_brains match audit local/trial-test my.brain.json --against rush
-python -m phl_brains match compare local/base-test local/trial-test
+python -m phl_brains match play edge --against rush --build B1692 --set test --tapes --out local/edge-test
+python -m phl_brains match play my-forward.brain.json --against rush --build B1692 --set test --tapes --out local/mine-test
+python -m phl_brains match audit local/mine-test my-forward.brain.json --against rush
+python -m phl_brains evidence series local/edge-test local/mine-test --measure control
 ```
 
-Use the same procedure to retest both entries against `--against house`. Keep that opponent's results in a different row. One player who beats Rush may struggle against an opponent who gives up space differently.
+You can repeat all of this with `--against house`. Report each opponent in its own row. A brain that beats Rush can struggle against a player who gives up space differently.
 
-## How to judge the evidence
+## Read the result
 
-- **Game outcomes.** Report goals for and against, change in goal difference and wins, draws and losses by paired start. Each start is one unit. A pair draw stays a draw. A few goals on selected starts are weak evidence about performance over a season.
-- **Possession.** Report the share of the game with no clear carrier and the loose time that remains after excluding completed pass and on-frame shot flights. Show the team's own control, the opponent's and retention under pressure. A clean pass does not cost a failed one-second hold.
-- **Hands and teammates.** Show retained handles per minute, retention per move, completions and the opportunities behind them. Compare both the featured forward and the team. A goalie save alone says little about a forward's defense.
-- **Shooting.** Count shots that reached the target or would have reached it before a keeper interception. Report placement, shots from distance and opponent totals. A hard release aimed roughly at the goal is a separate diagnostic.
-- **Looks like hockey.** Compare 5v5 shifts to the [same-build human ranges](HOCKEY.md) at 30 Hz. Use the 100 Hz tape for contact evidence. Compare a clip that got better and one that got worse. The distributions describe human play, including its mistakes. There is no bonus for matching a median exactly.
-- **Check noise.** Play the unmodified setup twice in different output folders. Run `match compare` on those folders. Identical inputs should produce the same decisions. If a changed game build, CPU or start changes a collision, show how much. Do not treat 100 Hz samples or overlapping replay windows as independent games.
+- **Goals first.** Give goals for and against and the wins, draws and losses by start. A draw stays a draw.
+- **Then the puck.** Time in control for both teams, and loose time outside completed plays. A good pass should not count as a lost puck.
+- **Then the plays.** Handles, passes and shots, always with the number of chances behind them.
+- **Both players and both teams.** A forward can help through a teammate. A goalie's save says little about the forward's defending.
+- **Compare with people** only on the [same build at 30 Hz](HOCKEY.md#human-range). There is no bonus for matching a median.
+- **Watch one loss.** Look at a start that got worse as closely as one that got better.
 
 ## Publish a result
 
-Use [the shared discussion](https://github.com/Dalfan4Puck/PHL-Brains/issues/1). Include the hypothesis, commit, build, brain hash, training inputs, flags, fixed opponent, paired results and one failure. Link your own public brain or branch for independent reproduction. Label the result as a drill, development, confirmation or independent reproduction.
+[Write up a study](CONTRIBUTING.md#submit-a-study) and share both `result.json` files. Label it as a drill, development, test or rerun. [How a run becomes a public record](progress/README.md#reproduce-or-add-a-measurement).
 
-See [how to collect and verify a public record](progress/README.md#reproduce-or-add-a-measurement). Download the [development result](progress/runs/s5-dev.json) or use the copy in the checkout for an identical-environment check.
+`match audit` replays the saved decisions and checks the files. With `--tapes` it also works out the measurements again. It cannot tell whether somebody made the whole folder up. Only a new run by another person can.
 
-Use the same official runner for **controlled entry comparisons**. `match compare` rejects different clocks, openings, game and tuner builds, model identities, policy interpreter, runner, numerical environment or opposing brain. A different house model or evaluator is a separate research experiment. Publish its controls and validation before proposing a new benchmark version.
-
-**Full game logs stay local.** `match audit` replays the recorded decisions and checks run receipts. When `--tapes` was used it also recomputes both measurement clocks. A report can still be fabricated. Independent fresh runs remain important. Share only public entries, redacted measurements and reviewed replays.
-
-## No game install
-
-```sh
-python -m unittest discover -q
-python -m phl_brains bench
-python -m phl_brains watch E09-46
-```
-
-The [Pickup v1 drill](PICKUP.md) and [its frozen scores](benchmarks/v1/README.md) still work with just Python 3.10+. They measure where the blade arrives just before a human contact. Actual possession, passing, shooting and game results come from the CTU runner.
+Full logs stay on your computer. Share public brains, `result.json` and replays you have looked at. A different house model, runner or metric is a separate experiment with its own controls.

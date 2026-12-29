@@ -1,0 +1,21 @@
+# Drills you can run without the game
+
+A drill checks one skill in a few seconds. It cannot show that a brain wins matches. [The match benchmark](../BENCHMARK.md) does that.
+
+| Drill | The question | Best so far, on development games | Status |
+|---|---|---|---|
+| [Pickup v1](v1/README.md) | You are about to reach the puck. Does your blade get there? | | Frozen. Its skater can do things the game does not allow |
+| [Next touch](reads-v1/README.md) | A hard pass or shot just left a blade. Who touches it next? | 57.8% right. Always saying "nobody" gets 33.0% | Open for entries |
+
+## Splits
+
+| | Train | Choose | Test once |
+|---|---|---|---|
+| Games in the checkout | E01–E07 | E08–E09 | E10–E12 |
+| Downloaded packs | 1–12 | 13 | 14–15 |
+
+Fit on the first group, choose on the second and leave the third alone until your work is frozen. [The rules](../AGENTS.md#rules-for-a-fair-test)
+
+## Change a drill
+
+Never edit one that has published scores. Old results would stop meaning anything. Make the next version in new files, score the old entries on it, and explain in [a study](../research/README.md) what was wrong. The rule and the entry it helps go in separate pull requests.

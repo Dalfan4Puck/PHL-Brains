@@ -1,0 +1,26 @@
+name: Propose a question or a benchmark
+description: Turn a hockey problem into something people can test.
+title: "[Question] "
+labels: ["challenge"]
+body:
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What is the hockey problem?
+      description: Link a clip, a race ID or a failure you saw.
+    validations:
+      required: true
+  - type: textarea
+    id: scoring
+    attributes:
+      label: How would we measure it?
+      description: What may a brain see? Which games are for training and which for checking? What does a simple baseline score? How could someone cheat the number?
+    validations:
+      required: true
+  - type: textarea
+    id: task
+    attributes:
+      label: What is the smallest first step, and when is the question answered?
+      description: Say whether it needs the game.
+    validations:
+      required: true

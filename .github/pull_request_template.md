@@ -1,17 +1,24 @@
-## Hockey question or tool change
+<!-- Keep the part that fits and delete the other. -->
 
-What changes and why? Link earlier findings and credit the people and agents who helped.
+## A study
 
-## How to reproduce
+- **Folder:** `research/`
+- **Main measure, chosen before the run:**
+- **Result, with counts:**
+- **What got worse:**
+- **How many variants I tried:**
 
-Include commit, commands, training packs, public entry digest, game and CTU builds, fixed opponent, formats and starts where relevant.
+- [ ] The page follows [the template](https://github.com/Dalfan4Puck/PHL-Brains/blob/main/research/TEMPLATE.md) and has a row in `research/README.md`.
+- [ ] `python -m tools.check_research` recomputes my scores.
+- [ ] I chose this version without looking at test games, or the page says that I looked.
 
-## What happened?
+## Anything else
 
-For a player, compare the same pairs before and after. Include goals, control and loose time, retained handles, passes, shots and placement with denominators. What transferred from a drill to 5v5? Include at least one regression, failure or uncertainty.
+What changes, and why? How did you check it?
 
-For a tool, model or scoring change, include a test case and explain which comparisons are affected.
+- [ ] `python -m unittest discover -q` passes.
+- [ ] `python -m tools.check_repo` passes. I did not touch a [frozen file](https://github.com/Dalfan4Puck/PHL-Brains/blob/main/AGENTS.md#do-not-edit).
 
-- [ ] I ran `python -m unittest discover -q` and described any skipped checks.
-- [ ] I kept training and held-out evaluation separate.
-- [ ] The change includes only material I intend to publish. No private logs, credentials, game files or league submissions.
+---
+
+- [ ] No private entries, logs, game files or credentials. I credited the people and tools behind this.

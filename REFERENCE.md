@@ -29,6 +29,8 @@ A brain describes what to change about the base player's commands. This example 
 
 The interpreter gets one observation at 30 Hz. The host evaluates the base player, then your optional network, then your rules in order. Every rule reads its inputs at once. A later rule can replace an earlier assignment. An omitted `when` always runs. A positive number means true. Use numeric 0 and 1 for switches.
 
+**The base player is not the same everywhere.** In a match it is the trained house player, which already receives, carries, passes and shoots. In the drills it is a few lines of code that chase the puck. A rule that helps the drill's simple player can get in the way of the house player. Take over only when you have a reason, and let go once you have the puck.
+
 - Read the initial control using `base.drive`, `base.sprint` or any other control name with `base.` in front.
 - Read the result so far using `out.drive`, `out.sprint`, etc. These values are available to rules and memory updates.
 - A rule changes only the controls it names. On the next observation the base player provides fresh commands. Memory belongs to one skater and resets at every shift.
@@ -38,14 +40,22 @@ The interpreter gets one observation at 30 Hz. The host evaluates the base playe
 |---|---|---|
 | `strafe` | −1, 0, 1 | Left, neutral, right |
 | `drive` | −1, 0, 1 | Back, neutral, forward |
-| `sprint` | 0 or 1 | Request a burst. Available stamina and skating state still matter. |
-| `pivot` | 0 or 1 | Ctrl or slide |
+| `sprint` | 0 or 1 | Skate harder. [It has a price](#sprinting-and-sliding). |
+| `pivot` | 0 or 1 | Slide (Ctrl). Turns harder and switches sprint off. |
 | `brake` | 0 or 1 | Stop input |
 | `roll` | Integer −4 through 4 | Blade angle setting |
 | `pitch` | −25 through 80 | Vertical stick target in degrees |
 | `yaw` | −92.5 through 92.5 | Horizontal stick target in degrees |
 
 Digital inputs switch on at 0.5. Integer controls round half away from zero. Out-of-range values clamp to the allowed range. A wrist assignment holds that axis through the next three or four physics steps. Unassigned axes retain any finer base movement.
+
+### Sprinting and sliding
+
+These come from the [host code](phl_brains/ctu/host/Lineup.cs) and from 120 human games.
+
+- A full tank lasts about a second and a half. Sprinting costs around 70% of it per second. Everything else gives back about 10% per second.
+- You can start a sprint only above 25% stamina. Once started, it runs until the tank is empty.
+- Sliding switches sprint off. In real play the two never happen together.
 
 ## Observations
 
@@ -82,7 +92,7 @@ An expression is a number, a field name or a list starting with an operator. Arg
 | Two | `+`, `-`, `*`, `/`, `min`, `max`, `hypot`, `atan2`, `<`, `<=`, `>`, `>=`, `==`, `and`, `or` |
 | Three | `["if", condition, yes, no]` and `["clip", value, minimum, maximum]` |
 
-Comparisons return 0 or 1. Trigonometry uses radians. Division returns 0 if the absolute denominator is at most 0.000001. Negative square roots give 0. Expression outputs are limited to ±10,000.
+Comparisons return 0 or 1. Trigonometry uses radians. Division returns 0 if the absolute denominator is at most 0.000001. Negative square roots give 0. Expression outputs are limited to ±10,000. `atan2` of two zeros can return 0 or pi, so check the distance first if a direction can vanish.
 
 ## Memory and neural weights
 
@@ -97,6 +107,9 @@ A network takes 1–32 input expressions that can read observations and previous
 ## Limits and testing
 
 Submit one UTF-8 JSON object up to 65,536 bytes, with a short label, at most 32 rules, 512 expression nodes and 12 expression levels. Numeric values must be finite and between −10,000 and 10,000. Use the [interpreter](phl_brains/runtime.py) to check your entry locally. Executables, Python source, archives and serialized objects are not accepted.
+
+- Rules, memory updates and network inputs share the 512 nodes. Each number, field name and operator counts as one. A rule without `when` also uses one. Network weights and biases do not count.
+- A full-size network with full-precision weights can be too big. Round weights to 6–8 decimals, then check and score the rounded file.
 
 ```sh
 python -m phl_brains check my.brain.json
