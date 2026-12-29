@@ -15,6 +15,8 @@ import re
 import sys
 import unittest
 
+from phl_brains.ctu import assets
+
 TESTS = Path("tests")
 TORCH = "python -m pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu"
 
@@ -37,6 +39,8 @@ def missing():
         here["the house player"] = ("house weights",), "They run where python -m phl_brains match setup has run"
     if not Path("local").exists():
         here["the games in local/"] = ("local/",), "They run on a machine with the games"
+    if not (assets.CACHE / assets.NAME).exists():
+        here["the house weights"] = ("house weights",), "After python -m phl_brains match verify, which loads them (62 MB)"
     return here
 
 
