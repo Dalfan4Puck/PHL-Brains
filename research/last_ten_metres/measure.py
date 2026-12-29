@@ -47,7 +47,7 @@ def view(clip, side, me, a, z):
         return (q * right).sum(1), (q * front).sum(1)
 
     s.side, s.ahead = local(np.stack([s.x, z_], 1) - o)
-    s.body_x = o[:, 0]
+    s.body_x, s.body_far = o[:, 0], np.hypot(o[:, 0], NET - o[:, 1])
     s.blade_side, s.blade_ahead = local(b[:, me][:, [7, 9]] * side - o)
     net = np.array([0, NET]) - o
     s.nose = np.degrees(np.arctan2(*local(net)))
@@ -266,19 +266,20 @@ def carry_rows(clip, side):
 
 
 def spot_rows(clip, side, metres):
-    """Carries seen from the same spot: the puck comes closer than this, in front of the net, and he has had it for half a second.
-    What he did in that half second, and how the carry ends. Nothing that he does later is used."""
+    """Carries seen from the same spot: the skater comes this close to the net after half a second or more with the puck.
+    What he did in that half second, and how the carry ends. Nothing that he does later is used. The spot is where he is and not
+    where the puck is, because a shot throws the puck across every line. A stroke that has begun already is left out too."""
     half = WINDOWS[".5"]
     for me, a, z, end, shot in carries(clip, side):
         back = min(a, half)
         s = view(clip, side, me, a - back, min(len(clip.own), z + 2))
         part = slice(back, back + z - a + 1)
-        near = np.flatnonzero((s.far[part] < metres) & (s.out[part] > 1) & (clip.own[a:z + 1] == me))
+        near = np.flatnonzero((s.body_far[part] < metres) & (s.out[part] > 1) & (clip.own[a:z + 1] == me))
         if not len(near) or a + near[0] < half:
             continue
         t, f = a + int(near[0]), back + int(near[0])
         first, who, when = possession(clip.own, me, t)
-        if t - first < half or s.far[f] < metres - 1.5:             # he got it only now, or he came from beside the net
+        if t - first < half or s.body_far[f] < metres - 1 or (shot and shot["at"] - t <= STROKE):
             continue
         yield dict(actor=me, at=t, end=ENDS.index(end), left=(z - t) / HZ, on=bool(shot and shot["on"]), goal=bool(shot and shot["goal"]),
                    had=(t - first) / HZ, **ways(s, f), **before(s, f, half, 0), **moment(s, f))

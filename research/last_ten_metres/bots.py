@@ -58,6 +58,7 @@ def shifts(name, folder=DEFAULT):
                 tape = dict(f)
             roles = np.array(leg["roles"])
             g = from_tape(tape, roles)
+            g.body[:, :, 6] = tape["b"][:len(g.body), :, 17]            # stamina
             n, end = len(g.puck), tape["b"][0, 0, 0]
             count = tape["ticks"][:, 19:619].reshape(-1, 10, 60)[:, :, 50:52]
             ends = np.rint(np.arange(1, n + 1) * 10 / 3).astype(int)
@@ -69,7 +70,7 @@ def shifts(name, folder=DEFAULT):
             touch = np.zeros((n, 10, 2), int)
             touch[:, :, 1] = exits((rise[..., 0] > 0) | (rise[..., 1] > .002), ends)
             yield j, 0 if j % 2 else 5, leg["start"], dict(puck=g.puck, body=g.body, touch=touch, hand=g.hand[0], on=roles > 0,
-                                                          won=int(leg["goal"] * end))
+                                                          flag=g.flag, won=int(leg["goal"] * end))
 
 
 def attacks(name, folder=DEFAULT):
