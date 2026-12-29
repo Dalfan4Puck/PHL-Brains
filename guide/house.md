@@ -4,6 +4,10 @@ The house team skates, receives, passes, shoots and tends goal. Both sides use t
 
 The model mixes learned sequence models with planning, geometry, stored motions and feedback control.
 
+## Which team did we release?
+
+The [S5 weights](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/ctu-s5-v1) and [sandbox](../SANDBOX.md) run **Outlet 1**, the adopted team from our local 5v5 replay project, on both sides. The practice viewer also tried a challenger called **Relay 8**. Its [two skating networks for traffic](../research/teamplay/TRAFFIC.md) are available separately for experiments. Enabling a new route changes the player, so keep Outlet unchanged when you need a control.
+
 ## Check it without the game
 
 This works on Windows and Linux. Install [the CPU packages](../SANDBOX.md#what-you-need) first.

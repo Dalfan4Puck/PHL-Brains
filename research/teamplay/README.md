@@ -47,6 +47,8 @@ print(smoke(Line))  # 66 active sides across 34 lineups
 - `decode` optionally rounds buttons and clamps angles. The runner rejects invalid outputs. For a categorical model, map classes back to button values before decoding. The skater controls all eight channels. The engine interpolates the stick between targets for 3, 4 and 3 ticks in turn. An assigned skater inherits no explicit house wrist override. Unassigned players and both goalies retain their original commands and wrist paths.
 - Choose a style and a role from what the player can observe. Neither the final outcome nor the total recorded shift length is a feature. The remaining time is based on the scheduled cap.
 
+**Working on blocked skaters?** [Try the original Relay 8 traffic predictors](TRAFFIC.md) on the same observations. They estimate what happens to a skater over the next 1.2 seconds of a route, including the risk of getting stuck by the net. The two networks and 37 proposals run offline with NumPy.
+
 ## 3. Read actual training pairs
 
 ```python
