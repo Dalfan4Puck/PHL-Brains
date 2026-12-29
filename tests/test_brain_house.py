@@ -76,7 +76,8 @@ class HouseTest(unittest.TestCase):
         from research.brain import house
         team, n = original.load(), 45
         short = {k: v[:n + (k != "commands")] for k, v in self.tape.items()}
-        s = house.sheet(team, short, **self.facts, duration=900)
+        play, first = house.opening(short, self.facts["roles"], "D01", "5v5")
+        s = house.sheet(short, play, *house.answers(team, short, play, first), first, 900)
         self.assertEqual([s[k].shape for k in ("puck", "body", "flag", "controls", "mask", "played")],
                          [(n, 6), (n, 10, 13), (n, 10, 7), (n, 2, 4, 8), (n, 2, 4), (n, 2, 4, 8)])
         self.assertLess(np.abs(s["controls"] - s["played"]).max(), 1e-3)
@@ -84,7 +85,6 @@ class HouseTest(unittest.TestCase):
         self.assertAlmostEqual(float(s["remaining"][0]), 30, places=4)
         # The same moments through the shared state: the same keys nearly always.
         tap = house.House(1)
-        play, _ = house.opening(short, self.facts["roles"], "D01", "5v5")
         from research.brain.see import compact
         b = np.concatenate([play.b[:-1], short["b"][:n]])
         puck, (body, flag, hand) = np.concatenate([play.f[:-1, 4:10], short["f"][:n, 4:10]]), compact(b)
@@ -102,6 +102,11 @@ class HouseTest(unittest.TestCase):
             leg.mkdir(parents=True)
             np.savez(leg / "tape.npz", **self.tape)
             (leg / "score.json").write_text(json.dumps(self.facts), encoding="utf-8")
+            broken = Path(d) / "4v1" / "leg-02"                 # a shift that broke off: a tape and no score
+            broken.mkdir()
+            (broken / "tape.npz").write_bytes(b"half")
+            (Path(d) / "series.zip").write_bytes(b"half")
+            (Path(d) / "series.json").write_text('{"legs": [{}]}', encoding="utf-8")
             (name, facts, get), = house.tapes(d)
             self.assertEqual((name, facts["start"]), ("4v1-leg-01", "D01"))
             np.testing.assert_array_equal(get()["b"], self.tape["b"])
