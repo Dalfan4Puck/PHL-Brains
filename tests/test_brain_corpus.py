@@ -1,6 +1,7 @@
 """The school book tells the truth: states, orders and mirrors against a small made-up game. No download."""
 
 import os
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -200,6 +201,38 @@ class CorpusTests(unittest.TestCase):
             self.assertEqual(before, (out / "G082.npz").stat().st_mtime_ns, "A finished game was made again")
             count, missing = corpus.build(Path(box) / "late", box, limit=1e-9, only=wanted[10:])
             self.assertEqual((count, missing), (0, wanted[10:]))
+
+    def test_holes_in_the_folder(self):
+        """No check game, and files that no loader can read: learning goes on with what is good."""
+        with tempfile.TemporaryDirectory() as box, mock.patch("builtins.print") as said:
+            box = Path(box)
+            said.words = lambda: " ".join(c.args[0] for c in said.call_args_list)
+            for name in ("E01", "E02"):
+                shutil.copy(Path(self.box.name) / "G001.npz", box / f"{name}.npz")
+            self.assertEqual((corpus.Corpus(box).names, corpus.Corpus(box, games="check").names), (["E01"], ["E02"]))
+            self.assertIn("SUMMARY lessons: no check game is there", said.words())
+            for k in range(3, 32):
+                shutil.copy(box / "E01.npz", box / f"G0{k:02d}.npz")
+            stand_in = [f"G0{k}" for k in range(27, 32)]
+            self.assertEqual(corpus.choose(box, "check"), stand_in)
+            for word in ("train", "people"):
+                self.assertFalse(set(stand_in) & set(corpus.choose(box, word)), "A game that checks is learned from")
+            shutil.copy(box / "E01.npz", box / "G086.npz")
+            self.assertEqual(corpus.choose(box, "check"), ["G086"])
+            self.assertEqual(len(corpus.choose(box, "train")), 31)
+            whole = (box / "E01.npz").read_bytes()
+            hurt = bytearray(whole)
+            hurt[len(whole) // 3] ^= 1
+            for name, data in (("G007", np.random.default_rng(0).bytes(300_000)), ("G008", whole[:len(whole) // 2]), ("G009", bytes(hurt)), ("G010", b"")):
+                (box / f"{name}.npz").write_bytes(data)
+            with np.load(box / "E01.npz", allow_pickle=False) as z:
+                old = {k: z[k] for k in z.files if k != "owner"}
+            corpus.save(box / "G011.npz", old)
+            lessons = corpus.Corpus(box)
+            self.assertIn("left out: G007 G008 G009 G010 G011", said.words())
+            self.assertEqual(len(lessons.names), 26)
+            self.assertEqual(lessons.batch(4, 8).controls.shape, (4, 8, 2, 4, 8))
+            self.assertEqual([corpus.done(box / f"{n}.npz") for n in ("G007", "G008", "G009", "G010", "G011", "G113")], [False] * 6)
 
     def test_same_as_the_hook(self):
         """The bundled shifts of bots: the picture is the one that the hook gives in the game, the orders are the real ones."""

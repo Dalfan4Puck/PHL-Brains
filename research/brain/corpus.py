@@ -51,6 +51,7 @@ from argparse import ArgumentParser
 from dataclasses import dataclass, fields
 from http.client import HTTPException
 from pathlib import Path
+from zipfile import ZipFile
 
 import numpy as np
 
@@ -72,6 +73,7 @@ END = 3                                                 # ticks cut from the end
 
 # How much more often such a moment is shown. They add up: a shot from a rush near the net counts 1 + 3 + 3 + 2.
 RARE = dict(near=1, fight=1, net=2, lost=2, shot=3, passing=3, rush=3, goal=3)
+NEEDED = "puck", "body", "keys", "order", "aim", "owner", "tick", "start", "hand", "roles", "who", "goal", "shots", "passes"
 # What one unit of the 16 bit numbers is worth: metres, metres a second, or parts of one.
 PUCK = np.array([.001, .001, .002, .002, .002, .002], "f4")
 BODY = np.array([.001, .002, .001, .001, *[1 / 32000] * 3, .001, .001, .002, .0025, .0025, .0025], "f4")
@@ -285,13 +287,22 @@ def save(path, arrays):
     part.replace(path)
 
 
-def done(path):
-    """True if this file was finished by this version."""
+def made(path):
+    """What a file was made with, see edition(). None if the loader cannot use it: missing, cut off, damaged or too old."""
     try:
+        with ZipFile(path) as z:
+            if z.testzip():                             # reads everything and compares the check sums, a second for all games
+                return None
         with np.load(path, allow_pickle=False) as z:
-            return json.loads(str(z["info"]))["made"] == edition()
-    except Exception:                                   # missing, broken or old: it is made again
-        return False
+            info = json.loads(str(z["info"]))
+            return info["made"] if info["format"] == FORMAT and set(NEEDED) <= set(z.files) else None
+    except Exception:                                   # random bytes can break in any way
+        return None
+
+
+def done(path):
+    """True if this file was finished by this version. The others are made again."""
+    return made(path) == edition()
 
 
 def stubborn(what, job, tries=3):
@@ -399,17 +410,31 @@ class Batch:
         return see.look(*(a.flatten(0, 1) for a in state)).view(n, T, 2, 4, -1)
 
 
+def choose(folder, word):
+    """The names behind "train", "people", "bots", "check" and "all". A file that cannot be read is left out.
+
+    Without any check game (their pack did not arrive) the last games of people take the place: a quarter, at most five.
+    They are then in no training batch either.
+    """
+    there = sorted(Path(folder).glob("*.npz"))
+    good = [p.stem for p in there if made(p)]
+    if len(good) < len(there):
+        print("SUMMARY lessons: broken or too old, so left out: " + " ".join(p.stem for p in there if p.stem not in good), flush=True)
+    human = [n for n in good if n[0] in "GE" and n[1:].isdigit()]
+    check = [n for n in human if n in CHECK]
+    if not check and len(human) > 1 and word != "bots":
+        check = human[-min(5, max(1, len(human) // 4)):]
+        print("SUMMARY lessons: no check game is there. Nobody learns from these, they check instead: " + " ".join(check), flush=True)
+    return dict(all=good, check=check, train=[n for n in good if n not in check], bots=[n for n in good if n not in human],
+                people=[n for n in human if n not in check])[word]
+
+
 class Corpus:
     """All lessons in the memory of the device, about 340 bytes a tick. Whole games are kept apart."""
 
     def __init__(self, folder=FOLDER, device="cpu", games="train", seed=0):
         folder, self.device = Path(folder), torch.device(device)
-        names = sorted(p.stem for p in folder.glob("*.npz")) if isinstance(games, str) else list(games)
-        if isinstance(games, str) and games != "all":       # "all" is for counting, not for training
-            human = lambda n: n[0] in "GE" and n[1:].isdigit()
-            keep = dict(train=lambda n: n not in CHECK, check=lambda n: n in CHECK, bots=lambda n: not human(n),
-                        people=lambda n: human(n) and n not in CHECK)[games]
-            names = [n for n in names if keep(n)]
+        names = choose(folder, games) if isinstance(games, str) else list(games)
         if not names:
             raise ValueError(f"No lessons in {folder}. Make them with python -m research.brain.corpus build")
         self.names, self.info, starts = names, [], []
@@ -579,16 +604,17 @@ def main():
     missing, count = [], 0
     if a.do == "build":
         count, missing = build(a.out, a.packs, a.limit_minutes, a.only, a.smoke, a.tapes)
-    names = sorted(f.stem for f in a.out.glob("*.npz"))
-    clock = time.perf_counter()
-    lessons = Corpus(a.out, a.device, names[:3] if a.do == "build" else "all")
+    clock, names = time.perf_counter(), choose(a.out, "all")
+    if not names:
+        raise SystemExit("SUMMARY lessons: there are none. " + (f"{len(missing)} files are missing. The same line again goes on" if missing else ""))
+    lessons = Corpus(a.out, a.device, names[:3] if a.do == "build" else names)
     b = lessons.batch(16, 32)
     seen = b.look()
     if a.do == "show":
         for f in fields(b):
             print(f"  {f.name:10} {tuple(getattr(b, f.name).shape)}")
         print(f"  look()     {tuple(seen.shape)}")
-    size, ticks = sum(f.stat().st_size for f in a.out.glob("*.npz")), 0
+    size, ticks = sum((a.out / f"{n}.npz").stat().st_size for n in names), 0
     for n in names:
         with np.load(a.out / f"{n}.npz", allow_pickle=False) as z:
             ticks += int(z["start"][-1])
