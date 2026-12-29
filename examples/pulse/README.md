@@ -2,7 +2,7 @@
 
 [Watch a sweeping transfer](https://dalfan4puck.github.io/PHL-Brains/approach/?start=95) · [See a 35.8 m/s release](https://dalfan4puck.github.io/PHL-Brains/approach/?start=154) · [Find the shot we took too early](https://dalfan4puck.github.io/PHL-Brains/approach/?start=175) · [Coordinate with the team](https://github.com/Dalfan4Puck/PHL-Brains/issues/1)
 
-A strong forward should keep the puck moving, get into shooting position and find the net before a defender closes the gap. In 1v0, **Pulse** put 75 hard shots on net from 317 approaches. **Film** put 48 on. In the first eight 1v1 shifts against Gather, Pulse had **zero tracked attempts**. Getting these shots away in a game is still an open problem. Pulse is a practice model.
+A strong forward should keep the puck moving, get into shooting position and find the net before a defender closes the gap. In the [goal-trigger rerun](../../research/flight/README.md), **Pulse** scored 80 times in 317 empty-net approaches, including 59 hard goals. The tables on this page measure early direction and can count shots that later leave the blade wide. In the first eight 1v1 shifts against Gather, Pulse had **zero tracked attempts**. Getting these shots away in a game is still an open problem. Pulse is a practice model.
 
 ## Start here without Puck
 

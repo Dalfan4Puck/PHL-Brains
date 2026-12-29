@@ -1,6 +1,6 @@
 # Can the forward shoot hard before a defender arrives?
 
-**On 492 moving approaches, Drive put 122 quick, hard shots on target. Pulse managed 72.** Give the player its own feet, a rival and a goalie, and the bigger problem is finding a shot at all. In twelve 1v1 shifts, Drive took five swings. Four produced shots, two were saved, one was off target and one went in.
+**Updated result.** On the same 492 starts, [a fresh run through the CTU goal trigger](../flight/README.md) gave Drive 52 quick, hard goals and Pulse 27. The original 122 and 72 below measure early direction, sometimes during the swing. Give the player its own feet, a rival and a goalie, and the bigger problem is finding a shot at all. In twelve 1v1 shifts, Drive took five swings. Four produced shots, two were saved, one was off target and one went in.
 
 [See all five swings at 100 Hz](https://dalfan4puck.github.io/PHL-Brains/drive/) · [Watch the full shifts](https://dalfan4puck.github.io/PHL-Brains/drive/games.html) · [Compare a human, Pulse and Drive](https://dalfan4puck.github.io/PHL-Brains/drive/practice.html?start=107)
 
@@ -19,9 +19,9 @@ The [wrist and shot chooser](../../examples/drive/README.md) use training exampl
 
 ## Eight more games
 
-Both players have the same starting pose, puck, and recorded human movement requests. They control the wrist. At 100 Hz, measure the strongest contact and estimate the flight of the puck toward an empty net shortly after it leaves the blade. Placed means high or in an outer third. A projection can miss a subsequent deflection or save.
+Both players have the same starting pose, puck, and recorded human movement requests. They control the wrist. At 100 Hz, measure the strongest contact and project from 30 ms after that contact. The puck can still be on the blade. Placed means high or in an outer third. A projection can miss a subsequent deflection or save.
 
-| Of 492 starts | Pulse quick | Drive | Gained | Lost |
+| Early projections, 492 starts | Pulse quick | Drive | Gained | Lost |
 |---|---:|---:|---:|---:|
 | On target | 146 | 197 | 95 | 44 |
 | Placed | 66 | 75 | 50 | 41 |
@@ -31,7 +31,7 @@ Both players have the same starting pose, puck, and recorded human movement requ
 | At least 36 m/s on target | 39 | 63 | 43 | 19 |
 | Hard on target within 450 ms of entry | 75 | 105 | 41 | 11 |
 
-Quick and hard improved in all eight games, by 3 to 12 attempts. These observations share skaters and shifts. The median on-target speed rose from 33.90 to 34.39 m/s. The median swing time on target fell from 150 to 140 ms, while **time from entry to contact rose from 190 to 220 ms** on the measured on-target strikes. Drive still takes too long to prepare some shots.
+The early quick and hard estimate improved in all eight games, by 3 to 12 attempts. These observations share skaters and shifts. The median on-target speed rose from 33.90 to 34.39 m/s. The median swing time on target fell from 150 to 140 ms, while **time from entry to contact rose from 190 to 220 ms** on the measured on-target strikes. Drive still takes too long to prepare some shots.
 
 ## Against Gather
 

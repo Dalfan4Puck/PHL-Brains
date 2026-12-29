@@ -1,5 +1,7 @@
 # Shoot quickly and put weight on the puck
 
+> The practice table uses an early estimate taken 30 ms after peak contact. The stick can still turn the puck wide. Use the [goal-trigger check](../../research/flight/README.md) for full-flight results. Match events are unchanged.
+
 [**Watch three swings from the same pickup**](https://dalfan4puck.github.io/PHL-Brains/release/?start=103) · [Backhand at 36.6 m/s](https://dalfan4puck.github.io/PHL-Brains/release/?start=34&group=back) · [Where Quick loses the target](https://dalfan4puck.github.io/PHL-Brains/release/?group=loss)
 
 A skater has just brought the puck within reach. Can you choose a short, controlled swing that sends it hard to an open part of the net? The hardest part in games is getting into that position under pressure.

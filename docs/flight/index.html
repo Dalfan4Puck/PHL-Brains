@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'">
+<title>Shot lab · PHL Brains</title>
+<link rel="stylesheet" href="../motion/motion.css?v=1">
+<link rel="stylesheet" href="flight.css?v=1">
+<script defer src="paths.js?v=1"></script>
+<script defer src="flight.js?v=1"></script>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 44 36" width="40" height="32" aria-hidden="true"><path d="M10 3h28L18 31h-8L25 10H5z" fill="#5ee2c9"/><path d="M4 14h14l-5 7H0z" fill="#fff"/><ellipse cx="31" cy="26" rx="10" ry="4" fill="#fff"/><path d="M21 24v5q10 7 20 0v-5q-10 6-20 0Z" fill="#64ddc5"/></svg>PHL <b>Brains</b></a>
+<a href="../drive/">1v1 shifts</a><a href="https://github.com/Dalfan4Puck/PHL-Brains/tree/main/research/flight">Measurements ↗</a></div></header>
+<main class="wrap">
+<section class="intro">
+<div><div class="eyebrow">Shot lab &nbsp; / &nbsp; 317 starts &nbsp; / &nbsp; CTU S5</div>
+<h1>Where the puck goes</h1>
+<p>Compare the first push with the flight of the puck after it leaves the blade.</p></div>
+<div id="aggregate"><strong>—</strong><span>Empty-net goals</span></div>
+</section>
+<div class="pick">
+<label>Wrist model<select id="model"><option value="drive">Drive · held</option><option value="linear">Drive · interpolated</option><option value="pulse">Pulse · held</option></select></label>
+<label>Filter<select id="filter"><option value="all">All approaches</option><option value="miss">Looked in, missed</option><option value="goal">Goals</option><option value="quick">Quick, hard goals</option><option value="corner">High corners</option><option value="gain">Drive gained a quick goal</option><option value="loss">Pulse kept a quick goal</option></select></label>
+<label>Starting play<select id="which"></select></label>
+<div class="pager"><button id="prev" aria-label="Previous approach">←</button><button id="next" aria-label="Next approach">→</button></div>
+</div>
+<noscript>Enable JavaScript to inspect the motion.</noscript>
+<div id="missing" role="status">Loading measured motion…</div>
+<section id="lab" hidden>
+<div id="status" aria-live="polite"><b id="verdict"></b><span id="reason"></span></div>
+<div class="deck">
+<article class="flight">
+<h2><span>Shot path</span><small id="result"></small></h2>
+<canvas id="rink" width="880" height="596" aria-label="Recorded path to the net, viewed from above"></canvas>
+<div class="keys"><span class="dash">Early estimate</span><span class="solid">Recorded puck</span><span class="mint">Blade</span></div>
+</article>
+<div class="details">
+<div class="hands">
+<article><h2><span>Human</span><small>30 Hz</small></h2><canvas id="human" width="496" height="384" aria-label="Human stick and puck in the moving skater's reference frame"></canvas></article>
+<article><h2><span id="bot">Drive</span><small>100 Hz</small></h2><canvas id="arm" width="496" height="384" aria-label="Neural stick and puck in the moving skater's reference frame"></canvas></article>
+</div>
+<div class="values">
+<div><small>Puck speed</small><strong id="pace"></strong></div>
+<div><small>Release speed</small><strong id="power"></strong></div>
+<div><small>Time to release</small><strong id="delay"></strong></div>
+</div>
+<div class="breaks"><button id="impact">Strongest push</button><button id="project">Early estimate</button><button id="leave">Last touch</button><button id="end">Result</button></div>
+</div>
+</div>
+<div class="controls">
+<button id="play">Play</button><button id="before" aria-label="Back ten milliseconds">−</button>
+<input type="range" id="time" min="1" value="1" max="200" aria-label="Physics tick">
+<button id="after" aria-label="Forward ten milliseconds">+</button>
+<output id="stamp"></output>
+<select id="rate" aria-label="Playback speed"><option value=".125">⅛×</option><option value=".25" selected>¼×</option><option value=".5">½×</option><option value="1">1×</option></select>
+</div>
+</section>
+<section class="explanation"><div>
+<h3>How to read a shot</h3>
+<p>The dashed line assumes the puck flies straight from 30 ms after the strongest push. A longer sweep can still change the direction. The dark line follows recorded positions. Only the game’s goal trigger awards a goal.</p>
+<p>The scrubber shows time since entry. Time to release starts at the first wrist request for a swing. A quick release leaves the blade within 180 ms. A hard shot reaches 32 m/s when measured up to 30 ms after release.</p>
+</div><div>
+<h3>How to read the hands</h3>
+<p>The skater stays at the bottom of each close-up. Trails show the previous 300 ms. A ring marks stick contact in the simulation. The human clip stops at its last recorded frame.</p>
+<p>These are offline 1v0 drills. Each bot follows recorded skating requests. A held wrist sends one target through the interval. Interpolated input moves toward the target across three or four ticks. <a id="old" href="../drive/practice.html">Compare the original clips →</a></p>
+</div></section>
+</main>
+</body>
+</html>

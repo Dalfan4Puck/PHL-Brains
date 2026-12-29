@@ -1,5 +1,7 @@
 # Can a small wrist change produce a harder shot on target?
 
+> The practice table uses an early estimate taken 30 ms after peak contact. The stick can still turn the puck wide. Use the [goal-trigger check](../research/flight/README.md) for full-flight results. Match events are unchanged.
+
 Choose one of **16 actions** given a skater, a moving puck and the current house command. CTU already ran all 16 continuations of each of 1,584 situations. Try a policy on Linux, macOS or Windows with just Python and NumPy.
 
 ```sh

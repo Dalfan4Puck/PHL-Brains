@@ -15,12 +15,12 @@ python -m examples.drive.check --check 317
 
 The last command checks all 7,930 wrist requests against their recorded results. It takes about half a minute on the training machine. Compare against Pulse on the same 317 starting poses from G085–089. If you change a decision, the remaining frames describe what happened to the previous player. Run physics to measure the new player's results.
 
-| Recorded skating, 317 starts | On target | Placed | Hard | Hard and placed | Quick and hard |
+| Early projections, 317 starts | On target | Placed | Hard | Hard and placed | Quick and hard |
 |---|---:|---:|---:|---:|---:|
 | Pulse quick | 108 | 37 | 75 | 25 | 60 |
 | Drive | 154 | 65 | 107 | 45 | 94 |
 
-The empty-rink drill uses a 100 Hz free-flight estimate. Hard means on target at 32 m/s or more. Quick means the strongest contact occurred 10–180 ms after the first swing request. Placed means high or in an outer third. The median on-target speed was 33.94 m/s for both. Drive put more pucks on net with enough speed. This comparison was used during development.
+The empty-rink drill uses a 100 Hz free-flight estimate. Hard means on target at 32 m/s or more. Quick means the strongest contact occurred 10–180 ms after the first swing request. Placed means high or in an outer third. The median on-target speed was 33.94 m/s for both. This comparison was used during development. A puck can still be on the stick at the time of that estimate. [Follow the shot to the actual goal trigger](../../research/flight/README.md) for the new results.
 
 **Want to improve it?** [Try 22 swings from each of 487 moving poses or refit both networks with CUDA](TRAIN.md). The ranking test uses NumPy and runs without a game install.
 
