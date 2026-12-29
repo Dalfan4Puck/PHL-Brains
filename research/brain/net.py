@@ -33,7 +33,7 @@ WHO = ("unknown", "elite", "ranked", "house", "gather", "flow", "link", "drive")
 LUCK = 16                                              # style = who + 16 * luck. Luck: 0 unknown, 1 bad, 2 even, 3 good
 SHAPES = dict(                                         # the settings of Brain: small for a processor, middle for a card, big if the card is quick
     small=dict(d=64, layers=1, heads=4, wide=2, cells=64),                  # 0.2 million weights
-    middle=dict(d=128, layers=3, heads=4, wide=2, cells=160),               # 1.0 million
+    middle=dict(d=128, layers=2, heads=4, wide=2, cells=160),               # 0.8 million
     big=dict(d=192, layers=3, heads=6, wide=3, cells=256))                  # 2.5 million
 FLAGS = slice(6, 9)                                    # sprinting, sliding, stopping: they give away the last keys
 
@@ -128,12 +128,16 @@ class Block(nn.Module):
             nn.init.normal_(w, std=.02 / d ** .5)
         nn.init.zeros_(self.think[2].bias)
 
-    def forward(self, x, here):
+    def forward(self, x, here, first=False):
+        """first: only the first one gets a thought. The same number as in the whole table, for a fraction of the work."""
         n, k, d = x.shape
         q, key, v = self.ask(self.norm1(x)).view(n, k, 3, self.heads, d // self.heads).permute(2, 0, 3, 1, 4)
-        mask = here[:, None, None] | torch.eye(k, dtype=torch.bool, device=x.device)
+        if first:
+            x, q, mask = x[:, :1], q[:, :, :1], here[:, None, None]
+        else:
+            mask = here[:, None, None] | torch.eye(k, dtype=torch.bool, device=x.device)
         a = F.scaled_dot_product_attention(q, key, v, attn_mask=mask)
-        x = x + self.tell(a.transpose(1, 2).reshape(n, k, d))
+        x = x + self.tell(a.transpose(1, 2).reshape(*x.shape))
         return x + self.think(self.norm2(x))
 
 
@@ -188,8 +192,9 @@ class Brain(nn.Module):
         me = self.me(a) + self.role(roles[there].long()) + self.whose(s % LUCK) + self.luck(s // LUCK) + order
         x = torch.cat((me[:, None], self.one(b) + self.kind.weight[list(_KIND)]), 1)
         here = torch.cat((torch.ones_like(here[:, :1]), here), 1)
-        for block in self.eyes:
+        for block in self.eyes[:-1]:
             x = block(x, here)
+        x = self.eyes[-1](x, here, first=True)
         full = x.new_zeros(T * B * 4, x.shape[-1])
         full[there.reshape(-1)] = x[:, 0]
         crew = there.reshape(T * B, 4)
