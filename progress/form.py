@@ -5,6 +5,7 @@ split. This diagnostic never changes the score or feeds a skater.
 """
 
 import json
+import re
 from argparse import ArgumentParser
 from itertools import groupby
 from pathlib import Path
@@ -286,10 +287,15 @@ def embed(result):
     css = (WEB / "motion.css").read_text(encoding="utf8")
     js = (WEB / "motion.js").read_text(encoding="utf8")
     html = html.replace('href="../"', 'href="https://dalfan4puck.github.io/PHL-Brains/"')
-    html = html.replace('<link rel="stylesheet" href="motion.css?v=1">', f"<style>{css}</style>")
-    html = html.replace('<script src="reels.js?v=1" defer></script>', "").replace(
-        '<script src="motion.js?v=1" defer></script>', ""
+    # The site can change each cache version independently of offline export.
+    html, styles = re.subn(
+        r'<link rel="stylesheet" href="motion\.css(?:\?v=[\w.-]+)?">',
+        lambda _: f"<style>{css}</style>",
+        html,
     )
+    html, scripts = re.subn(r'<script src="(?:reels|motion)\.js(?:\?v=[\w.-]+)?" defer></script>', "", html)
+    if styles != 1 or scripts != 2 or "<script src=" in html:
+        raise ValueError("The film page needs an updated offline template.")
     html = html.replace(
         "script-src 'self'; style-src 'self'", "script-src 'unsafe-inline'; style-src 'unsafe-inline'"
     )
