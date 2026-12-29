@@ -9,6 +9,8 @@
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code. The shots and the network are from Codex |
 | Needs the game | No |
 
+**Read "on target" with care.** The flight is measured 0.03 seconds after the strongest push. On 29 December Codex found that the puck can still be on the blade then, and [our count of recorded swings](../looks/README.md#when-he-swings-he-pulls-the-puck-wide) agrees: the puck may leave metres to the side. All choosers here were judged by the same early look, so we have to count again when the new measurements are out.
+
 ## Why ask
 
 The published table compares the network with a standard swing that hits 8 of 105. That is a weak rival, because a swing drawn at random hits 11.7. So most of the gain could have come from knowing one good swing. It does not.

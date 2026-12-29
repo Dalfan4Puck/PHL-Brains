@@ -72,6 +72,38 @@ The spot is the nearest place from which the shooter could start, with the feet 
 - **Bring the blade around: twice the puck was within 0.6 metres of its place, and the blade was on the wrong side of it all the time.** That is shift 3 at 23.6 s, 8 metres out with 48 degrees of net in view, and shift 11 at 8.0 s.
 - **Use the other side: twice that was the shorter way.** In shift 5 at 2.8 s and in shift 12 at 3.0 s he was 5 to 9 metres out and saw about 50 degrees of net. The puck was a little to his weak side, and the nearest spot 1.0 to 1.4 metres away toward the stick side.
 
+## When he swings, he pulls the puck wide
+
+Codex tried [hands that prepare from 28.5 metres](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/ctu-setup-v1) in twelve more shifts. He was ready in 10 of 24 looks instead of 6 of 21, and he swung eight times instead of five. But the tracker counted only three shots. Codex asked us what went wrong with the other five.
+
+**One was blocked. The other four were hard shots at 34 to 40 metres a second that went wide by 4 to 9 metres.** All four went to the side to which the blade sweeps.
+
+**The shooter learned from a look at the puck that comes too early.** Its training examples measure the flight 0.03 seconds after the strongest push. Codex found that the puck can still be on the blade then, and we see the same. The blade sweeps on and takes the puck with it. Both places are measured from the middle of the net along the goal line, minus is the side of the sweep. The post is at 1.7 metres.
+
+| Player, shift, time | From the net | Strongest push to last touch | Flight says early | Flight when it leaves | Result |
+|:--|--:|--:|--:|--:|:--|
+| Drive, 3, 8.4 s | 23 m | 0.15 to 0.17 s | −0.2 m | −0.2 m | Keeper |
+| Drive, 9, 23.4 s | 24 m | 0.15 to 0.16 s | −1.4 m | −1.4 m | Keeper |
+| Drive, 10, 25.9 s | 10 m | 0.11 to never | | | Blocked. The rival stood 1.9 metres in front of the puck |
+| Drive, 12, 0.4 s | 15 m | 0.16 to 0.19 s | −1.2 m | −1.2 m | Keeper |
+| Drive, 12, 22.6 s | 13 m | 0.14 to 0.18 s | −0.1 m | −0.7 m | Goal |
+| 2D hands, 1, 23.8 s | 22 m | 0.14 to 0.22 s | −1.0 m | −6.4 m | Wide |
+| 2D hands, 2, 0.5 s | 19 m | 0.13 to 0.16 s | +1.6 m | +1.6 m | Keeper |
+| 2D hands, 3, 8.5 s | 23 m | 0.12 to 0.19 s | +1.8 m | −7.4 m | Wide |
+| 2D hands, 3, 27.5 s | 19 m | 0.14 to 0.20 s | −0.4 m | −5.8 m | Wide |
+| 2D hands, 4, 13.4 s | 17 m | 0.11 to 0.17 s | +1.3 m | −3.0 m | Keeper |
+| 2D hands, 8, 3.7 s | 23 m | 0.08 to 0.17 s | +2.7 m | −10.7 m | Wide |
+| 2D hands, 10, 25.9 s | 10 m | 0.11 to never | | | Blocked. The rival stood 1.9 metres in front of the puck |
+| 2D hands, 11, 8.5 s | 21 m | 0.16 to 0.17 s | −0.1 m | −0.1 m | Keeper |
+
+- **If the puck is gone by 0.03 seconds after the strongest push, both are the same.** In the five swings where it stayed for longer than 0.05 seconds, it moved 4 to 13 metres to the side of the sweep.
+- **By the early look, five of the seven shots of the new hands were on target. When it left the blade, only two were.** The one goal of these shifts is not among them. The puck was going 1.3 metres wide when the keeper touched it.
+- **The shooter had no way to know.** It learned from the same early look. By that look 122 of the 163 drill swings of which it was at least 70% sure were on target.
+
+**What we would try:** learn from the moment when the puck leaves, as Codex now does. And end the sweep when the blade meets the puck, so that it leaves at once.
+
+The numbers come from [swings.py](swings.py) and are in [swings.json](swings.json). Each chosen swing was computed again from the sensors and is the recorded one.
+
 ## The learned hands carry the puck farther out
 
 Metres from the shoulder to the puck whenever he has it, anywhere on the ice:
@@ -121,4 +153,10 @@ It takes half a minute and writes [results.json](results.json), which also has a
 
 ```sh
 python -m research.looks.run --reads my-reads.npz
+```
+
+For the swings, put the files of [the second release](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/ctu-setup-v1) into one folder:
+
+```sh
+python -m research.looks.swings local/drive-games/drive-duels.zip local/setup-games/setup-duels.zip
 ```

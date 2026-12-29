@@ -51,6 +51,26 @@ class LooksPageTest(unittest.TestCase):
                 self.assertIn("&time={:.2f}) | {:.1f} s | {:.0f} to {:.0f} m | {}° | {} | {} | {}".format(
                     e["time"] - .5, e["seconds"], *e["metres"], number(e["net"], 0), puck, spot, wrong), self.page)
 
+    def test_the_swings(self):
+        def metres(v):
+            return f"{v:+.1f} m".replace("-", "−")
+        found = json.loads((STUDY / "swings.json").read_text(encoding="utf-8"))
+        words = {"keeper": "Keeper", "goal": "Goal", None: "Wide"}
+        for name, label in ("drive", "Drive"), ("setup", "2D hands"):
+            for r in found[name]:
+                start = f"| {label}, {r['shift']}, {r['time']:.1f} s | {r['metres']:.0f} m | "
+                if r["leaves"] is None:
+                    self.assertIn(start + f"{r['meets'] / 100:.2f} to never | | | Blocked.", self.page)
+                    continue
+                place = r["metres_from_the_middle"]
+                self.assertIn(start + f"{r['strongest'] / 100:.2f} to {r['leaves'] / 100:.2f} s | {metres(place['early'])} | {metres(place['left'])} | "
+                              f"{words[r['result']]} |", self.page)
+                gone, moved = r["leaves"] - r["strongest"], place["early"] - place["left"]
+                self.assertTrue(4 < moved < 13.5 if gone > 5 else abs(moved) < 1, r)
+        shots = [r["metres_from_the_middle"] for r in found["setup"] if r["leaves"]]
+        self.assertEqual([sum(abs(m[k]) < 1.7191 for m in shots) for k in ("early", "left")], [5, 2])
+        self.assertIn("{sure_on_target} of the {sure} drill swings".format(**found["drill"]), self.page)
+
     def test_metres_to_the_puck(self):
         shifts = self.found["metres to the puck in the 1v1 shifts"]
         rows = {"People": self.found["people"]["metres to the puck"], "Drive": self.found["Drive"]["metres to the puck"],

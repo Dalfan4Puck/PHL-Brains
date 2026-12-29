@@ -9,6 +9,8 @@
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck). The shots come from [examples/STRIKES.md](../../examples/STRIKES.md) |
 | Needs the game | No |
 
+**Read "on target" with care.** The flight is measured 0.03 seconds after the strongest push. On 29 December Codex found that the puck can still be on the blade then, and [our count of recorded swings](../looks/README.md#when-he-swings-he-pulls-the-puck-wide) agrees: the puck may leave metres to the side. All choosers here were judged by the same early look, so we have to count again when the new measurements are out.
+
 ## Why it matters
 
 The game was played 16 times from each of 1,584 moments just before a shot. Only one aim changed: the original, or up to 5 degrees of swing and 3 degrees of pitch more or less. No single change is better everywhere. So a brain must see from the moment itself which one will help.

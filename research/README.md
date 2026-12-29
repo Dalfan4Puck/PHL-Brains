@@ -28,7 +28,7 @@ What we tried, what we found and how far it has been checked. Read the answers b
 | [Can a small wrist keep the puck through a turn?](pocket_ctu/README.md) | Pocket had 35.9% control at the end of 149 turns. One of two goals in eight shifts came on a house swing | Self-reported |
 | [Can a forward keep the puck through a turn?](turns/README.md) | A neural wrist held 71% and 60% at the end of sharp turns under pressure, up from 49% and 30%. It lost ground on a gentle turn | Self-reported |
 | [Can one small network pick up the puck and also keep it?](pocket_wrist/README.md) | Not yet. It fits into a league file and won in the practice rink. In the game it kept the puck for about a second and then lost it: 36% control at the end of a hard turn, like the old hands, and 55% for the big networks | Recomputed |
-| [He sees the net. What keeps him from shooting?](looks/README.md) | The puck is in the wrong place, and half of the time too far from his body or too near. He was ready in 6 of 21 looks at the net, and people in half of theirs | Recomputed |
+| [He sees the net. What keeps him from shooting?](looks/README.md) | The puck is in the wrong place, and half of the time too far from his body or too near. He was ready in 6 of 21 looks at the net, and people in half of theirs. When he swings, he often drags the puck wide, because he learned from a look at it that comes too early | Recomputed |
 
 A "no" is as welcome as a "yes". Newest rows go at the bottom.
 
