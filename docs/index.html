@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<meta name="description" content="Compare Puck bot performance to human PHL games. Review possession, passing, handling and shots from solo drills to full-line CTU shifts.">
+<title>PHL Brains · Hockey benchmarks</title>
+<link rel="stylesheet" href="bench.css">
+<script src="results.js" defer></script>
+<script src="bench.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to results</a>
+<nav aria-label="Project links"><div class="wrap">
+  <a class="brand" href="https://github.com/Dalfan4Puck/PHL-Brains"><svg width="42" height="34" viewBox="0 0 42 34" aria-hidden="true"><path d="M10 3h28L18 31h-8L25 10H5z" fill="#5ee2c9"/><path d="M4 14h14l-5 7H0z" fill="#fff"/><ellipse cx="31" cy="26" rx="10" ry="4" fill="#fff"/><path d="M21 24v5q10 7 20 0v-5q-10 6-20 0Z" fill="#64ddc5"/></svg>PHL <b>Brains</b></a>
+  <div class="links">
+    <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/SANDBOX.md">Run locally</a>
+    <a href="https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/replays-2026-12-v1">Training data</a>
+    <a class="room" href="https://github.com/Dalfan4Puck/PHL-Brains/issues/1">Join discussion ↗</a>
+  </div>
+</div></nav>
+<main class="wrap" id="main">
+<header>
+  <div><div class="eyebrow">Puck &nbsp; / &nbsp; Community experiments</div>
+  <h1>Hockey benchmarks</h1>
+  <p>How well do the bots control the puck, create chances and finish?</p></div>
+  <div class="select"><label for="run">Recorded matchup</label><select id="run"></select></div>
+</header>
+<noscript>Enable JavaScript to compare runs or <a href="https://github.com/Dalfan4Puck/PHL-Brains/tree/main/progress">view the tables on GitHub</a>.</noscript>
+<div id="error" role="alert" hidden></div>
+<article id="results" hidden>
+  <div class="upper">
+    <section class="score card">
+      <div class="bar"><span id="format" class="badge"></span><span id="sample"></span></div>
+      <div id="teams" aria-live="polite"></div>
+      <div class="wdl" id="wdl"></div>
+      <div class="facts" id="facts"></div>
+      <div class="bar"><a class="play" id="watch"><svg width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><path fill="currentColor" d="M0 0 11 6.5 0 13Z"/></svg> Watch replay</a><a href="#cases" class="quiet">All starts ↓</a></div>
+    </section>
+    <section class="card shot">
+      <div class="bar"><h2>Shot placement</h2><span class="tag">100 Hz</span></div>
+      <div class="key" id="shotkey"></div>
+      <div class="target-wrap">
+       <div id="target" role="group" aria-label="Shot map from the shooter's perspective"><div class="box"></div></div>
+      </div>
+      <div class="shot-browser"><button id="beforeShot" type="button" aria-label="Previous on-target shot">←</button>
+      <div id="shotinfo" aria-live="polite"></div>
+      <button id="afterShot" type="button" aria-label="Next on-target shot">→</button></div>
+      <div class="bar shot-actions"><span id="placement"></span><a id="playShot">View shot ↗</a></div>
+    </section>
+  </div>
+  <section class="card flow">
+    <div class="bar"><h2>How the game flowed</h2>
+      <div class="switch" role="group" aria-label="Measurement method"><button type="button" id="recorded" aria-pressed="true">Replay · 30 Hz</button><button type="button" id="physical" aria-pressed="false">Physics · 100 Hz</button></div>
+    </div>
+    <p id="flowHelp"></p>
+    <div class="tablebox"><table class="measures"><thead id="labels"></thead><tbody id="rows"></tbody></table></div>
+    <div class="legend" id="legend"></div>
+    <details><summary>How should I read these numbers?</summary><p>The replay method uses identical motion estimates on humans and bots. Uncontrolled time includes contested and airborne pucks. Loose time sets aside flights of completed passes and shots tracked on frame. A handle requires the puck to move with the blade and stay under control.</p>
+    <p>The scorecard uses replay estimates for time in control, retained handles and completions. Shot counts come from the physics view, which uses actual contact signals at 100 Hz. On-target totals include projected saves. A goal from a shove still counts even if the puck never separates enough to count as a shot. The methods have different thresholds and can disagree.</p>
+    <p>Each brain takes both sides of a start, or its own turn in a solo drill. These selected shifts end at a goal or the time limit. No drill scores are pooled into 5v5. A dash means there was no opportunity. The pale green areas on the shot map are the outer sixth on either side and the upper third.</p>
+    <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/HOCKEY.md">See exact definitions ↗</a></details>
+  </section>
+  <section class="card cases" id="cases">
+    <div class="bar"><h2>Review the starts</h2><a id="report">Run data ↗</a></div>
+    <p id="caseHelp"></p>
+    <div class="tablebox"><table class="cases-table"><thead><tr><th scope="col">Start</th><th scope="col">Goals</th><th scope="col">Forward control</th><th scope="col">Retained moves</th><th scope="col">Watch</th></tr></thead><tbody id="pairs"></tbody></table></div>
+  </section>
+  <div class="lower">
+    <section class="card evidence">
+      <h2>Reproduce the run</h2>
+      <p id="details"></p>
+      <pre><code id="command"></code></pre>
+      <div class="bar"><a id="source">Source commit</a><a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/BENCHMARK.md">Scoring protocol ↗</a></div>
+    </section>
+    <section class="card next">
+      <h2>Improve a player</h2>
+      <p>Pick a play that went wrong. Change one decision, test both sides and tell the next contributor what helped.</p>
+      <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/agent-instructions.txt">Give an agent the brief ↗</a>
+      <a href="https://github.com/Dalfan4Puck/PHL-Brains/issues/1">Discuss a result ↗</a>
+    </section>
+  </div>
+</article>
+<footer><a href="https://github.com/Dalfan4Puck/PHL-Brains">PHL Brains on GitHub</a><a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/progress/results.csv">All results · CSV</a><a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/main/progress/human.csv">Human reference · CSV</a><span>Recorded shifts · CTU S5</span></footer>
+</main>
+</body>
+</html>
