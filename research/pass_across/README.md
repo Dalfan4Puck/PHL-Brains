@@ -23,7 +23,7 @@
 |---|--:|--:|--:|--:|--:|--:|
 | carried for a second or more | 1,028 | 20.1% [17.8, 22.5] | 57.8% | 27.9% [24.8, 31.3] | 10.6 | 0.41 m |
 | pass across | 125 | 19.2% [11.2, 27.1] | 48.0% | 33.3% [20.8, 44.9] | 7.7 | 0.89 m |
-| another pass | 238 | 13.4% [9.1, 18.1] | 45.8% | 24.8% [17.0, 33.0] | 8.6 | 0.45 m |
+| another pass | 238 | 13.4% [9.1, 18.1] | 45.8% | 24.8% [17.1, 33.0] | 8.6 | 0.45 m |
 
 - **From the same places a pass across brings no more goals:** −6 points per shot [−12, +1]. Shots on net: −16 points [−25, −7]. Three of four shooters hit the puck on the fly.
 - **A goalie who stands wrong does concede.** Within 10 m, 13% of the shots on net go in when he is less than 0.25 m off, and 71% when he is 1.2 to 2 m off.
