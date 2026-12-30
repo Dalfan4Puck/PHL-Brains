@@ -17,6 +17,28 @@ python -m unittest discover -s tests -p "test_response*.py" -q
 
 Each pair begins at the same measured skater pose and puck position with the same random seed. Change only the puck velocity by 2 m/s to the skater's left or right. The command reports how often this changes **the very first input**. Incoming changed hands in 23 of 30 pairs and feet in 16. That can tell you if the eyes and hands are connected. It cannot tell you whether either move worked.
 
+## Try a standalone neural brain
+
+Use this branch for `--brain`. A standalone skater needs only the deflection poses and a compatible inference file. It plays with the stored style, its own optional shooter and the Night input settings. The hash identifies the exact file. Skip downloads that are already present.
+
+```powershell
+gh release download incoming-1 -R Dalfan4Puck/PHL-Brains -p deflections1.npz -D local/response
+gh release download night-2 -R Dalfan4Puck/PHL-Brains -p night-2-brain.npz -D local
+python -m research.response.deflections --brain local/night-2-brain.npz --inspect
+```
+
+To play these same pairs in CTU, replace `--inspect` with `--out local/night-2-deflections`. Use a fresh directory for each brain. Night 2 changes the first hand command in all 30 pairs and its feet in 17. Compare clean pickups after contact before interpreting that result. A large correction can also push the puck away.
+
+| Standalone Night 2 · 30 pairs | Current | Delayed |
+|---|---:|---:|
+| Blade farther right for a right deflection | 28/30 | 11/30 |
+| Average separation | 67.6 cm | −1.2 cm |
+| Controlled contact within 0.55 s | 32/60 | 30/60 |
+| Same contact held for half a second | 1/60 | 1/60 |
+| Seconds moving in control | 5.34 | 5.43 |
+
+The first hand commands clearly differ, yet this skater loses almost every first pickup. It has a different base network, training history and style from Incoming. Test a change to a single brain before attributing that gap to any one part. Both start with empty recurrent memory.
+
 ## Play out the collisions
 
 With your own local Puck B1692 and CTU S5 set up in the sandbox, run one pair first. Every output path should be new.

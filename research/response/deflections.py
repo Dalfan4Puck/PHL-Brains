@@ -67,8 +67,9 @@ def summary(control, contact, speed):
 
 def reset(actor, seed):
     # Reuse weights only. Reset all recurrent state and the random stream.
-    actor.pupil.base.who.seed = seed
-    actor.pupil.base.who.shifts = 0
+    network = actor.pupil.base.who if hasattr(actor, "pupil") else actor
+    network.seed = seed
+    network.shifts = 0
     actor.reset()
 
 
@@ -79,13 +80,22 @@ def first_decision(actor, seed, body, puck, dv):
     return checked(actor.step(obs, roles), roles)[0].copy()
 
 
-def inspect(folder, variant, count):
+def controller(folder, variant, brain):
+    if brain is None:
+        return skater(folder, "teacher", 0, variant)
+    from research.brain import apprentice, player
+
+    print("Night settings, stored style, SHA-256", sha256(Path(brain).read_bytes()).hexdigest())
+    return player.Player(brain, seed=0, **apprentice.NIGHT)
+
+
+def inspect(folder, variant, count, brain=None):
     """CPU only. Compare immediate commands without generating the result of a touch."""
     import torch
 
     torch.set_num_threads(1)
     b, p, ids = samples(folder)
-    actor = skater(folder, "teacher", 0, variant)
+    actor = controller(folder, variant, brain)
     hands = feet = 0
     for ix in range(count):
         n, k, i = map(int, ids[ix])
@@ -154,14 +164,14 @@ def sample(ice, history, puck, actor, seed, delta, dest, key, unseen=None):
     return p, m, np.stack(orders)[:, 0, :8]
 
 
-def run(out, folder, variant, count):
+def run(out, folder, variant, count, brain=None):
     import torch
 
     from research.flight.local import open_ice
 
     torch.set_num_threads(1)
     bodies, pucks, ids = samples(folder)
-    actor = skater(folder, "teacher", 0, variant)
+    actor = controller(folder, variant, brain)
     out.mkdir(parents=True, exist_ok=False)
     cases = []
     with open_ice(out / "ice") as ice:
@@ -180,6 +190,8 @@ def run(out, folder, variant, count):
             cases.append(row)
             print(key, "complete", flush=True)
     report = {"variant": variant, "pairs": len(cases), "cases": cases}
+    if brain is not None:
+        report.update(variant="night", brain=sha256(Path(brain).read_bytes()).hexdigest())
     for suffix, label in [("", "current"), ("-late", "delayed")]:
         all_runs = [q[side + suffix] for q in cases for side in ("left", "right")]
         change = [q["right" + suffix]["tip"] - q["left" + suffix]["tip"] for q in cases]
@@ -196,14 +208,16 @@ def main():
     mode.add_argument("--out", type=Path)
     mode.add_argument("--inspect", action="store_true", help="First command only. No game or CTU needed.")
     p.add_argument("--weights", type=Path, default=Path("local/response"))
-    p.add_argument("--variant", choices=("read", "incoming"), default="incoming")
+    who = p.add_mutually_exclusive_group()
+    who.add_argument("--variant", choices=("read", "incoming"), default="incoming")
+    who.add_argument("--brain", type=Path, help="Standalone brain NPZ using the Night settings and its stored style")
     p.add_argument("--count", type=int, default=30)
     a = p.parse_args()
     if not 1 <= a.count <= 30 or (a.out is not None and a.out.exists()):
         p.error("Use --count 1 to 30 and an unused directory")
     if a.inspect:
-        return inspect(a.weights, a.variant, a.count)
-    run(a.out, a.weights, a.variant, a.count)
+        return inspect(a.weights, a.variant, a.count, a.brain)
+    run(a.out, a.weights, a.variant, a.count, a.brain)
 
 
 if __name__ == "__main__":

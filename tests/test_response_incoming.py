@@ -26,6 +26,18 @@ class Feedback(unittest.TestCase):
         touch[55] = True
         self.assertEqual(summary(control, touch, speed)["clean"], 0)
 
+    def test_reset_is_identical_for_a_bare_and_wrapped_player(self):
+        from types import SimpleNamespace
+
+        from research.response.deflections import reset
+
+        bare = SimpleNamespace(seed=77, shifts=3)
+        bare.reset = lambda: setattr(bare, "shifts", bare.shifts + 1)
+        shell = SimpleNamespace(pupil=SimpleNamespace(base=SimpleNamespace(who=bare)), reset=bare.reset)
+        for n, player in enumerate((bare, shell, bare)):
+            reset(player, 9 - n)
+            self.assertEqual((bare.seed, bare.shifts), (9 - n, 1))
+
     def test_bad_start_rejected_before_loading(self):
         from research.response.deflections import FILE, samples
 
