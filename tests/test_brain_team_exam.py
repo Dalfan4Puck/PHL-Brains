@@ -8,8 +8,6 @@ import json
 import unittest
 import zipfile
 
-import numpy as np
-
 
 @unittest.skipUnless(find_spec("torch"), "needs PyTorch, see research/brain/README.md")
 class TeamExam(unittest.TestCase):
@@ -36,6 +34,7 @@ class TeamExam(unittest.TestCase):
     def test_who_gave_the_orders_and_the_dice_of_the_exam(self):
         """The hands get seed 0 like every brain in its exam, and their row of orders goes into the sheet."""
         from unittest import mock
+        import numpy as np
         from research.brain import net, team_exam
         from research.brain.apprentice import NIGHT, pond_leg
         from research.brain.player import Player
