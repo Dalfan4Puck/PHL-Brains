@@ -499,14 +499,17 @@ class Shelf:
         game = facts.get("game")
         if kind == "comments" and not (isinstance(game, str) and game[1:].isdigit() and (int(game[1:]) < 85 or 90 <= int(game[1:]) <= 104)):
             return "comes from a game that nobody learns from here"
-        s["mask"] = swing.mend(s["mask"], busy)
-        if "link" not in facts:                 # the house player spoke for everybody. Nobody learns to be alone from him
-            from .helper import alone
-            for k in alone(s["roles"]):
-                s["mask"][:, k] = False
+        try:
+            s["mask"] = swing.mend(s["mask"], busy)
+            if "link" not in facts:             # the house player spoke for everybody. Nobody learns to be alone from him
+                from .helper import alone
+                for k in alone(s["roles"]):
+                    s["mask"][:, k] = False
+            s["swings"] = swing.taught(s) if kind == "advice" and s["mask"].any() else []
+        except Exception as e:                  # the learner goes on without this file
+            return f"cannot be read ({type(e).__name__})"
         if not s["mask"].any():
             return "has nothing to learn"
-        s["swings"] = swing.taught(s) if kind == "advice" else []
         s["body"], s["flag"] = np.concatenate([s.pop("body_past"), s["body"]]).astype("f4"), np.concatenate([s.pop("flag_past"), s["flag"]]).astype("i1")
         s["controls"], s["played"], s["helped"] = s["controls"].astype("f4"), s["played"].astype("f4"), bool(facts.get("helped"))
         if gave is not None and gave.shape == (T, 2, 4):

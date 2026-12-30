@@ -60,6 +60,24 @@ class TheSwing(unittest.TestCase):
         x.heavy = None
         self.assertNotAlmostEqual(float(ten["yaw"]), float(loss()["yaw"]), places=4)                              # they do count more
 
+    def test_the_swings_that_the_teacher_gave_in_a_shift(self):
+        """The same shots as in the store, also when our brain held the stick until he began. Not when he did not hold it, or when it is no lesson."""
+        from research.brain import corpus, swing
+        for tick, one, slot in zip(*(q.tolist() for q in swing.stored(self.train, ("shots",)))):
+            at = int(self.train.start[one]) + corpus.LAG
+            b = self.train.window(torch.tensor([at]), torch.tensor([one]), torch.ones(1), int(self.train.stop[one]) - at, torch.zeros(1, dtype=torch.bool))
+            s = {k: getattr(b, k)[0].numpy() for k in ("puck", "body", "flag", "roles", "controls", "mask")}
+            s["roles"] = s["roles"][0]
+            shot, = (e for e in swing.taught(dict(s, played=s["controls"])) if e[1:] == (slot // 5, slot % 5) and abs(e[0] - tick + at) < 2)          # the two counts differ by one word
+            t, side, j = shot
+            for changed, found in ((slice(t - 9, t - 6), True), (slice(t - 2, t - 1), False)):
+                played = s["controls"].copy()
+                played[changed, side, j, 7] += 20
+                self.assertEqual(shot in swing.taught(dict(s, played=played)), found)
+            mask = s["mask"].copy()
+            mask[t - 9, side, j] = False
+            self.assertNotIn(shot, swing.taught(dict(s, played=s["controls"], mask=mask)))
+
     def test_a_shelf_gives_the_swings_of_our_own_shifts(self):
         from research.brain import apprentice as a, swing
         T, rng = 120, np.random.default_rng(0)

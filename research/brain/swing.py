@@ -34,13 +34,14 @@ def mend(mask, busy=None):
 
 
 def taught(s):
-    """The whole swings that the teacher gave in a shift: decision of the release, side, seat. s: a part of the Shelf, without the three states before it."""
+    """The whole swings that the teacher gave in a shift: decision of the release, side, seat. s: a part of the Shelf, without the three states before it.
+    The stick was his at least from five words before the release. In our seats it is ours until he begins, seven words before a shot leaves."""
     from . import exam
     events = exam.count(exam.Shift("", "", 0, s["puck"], s["body"], s["flag"], s["roles"], 0, ""))[1]
-    his, yaw, out = s["mask"] & (np.abs(s["played"] - s["controls"]).max(-1) < 1e-2), s["controls"][..., 7], []
+    his, yaw, out = np.abs(s["played"] - s["controls"]).max(-1) < 1e-2, s["controls"][..., 7], []
     for e in events:
         t, side, j = int(e["sample"]), e["slot"] // 5, e["slot"] % 5
-        if (e["kind"] in ("shot", "pass") and j < 4 and BEFORE + 1 < t < len(yaw) - 4 and his[t - BEFORE:t + AFTER, side, j].all()
+        if (e["kind"] in ("shot", "pass") and j < 4 and BEFORE + 1 < t < len(yaw) - 4 and s["mask"][t - BEFORE:t + AFTER, side, j].all() and his[t - 5:t + AFTER, side, j].all()
                 and np.abs(np.diff(yaw[t - BEFORE - 1:t + AFTER, side, j])).sum() >= TURN):
             out.append((t, side, j))
     return out
