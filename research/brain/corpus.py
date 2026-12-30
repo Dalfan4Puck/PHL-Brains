@@ -695,13 +695,17 @@ class Corpus:
 def table(folder=FOLDER, length=32):
     """What the lessons consist of, in markdown: hours of every line-up and how often it is drawn, then hours of every situation."""
     kinds = ["4v4", "4v3", "4v2", "4v1", "3v3", "3v2", "3v1", "2v2", "2v1", "1v1", "4v0", "3v0", "2v0", "1v0"]
-    crew = lambda roles: [kinds.index(f"{max(c)}v{min(c)}") for c in (roles[:, list(SKATERS)] > 0).view(-1, 2, 4).sum(-1).tolist()]
+    name = lambda sides: [kinds.index(f"{max(c)}v{min(c)}") for c in sides]
+    crew = lambda roles: name((roles[:, list(SKATERS)] > 0).view(-1, 2, 4).sum(-1).tolist())
     book, hours, drawn = Corpus(folder), np.zeros((3, len(kinds))), np.zeros((2, len(kinds)))
     for part, side in ((book, 1 - book.people.long().numpy()), *((Corpus(folder, games=[n]), 2) for n in choose(folder, "held"))):
         np.add.at(hours, (side, crew(part.roles)), (part.stop - part.start).numpy() / 108000)
     for k, small in enumerate((None, 0)):
         for _ in range(20):
             np.add.at(drawn[k], crew(book.batch(1000, length, small=small).roles[:, 0]), .005)
+    stay, total, _ = book.cuts(length)
+    can = torch.bincount(stay[torch.diff(total, prepend=total[:1] * 0) > 0].long(), minlength=256) / 1800
+    begin = np.bincount(name([((k & 15).bit_count(), (k >> 4).bit_count()) for k in range(1, 256)]), can[1:], len(kinds))
     puck, loose = np.zeros((2, 3, 5, 5)), np.zeros((2, 5, 5))
     for a in range(0, book.ticks, 200_000):
         f, bots = book.moments(a, z := min(a + 200_000, book.ticks))[1], ~book.people[book.stretch[a:z]]
@@ -709,8 +713,9 @@ def table(folder=FOLDER, length=32):
         np.add.at(puck, tuple(q[on].long().numpy() for q in (bots, zone, ours, theirs)), 1 / 108000)
         red, blue = f.play[:, :4].sum(1), f.play[:, 4:].sum(1)
         np.add.at(loose, tuple(q[~on].long().numpy() for q in (bots, torch.maximum(red, blue), torch.minimum(red, blue))), 1 / 108000)
-    out = ["| Skaters | People, hours | Bots, hours | Held back for the exam | Windows drawn, % | without the cut, % |", "|---|--:|--:|--:|--:|--:|"]
-    out += [f"| {k} | {hours[0, i]:.1f} | {hours[1, i]:.2f} | {hours[2, i]:.2f} | {drawn[0, i]:.1f} | {drawn[1, i]:.1f} |" for i, k in enumerate(kinds)]
+    out = ["| Skaters | People, hours | Bots, hours | Held back for the exam | Can be cut out of people's games, minutes | Windows drawn, % | without the cut, % |",
+           "|---|--:|--:|--:|--:|--:|--:|"]
+    out += [f"| {k} | {hours[0, i]:.1f} | {hours[1, i]:.2f} | {hours[2, i]:.2f} | {begin[i]:.0f} | {drawn[0, i]:.1f} | {drawn[1, i]:.1f} |" for i, k in enumerate(kinds)]
     cells = lambda a, i: " | ".join(f"{a[0, i, j]:.2f} / {a[1, i, j]:.2f}" for j in range(5))
     for title, a, rows in (("Has the puck, in the play", puck.sum(1), range(1, 5)), ("Nobody has it, near it", loose, range(5))):
         out += ["", f"| {title} | against 0 | 1 | 2 | 3 | 4 |", "|---|--:|--:|--:|--:|--:|", *(f"| {i} | {cells(a, i)} |" for i in rows)]
