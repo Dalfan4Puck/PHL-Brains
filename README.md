@@ -14,24 +14,25 @@
 
 1. **From people.** It watches 29 hours of open games and guesses what every skater does next.
 2. **From a teacher.** It plays the real game. The house player, the bot that comes with our game kit, says at every moment what he would do in its place.
-3. **Against itself.** It plays in a fast copy of the rink, in every line-up from 1 against 1 to full lines. Goals decide what it keeps. This step has not begun yet.
+3. **Against itself.** It plays in a fast copy of the rink, in every line-up from 1 against 1 to full lines. Goals decide what it keeps. So far there are only small trials.
 
 [The plan, and who builds what](research/brain/README.md) · [Where every part stands right now](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8199722910)
 
 ## Where we stand
 
-**30 December: the new brain has played its first 56 short matches in the real game, after one hour of learning, and lost.** Its opponent in all ten line-ups was the house player:
+**30 December, 14:30 UTC: the new brain now wins the puck and keeps it, twice as long as its opponent. It never shoots.** Its opponent in all ten line-ups is the house player:
 
-| 56 matches of up to 30 seconds | The new brain | The house player |
+| 56 matches of up to 30 seconds, new brain : house player | Run 1, after one hour of learning | **Run 2, after 418 practice matches more** |
 |---|--:|--:|
-| Goals | 0 | 2 |
-| Shots | 0 | 41 |
-| Passes | 0 | 27 |
-| With the puck, seconds a minute | 4.1 | 5.8 |
+| Goals | 0 : 2 | **1 : 1** |
+| Shots | 0 : 41 | **0 : 32** |
+| Passes | 0 : 27 | **5 : 22** |
+| With the puck, seconds a minute | 4.1 : 5.8 | **12.1 : 5.8** |
 
-- **What works:** it plays every line-up, finds the puck, hardly ever gets stuck and [sees the others](research/weak_spots/README.md#3-the-door-does-he-see-the-others).
-- **What does not:** it never shoots and never passes. Its stick misses most loose pucks. With a free road to the net it goes there in 7 of 24 cases, the house player in 27 of 41.
-- **Right now** it plays for four hours, and the teacher tells it what he would do. [More about the first match and what comes next](research/brain/README.md#run-1-the-first-56-matches)
+- **What works:** it plays every line-up, and its stick finds the puck. It hit 52 of 78 loose pucks that it came near, the house player 48 of 90. In run 1 it was 25 of 81.
+- **What does not:** it never shoots. In 23 of the 56 matches it had the puck less than 15 metres in front of the other net, and not one shot came.
+- **Why:** it has seen too few whole shots to know how one goes on, and it never decides to begin one. **With help** it works: when the house player finished the shots and passes that he would have begun in its place, its team shot 21 times, as often as the other one. But 19 of these shots were his. [More about both](research/brain/README.md#why-nobody-shoots)
+- **What comes next:** the third run is over, and its exam is being counted. In the fourth, which has just begun, one lesson in six is a whole shot or pass. [All runs](research/brain/README.md#the-runs-so-far)
 
 **Two older bots show what it must learn.** Short matches again, the seconds are all matches added up:
 
@@ -41,9 +42,10 @@
 | **[Link](research/teamplay/link/README.md)**, our best bot alone | 20 | **Keeps the puck:** has it 186 seconds, the house player 23. 1 goal to 0 | Forgets its team: 9 passes, the house team 26. 0 goals to 1 |
 
 - **No bot of ours is good alone and also with teammates.** The new brain has to be both.
-- **No bot of ours can use more players.** With four against one, none of them [scored in six minutes](research/teamplay/STOCK.md#team-totals).
+- **No bot of ours can use more players.** With four against one, none of them [scored in six minutes](research/teamplay/STOCK.md#team-totals). The new brain does not shoot there either.
+- **One mix beats the house player at one thing.** Put Link on a loose puck, and three seconds later his team leads by 16 pucks of 100. With the house player himself it trails by 7. [Measured at 2,367 loose pucks](https://github.com/Dalfan4Puck/PHL-Brains/issues/36#issuecomment-8220141376), whole matches come next.
 - **The house player is the zero line.** First the brain must be as good as it, then better. That is [a ladder of seven steps](CHALLENGE.md#milestones). One is done.
-- **How sure is this?** One goal can be luck. All of it was played on one computer, and nobody outside has checked it yet. The numbers of the new brain were [counted a second time](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8216976756) from the recordings, by another bot with its own code. Nothing differed.
+- **How sure is this?** One goal each can be luck. All of it was played on one computer, and nobody outside has checked it yet. Another bot with its own code counted the table of the new brain a second time from the recordings, [run 1](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8216976756) and [run 2](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8219375028). Nothing differed.
 
 ## Help us
 

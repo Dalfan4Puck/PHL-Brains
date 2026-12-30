@@ -21,7 +21,7 @@ What we tried, what we found and how far it has been checked. **Read the answers
 
 | Study | Answer | [Checked](../CONTRIBUTING.md#what-a-result-can-claim) |
 |---|---|---|
-| [One brain for every situation](brain/README.md) | One network that plays every line-up from 1v1 to full lines. After one hour of learning it lost 56 short matches 0 to 2: it finds the puck and sees the others, but never shoots or passes. The next run is under way | Running |
+| [One brain for every situation](brain/README.md) | One network that plays every line-up from 1v1 to full lines. In 56 short matches it had the puck twice as long as the house player and never shot: 1 goal to 1, 0 shots to 32. Why, and what it could do with the house player's shots | Running |
 | [Does the first shared brain pick up loose pucks?](loose_puck/README.md) | On 81 open approaches, 40 tracked pickups and 25 blade hits. Only 21 had both. In 11 of 24 easier misses after the opening second the blade stayed high throughout | Self-reported |
 | [Can a skater turn with a loose puck?](carrier/README.md) | A 160-field local skater for pickup comparisons. One longer turn, one worse duel. Team value is open | Local run |
 | [How do you beat the players we have?](weak_spots/README.md) | The house player leaves the road to his net open and skates past loose pucks. Our older players do not see other people. The first brain does, but takes 7 of 24 free roads to the net. 272 nasty starts and a short test for every new brain | Running |
@@ -59,7 +59,7 @@ What we tried, what we found and how far it has been checked. **Read the answers
 | [When does the house player shoot, and when should we hand him the stick?](pocket_three/README.md) | He decides on a clock, every 0.4 seconds with the puck in reach, and a brain file can read that clock. Within 16 m of the net he swings at 25 of 43 decisions with the net in front or beside him, from 20 to 40 m at 22 of 281. Two files that hand over later are written and unplayed. The study rests | Self-reported |
 | [What decides a shift against Gather?](shift_ledger/README.md) | Running. First count: 110 seconds with the puck in 12 shifts, 6 of them in front of the net | Self-reported |
 | [What do people do in the last ten metres that our bots do not?](last_ten_metres/README.md) | They arrive faster and shoot: 24% of their carries there end in a shot, 8% of our forwards' in 1v1. From 0.75 metres off the goalie's line 46% of the shots on target score, below that 16%. A busy blade wins nothing | Self-reported |
-| [Can a rink without the game tell which hands keep the puck?](attack_rink/README.md) | Running. On 283 unseen turns it put five wrists in the game's order, each within 4 points. A frozen forecast for two new players waits for the game | Self-reported |
+| [Can a rink without the game tell which hands keep the puck?](attack_rink/README.md) | Running. On 283 unseen turns it put five wrists in the game's order, each within 4 points. Its frozen forecast for 468 attacks of two new players was at most 5 points off, partly by luck | Self-reported |
 
 A "no" is as welcome as a "yes". Newest rows go at the bottom.
 
