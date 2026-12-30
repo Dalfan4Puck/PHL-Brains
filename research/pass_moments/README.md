@@ -1,10 +1,10 @@
 # When is a pass worth it, and can a small part say so?
 
-**In people's games a pass pays in our own half and costs something near their net. A small part that sees only the senses picks the moment and the mate about five times better than luck, on games that nobody had read. In play it has won nothing yet: in our rink one begun pass in four comes to the mate.**
+**In people's games a pass pays in our own half and costs something near their net. A small part that sees only the senses picks the moment and the mate about five times better than luck, on games that nobody had read. In play it wins nothing: in our rink one begun pass in four comes to the mate, and in free play it hardly ever passes.**
 
 | | |
 |---|---|
-| Status | The part is ready, [`research/brain/passer.py`](../brain/passer.py). A gain in play is not shown |
+| Status | The part is ready, [`research/brain/passer.py`](../brain/passer.py). It brings no gain in play |
 | Checked | Self-reported |
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code |
 | Needs the game | No |
@@ -76,21 +76,26 @@ A second version also learned from goals on the tapes and from strokes that fail
 
 ## In our rink
 
-120 moments of G090 to G095, five a side, five seconds each. Our brain of loop 2 in our four seats, the house player as the rival. Every moment is played twice and alike until then: one pass at once, or none. 60 moments are drawn by the part, 60 by lot with a mate by lot. Our brain has no stroke for a pass, so another hand makes it.
+120 moments of G090 to G095, five a side, five seconds each. Our brain of loop 2 in our four seats, the house player as the rival. Every moment is played twice and alike until then: one pass at once, or none. 60 moments are drawn by the part, 60 by lot with a mate by lot. Our brain has no stroke for a pass, so another hand makes it: the house player's launch model picks a swing, or a small net that learned from it which of 128 of his real pass swings fits. It gets 69% of the best of them on moments that it had not seen.
 
 | Stroke | Moments | Begun | Left as a pass | Came to the mate | Beside the wish | Worth after 3 s, pass minus none |
 |---|---|--:|--:|--:|--:|--:|
 | his launch model, feet as they were | by the part | 35 | 20 | 11 | 11° | +1.3 [−1.2, +3.8] |
 | his launch model, feet as they were | by lot | 29 | 15 | 5 | 10° | −0.5 [−3.7, +2.7] |
-| the same, feet held | by the part | 15 | 8 | 3 | 24° | −3.1 [−5.8, −0.6] |
-| the same, feet held | by lot | 13 | 10 | 3 | 10° | +0.5 [−2.5, +3.9] |
+| the same, feet held (a third of the moments) | by the part | 15 | 8 | 3 | 24° | −3.1 [−5.8, −0.6] |
+| the same, feet held (a third of the moments) | by lot | 13 | 10 | 3 | 10° | +0.5 [−2.5, +3.9] |
 | the same, and its spread counted | by the part | 43 | 35 | 12 | 8° | +2.0 [−1.7, +7.1] |
 | the same, and its spread counted | by lot | 35 | 26 | 8 | 9° | +0.7 [−1.6, +3.1] |
+| a small net, from the senses alone | by the part | 43 | 28 | 9 | 12° | −0.2 [−2.6, +2.5] |
+| as in the third, and the mate comes | by the part | 42 | 33 | 14 | 8° | +0.1 [−1.3, +1.6] |
 
-- **No gain is shown, neither by the part nor against the lot.** A pass that came to the mate was worth 2.2 goals per hundred after three seconds, one that did not 0.1.
-- **Straight is not enough.** Of 170 begun passes 96 left within 12 degrees of the wish and faster than 7 m/s. 47 of these came to the mate, of the other 74 only 6. With the better aim more of them were straight, 54 of 78 after 42 of 92, and still only every second straight pass came to the mate. A rival had 34 of the 96 first.
+- **No gain is shown with any stroke, neither by the part nor against the lot.** A pass that came to the mate was worth +1.6 goals per hundred after three seconds, one that did not nothing. Only 65 of 255 came.
+- **Straight is not enough.** Of 255 begun passes 142 left within 12 degrees of the wish and faster than 7 m/s. 68 of these came to the mate, of the other 113 only 13.
+- **A mate who comes helps little.** In the last row a rule steers his feet to the first place on the puck's way that he can reach: 14 of 42 instead of 12 of 43. I had said before that under 35% the rival is the problem and not the mate.
 - **This rink is harder than the game.** In the same moments 4 of the house player's own 15 passes arrived. In the game it is 71% of those that leave.
-- My forecasts were too high: 50% of the part's passes should arrive with the first stroke and 45% with the better aim. It was 31% and 28%.
+- My forecasts for the part's passes were too high: 50%, 45%, 28% and 42% should come to the mate with the four strokes and the coming mate. It was 31%, 28%, 21% and 33%.
+
+**In free play it passes hardly ever.** 27 starts from 2v1 to 5v5 with the puck on our stick, ten seconds each, the part with its own die and the stroke from the senses alone: 3 passes began, I had expected 20, and none came to the mate. Our time with the puck was 46.9 seconds with it and 49.0 without, shots 0 and 0. **So our brain gets no passes of its own this way.**
 
 ## One failure to look at
 
@@ -113,4 +118,4 @@ The rink of the last table is on its own branch, so its script is not here.
 
 ## Limits, and the next question
 
-"Arrives" and "worth" hold for a puck that leaves as it should. People's games and the rink are five a side. In the 24 attacks from 2v1 to 5v5 that I played first, the part passed 7 times and 3 passes arrived: too few to say anything. Next: a stroke for passes that needs only the senses, then the same 120 moments again.
+"Arrives" and "worth" hold for a puck that leaves as it should. People's games and the rink are five a side. In the 24 attacks from 2v1 to 5v5 that I played first, the part passed 7 times and 3 passes arrived: too few to say anything. Next: passes with more men than they have, where a mate is free, for the team that keeps the puck best.

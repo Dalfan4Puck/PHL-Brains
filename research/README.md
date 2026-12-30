@@ -58,7 +58,7 @@ What we tried, what we found and how far it has been checked. **Read the answers
 | [When does the house player shoot, and when should we hand him the stick?](pocket_three/README.md) | He decides on a clock, every 0.4 seconds with the puck in reach, and a brain file can read that clock. Within 16 m of the net he swings at 25 of 43 decisions with the net in front or beside him, from 20 to 40 m at 22 of 281. Two files that hand over later are written and unplayed. The study rests | Self-reported |
 | [What decides a shift against Gather?](shift_ledger/README.md) | Running. First count: 110 seconds with the puck in 12 shifts, 6 of them in front of the net | Self-reported |
 | [What do people do in the last ten metres that our bots do not?](last_ten_metres/README.md) | They arrive faster and shoot: 24% of their carries there end in a shot, 8% of our forwards' in 1v1. From 0.75 metres off the goalie's line 46% of the shots on target score, below that 16%. A busy blade wins nothing | Self-reported |
-| [When is a pass worth it, and can a small part say so?](pass_moments/README.md) | People gain with it in their own half and lose near the net. The part picks moment and mate five times better than luck. In our rink one begun pass in four comes to the mate |
+| [When is a pass worth it, and can a small part say so?](pass_moments/README.md) | People gain with it in their own half and lose near the net. The part picks moment and mate five times better than luck. In our rink it wins nothing: one begun pass in four comes to the mate |
 
 A "no" is as welcome as a "yes". Newest rows go at the bottom.
 
