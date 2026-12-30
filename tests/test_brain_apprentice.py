@@ -295,6 +295,21 @@ class TheApprentice(unittest.TestCase):
             told = (here / "SUMMARY.md").read_text(encoding="utf-8")
         self.assertIn("Left out: 2, rounds/round-001.json JSONDecodeError", told)
 
+    def test_a_name_with_other_letters_in_a_log(self):
+        import json, os
+        from unittest import mock
+        from research.brain import tonight
+        with mock.patch.dict(os.environ, dict(USERNAME="J\u00f6rg M\u00fcller")):
+            names = tonight.secrets()
+        for text in ("J\u00f6rg M\u00fcller", "in /data/J\u00f6rg M\u00fcller/x"):
+            for raw in (text, json.dumps(dict(path=text))):
+                self.assertNotIn("M", tonight.clean(raw, names).replace("SOMEBODY", ""))
+
+    def test_the_exam_is_played_like_the_night(self):
+        from research.brain import apprentice as a, exam
+        self.assertEqual(exam.WAYS["calm"], a.NIGHT)
+        self.assertEqual(sum(k % a.CONTROL == a.CONTROL - 1 for k in range(80)), 10)
+
     def test_turns_of_the_drive_key(self):
         from research.brain import apprentice as a
         orders = np.zeros((7, 10, 12), "f4")

@@ -866,15 +866,18 @@ def summary(a, names):
     out += [x[6:] for x in log if "How far he is" in x][-1:] + [x[6:] for x in log if "The best brain so far" in x][-1:]
     marks = exam.marks(hall(a)) if hall(a).exists() else []
     if marks:
+        first = exam.marks(a.tonight / "exam") if (a.tonight / "exam").exists() else []
+        ways = {r.get("way", {}).get("name", "odd") for r in first}
         out += [f"exam: {chosen(a)} in every place of its side against the house player, {len(marks)} shifts",
-                f"In this exam he never sees his last order and draws his keys at heat {NIGHT['heat'][0]}, as in the night. In MATCH-1 it was heat 1, and he saw it in D02, D04 and D06",
+                f"In this exam he never sees his last order and draws his keys at heat {NIGHT['heat'][0]}, as in the night. " + (
+                    "" if len(ways) != 1 else "In run 1 it was the same" if ways == {"calm"} else "In run 1 it was heat 1, and he saw it in D02, D04 and D06"),
                 *exam.told(marks)]
     try:
         from . import bar
         out += bar.lines(a.folder / "bar")
     except Exception as e:                      # not there, or not ready
         out.append(f"No yardstick here ({type(e).__name__})")
-    return ["SUMMARY " + tonight.clean(line, names).encode("ascii", "replace").decode()[:400] for line in out[:58]]
+    return ["SUMMARY " + tonight.clean(line, names).encode("ascii", "replace").decode()[:700] for line in out[:58]]
 
 
 def pack(a):
@@ -1251,7 +1254,7 @@ def last(a):
     """The exam of MATCH, 56 shifts, with the brain of night-1-brain.npz, his orders drawn as in the night. Several processes share the shifts."""
     from . import exam
     shifts = ([("4v1", "D01", 0), ("1v1", "D01", 1)] if a.smoke else exam.plan())[a.turn % a.of::a.of]
-    done = exam.play(hall(a), a.folder / "night-1-brain.npz", shifts, seconds=a.seconds, minutes=a.minutes, game=not a.pond, way=NIGHT)
+    done = exam.play(hall(a), a.folder / "night-1-brain.npz", shifts, seconds=a.seconds, minutes=a.minutes, game=not a.pond, way="calm" if exam.WAYS["calm"] == NIGHT else NIGHT)
     return 0 if done == len(shifts) else 1
 
 

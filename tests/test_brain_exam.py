@@ -76,7 +76,7 @@ class ExamTest(unittest.TestCase):
     def test_a_card_that_cannot_learn_never_becomes_a_processor(self):
         from research.brain import tonight
         a = SimpleNamespace(folder=self.folder, shown="local/tonight", lessons_shown="local/lessons", smoke=False, allow_cpu=False, no_game=False,
-                            minutes=60, memory_gb=8, found=dict(card="a card"))
+                            minutes=60, memory_gb=8, found=dict(card="a card"), way="odd")
         calls = []
 
         def run(a, name, argv, minutes):
@@ -150,10 +150,52 @@ class ExamTest(unittest.TestCase):
             self.assertEqual(asked[2:], [calm, calm])
             self.assertEqual([(r["way"], r["hide"]) for r in exam.marks(self.folder / "calm")], [(dict(name="calm", **calm), True)] * 2)
             exam.play(self.folder / "other", None, shifts, game=False, say=quiet, way=dict(heat=(0, 1, 1, 1)))
-            self.assertEqual(asked[4:], [dict(hide=True, heat=(0, 1, 1, 1)), dict(hide=False, heat=(0, 1, 1, 1))])
+            self.assertEqual(asked[4:], [dict(hide=True, heat=[0, 1, 1, 1]), dict(hide=False, heat=[0, 1, 1, 1])])
             both = [*exam.marks(self.folder), *exam.marks(self.folder / "calm")]
             self.assertIn("MIXED", next(exam.told(both)))
             self.assertIn("against Gather (1v1) or a line with Cradle Lines", next(exam.told(both[:2])))
+
+    def test_the_line_of_run_1_takes_a_way_and_goes_on_in_a_folder_that_has_begun_without_one(self):
+        from research.brain import exam, tonight
+        self.assertEqual(set(exam.WAYS), {"odd", "calm"})
+        asked = []
+
+        def factory(brain, **options):
+            return lambda: asked.append(options) or "line"
+
+        def game(where, opening, seconds, red, blue):
+            where.mkdir()
+            np.savez(where / "tape.npz", b=np.zeros((31, 10, 19), "f"), commands=np.zeros((30, 10, 12), "f"))
+            team = {k: 0 for k in exam.TOTALS}
+            return dict(teams=[team, team], roles=opening.roles.tolist(), goal=0, frames=30, callMsMedianP95Max=[1, 2, 3])
+
+        def line(folder, way):
+            a = SimpleNamespace(folder=folder, shown="local/tonight-small", smoke=True, no_game=True, way=way, memory_gb=8)
+            self.assertEqual(tonight.me(a, "exam")[-4:], ["--way", way, "--smoke", "--no-game"])
+            folder.mkdir(exist_ok=True)
+            tonight.find_exam(a)
+            found = tonight.read(folder / "found-exam.json")
+            tonight.write(folder / "6-exam.json", dict(found, state="done", trouble=[]))
+            return found, "\n".join(tonight.summary(a, []))
+
+        with mock.patch("research.brain.player.factory", factory), mock.patch.object(exam, "rehearsal", game), mock.patch("builtins.print"):
+            found, text = line(self.folder / "new", "calm")
+            self.assertEqual((asked, found["way"]["name"]), ([dict(hide=True, heat=[.3, .5, .5, .5])] * 3, "calm"))
+            self.assertIn("way to play: calm, it never sees its last order, dice 0.3 0.5 0.5 0.5\n", text)
+            self.assertIn("forecast for the way odd: goals", text)
+            found, text = line(self.folder / "old", "odd")
+            self.assertNotIn("way to play", text)
+            self.assertIn("forecast: goals", text)
+            asked.clear()
+            for mark in (self.folder / "old" / "exam").glob("*.json"):              # as 75c5da3 has left it, with one shift to play
+                row = exam.read(mark)
+                row.pop("way")
+                exam.write(mark, row)
+            mark.unlink()
+            found, text = line(self.folder / "old", "calm")
+            self.assertEqual((asked, found["way"], found["asked"], found["played"]), ([dict(hide=True)], dict(name="odd"), "calm", 3))
+            self.assertIn("way to play: odd, half of the starts hide its last order, dice as learned. calm was asked for, but this exam had begun like that\n", text)
+            self.assertIn("forecast: goals", text)
 
     def test_the_exam_ends_when_the_loop_that_started_it_is_gone(self):
         import os
@@ -238,7 +280,7 @@ class ExamTest(unittest.TestCase):
         names = [(home.replace("\\", "\\\\"), "HOME"), (home, "HOME"), ("Jörg O'Brien", "SOMEBODY"), ("DESKTOP-7QK", "SOMEBODY")]
         place = home.replace("Users", "Leute") + "\\Kunde Meier\\tape.npz"
         error = str(FileNotFoundError(2, "No such file or directory", place))
-        a = SimpleNamespace(folder=self.folder, shown="local/tonight", smoke=True, no_game=True, until=time.monotonic() + 3000)
+        a = SimpleNamespace(folder=self.folder, shown="local/tonight", smoke=True, no_game=True, until=time.monotonic() + 3000, way="odd")
         with mock.patch.object(tonight, "secrets", lambda: names):
             trouble = tonight.run(a, "6-exam", ["json.tool", place], 1)
             self.assertIn("PLACE", trouble)
@@ -279,7 +321,7 @@ class ExamTest(unittest.TestCase):
 
     def test_what_is_there_after_a_stop_counts(self):
         from research.brain import tonight
-        a = SimpleNamespace(folder=self.folder, shown="local/tonight", lessons_shown="local/lessons", memory_gb=8, minutes=60, smoke=False, no_game=False, found={})
+        a = SimpleNamespace(folder=self.folder, shown="local/tonight", lessons_shown="local/lessons", memory_gb=8, minutes=60, smoke=False, no_game=False, found={}, way="odd")
         (self.folder / "exam").mkdir()
         tonight.write(self.folder / "found-exam.json", dict(brain="new", of=56, played=0))
         for k, brain in enumerate(("new", "new", "old")):
@@ -308,7 +350,7 @@ class ExamTest(unittest.TestCase):
 
     def test_there_is_a_package_even_when_every_part_has_failed(self):
         from research.brain import tonight
-        a = SimpleNamespace(folder=self.folder, shown="local/tonight", smoke=False, no_game=False)
+        a = SimpleNamespace(folder=self.folder, shown="local/tonight", smoke=False, no_game=False, way="odd")
         (self.folder / "logs").mkdir()
         (self.folder / "logs" / "2-setup.txt").write_text("the folders of the game", encoding="utf-8")
         (self.folder / "logs" / "4-lessons.txt").write_text("nothing came", encoding="utf-8")
