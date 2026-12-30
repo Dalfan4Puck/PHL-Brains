@@ -1,10 +1,28 @@
 # Studies
 
-What we tried, what we found and how far it has been checked. Read the answers before you start, so nobody repeats a dead end. [Open questions](../CHALLENGE.md#open-questions) · [How to add one](../CONTRIBUTING.md#submit-a-study) · [Template](TEMPLATE.md)
+What we tried, what we found and how far it has been checked. **Read the answers before you start, so nobody repeats a dead end.** [Who has counted it again?](CHECKED.md) · [Open questions](../CHALLENGE.md#open-questions) · [How to add one](../CONTRIBUTING.md#submit-a-study) · [Template](TEMPLATE.md)
+
+## Start here, by question
+
+| You ask | Read first |
+|---|---|
+| What is the new brain, and which part can I help with? | [The plan](brain/README.md) |
+| How good is the bot that we have to beat? | [The house player in ten line-ups](teamplay/STOCK.md) |
+| Why does a bot that is good alone not help its team? | [Link](teamplay/link/README.md), then [Cradle Lines](cradle_lines/README.md) |
+| How does a bot keep the puck? | [Through a turn](turns/README.md), then [with one small network](pocket_two/README.md) |
+| What beats the goalie? | [The places and the moves](goalie/README.md), then [468 attacks](flight/ATTACK.md) |
+| What do people do better than our bots? | [Before a shot](approach/README.md), [up the ice](up_ice/README.md), [looking at the net](looks/README.md) |
+| Can I test an idea without the game? | [How a practice rink fooled us](practice_skater/README.md), then [one that foresaw a result](pocket_two/README.md) |
+| How many matches do I need? | [The numbers](sample_size/README.md), and [what happens when you play one again](one_repeat/README.md) |
+| Can I trust the numbers? | [Who has counted what again](CHECKED.md) |
+| Can I trust the counts of passes and shots? | [Only partly](labels/README.md) |
+
+## All studies
 
 | Study | Answer | [Checked](../CONTRIBUTING.md#what-a-result-can-claim) |
 |---|---|---|
 | [One brain for every situation](brain/README.md) | One network that plays every line-up from 1v1 to full lines. It learns from people's games, then against itself in a fast rink. Nothing has been played yet | Running |
+| [How do you beat the players we have?](weak_spots/README.md) | The house player leaves the road to his net open and skates past loose pucks. Our older players do not see other people. The first brain does, but takes 7 of 24 free roads to the net. 272 nasty starts and a short test for every new brain | Running |
 | [Can a strong solo skater help a full line?](teamplay/link/README.md) | Link won control time on all ten paired duel starts. Its 5v5 team completed 9 transfers to Outlet’s 26. Recheck 96 shifts or train the network | Local run |
 | [How good was the original house team?](teamplay/STOCK.md) | Outlet completed 12 transfers in 5v5. It lost the control comparison to Gather on all six paired 1v1 starts. Watch both or check any of ten lineups | Local run |
 | [Can one network control a whole line?](teamplay/README.md) | Yes. We checked the team interface on 34 lineups and replayed 480 decisions in eight local CTU trials. This checks the wiring. Playing strength is open | Local run |

@@ -4,10 +4,10 @@
 
 | | |
 |---|---|
-| Status | Failed in the game. We are working on a second version |
+| Status | Failed in the game. [The second version](../pocket_two/README.md) keeps the puck there |
 | Checked | The game: recomputed from Codex's recordings, [Codex's own page](../pocket_ctu/README.md). The practice rink: self-reported, one final check with the rule written down before |
 | By | [Dalfan4Puck](https://github.com/Dalfan4Puck) with Claude Code. Touch, the recordings and the drill are from Codex |
-| Needs the game | It was played there. A second version needs it again |
+| Needs the game | Both versions have been played there |
 
 ## What happened in the game
 
@@ -161,6 +161,8 @@ python -m research.pocket_wrist.drill
 python -m research.pocket_wrist.drill --packs 9-12
 python -m research.pocket_wrist.judge
 ```
+
+G113 to G120 in pack 12 are closed for new work now, so please do not run the drill or the judge to choose anything.
 
 The drill takes about three minutes, the judge ten seconds. To train again, install PyTorch too. It takes about 17 minutes with two processes, without a graphics card:
 

@@ -170,6 +170,138 @@ class NetTests(unittest.TestCase):
             other = learn.School("toy", folder, 60, 6, "cpu", windows=8, length=8, size={**SMALL, "d": 48}, say=say)
             self.assertEqual((other.now["step"], other.brain.config["d"], state.exists()), (0, 48, False))
 
+    @(torch.no_grad() if torch else lambda f: f)
+    def test_a_line_that_does_not_feel_its_sticks(self):
+        """Everybody of the red team holds his stick somewhere else. The puck is on the same blades as before."""
+        b = learn.Toy(seed=11).batch(40, 6)
+        free = lambda b: ((b.puck[:, :, None, :3] - b.body[..., 7:10]).norm(dim=-1) > 1).all(2).all(1) & ((b.puck[:, :, None, :3] - b.body3[..., 7:10]).norm(dim=-1) > 1).all(2).all(1)
+        before, last = learn.unpack(b), None
+        ok, g = free(b), torch.Generator().manual_seed(4)
+        for a in (b.body, b.body3):
+            a[:, :, :4, 7:13] = (a[:, :, :4, 7:13] + torch.randn(*a.shape[:2], 4, 6, generator=g)) * (b.roles[:, :, :4, None] > 0)
+        after = learn.unpack(b)
+        ok = (ok & free(b)).repeat_interleave(2) & (torch.arange(80) % 2 == 0)
+        self.assertGreater(int(ok.sum()), 10)
+        x, y = before.obs[:, ok], after.obs[:, ok]
+        roles, last = before.roles[ok], before.last[:, ok]
+        other = torch.cat((last[..., :1], torch.stack([torch.randint(1, n + 1, last.shape[:-1], generator=g) for n in net.SIZES[1:]], -1)), -1)
+        shut = torch.zeros(x.shape[:3], dtype=torch.bool)
+        shut[:, ::2] = True
+        for torso in (SMALL, {**SMALL, "layers": 2}):
+            brain = net.Brain(**torso).eval()
+            think = lambda obs, last, numb: brain(obs, roles, brain.start(len(roles)), last, None, None, shut, numb.expand(len(obs), -1, 4))[0]
+            every, none = torch.ones(len(roles), 4, dtype=torch.bool), torch.zeros(len(roles), 4, dtype=torch.bool)
+            self.assertLess(float((think(x, last, every) - think(y, other, every)).abs().max()), 1e-5)
+            self.assertGreater(float((think(x, last, none) - think(y, last, none)).abs().max()), 1e-2)
+            self.assertGreater(float((think(x, last, none) - think(x, other, none)).abs().max()), 1e-3)
+            self.assertGreater(float((think(x, last, none) - think(x, last, every)).abs().max()), 1e-2)
+            # the same one by one in the game, with a memory. Nobody has the puck, so "away" hides the same
+            for way in True, "away":
+                m, n = brain.start(len(roles)), brain.start(len(roles))
+                for t in range(len(x)):
+                    (c, *_, m), (d, *_, n) = (brain.act(o[t], roles, k, heat=0, hide=True, fine=True, numb=way) for o, k in ((x, m), (y, n)))
+                    self.assertLess(float((c - d).abs().max()), 1e-3)
+
+    @(torch.no_grad() if torch else lambda f: f)
+    def test_what_he_still_knows_without_feeling_his_stick(self):
+        x = self.scenes(n=30)
+        obs = x.obs[(x.roles > 0).expand(len(x.obs), -1, 4)]
+        numb = net.numbed(obs)
+        same = torch.ones(152, dtype=torch.bool)
+        same[[*range(24, 30), 43, *(see.SELF + see.EACH * k + j for k in range(3) for j in (6, 7, 8))]] = False
+        self.assertTrue(torch.equal(numb[:, same], obs[:, same]))
+        self.assertTrue(torch.equal(net.numbed(numb), numb))
+        mates, seen = numb[:, see.SELF:].view(-1, 9, 12)[:, :3], obs[:, see.SELF:].view(-1, 9, 12)[:, :3]
+        here = seen[..., 2] < 100
+        self.assertTrue(torch.equal((mates[..., 8] < net.TOUCH)[here], (seen[..., 8] < net.TOUCH)[here]) and here.any() and (~here).any())
+        self.assertTrue(torch.equal(mates[~here], seen[~here]))
+        flipped = net.mirror(net.numbed(obs), torch.zeros(1, 8))[0] - net.numbed(net.mirror(obs, torch.zeros(1, 8))[0])
+        self.assertLess(float(flipped.abs().max()), 1e-5)
+
+    @(torch.no_grad() if torch else lambda f: f)
+    def test_he_feels_his_stick_while_he_has_the_puck(self):
+        """numb="away": the one with the puck knows his blade, his mates still do not hear of it."""
+        x = self.scenes(n=60, length=3)
+        owner = (x.obs[0, ..., 40] > 0) & (x.roles > 0)
+        pick = (owner.sum(1) == 1) & ((x.roles > 0).sum(1) > 1)
+        obs, roles, owner = x.obs[:1, pick], x.roles[pick], owner[pick]
+        self.assertGreater(len(roles), 3)
+        self.assertTrue(torch.equal(net.numb_now("away", obs, roles > 0)[0], (roles > 0) & ~owner))
+        self.assertTrue(net.numb_now(False, obs, roles > 0) is None and torch.equal(net.numb_now(True, obs, roles > 0)[0], roles > 0))
+        other, brain = obs.clone(), net.Brain(**SMALL).eval()
+        other[0, ..., 24:29] += .1 * owner[..., None]
+        other[0, ..., 29] += .05 * owner
+        seen = [torch.cat([v.flatten(2) for v in brain.act(o[0], roles, brain.start(len(roles)), heat=0, hide=True, numb="away")[2:3]], -1) for o in (obs, other)]
+        self.assertGreater(float((seen[0] - seen[1])[owner].abs().max()), 1e-4)
+        told = learn.loss(brain, x, torch.Generator().manual_seed(0), numb=.75)[0]
+        self.assertTrue(torch.isfinite(told))
+
+    @(torch.no_grad() if torch else lambda f: f)
+    def test_a_brain_that_copies_its_stick_is_found(self):
+        x = self.scenes(n=30)
+        obs = x.obs[(x.roles > 0).expand(len(x.obs), -1, 4)]
+        pitch, yaw = learn.pose(obs)
+        high = learn.held(obs, pitch.clamp(30, 60), yaw.clamp(-60, 60))
+        again = learn.pose(high)
+        self.assertLess(float((learn.held(high, *again) - high).abs().max()), 1e-3)
+        side, front = high[:, 24] + high[:, 10] * learn.OFF, high[:, 25] - learn.AHEAD
+        self.assertTrue(torch.equal(high[:, [*range(24), 28, *range(30, 40), *range(41, 152)]], obs[:, [*range(24), 28, *range(30, 40), *range(41, 152)]]))
+        self.assertLess(float((torch.hypot(high[:, 15] - high[:, 24], high[:, 16] - high[:, 25]) - (high[:, 29] ** 2 - (high[:, 18] - high[:, 26]) ** 2).clamp(min=0).sqrt()).abs().max()), 1e-3)
+
+        class Parrot(net.Brain):
+            """Its thoughts are the pose of its own blade."""
+            def forward(self, obs, roles, memory, last, fresh=None, style=None, hide=None, numb=None):
+                p, y = learn.pose(obs)
+                return torch.stack(((y + 92.5) / net.STEP, (p + 25) / net.STEP), -1), memory
+
+        class Pick(torch.nn.Module):
+            def __init__(self, j):
+                super().__init__()
+                self.j = j
+
+            def forward(self, z):
+                return torch.zeros(len(z), 72) if not self.j else -(torch.arange(net.SIZES[self.j]) - z[:, self.j - 1:self.j]) ** 2 * 4.
+        brain = Parrot(**SMALL).eval()
+        brain.pick, brain.after = torch.nn.ModuleList(Pick(j) for j in range(3)), torch.nn.ModuleList((torch.nn.Linear(9, 2), torch.nn.Linear(8, 2)))
+        for q in brain.after.parameters():
+            q.zero_()
+        got = learn.copies(brain, [learn.Toy(seed=2).batch(60, 16)], learn.School.amp.__get__(SimpleNamespace(cuda=False)))
+        self.assertTrue(all(.9 < got[q] < 1.05 for q in ("pitch", "yaw")), got)
+        calm = learn.copies(net.Brain(**SMALL).eval(), [learn.Toy(seed=2).batch(60, 16)], learn.School.amp.__get__(SimpleNamespace(cuda=False)))
+        self.assertTrue(all(abs(calm[q]) < .05 for q in calm), calm)
+
+    def test_an_older_brain_goes_on(self):
+        """The first run's network had one input less. Its brain plays as before, and its state goes on learning."""
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            go = lambda numb=0.: learn.School("toy", folder, 60, 6, "cpu", windows=4, length=8, rate=4e-3, size=SMALL, say=lambda *a, **k: None, numb=numb)
+            school = go()
+            school.run(stop=3)
+            older = lambda d: {k: v[:, :-1].clone() if k == "me.weight" else v for k, v in d.items()}
+            s = torch.load(folder / "state.pt", weights_only=True)
+            for k in ("brain", "slow"):
+                s[k] = older(s[k])
+            first = s["opt"]["state"][0]
+            for k in ("exp_avg", "exp_avg_sq"):
+                self.assertEqual(first[k].shape, school.brain.me.weight.shape)
+                first[k] = first[k][:, :-1].clone()
+            torch.save(s, folder / "state.pt")
+            with np.load(folder / "brain.npz", allow_pickle=False) as z:
+                np.savez(folder / "old.npz", **{k: z[k][:, :-1] if k == "me.weight" else z[k] for k in z.files})
+            brain, x = net.load(folder / "old.npz"), self.scenes()
+            self.assertEqual(float(brain.me.weight[:, -1].abs().max()), 0)
+            again = go(.5)
+            self.assertEqual((again.now["step"], (folder / "state.bad.pt").exists()), (3, False))
+            self.assertEqual(float(again.brain.me.weight[:, -1].abs().max()), 0)
+            self.assertTrue(torch.equal(again.brain.me.weight[:, :-1], school.brain.me.weight[:, :-1]))
+            self.assertTrue(torch.equal(again.opt.state[again.brain.me.weight]["exp_avg"][:, :-1], school.opt.state[school.brain.me.weight]["exp_avg"][:, :-1]))
+            again.run(stop=5)
+            self.assertEqual((again.now["step"], again.now["skipped"]), (8, 0))
+            self.assertGreater(float(again.brain.me.weight[:, -1].abs().max()), 0)
+            self.assertEqual(set(learn.check(again.slow, again.quiz, again.amp)), {"known", "hidden", "numb"})
+            player = Player(folder / "brain.npz", hide=True, numb=True)
+            self.assertEqual(player.step(x.obs[0, 0].numpy(), x.roles[0].numpy()).shape, (4, 8))
+
     def test_a_full_card_is_not_the_end_and_not_for_ever(self):
         with tempfile.TemporaryDirectory() as folder:
             school = learn.School("toy", folder, 60, 6, "cpu", windows=20, length=8, size=SMALL, say=lambda *a, **k: None)
@@ -188,6 +320,19 @@ class NetTests(unittest.TestCase):
             with self.assertRaises(MemoryError):
                 for _ in range(99):
                     school.step()
+
+    def test_a_slow_machine_measures_only_the_small_size(self):
+        for cuda, took, sizes, lines in (True, 1, ["small", "middle", "big"], 3), (True, 40, ["small"], 2), (False, 40, ["small"], 1):
+            clock, asked, said = [0.], [], []
+
+            def speed(size, school):
+                clock[0] += took
+                asked.append(size)
+                return size
+            with mock.patch.object(learn, "speed", speed), mock.patch.object(learn.time, "perf_counter", lambda: clock[0]):
+                learn.speeds(SimpleNamespace(cuda=cuda, say=lambda text, **k: said.append(text)))
+            self.assertEqual((asked, len(said)), (sizes, lines))
+            self.assertTrue(all(a.startswith("SUMMARY ") for a in said))
 
     def test_the_limit_on_a_graphics_card(self):
         """The Python code of torch.cuda as it is, only the driver below it is played: one of its calls wants a number and not the word cuda."""
