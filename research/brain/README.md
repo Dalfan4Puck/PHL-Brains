@@ -48,6 +48,8 @@ python -m research.brain.tonight --way calm               # lessons, an hour of 
 python -m research.brain.apprentice --limit-minutes 240   # the night loop. It goes on from there. 4 hours
 ```
 
+To try [whole passes and shots as training lessons](SWINGS.md), use `--teacher-swings` in a fresh folder. This experiment keeps the exams unassisted.
+
 Without the game, on a processor or a card:
 
 ```sh

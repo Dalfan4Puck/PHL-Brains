@@ -7,6 +7,7 @@ asks the house player for every seat at every decision anyway, also where our br
     python -m research.brain.apprentice                          # Windows, the game as in SANDBOX.md, a CUDA card. Eight hours
     python -m research.brain.apprentice --limit-minutes 120      # shorter. Type the same line again after a stop, it goes on
     python -m research.brain.apprentice --smoke                  # everything in small, without the game and without a card
+    python -m research.brain.apprentice --teacher-swings         # separate training run, see SWINGS.md
 
 Several processes work side by side. Some play shifts of 30 s in all line-ups, each on one processor. In two of three shifts the
 other side is the house player, in the third our brain has both sides. One learns on the card without a pause. A round is 13
@@ -37,6 +38,7 @@ No lesson ever begins at D01 or D02, those starts belong to the exams. Research 
 """
 from argparse import ArgumentParser, SUPPRESS
 from contextlib import nullcontext
+from functools import partial
 from pathlib import Path
 from queue import Queue
 from threading import Thread
@@ -119,7 +121,7 @@ def turns(commands):
     return out
 
 
-def pond_leg(dest, play, seconds, red=None, blue=None):
+def pond_leg(dest, play, seconds, red=None, blue=None, *, listen=None):
     """research.teamplay.play.leg without the game: the real house player, our brains, and a model of the sticks and the puck."""
     import numpy as np
     import torch
@@ -130,7 +132,7 @@ def pond_leg(dest, play, seconds, red=None, blue=None):
     from . import house
 
     ticks, moves = 30 * seconds, []
-    team, hook, plain = house.Ear(pond.teams(1)[0]), Shift(play, ticks, red, blue), pond.compile_brain(pond.source("outlet"))
+    team, hook, plain = house.Ear(pond.teams(1)[0], listen), Shift(play, ticks, red, blue), pond.compile_brain(pond.source("outlet"))
 
     class Pair:
         def apply(self, frame, command, wrists, t, record):
@@ -290,9 +292,15 @@ def player(a):
     size, start, longest, broken, since, k = ways * len(CYCLE), deck(a), 0, [], 0, a.turn
     room, alive, memo = a.folder / f"play-{a.turn}", watch(a), a.folder / f"failed-{a.turn}.json"
     later = set(read(memo).get("shifts", []))   # went wrong twice in the last start. Others first
-    with nullcontext() if a.pond else house.listening():
+    lesson = listen = None
+    if getattr(a, "teacher_swings", False):
+        from . import swings
+
+        def listen(*args):
+            lesson.hear(*args)                           # a fresh lesson before each leg, including on a retry
+    with nullcontext() if a.pond else house.listening(listen):
         if a.pond:
-            leg = pond_leg
+            leg = partial(pond_leg, listen=listen)
         else:
             from research.teamplay.play import leg
         while True:
@@ -318,7 +326,11 @@ def player(a):
                 shutil.rmtree(room, ignore_errors=True)
                 room.mkdir(exist_ok=True)
                 work = room / f"{k + 1}-{begin:.0f}"            # a name of its own, an old game may still hold the last one
-                result = leg(work, opening, a.seconds, *(make() if places in (c, "both") else None for c in PLACES[:2]))
+                players = tuple(make() if places in (c, "both") else None for c in PLACES[:2])
+                if listen is not None:
+                    lesson = swings.Lesson(opening, 30 * a.seconds, players, swings.assigned(k, ways))
+                    players = lesson.players
+                result = leg(work, opening, a.seconds, *players)
                 played = time.time() - begin
                 with np.load(work / "tape.npz", allow_pickle=False) as z:
                     tape = {q: z[q] for q in ("f", "b", "spin", "extra", "commands")}
@@ -326,14 +338,18 @@ def player(a):
                     orders, busy = z["orders"], z["busy"]
                 orders, busy, links = teach(tape, opening, orders, busy, result["duration"])
                 s = house.sheet(tape, opening, orders, busy, 0, result["duration"])
-                after, worth = ending(s, result["goal"])
-                jam, turned = exam.jammed(tape, result["roles"]), turns(tape["commands"])
                 ours = np.array([[places in (c, "both")] * 4 for c in PLACES[:2]]) & (s["roles"][house.SEATS] > 0)
-                row = dict(shift=k + 1, round=r, lineup=name, ours=places, way=way, old=old, start=opening.id, kind=opening.kind, step=steps(file), frames=result["frames"], goal=result["goal"],
-                           teams=[{q: t[q] for q in ("gf", "shots", "targets", "transfers", "controlTicks", "keptMoves")} | dict(chance=round(worth[i], 3), jam=jam[i], turns=turned[i])
-                                  for i, t in enumerate(result["teams"])],
-                           link=links, took=round(played, 1), asked=round(time.time() - begin - played, 1), games=a.of, at=round(time.time()), pond=a.pond, smoke=a.smoke, **compare(s, ours))
-                save(a.folder / "advice" / f"{k + 1:04d}.npz", {**{q: s[q] for q in STATE}, **after, "ours": ours, "facts": np.array(json.dumps(row))})
+                details, labels = lesson.review(s) if lesson is not None else ({}, {})
+                if not details.get("guided"):               # a reserved shift is advice only, even if the teacher never released
+                    after, worth = ending(s, result["goal"])
+                    labels.update(after)
+                    jam, turned = exam.jammed(tape, result["roles"]), turns(tape["commands"])
+                    details.update(goal=result["goal"], teams=[
+                        {q: t[q] for q in ("gf", "shots", "targets", "transfers", "controlTicks", "keptMoves")} | dict(chance=round(worth[i], 3), jam=jam[i], turns=turned[i])
+                        for i, t in enumerate(result["teams"])], **compare(s, ours))
+                row = dict(shift=k + 1, round=r, lineup=name, ours=places, way=way, old=old, start=opening.id, kind=opening.kind, step=steps(file), frames=result["frames"],
+                           link=links, took=round(played, 1), asked=round(time.time() - begin - played, 1), games=a.of, at=round(time.time()), pond=a.pond, smoke=a.smoke, **details)
+                save(a.folder / "advice" / f"{k + 1:04d}.npz", {**{q: s[q] for q in STATE}, **labels, "ours": ours, "facts": np.array(json.dumps(row))})
                 write(a.folder / "shifts" / f"{k + 1:04d}.json", row)
             except Exception:
                 broken.append(k)
@@ -361,7 +377,11 @@ def player(a):
             broken, since, later = [], 0, set()
             if not row:
                 continue
-            longest, t = max(longest, time.time() - begin), row["teams"]
+            longest = max(longest, time.time() - begin)
+            if row.get("guided"):
+                print(f"{time.strftime('%H:%M')} shift {k + 1} {name} {opening.id}, brain {places}, {way}, step {row['step']}. Advice only. " + swings.report([row])[0], flush=True)
+                continue
+            t = row["teams"]
             print(f"{time.strftime('%H:%M')} shift {k + 1} {name} {opening.id}, brain {places}, {way}, {result['frames'] / 30:.0f} s in {played:.0f} s, advice in {row['asked']:.0f} s. "
                   f"Goals {t[0]['gf']}-{t[1]['gf']}, puck {t[0]['controlTicks'] / 100:.0f}-{t[1]['controlTicks'] / 100:.0f} s, passes {t[0]['transfers']}-{t[1]['transfers']}. "
                   f"As the teacher said: keys {row['keys']}, stick {row['stick']} degrees off at the puck. Brain of step {row['step']}", flush=True)
@@ -378,10 +398,12 @@ class Shelf:
     deeds      the same shifts once more: what our brain did itself in its seats, always with the mark of how it ended
     comments   what the house player says about a piece of a people's game"""
 
-    def __init__(self, folders, device="cpu", read=None, seed=0, pond=False):
+    def __init__(self, folders, device="cpu", read=None, seed=0, pond=False, teacher_swings=False):
         """folders: kind -> list. read: how much was read before a stop, kind -> name -> decisions. pond: shifts of a test may teach."""
         import numpy as np
         self.folders, self.device, self.old, self.pond = folders, device, read or {}, pond
+        self.teacher_swings = teacher_swings
+        self.shortest_demo = float("inf")
         self.known, self.rng = set(), np.random.default_rng(seed)
         self.parts, self.names = {k: [] for k in REUSE}, {k: [] for k in REUSE}
         self.size, self.done = {k: np.zeros(0) for k in REUSE}, {k: np.zeros(0) for k in REUSE}
@@ -393,6 +415,12 @@ class Shelf:
         try:
             with path.open("rb") as f, np.load(f, allow_pickle=False) as z:
                 s, facts = {k: z[k] for k in (*STATE, *AFTER, "ours") if k in z.files}, json.loads(str(z["facts"]))
+                if "demo" in z.files or facts.get("guided"):
+                    if (not self.teacher_swings or kind != "advice" or facts.get("guided") is not True
+                            or any(k in s for k in AFTER) or "link" not in facts):
+                        return "is reserved for teacher advice"
+                    from . import swings
+                    s["demos"] = swings.check(s, facts, z["demo"], z["busy"])
             T = len(s["puck"])
             fits = (s["controls"].shape == s["played"].shape == (T, 2, 4, 8) and s["mask"].shape == (T, 2, 4) and s["body"].shape == (T, 10, 13) and s["flag"].shape == (T, 10, 7)
                     and s["body_past"].shape == (3, 10, 13) and s["flag_past"].shape == (3, 10, 7) and s["hand"].shape == s["roles"].shape == (10,) and len(s["time"]) == len(s["remaining"]) == T)
@@ -419,6 +447,8 @@ class Shelf:
 
     def add(self, kind, name, s):
         import numpy as np
+        if s.get("demos"):
+            self.shortest_demo = min(self.shortest_demo, len(s["puck"]))
         self.parts[kind].append(s)
         self.names[kind].append(name)
         self.size[kind] = np.append(self.size[kind], len(s["puck"]))
@@ -440,7 +470,7 @@ class Shelf:
                     print(f"{name} {s}, so it is left out", flush=True)
                     continue
                 self.add(kind, name, s)
-                if kind == "advice" and "ours" in s and s["ours"].any() and all(k in s for k in AFTER):
+                if kind == "advice" and "demos" not in s and "ours" in s and s["ours"].any() and all(k in s for k in AFTER):
                     self.add("deeds", name, s)
         much, k = self.size["comments"].sum(), 0
         while much > ROOM and k < len(self.parts["comments"]):         # the oldest comments go when the memory is full
@@ -459,23 +489,41 @@ class Shelf:
         import numpy as np
         self.old, self.done = read, {k: np.array([float(read.get(k, {}).get(n, 0)) for n in names]) for k, names in self.names.items()}
 
+    def width(self, length, count=None):
+        """Short advice every eighth lesson also reaches releases from shifts that ended early.
+        Without a count, return the shortest width available for the wait check."""
+        if self.teacher_swings and self.shortest_demo < length:
+            from .swings import LENGTH
+            if count is None or count % 8 == 7 or not self.left("advice", length).any():
+                return min(length, LENGTH)
+        return length
+
     def batch(self, kind, n, length, mirror=.5, only=None):
         """n windows as unpack() of learn.py gives them, or nothing if there are none. only: these parts, and nobody counts it.
 
         The last order is always the one that was really given. A teacher's word is learned under two names, half and half: as the
-        teacher's, and as our own way when it ends well. Our own deeds are learned only under our name, with the mark of their end."""
+        teacher's, and as our own way when it ends well. Demonstrated shifts use only the teacher's name.
+        Our own deeds are learned only under our name, with the mark of their end."""
         import numpy as np
         import torch
         from . import learn, net
         from .house import SEATS
+        if only is not None and kind == "advice" and self.teacher_swings:
+            only = [j for j in only if "demos" not in self.parts[kind][j]]       # surprise and rollback checks stay unassisted
         w = self.left(kind, length) if only is None else np.where(self.size[kind] >= length, np.isin(np.arange(len(self.size[kind])), only), 0).astype(float)
         if not w.sum():
             return None
         deeds = kind == "deeds"
         rows = {k: [] for k in ("puck", "body", "flag", "hand", "roles", "body3", "flag3", "time", "remaining", "controls", "mask", "played", "before", "first", *(AFTER if deeds else ()))}
-        for j in self.rng.choice(len(w), n, p=w / w.sum()):
+        picked = self.rng.choice(len(w), n, p=w / w.sum())
+        for j in picked:
             s = self.parts[kind][j]
             t = int(self.rng.integers(len(s["puck"]) - length + 1))
+            if s.get("demos") and self.rng.random() < .5:
+                from .swings import LENGTH
+                if length >= LENGTH:             # include one whole release, plus as much real context as fits
+                    first = int(self.rng.choice(s["demos"]))
+                    t = int(self.rng.integers(max(0, first + LENGTH - length), min(first, len(s["puck"]) - length) + 1))
             if only is None:
                 self.done[kind][j] += length
             for k in ("puck", "time", "remaining", "played", *(AFTER if deeds else ())):
@@ -502,7 +550,10 @@ class Shelf:
         if deeds:
             x.who, x.luck = (net.WHO.index("Brain") + net.LUCK * x.luck)[..., None].expand(-1, -1, 4), None
         else:
-            mine = torch.from_numpy(self.rng.random(2 * n) < .5).to(self.device)
+            good = self.rng.random(2 * n) < .5
+            if kind == "advice" and self.teacher_swings:
+                good &= np.repeat(["demos" not in self.parts[kind][j] for j in picked], 2)
+            mine = torch.from_numpy(good).to(self.device)
             x.who = torch.where(mine, style("good"), style("teacher"))[:, None].expand(-1, 4)
         return x
 
@@ -543,10 +594,13 @@ def teacher(a):
             long = n >= 8 and self.now["step"] % 4 == 3
             size = (n // 4, 4 * self.length) if long else (n, self.length)
             x, there = None, dict(people=a.people, deeds=a.deeds)
-            kinds = {k: w for k, w in shares((self.now["spent"] - self.now["began"]) / 3600).items() if there.get(k, True) and (k == "people" or self.shelf.left(k, size[1]).any())}
+            widths = dict.fromkeys(REUSE, size[1])
+            widths["advice"] = self.shelf.width(size[1], self.now["lessons"].get("advice", 0))
+            mix = shares((self.now["spent"] - self.now["began"]) / 3600)
+            kinds = {k: w for k, w in mix.items() if there.get(k, True) and (k == "people" or self.shelf.left(k, widths[k]).any())}
             if kinds:
                 kind = str(self.shelf.rng.choice(list(kinds), p=[w / sum(kinds.values()) for w in kinds.values()]))
-                x = None if kind == "people" else self.shelf.batch(kind, *size)
+                x = None if kind == "people" else self.shelf.batch(kind, size[0], widths[kind])
                 self.now["lessons"][kind] = self.now["lessons"].get(kind, 0) + 1
             if x is None:
                 x = learn.unpack(self.book.batch(*size))
@@ -558,7 +612,8 @@ def teacher(a):
         def sated(self):
             """Nothing new is there to read, and people's games were half of all lessons. Then waiting is better than learning by heart."""
             n = self.now["lessons"]
-            return n.get("people", 0) > .5 * sum(n.values()) + 2000 and not any(self.shelf.left(k, self.length).any() for k in REUSE)
+            return n.get("people", 0) > .5 * sum(n.values()) + 2000 and not any(
+                self.shelf.left(k, self.shelf.width(self.length) if k == "advice" else self.length).any() for k in REUSE)
 
         def surprise(self, which):
             """How far this brain is from the advice of these shifts. Lower is closer."""
@@ -573,7 +628,8 @@ def teacher(a):
             """Read what is new. The brain is asked about new shifts before it learns from them."""
             came, there = self.shelf.look()["advice"], len(self.shelf.parts["advice"])
             # after a new start all files are new to this process. Only what he has never read, and only our own shifts, says how well he agrees
-            unread = [j for j in range(there - came, there) if self.shelf.names["advice"][j].startswith("advice/") and not self.shelf.done["advice"][j]]
+            unread = [j for j in range(there - came, there) if self.shelf.names["advice"][j].startswith("advice/") and not self.shelf.done["advice"][j]
+                      and "demos" not in self.shelf.parts["advice"][j]]
             n, fresh = len(unread), self.surprise(unread) if unread else None
             if fresh:
                 self.now["fresh"] = (self.now["fresh"] + [[n, round(total(fresh), 4)]])[-200:]
@@ -679,7 +735,8 @@ def teacher(a):
     s.now = dict(lessons={}, fresh=[], shelf={}, began=s.now["spent"], goal=a.rate) | s.now
     s.goal, base = s.now["goal"], s.now["spent"]
     ready = bool(came or weights or s.now.get("named")) or base >= 60 * a.first
-    s.shelf = Shelf(dict(advice=[a.tonight / "answers", a.folder / "advice"], comments=[a.folder / "comments"]), s.device, s.now["shelf"], a.seed + s.now["step"], a.pond or a.smoke)
+    s.shelf = Shelf(dict(advice=[a.tonight / "answers", a.folder / "advice"], comments=[a.folder / "comments"]),
+                    s.device, s.now["shelf"], a.seed + s.now["step"], a.pond or a.smoke, teacher_swings=getattr(a, "teacher_swings", False))
     say(f"The brain has learned {s.now['step']} steps. " + ("It can play" if ready else f"It learns {a.first - base / 60:.0f} min before it plays"))
     s.news()
     if ready:
@@ -741,9 +798,10 @@ def others(s):
 
 # ---- the first process -------------------------------------------------------------------------------------------------
 
-def rows(a):
+def rows(a, *, training=False):
+    """Only unassisted shifts for comparisons. Include the demonstration group for bookkeeping."""
     out = [read(p) for p in sorted((a.folder / "shifts").glob("[0-9]*.json"))]
-    return [r for r in out if r and not r.get("broken")]
+    return [r for r in out if r and not r.get("broken") and (training or not r.get("guided"))]
 
 
 men = lambda r, side: 4 if r["lineup"] == "5v5" else int(r["lineup"][2 * side])
@@ -753,6 +811,8 @@ def each(part, what, ours=True):
     """Something of the teams for each skater and minute: of the skaters with our brain, or of the house player's."""
     much = time_ = 0
     for r in part:
+        if r.get("guided"):
+            continue
         for side in (0, 1):
             if (r["ours"] in (PLACES[side], "both")) == ours:
                 much, time_ = much + r["teams"][side].get(what, 0), time_ + men(r, side) * r["frames"] / 1800
@@ -764,6 +824,7 @@ def table(part, name):
     Stuck: a skater holds a key and does not move (exam.jammed). Turns: of the drive key, right round. The last line: the way of this night
     against the old way of drawing his orders (NIGHT and OLD above)."""
     mean = lambda x: sum(v * n for v, n in x) / max(1, sum(n for _, n in x))
+    part = [r for r in part if not r.get("guided")]
     out = []
     for way in WAYS:
         here = [r for r in part if r["way"] == way and not r.get("old")]
@@ -796,13 +857,19 @@ def table(part, name):
 def rounds(a, told):
     """The table of every round that is complete and has no table yet."""
     size, every = len(CYCLE) * (2 if a.deeds else 1), {}
-    for r in rows(a):
+    for r in rows(a, training=True):
         every.setdefault(r["round"], []).append(r)
     for k, part in sorted(every.items()):
         path, first, last_ = a.folder / "rounds" / f"round-{k:03d}.json", (k - 1) * size, min(k * size, a.shifts)
         if not path.exists() and all((a.folder / "shifts" / f"{i + 1:04d}.json").exists() for i in range(first, last_)):
             lines, seen = table(part, f"round {k}, step {part[0]['step']},"), read(a.folder / "others.json").get("line")
-            write(path, dict(format="phl.brain.apprentice.v1", round=k, lines=lines, others=seen, shifts=part))
+            clean = [r for r in part if not r.get("guided")]
+            record = dict(format="phl.brain.apprentice.v1", round=k, lines=lines, others=seen, shifts=clean)
+            if any("swings" in r for r in part):
+                from .swings import report
+                lines.extend(report(part))
+                record["demonstrations"] = [r for r in part if r.get("guided")]
+            write(path, record)
             for line in lines + ([seen] if seen else []):
                 told(line)
 
@@ -840,7 +907,7 @@ def chosen(a):
 def summary(a, names):
     """At most 60 lines that can be pasted. Each starts with SUMMARY."""
     from . import exam
-    found, all_ = read(a.folder / "found-check.json"), rows(a)
+    found, all_ = read(a.folder / "found-check.json"), rows(a, training=True)
     lost = len(list((a.folder / "shifts").glob("[0-9]*.json"))) - len(all_)
     out = [f"night-1, commit {commit()}" + (". WITHOUT THE GAME" if a.pond else "") + (". SMALL" if a.smoke else ""),
            f"Python {found.get('python')}, PyTorch {found.get('torch')}, {found.get('card', 'NO CARD')}, {found.get('processors')} processors, game {found.get('game', 'not found')}"]
@@ -851,6 +918,9 @@ def summary(a, names):
     logs = sorted((a.folder / "logs").glob("learn.old-*.txt"), key=lambda p: int(p.stem.split("-")[-1])) + [a.folder / "logs" / "learn.txt"]
     log = [line for p in logs for line in tonight.tail(p, 100000)]
     if all_:
+        if any("swings" in r for r in all_):
+            from .swings import report
+            out += ["Teacher swings experiment. All performance tables and exams are unassisted."] + report(all_)
         took = lambda which: [r["took"] * 900 / max(r["frames"], 1) for r in all_ if which(r)]
         middle = lambda x: f"{sorted(x)[len(x) // 2]:.0f} s" if x else "none"
         out.append(f"{len(all_)} shifts in {all_[-1]['round']} rounds, {lost} broken. A whole shift takes {middle(took(lambda r: r['ours'] != 'both'))} with our brain on one side, "
@@ -891,7 +961,7 @@ def pack(a):
         traceback.print_exc()
         told = [f"SUMMARY the summary fell over: {type(e).__name__}. The numbers are in the package"]
     write(a.folder / "SUMMARY.md", "\n".join(told) + "\n")
-    texts = [*sorted((a.folder / "rounds").glob("*.json")), *sorted((a.folder / "shifts").glob("*.json")), a.folder / "brain" / "learn.json", a.folder / "found-check.json",
+    texts = [*sorted((a.folder / "rounds").glob("*.json")), *sorted((a.folder / "shifts").glob("*.json")), a.folder / "brain" / "learn.json", a.folder / "found-check.json", a.folder / "teacher-swings.json",
              a.folder / "verdict.json", *(p for p in sorted((a.folder / "logs").glob("*.txt")) if "setup" not in p.name)]
     brains = sorted((a.folder / "rounds").glob("round-*.npz"))
     big = [alone_, a.folder / "best.npz", *brains[::max(1, len(brains) // 6)]]
@@ -1085,7 +1155,9 @@ def together(a):
     common = ["--folder", a.shown, "--tonight", a.tonight, "--lessons", a.lessons_shown, "--memory-gb", a.memory_gb, "--windows", a.windows, "--length", a.length, "--rate", a.rate,
               "--seed", a.seed, "--shifts", a.shifts, "--seconds", a.seconds, "--every", a.every, "--first", a.first, "--until", f"{end:.0f}",
               *(f"--{k}" for k in ("pond", "smoke") if getattr(a, k)), *([] if a.deeds else ["--no-deeds"]), *(["--device", a.device] if a.device else []), *(["--size", a.size] if a.size else [])]
-    me = lambda part, *more: ["research.brain.apprentice", "--part", part, *more, *([] if "--games" in more else ["--games", a.of]), *common]
+    def me(part, *more):
+        guide = ["--teacher-swings"] if a.teacher_swings and part in ("play", "learn") else []
+        return ["research.brain.apprentice", "--part", part, *more, *([] if "--games" in more else ["--games", a.of]), *guide, *common]
 
     def lessons():
         """How many of people's games are there that this version can read."""
@@ -1242,7 +1314,7 @@ def together(a):
     if a.smoke and (trouble or wrong):
         print("SUMMARY SOMETHING FAILED: " + " | ".join([*trouble, wrong])[:900])
         return 1
-    return 0 if rows(a) and not wrong and (marks or not test) else 1
+    return 0 if rows(a, training=True) and not wrong and (marks or not test) else 1
 
 
 def hall(a):
@@ -1258,12 +1330,37 @@ def last(a):
     return 0 if done == len(shifts) else 1
 
 
+def training_mode(a):
+    """Record assignment before starting any workers. An interrupted run keeps the same groups."""
+    if a.part in ("exam", "pack"):
+        return                                    # these never install the listener
+    path = a.folder / "teacher-swings.json"
+    if not a.teacher_swings:
+        if path.exists():
+            raise SystemExit("This folder needs --teacher-swings. Use a separate folder for an ordinary run.")
+        return
+    from .swings import LENGTH, assigned
+    if a.length < LENGTH:
+        raise SystemExit(f"--teacher-swings needs windows of at least {LENGTH} decisions")
+    settings = dict(format="phl.brain.teacher-swings.v1", seconds=a.seconds, deeds=a.deeds, seed=a.seed, pond=a.pond, smoke=a.smoke,
+                    openings=list(CYCLE), seats=list(PLACES), control=CONTROL, releaseDecisions=LENGTH,
+                    scheduled=[assigned(k, 1) for k in range(CONTROL)])
+    if path.exists():
+        if read(path) != settings:
+            raise SystemExit("Different teacher-swings settings. Resume with the original settings or use a fresh folder.")
+        return
+    if (any((a.folder / q).exists() for q in ("brain", "clock.json", "verdict.json", "lock"))
+            or any(any((a.folder / q).iterdir()) for q in ("shifts", "advice", "rounds") if (a.folder / q).is_dir())):
+        raise SystemExit("Use a fresh folder for --teacher-swings. Ordinary and guided runs must stay separate.")
+    write(path, settings)
+
+
 def main(argv=None):
     for out in (sys.stdout, sys.stderr):        # an old Windows window does not know every character
         if hasattr(out, "reconfigure"):
             out.reconfigure(errors="replace")
     p = ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--folder", "--out", dest="folder", type=Path, default=Path("local/night"))
+    p.add_argument("--folder", "--out", dest="folder", type=Path)
     p.add_argument("--limit-minutes", type=float, default=480, help="for everything together, also over several starts")
     p.add_argument("--memory-gb", type=float, default=8, help="limit for the memory of the card")
     p.add_argument("--games", dest="of", type=int, default=0, help="games side by side. Without it one for every four processors, four at most")
@@ -1273,6 +1370,7 @@ def main(argv=None):
     p.add_argument("--smoke", action="store_true", help="some shifts of two seconds in the pond, some steps of learning, everything else in small")
     p.add_argument("--no-exam", action="store_true")
     p.add_argument("--no-deeds", dest="deeds", action="store_false", help="learn only from others, not from our brain's own deeds, and play only as the teacher would")
+    p.add_argument("--teacher-swings", action="store_true", help="training only, follow house releases in half the shifts, default folder local/teacher-swings")
     p.add_argument("--comments", type=int, default=-1, help="processes that comment on people's games. Without it all processors but four, eight at most")
     p.add_argument("--shifts", type=int, default=100000, help="end after so many shifts")
     p.add_argument("--seconds", type=int, default=30, help="length of a shift")
@@ -1290,6 +1388,7 @@ def main(argv=None):
     p.add_argument("--until", type=float, default=0, help=SUPPRESS)
     p.add_argument("--minutes", type=float, default=0, help=SUPPRESS)
     a = p.parse_args(argv)
+    a.folder = a.folder or Path("local/teacher-swings" if a.teacher_swings else "local/night")
     if a.smoke:
         a.pond, a.seconds, a.shifts, a.windows, a.length, a.every, a.first, a.size, a.of = True, 2, 4, 2, 16, 3, 0, "small", 2
         a.lessons, a.device, a.limit_minutes = Path("toy"), "cpu", min(a.limit_minutes, 12)
@@ -1302,6 +1401,7 @@ def main(argv=None):
     a.lessons_shown = "toy" if str(a.lessons) == "toy" else show((ROOT / a.lessons).resolve())
     a.lessons, a.shown, a.people = ROOT / a.lessons, show(a.folder), a.lessons_shown != "toy" or a.smoke
     a.folder.mkdir(parents=True, exist_ok=True)
+    training_mode(a)
     if not a.part:
         real = sys.stdout, sys.stderr
         sys.stdout = sys.stderr = voice = Voice(real[0], a.folder / "logs" / "first.txt")

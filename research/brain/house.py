@@ -237,13 +237,16 @@ def answers(team, tape, play, first=0):
 class Ear:
     """The house team as a match uses it. It works as always, and his line for every seat is kept."""
 
-    def __init__(self, team):
+    def __init__(self, team, listen=None):
         self.team, self.orders, self.busy = team, [], []
+        self.listen = listen
 
     def step(self, frame):
         u = self.team.step(frame)
         self.orders.append(u.copy())
         self.busy.append(self.team.skating.plan[:, 10].astype("i1"))
+        if self.listen is not None:             # trusted training host only, before the skaters make their decisions
+            self.listen(int(frame.f[0]), self.team.skating, self.orders[-1])
         return u
 
     def __getattr__(self, name):
@@ -251,7 +254,7 @@ class Ear:
 
 
 @contextmanager
-def listening():
+def listening(listen=None):
     """Matches of research.teamplay.play inside of this write a house.npz next to every tape.npz: what he would have done, in every
     seat. The host asks him anyway, so it costs nothing, and the line at the top of this file needs no second look at these shifts."""
     from phl_brains.ctu import house
@@ -259,7 +262,7 @@ def listening():
     load, leg, ears = house.load, stage.leg, []
 
     def hear(*args, **more):
-        ears.append(Ear(load(*args, **more)))
+        ears.append(Ear(load(*args, **more), listen))
         return ears[-1]
 
     def loud(dest, *args, **more):
