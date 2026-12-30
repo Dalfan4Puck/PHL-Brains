@@ -9,6 +9,7 @@ only when they are asked for:
 Run them in a process of their own. They need PyTorch and the house weights. On Windows they also end the first process alone. Its children
 live on there and hold files open, and such a file cannot be moved or deleted.
 """
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -237,6 +238,110 @@ class Long(Plugs):
         self.assertEqual(len(halls[f"exam-{step}"]), len(exam.plan()), text[-1500:])
         self.assertNotIn("EXAM HAS ONLY", text)
         self.assertNotIn("MIXED", text)
+
+
+RUN2 = "d65f507e0ba4301054873657c3ffc647f92a415a"        # the code that played the first night
+
+
+def shot(folder):
+    """What is in a folder: name -> (number that tells one content from another, time of the last change). A lock has no content."""
+    return {p.relative_to(folder).as_posix(): (hashlib.sha256(p.read_bytes()).hexdigest(), p.stat().st_mtime_ns) for p in sorted(folder.rglob("*")) if p.is_file() and p.name != "lock"}
+
+
+@unittest.skipIf(torch is None, "needs PyTorch")
+@unittest.skipUnless(HOUSE, "needs the house weights")
+class Second(Plugs):
+    """The next night has a folder of its own and begins with the brain of the night before."""
+
+    def first(self):
+        """A small first night, played by the code of run 2."""
+        code = Path(tempfile.mkdtemp(prefix="run2-")).resolve() / "code"
+        for line in (["git", "fetch", "-q", "--depth", "1", "origin", RUN2], ["git", "worktree", "add", "-q", "--detach", str(code), RUN2]):
+            subprocess.run(line, cwd=ROOT, check=line[1] != "fetch")
+        self.addCleanup(subprocess.run, ["git", "worktree", "remove", "--force", str(code)], cwd=ROOT)
+        done = subprocess.run([sys.executable, "-m", "research.brain.apprentice", "--folder", str(self.home / "night"), *map(str, self.SMALL), "--tonight", str(self.home / "nothing")],
+                              cwd=code, env={**os.environ, "PYTHONPATH": str(code), "CUDA_VISIBLE_DEVICES": ""}, capture_output=True, timeout=600)
+        self.assertEqual(done.returncode, 0, done.stdout[-3000:].decode(errors="replace") + done.stderr[-2000:].decode(errors="replace"))
+        return self.home / "night"
+
+    def test_the_second_night(self):
+        from research.brain import exam, tonight
+        now = lambda folder: json.loads(torch.load(folder / "brain" / "state.pt", map_location="cpu", weights_only=True)["now"])
+        slow = lambda folder: torch.load(folder / "brain" / "state.pt", map_location="cpu", weights_only=True)["slow"]
+        begin = time.time()
+        old, self.folder = self.first(), self.home / "night-2"
+        was, before, weights = shot(old), now(old), slow(old)
+        line = ("research.brain.apprentice", *self.SMALL, "--shifts", 8, "--warm", 1, "--tonight", old, "--limit-minutes", 90)
+        self.story.append(f"the first night: step {before['step']}, {before['spent']:.0f} s learned, {time.time() - begin:.0f} s")
+
+        held = tonight.lock(old)                # the first night still packs
+        code = self.start(*line).wait(120)
+        held.close()
+        self.assertEqual((code, self.folder.exists()), (1, False), self.told.read_text(encoding="utf-8", errors="replace")[-600:])
+        self.assertIn("still runs", self.told.read_text(encoding="utf-8", errors="replace"))
+
+        done, last = {}, before["step"]         # what is played once stays as it is
+
+        def look(name):
+            nonlocal done, last
+            self.assertEqual(damaged(self.folder), [], self.story)
+            self.assertEqual(shot(old), was, f"{name}: somebody wrote into the folder of the first night")
+            marks = {p.relative_to(self.folder).as_posix(): p.read_bytes() for q in ("shifts", "exam-*") for p in self.folder.glob(f"{q}/*.json")}
+            self.assertEqual({k: v == marks.get(k) for k, v in done.items()}, dict.fromkeys(done, True), f"{name}: played twice")
+            here = now(self.folder) if (self.folder / "brain" / "state.pt").exists() else before
+            self.assertGreaterEqual(here["step"], last, f"{name}: learned steps are lost")
+            done, last = marks, here["step"]
+            self.story[-1] += f" (step {here['step']}, {here['spent'] - before['spent']:.0f} s of this night learned, {sum(k.startswith('shifts') for k in marks)} shifts and {sum(k.startswith('exam') for k in marks)} of the exam there, brain to play with: {(self.folder / 'newest.npz').exists()})"
+            print(self.story[-1], flush=True)
+            return here
+
+        def stop(name, wait, everybody, ready=lambda: True):
+            p, log = self.start(*line), self.folder / "logs" / f"{name}.txt"
+            while p.poll() is None and time.time() - self.born < 400 and not (log.exists() and log.stat().st_mtime > self.born and log.stat().st_size and ready()):
+                time.sleep(.01)
+            time.sleep(wait)
+            alive = p.poll() is None
+            if alive:
+                self.pull(p, everybody or not WINDOWS)
+            self.story.append(f"{name} {'all' if everybody else 'first'} {'killed' if alive else f'had ended with {p.returncode}'} after {time.time() - self.born:.0f} s")
+            if not alive:
+                print(self.told.read_text(encoding="utf-8", errors="replace")[-3000:], flush=True)
+            return look(name)
+
+        for wait in (3, 14):                    # in the minutes in which he learns to do without the feeling of his stick
+            here = stop("learn", wait, True)
+            self.assertFalse((self.folder / "newest.npz").exists() or any((self.folder / "shifts").iterdir()), f"he plays before he has learned it: {here['spent'] - before['spent']}")
+        self.assertEqual(json.loads((self.folder / "brain" / "came.json").read_text())["step"], before["step"])
+        here = stop("play-0", 1.5, True)
+        self.assertGreater(here["spent"] - before["spent"], 59)
+        stop("play-1", 4, False)
+        stop("exam-0", 3, True, lambda: any(self.folder.glob("exam-*/*.json")))
+        stop("exam-1", 1, False)
+        noise = self.folder / "logs" / "zz.txt"
+        noise.write_text(os.urandom(20_000_000).hex(), encoding="ascii")
+        stop("8-pack", 0, True, (self.folder / "night-2.zip.part").exists)
+        noise.unlink(missing_ok=True)
+        p = self.start(*line)
+        code = p.wait(600)
+        text = self.told.read_text(encoding="utf-8", errors="replace")
+        self.story.append(f"the last start: {code} after {time.time() - self.born:.0f} s")
+        here = look("the end")
+        print("\nsecond night: " + "; ".join(self.story), flush=True)
+        print("\n".join(x[:420] for x in text.splitlines() if x.startswith("SUMMARY")), flush=True)
+        self.assertEqual(code, 0, text[-3000:])
+        self.assertNotIn("Traceback", text)
+        rows = [json.loads(q.read_text(encoding="utf-8")) for q in sorted((self.folder / "shifts").glob("[0-9]*.json"))]
+        self.assertEqual([r["shift"] for r in rows], list(range(1, 9)))
+        self.assertFalse([r for r in rows if r.get("broken")])
+        step = tonight.learned(self.folder / "night-2-brain.npz")
+        marks = exam.marks(self.folder / f"exam-{step}")
+        self.assertEqual((len(marks), len({r["brain"] for r in marks}), len({json.dumps(r["way"]) for r in marks})), (len(exam.plan()), 1, 1))
+        far = lambda a, b: float(sum((a[k][..., :b[k].shape[-1]] - b[k]).square().sum() for k in b) / sum(b[k].square().sum() for k in b)) ** .5
+        size = far(slow(self.folder), weights)
+        print(f"his weights have moved by {size:.0%} of their size in {here['step'] - before['step']} steps", flush=True)
+        self.assertLess(size, .5)
+        with zipfile.ZipFile(self.folder / "night-2.zip") as z:
+            self.assertIsNone(z.testzip())
 
 
 if not LONG:
