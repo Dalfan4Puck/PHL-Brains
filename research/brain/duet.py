@@ -20,6 +20,7 @@ from pathlib import Path
 from random import Random
 from tempfile import TemporaryDirectory
 import json
+import sys
 import time
 import zipfile
 
@@ -122,7 +123,10 @@ def lines(folder, night=None):
            f"{'ours to theirs':56}{'shifts':>6}{'goals':>7}{'shots':>8}{'on goal':>8}{'passes':>9}{'puck s/min':>12}{'stuck':>10}", *part(keys, "the house player in our place, but against other teams", zero)]
     if bar := part(keys, "the bar: a man alone is Link, the others the house player", exam.marks(night / "bar")):
         out += ["The same in the places that the bar has too:", *bar]
-    gave = [np.load(folder / WAYS[HELP] / mine[HELP][k]["folder"] / "sheet.npz", allow_pickle=False)["gave"][:, None] for k in keys]
+    gave = []
+    for k in keys:
+        with np.load(folder / WAYS[HELP] / mine[HELP][k]["folder"] / "sheet.npz", allow_pickle=False) as z:
+            gave.append(z["gave"][:, None])
     seats = sum(len(g) * (4 if k[0] == "5v5" else int(k[0][2 * k[2]])) for g, k in zip(gave, keys))
     times = [sum(len(helper.shown(g == why)) for g in gave) for why in (1, 2)]
     out.append(f"{HELP}: he gave {sum((g > 0).sum() for g in gave) / seats:.1%} of the orders in our seats, {times[0]} times for a shot or a pass and {times[1]} times for a free road to the net")
@@ -152,10 +156,11 @@ def main(argv=None):
     p.add_argument("--no-game", action="store_true", help="in our pond, a model of the game")
     p.add_argument("--smoke", action="store_true", help="two starts of two seconds in the pond")
     p.add_argument("--table", action="store_true", help="play nothing")
+    argv = sys.argv[1:] if argv is None else argv
     a = p.parse_args(argv)
     if a.folder is None and a.smoke:
         with TemporaryDirectory(ignore_cleanup_errors=True) as box:
-            return main([str(Path(box) / "duet"), *(argv or __import__("sys").argv[1:])])
+            return main([str(Path(box) / "duet"), *argv])
     brain = a.brain or next(iter(sorted((a.night or Path("nowhere")).glob("*-brain.npz"))), None)
     if a.folder is None or not a.table and not (brain and brain.exists()):
         p.error("a folder and a brain are needed: --night FOLDER with a NAME-brain.npz in it, or --brain FILE")
