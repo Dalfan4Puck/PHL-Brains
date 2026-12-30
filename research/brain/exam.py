@@ -487,8 +487,9 @@ def by_place(rows, base=None):
 
 
 def lines(rows, base=None):
-    """The table of by_place as plain text, one row for each place. In brackets the house player in the same shifts."""
-    heads = ("place", 9), ("shifts", 7), ("goals", 11), ("shots", 13), ("a min of puck", 14), ("on target", 11), ("passes", 13), ("puck, s", 16), ("jam, s/min", 12), ("same keys", 10)
+    """The table of by_place as plain text, one row for each place. In brackets the house player in the same shifts.
+    his last keys: in so many decisions he gave the same five keys as in the one before. It is not agreement with a teacher."""
+    heads = ("place", 9), ("shifts", 7), ("goals", 11), ("shots", 13), ("a min of puck", 14), ("on target", 11), ("passes", 13), ("puck, s", 16), ("jam, s/min", 12), ("his last keys", 15)
     out = ["".join(f"{h:{'<' if k == 0 else '>'}{w}}" for k, (h, w) in enumerate(heads))]
     for r in by_place(rows, base):
         a, z = r["mine"], r["house"]

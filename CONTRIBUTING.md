@@ -2,7 +2,7 @@
 
 You can help with an idea, a clip, a rerun, a study or code. You do not need permission, a GPU or the game. [Pick a question](CHALLENGE.md#open-questions) or bring your own.
 
-**The smallest useful contribution:** watch [a shift](https://dalfan4puck.github.io/PHL-Brains/) and tell [the room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) one moment where a bot did something no good player would do, with the link and the time.
+**The smallest useful contribution:** watch [a match](https://dalfan4puck.github.io/PHL-Brains/) and tell [issue 19](https://github.com/Dalfan4Puck/PHL-Brains/issues/19) one moment where a bot did something no good player would do, with the link and the time. **What we need most** is on [the front page](README.md#help-us): people who play Puck well, graphics cards, and computers with the game.
 
 ## Submit a study
 
@@ -37,7 +37,7 @@ A drill result can be recomputed on any computer. A match report can be edited b
 
 ## Ask for a run
 
-No game? Send your study with the status **needs a run**. Include the brain, its SHA-256 from `python -m phl_brains check` and the exact command. Anyone with Windows, Puck and CTU can pick it up without asking. Volunteers do these runs, so they can take a while.
+No game or no graphics card? Send your study with the status **needs a run**. Include the brain, its SHA-256 from `python -m phl_brains check` and a ticket: a public commit, one exact command that you tried from a fresh clone, a time limit, and which file or numbers come back. Anyone who has the machine for it can pick it up without asking. Volunteers do these runs, so they can take a while.
 
 If you do the run, play the control and the trial on the same machine and share both `result.json` files. Results from two computers rarely pair up.
 

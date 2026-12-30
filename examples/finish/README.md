@@ -14,7 +14,7 @@ Drive shoots well at an empty net. With a goalie in it, 21 of his 287 measured s
 
 * **The eight goals more are not proof yet.** He gained 21 and lost 13. Drawn by whole games, the gain is between 1 and 15, and there are only eight games. He had learned from 207 of these starts. There it was 19 against 17, on the other 261 it was 17 against 11.
 * **Waiting costs the puck.** 301 of the 468 attacks were over before he shot.
-* 21 goalies start more than 5 m from the net. Without them it is 24, 30 and 26 goals.
+* 21 goalies start more than 5 m from the net. Without them it is 24, 30 and 26 goals. So with the goalie at home the better swing is 6 goals ahead, between −2 and +14 when drawn by whole games. That is a good sign, not more.
 
 ## His number is a score, not a true chance
 
@@ -82,7 +82,7 @@ print(swing.shape, f"{hope:.0%}")
 
 | How far the puck passes his body | Goals from low shots, under 0.4 m | Goals from high shots, 0.7 m or more |
 |---|--:|--:|
-| More than 1.2 m | 124 of 139 | 13 of 20 |
+| More than 1.2 m | 133 of 148 | 13 of 20 |
 | 0.6 to 1.2 m | 10 of 69 | 15 of 33 |
 | Less than 0.6 m | 7 of 123 | 6 of 68 |
 

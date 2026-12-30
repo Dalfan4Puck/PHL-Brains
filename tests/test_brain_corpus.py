@@ -4,10 +4,12 @@ import json
 import os
 import shutil
 import tempfile
+import time
 import unittest
 from dataclasses import fields
 from hashlib import sha256
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 from zipfile import BadZipFile
 import io
@@ -19,6 +21,10 @@ try:
     from research.replays import Game
 except ImportError:
     torch = None
+
+# A clock for corpus.py alone that never waits. Whoever takes time.sleep away from the whole process wakes up everything that still naps in it:
+# a watch of the loop, left over from another test, then turned round and round until the machine had no memory left
+QUICK = SimpleNamespace(**{**vars(time), "sleep": lambda seconds: None})
 
 
 def made_up(rng, lengths=(200, 40, 330)):
@@ -285,7 +291,7 @@ class CorpusTests(unittest.TestCase):
                 raise ValueError("The download is incomplete")
         asked, wanted = [], [f"G{i:03d}" for i in range(71, 91)]
         with tempfile.TemporaryDirectory() as box, mock.patch("research.replays.load", lambda name, folder: self.game), \
-                mock.patch("phl_brains.challenge.archive.fetch", fetch), mock.patch.object(corpus.time, "sleep"), \
+                mock.patch("phl_brains.challenge.archive.fetch", fetch), mock.patch.object(corpus, "time", QUICK), \
                 mock.patch("research.replays.ARRAYS", Path(box) / "none"), mock.patch("builtins.print"):
             out = Path(box) / "lessons"
             count, missing = corpus.build(out, box, only=wanted[:12] + ["G113", "G131"])
@@ -444,7 +450,7 @@ class CorpusTests(unittest.TestCase):
         with mock.patch.object(duels, "urlopen", lambda *a, **k: io.BytesIO(body)), mock.patch.object(shifts, "urlopen", lambda *a, **k: io.BytesIO(body)), \
                 mock.patch.dict(shifts.PACKS, {"x": (n, h, n, h)}), mock.patch.object(rink, "spec", lambda name: (n, h, None)), mock.patch.object(rink, "download", lambda *a: body):
             for get in ways:
-                with tempfile.TemporaryDirectory() as box, mock.patch.object(corpus.time, "sleep"), mock.patch.object(corpus, "bots", lambda name, folder, how: how(folder)), \
+                with tempfile.TemporaryDirectory() as box, mock.patch.object(corpus, "time", QUICK), mock.patch.object(corpus, "bots", lambda name, folder, how: how(folder)), \
                         mock.patch("builtins.print"):
                     self.assertEqual(corpus.stubborn("x", lambda: corpus.published("x", Path(box), get)), body)          # nothing there
                     file, = Path(box).glob("*/*")                                                                         # and no .part left

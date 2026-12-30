@@ -160,13 +160,13 @@ class TheApprentice(unittest.TestCase):
 
     def test_link_answers_for_a_skater_who_is_alone(self):
         from phl_brains.ctu import openings
-        from research.brain import apprentice as a
+        from research.brain import apprentice as a, helper
         play = openings.schedule(["D03"], "2v1-g")[0]
         n, roles = 20, play.roles
         still = dict(f=np.repeat(play.f[-1:], n, 0), b=np.repeat(play.b[-1:], n, 0), spin=np.repeat(play.spin[None], n, 0), extra=np.zeros((n, 10, 12), "f4"))
         orders = np.zeros((n, 10, 12), "f4")
         told, busy, sides = a.teach(still, play, orders, np.zeros((n, 10), "i1"), 900)
-        self.assertEqual((sides, a.alone(roles)), ([1], [1]))
+        self.assertEqual((sides, helper.alone(roles)), ([1], [1]))
         self.assertGreater(np.abs(told[:, 5, :8]).max(), 0)
         told[:, 5], busy[:, 5] = 0, 0
         self.assertFalse(told.any() or busy.any())              # nobody else's line has changed
@@ -209,14 +209,12 @@ class TheApprentice(unittest.TestCase):
         self.assertEqual(said.getvalue().count("new ones, before he learns"), 1)        # what he has read before the stop is not new after it
 
     @unittest.skipUnless(torch and weights(), "The house weights are not installed")
-    def test_a_shift_of_the_night_with_a_rink_of_paper(self):
-        """The process of the night as it is, with research.teamplay.play and the real house player. Only the game itself is missing."""
-        from contextlib import redirect_stdout
-        from io import StringIO
+    def paper(self):
+        """A game of paper: research.teamplay.play and the real house player as in the night, only the physics are missing."""
+        from contextlib import ExitStack
         from types import SimpleNamespace as Some
         from unittest import mock
         from phl_brains.ctu import install, runner, series
-        from research.brain import apprentice as a, net, tonight
         from tests.test_pass_across import Paper
 
         class Rink(Paper):
@@ -233,8 +231,32 @@ class TheApprentice(unittest.TestCase):
             def __exit__(self, *error):
                 self.proof = dict(ticks=self.total - 55)
 
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(runner, "Ice", Rink), mock.patch.object(series, "cached_version", lambda build: Some(ctu="x")), \
-                mock.patch.object(install, "installed", lambda version: ("nowhere", None)), redirect_stdout(StringIO()) as said:
+        both = ExitStack()
+        for one in (mock.patch.object(runner, "Ice", Rink), mock.patch.object(series, "cached_version", lambda build: Some(ctu="x")),
+                    mock.patch.object(install, "installed", lambda version: ("nowhere", None))):
+            both.enter_context(one)
+        return both
+
+    def always_swinging(self):
+        """The house player has a shot in mind in every seat from the sixth to the seventeenth decision, and says so."""
+        from unittest import mock
+        from research.brain import house
+        step = house.Ear.step
+
+        def shoots(ear, frame):
+            u = step(ear, frame)
+            t = len(ear.busy) - 1
+            ear.busy[-1] = np.full(10, 6 if 5 <= t < 17 else 0, "i1")
+            ear.sent = [5 if t >= 5 else -1] * 2
+            return u
+        return mock.patch.object(house.Ear, "step", shoots)
+
+    def test_a_shift_of_the_night_with_a_rink_of_paper(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from research.brain import apprentice as a, net, tonight
+
+        with tempfile.TemporaryDirectory() as d, self.paper(), redirect_stdout(StringIO()) as said:
             place = Path(d) / "night"
             for name in ("rounds", "shifts", "advice"):
                 (place / name).mkdir(parents=True)
@@ -248,7 +270,91 @@ class TheApprentice(unittest.TestCase):
         self.assertNotIn("EXAM", "".join(r["start"] for r in rows))
         self.assertTrue(all(0 <= r["keys"] <= 1 and r["took"] > 0 for r in rows))
         self.assertEqual(len(shelf.names["advice"]), 4, said.getvalue())
+        self.assertEqual([r["helped"] for r in rows], [a.helped(k) for k in range(4)])
 
+    def test_who_gets_help(self):
+        from research.brain import apprentice as a
+        shifts = [(*a.plan(k), a.helped(k), k // 2 % a.CONTROL == a.CONTROL - 1) for k in range(416)]
+        self.assertFalse(any(h and old for *_, h, old in shifts))
+        for x, y in zip(shifts[::2], shifts[1::2]):             # one of the two shifts of an opening, or none in the control
+            self.assertEqual(x[4] + y[4], 0 if x[5] else 1)
+        for what in (0, 2, 3):                                  # line-ups, places and ways to play: about half of each
+            for value in {s[what] for s in shifts}:
+                part = [s[4] for s in shifts if s[what] == value]
+                self.assertTrue(.3 < sum(part) / len(part) < .6, (value, sum(part), len(part)))
+
+    def test_the_teacher_finishes_what_he_begins(self):
+        """2v2 and more, in the match code of the night. He gives twelve orders in a row in every seat of ours, and nobody else's change."""
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from phl_brains.ctu import openings
+        from research.brain import apprentice as a, helper, house, net
+        from research.brain.player import factory
+        brain = net.Brain(d=32, layers=1, heads=2, wide=2, cells=16)
+        with tempfile.TemporaryDirectory() as d, self.paper(), self.always_swinging(), house.listening(), redirect_stdout(StringIO()):
+            from research.teamplay.play import leg
+            for name, lone in (("2v2-g", False), ("4v1-g", True)):
+                make, said = factory(brain, **a.NIGHT), []
+                agents = [make(), make()]
+                for q in agents:
+                    q.step = lambda obs, roles, q=q, step=q.step: said.append(step(obs, roles)) or said[-1]
+                play, out = openings.schedule(["D03"], name)[0], Path(d) / name
+                with helper.lent() as hooks:
+                    leg(out, play, 1, *agents)
+                with np.load(out / "tape.npz") as z:
+                    tape = {q: z[q] for q in ("f", "b", "spin", "extra", "commands")}
+                with np.load(out / "house.npz") as z:
+                    orders, busy = z["orders"], z["busy"]
+                gave = np.stack(hooks[-1].gave)
+                ours = [i for i in (0, 1, 2, 3, 5, 6, 7, 8) if play.roles[i]]
+                free = [i for i in ours if not (lone and i == 5)]
+                self.assertEqual(sorted(set(np.flatnonzero(gave.any(0)))), free)            # a man alone is never helped
+                self.assertTrue((gave[5:17][:, free] == 1).all() and not gave[:5].any() and not gave[17:].any())
+                own = np.concatenate([np.stack(said[::2]), np.stack(said[1::2])], 1)        # what our brain said, red then blue
+                for k, i in enumerate((0, 1, 2, 3, 5, 6, 7, 8)):
+                    if play.roles[i]:
+                        his = gave[:, i] > 0
+                        np.testing.assert_allclose(tape["commands"][his, i, :8], orders[his, i, :8], atol=1e-6)
+                        np.testing.assert_allclose(tape["commands"][~his, i, :8], own[~his, k], atol=1e-6)
+                seats = np.isin(np.array(house.SEATS), free)
+                for commands, whole in ((tape["commands"], len(free)), (np.where(gave[..., None] > 0, tape["commands"] + 30, tape["commands"]), 0)):
+                    tape["extra"][1:, :, :2] = commands[..., 6:8]                            # in the game a stick goes where it is told
+                    self.assertEqual(helper.swings(house.sheet(dict(tape, commands=commands), play, orders, busy, 0, 30), seats), [len(free), whole])
+                last = agents[0].memory[0, 0, brain.cells:] - 1                              # he remembers what was given
+                self.assertEqual(last.long().tolist(), net.encode(torch.from_numpy(tape["commands"][-1, :1, :8].copy()))[0].tolist())
+
+    def test_no_exam_and_no_yardstick_gets_help(self):
+        """The same shot in his mind, but in an exam and in the shifts without help every order in our seats is our own."""
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest import mock
+        from research.brain import apprentice as a, bar, exam, helper, net, tonight
+        from research.brain.player import Player
+        from research.teamplay import Shift, play as stage
+        step = Player.step
+        with tempfile.TemporaryDirectory() as d, self.paper(), self.always_swinging(), redirect_stdout(StringIO()) as text:
+            place, said = Path(d) / "night", []
+            for name in ("rounds", "shifts", "advice"):
+                (place / name).mkdir(parents=True)
+            net.save(net.Brain(d=32, layers=1, heads=2, wide=2, cells=16), place / "newest.npz")
+            with mock.patch.object(Player, "step", lambda q, *x: said.append(step(q, *x)) or said[-1]):
+                line = ["--folder", str(place), "--part", "play", "--seconds", "1", "--shifts", "4", "--turn", "0", "--games", "1"]
+                self.assertEqual(a.main(line), 0, text.getvalue())
+                rows = [tonight.read(place / "shifts" / f"{k:04d}.json") for k in range(1, 5)]
+                self.assertEqual([r["given"][0] > 0 for r in rows], [r["helped"] for r in rows])        # only where it is planned
+                self.assertIs(stage.Shift, Shift)                                                       # and nothing of it is left behind
+                with mock.patch.object(helper, "Helping", side_effect=AssertionError("help in an exam")):
+                    for way in ("calm", "odd"):
+                        said.clear()
+                        self.assertEqual(exam.play(place / f"exam-{way}", place / "newest.npz", [("2v2", "D01", 0), ("4v1", "D01", 1)], seconds=1, way=way), 2)
+                        for j, shift in enumerate(sorted((place / f"exam-{way}").glob("*/tape.npz"), key=lambda p: p.stat().st_mtime_ns)):
+                            side = 0 if "2v2" in shift.parent.name else 1
+                            with np.load(shift) as z:
+                                given = z["commands"][:, 5 * side:5 * side + 4, :8]
+                            mine = np.stack(said[30 * j:30 * j + 30])
+                            on = np.abs(mine).sum((0, 2)) > 0
+                            np.testing.assert_allclose(given[:, on], mine[:, on], atol=1e-6)
+                    self.assertEqual(bar.play(place / "bar", [("2v2", "D01", 0)], seconds=1), 1)
 
     def test_a_window_that_stands_still_stops_nobody(self):
         from threading import Event
@@ -338,14 +444,16 @@ class TheApprentice(unittest.TestCase):
             for k in range(28):
                 name, _, places, way = a.plan(k)
                 tonight.write(Path(d) / "shifts" / f"{k + 1:04d}.json", dict(shift=k + 1, round=k // 26 + 1, lineup=name, ours=places, way=way, step=5, moments=10, keys=.5,
-                              near=3, stick=2., frames=900, old=k // 2 % 8 == 7, teams=[dict(team, gf=1, jam=a.men(dict(lineup=name), i) * (places in (c, "both")), turns=15 * a.men(dict(lineup=name), i))
+                              near=3, stick=2., frames=900, old=k // 2 % 8 == 7, helped=a.helped(k), swings=[2, 2 * a.helped(k)], given=[24 * a.helped(k), 0], teams=[dict(team, gf=1, jam=a.men(dict(lineup=name), i) * (places in (c, "both")), turns=15 * a.men(dict(lineup=name), i))
                                                                                         for i, c in enumerate(("red", "blue"))]) if k != 7 else dict(shift=8, round=1, broken=True))
                 a.rounds(what, said.append)
-                self.assertEqual(len(said), 3 * int(k >= 25))   # one line for each way to play, one for the way he draws his orders
+                self.assertEqual(len(said), 5 * int(k >= 25))   # each way to play, what he did by himself, with help, the way he draws his orders
             self.assertIn("round 1, step 5, played like the teacher: same keys as the teacher 50%", said[0])
             self.assertIn("stuck 2.0 s a minute for each skater (house player 0.0), 0.5 turns of his drive key a second (0.5)", said[0])
             self.assertIn("played in his own good way", said[1])
-            self.assertIn("against the old way, 23 and 2 shifts: same keys 50% against 50%, stuck 2.0 against 2.0 s", said[2])
+            self.assertRegex(said[2], r"BY HIMSELF, 1[12] shifts without help: 1\d shots, 3\d passes in \d minutes. House player in the same shifts: \d shots, 1\d passes")
+            self.assertRegex(said[3], r"with help, 1[12] shifts: the teacher began 2\d shots and passes in our seats, 2\d are whole lessons \(without help 0 of 2\d\)")
+            self.assertRegex(said[4], r"against the old way, 1[12] and 2 shifts: same keys 50% against 50%, stuck 2.0 against 2.0 s")
             self.assertTrue((Path(d) / "rounds" / "round-001.json").exists())
 
 
