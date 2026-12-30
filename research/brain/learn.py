@@ -138,19 +138,28 @@ def near(p, angle, low):
     return -(torch.softmax(-k * k / 1.3, -1) * p).sum(-1)
 
 
-def loss(brain, x, g=None):
-    """One lesson. Returns the loss and its parts."""
+def loss(brain, x, g=None, numb=0., rest=0.):
+    """One lesson. Returns the loss and its parts. Half of the skaters are not told their last order.
+    numb: in this part of the windows nobody of the line feels his stick on the way to the puck, see net.feeling and net.numbed.
+    They are not told any last order either, as in play.
+    rest: in this part of those windows the hidden blade seems to be at rest in front of him, not where it ought to be. A pose that is nearly always
+    right could be copied again, and at rest there is nothing to copy: he has to find the pose from the puck. In play it is always where it ought to be."""
     steps, B = x.obs.shape[:2]
     dev = x.obs.device
     r = lambda *s: torch.rand(*s, device=dev, generator=g)
     hide = (r(1, B, 4) < .5).expand(steps, B, 4)
+    dull = still = None
+    if numb:
+        line = (r(1, B, 1) < numb).expand(steps, B, 4)
+        dull, hide = line & ~net.feeling(x.obs[..., 40] > 0)[0], hide | line
+        still = r(B) < rest if rest else None
     who = torch.where(r(B, 4) < .15, 0, x.who)
     style = who.expand(steps, B, 4)
     if getattr(x, "luck", None) is not None:
         style = style + net.LUCK * (x.luck * (r(B) < .5))[..., None]
     last = x.last.clone()
     last[0] *= (r(B, 4, 1) > .1)
-    z, _ = brain(x.obs, x.roles, brain.start(B, dev), last, None, style, hide)
+    z, _ = brain(x.obs, x.roles, brain.start(B, dev), last, None, style, hide, dull, still)
     m = x.mask
     tables = brain.scores(z[m], x.tokens[m])
     tok, true, shut = x.tokens[m], x.controls[m], hide[m]
@@ -172,15 +181,15 @@ def loss(brain, x, g=None):
 
 @torch.no_grad()
 def check(brain, batches, amp, by=False):
-    """The same moments every time. Two columns: the brain knows its last order, or it does not."""
+    """The same moments every time. Three columns: the brain knows its last order, it does not, and on the way to the puck it does not even feel its stick."""
     out = {}
-    for hidden in (False, True):
+    for name, hidden, numb in ("known", False, False), ("hidden", True, False), ("numb", True, True):
         sums = {}
         for b in batches:
             x = unpack(b)
             hide = torch.full(x.mask.shape, hidden, device=x.mask.device)
             with amp():
-                z, _ = brain(x.obs, x.roles, brain.start(x.obs.shape[1], x.obs.device), x.last, None, x.who.expand(len(x.obs), -1, 4), hide)
+                z, _ = brain(x.obs, x.roles, brain.start(x.obs.shape[1], x.obs.device), x.last, None, x.who.expand(len(x.obs), -1, 4), hide, ~net.feeling(x.obs[..., 40] > 0)[0] if numb else None)
                 m = x.mask
                 tables = brain.scores(z[m], x.tokens[m])
             tok, true, new = x.tokens[m], x.controls[m], x.tokens[m][:, 0] != x.last[m][:, 0] - 1
@@ -205,7 +214,7 @@ def check(brain, batches, amp, by=False):
                 for w in x.who[None].expand(len(x.obs), -1, 4)[m].unique().tolist():
                     mine = x.who[None].expand(len(x.obs), -1, 4)[m] == w
                     put(f"feet of {w}", rows["feet"], mine), put(f"yaw of {w}", rows["yaw"], mine), put(f"change of {w}", right, new & mine)
-        out["hidden" if hidden else "known"] = {k: round(float(a / n.clamp(min=1)), 4) for k, (a, n) in sums.items()}
+        out[name] = {k: round(float(a / n.clamp(min=1)), 4) for k, (a, n) in sums.items()}
     return out
 
 
@@ -272,12 +281,85 @@ def notice(brain, batches, amp):
     return {k: dict(feet=round(float(a / n), 4), keys=round(float(b / n), 4), stick=round(float(c / n), 2), moments=int(n)) for k, (a, b, c, n) in out.items() if n > 0}
 
 
+def pose(obs):
+    """The pitch and yaw in degrees that hold his blade where he sees it."""
+    side, front, high = obs[..., 24] + obs[..., 10] * net.OFF, obs[..., 25] - net.AHEAD, obs[..., 26]
+    flat = torch.hypot(side, front)
+    drop = torch.where(high < .12, (net.LENGTH ** 2 - flat ** 2).clamp(min=0).sqrt(), net.TOP - high)      # on the ice the ice holds it up
+    return torch.rad2deg(torch.atan2(drop, flat)), torch.rad2deg(torch.atan2(side, front))
+
+
+def held(obs, pitch, yaw):
+    """The same moments, but he holds his blade where these angles put it. What follows from that changes too, nothing else does."""
+    def spot(pitch, yaw):
+        p, y = torch.deg2rad(pitch), torch.deg2rad(yaw)
+        flat = net.LENGTH * torch.cos(p)
+        return torch.stack((flat * torch.sin(y) - obs[..., 10] * net.OFF, flat * torch.cos(y) + net.AHEAD, (net.TOP - net.LENGTH * torch.sin(p)).clamp(min=net.REST[2])), -1)
+    o = obs.clone()
+    o[..., 24:27] += spot(pitch, yaw) - spot(*pose(obs))
+    o[..., 26].clamp_(min=net.REST[2])
+    o[..., 29] = (o[..., [15, 16, 18]] - o[..., 24:27]).norm(dim=-1)
+    slip = torch.hypot(o[..., 3] - o[..., 19], o[..., 4] - o[..., 20])
+    o[..., 40] = ((o[..., 29] < net.TOUCH) & (slip < 8) & (o[..., 18] < .5)).to(o)
+    return o
+
+
+@torch.no_grad()
+def copies(brain, batches, amp, by=30.):
+    """Does he order the pose that his stick has already? He is 1 to 4 m from a puck that nobody has, and in all moments of the window he sees his own
+    blade held higher by so many degrees, or turned to one side. The part of it that comes back in the order that he gives on average:
+    1 he repeats the pose, 0 he decides for himself. He does not see his last order."""
+    out = dict(pitch=[0., 0], yaw=[0., 0])
+    for b in batches:
+        x = unpack(b)
+        free = (x.obs[..., 17] > 1) & (x.obs[..., 17] < 4) & (x.obs[..., 40] == 0) & (x.obs[..., 42] > net.TOUCH) & (x.obs[..., 43] > net.TOUCH)
+        m = x.mask & free & (torch.arange(len(x.obs), device=x.obs.device) > 11)[:, None, None]
+        if not m.any():
+            continue
+        hide, feet = torch.ones_like(x.mask), None
+
+        def order(obs):
+            nonlocal feet
+            with amp():
+                z, _ = brain(obs, x.roles, brain.start(obs.shape[1], obs.device), x.last, None, None, hide)
+                z = z[m]
+                feet = brain.pick[0](z).argmax(1) if feet is None else feet
+                tokens, angles = torch.zeros(len(z), 4, dtype=torch.long, device=z.device), {}
+                tokens[:, 0] = feet
+                for j, q, low in (1, "yaw", -92.5), (2, "pitch", -25.):
+                    z = z + brain.after[j - 1](net.spell(tokens)[..., net.PART[j - 1]])
+                    mean = (F.softmax(brain.pick[j](z).float(), -1) * torch.arange(net.SIZES[j], device=z.device)).sum(-1)
+                    tokens[:, j], angles[q] = mean.round().long(), mean * net.STEP + low
+            return angles
+        pitch, yaw = pose(x.obs)
+        base, away = order(x.obs), torch.where(yaw > 0, -by, by)
+        for q, new in ("pitch", ((pitch - by).clamp(-25, 80), yaw)), ("yaw", (pitch, yaw + away)):
+            moved = (new[0] - pitch if q == "pitch" else away)[m]
+            back = order(held(x.obs, *new))[q] - base[q]
+            out[q][0] += float((back * moved).sum())
+            out[q][1] += float((moved * moved).sum())
+    return {q: round(a / b, 3) for q, (a, b) in out.items() if b}
+
+
 def pieces(brain, rate):
     """Weights shrink a little, everything else does not."""
     big = [q for q in brain.parameters() if q.dim() > 1]
     small = [q for q in brain.parameters() if q.dim() <= 1]
     cuda = next(brain.parameters()).is_cuda
     return torch.optim.AdamW([dict(params=big, weight_decay=.02), dict(params=small, weight_decay=0.)], lr=rate, betas=(.9, .98), fused=cuda or None)
+
+
+def carried(opt, old, brain, new):
+    """What AdamW remembers of each weight, from the state of an older network to the one of today. old: the numbers of that network, by name."""
+    line = lambda d: [k for k in d if d[k].dim() > 1] + [k for k in d if d[k].dim() <= 1]          # in the order of pieces
+    was, now = line(old), brain.state_dict()
+    if list(old) == list(now) and all(old[k].shape == now[k].shape for k in now):
+        return opt
+    state = {}
+    for i, k in enumerate(line(now)):
+        if k in old and was.index(k) in opt["state"]:
+            state[i] = {q: net.grown({k: v}, now)[k] if v.dim() else v for q, v in opt["state"][was.index(k)].items()}
+    return dict(state=state, param_groups=[{**a, "params": b["params"]} for a, b in zip(opt["param_groups"], new.state_dict()["param_groups"])])
 
 
 def card(device, limit, say):
@@ -305,10 +387,10 @@ def full(e):
 class School:
     """The training. Everything that has to survive a stop is in self.now and in OUT/state.pt."""
 
-    def __init__(self, folder, out, minutes, memory, device=None, windows=0, length=T, rate=6e-4, seed=0, size=None, say=print):
-        """size: small, middle or big, or a dict of settings for Brain. Without it: small on a processor, middle on a card."""
+    def __init__(self, folder, out, minutes, memory, device=None, windows=0, length=T, rate=6e-4, seed=0, size=None, say=print, numb=0., rest=0.):
+        """size: small, middle or big, or a dict of settings for Brain. Without it: small on a processor, middle on a card. numb, rest: see loss."""
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        self.out, self.total, self.memory, self.length, self.rate, self.say = Path(out), minutes * 60, memory, length, rate, say
+        self.out, self.total, self.memory, self.length, self.rate, self.say, self.numb, self.rest = Path(out), minutes * 60, memory, length, rate, say, numb, rest
         self.out.mkdir(parents=True, exist_ok=True)
         self.cuda, self.state = self.device.startswith("cuda"), self.out / "state.pt"
         self.full, self.heard, self.lots = 0, {}, 0                            # full cards in a row, and what the lessons cost since the last line
@@ -352,6 +434,9 @@ class School:
         if not (old and self.state.exists()):
             return False
         s = torch.load(self.state, map_location="cpu", weights_only=True)
+        s["opt"] = carried(s["opt"], s["brain"], self.brain, self.opt)
+        for k in ("brain", "slow"):
+            s[k] = net.grown(s[k], self.brain.state_dict())
         for k in ("brain", "slow", "opt", "scaler"):
             getattr(self, k).load_state_dict(s[k])
         self.now |= json.loads(s["now"])
@@ -365,7 +450,7 @@ class School:
         long = n >= 8 and self.now["step"] % 4 == 3
         x = unpack(self.book.batch(n // 4, 4 * self.length) if long else self.book.batch(n, self.length))
         with self.amp():
-            value, parts = loss(self.brain, x)
+            value, parts = loss(self.brain, x, numb=self.numb, rest=self.rest)
         self.scaler.scale(value).backward()
         return parts, int(x.mask.sum())
 
@@ -440,14 +525,14 @@ class School:
     def line(self, fast):
         """One line about the check games."""
         now, r = self.now, check(self.slow, self.quiz, self.amp)
-        k, h = r["known"], r["hidden"]
+        k, h, d = r["known"], r["hidden"], r["numb"]
         gb = torch.cuda.max_memory_allocated(self.device) / 2 ** 30 if self.cuda else 0
         t = {q: v / max(1, self.lots) for q, v in self.heard.items()}
         self.say(f"min {now['spent'] / 60:5.1f} step {now['step']:6d} | learn " + " ".join(f"{q} {t[q]:.3f}" for q in t)
-                 + " | check, last order known/hidden " + " ".join(f"{q} {k[q]:.3f}/{h[q]:.3f}" for q in net.HEADS)
-                 + f" | right at a change {k['change']:.0%}/{h['change']:.0%} stick off {k['off']:.1f}/{h['off']:.1f}"
+                 + " | check, last order known/hidden/and no feeling of the stick " + " ".join(f"{q} {k[q]:.3f}/{h[q]:.3f}/{d[q]:.3f}" for q in net.HEADS)
+                 + f" | right at a change {k['change']:.0%}/{h['change']:.0%}/{d['change']:.0%} stick off {k['off']:.1f}/{h['off']:.1f}/{d['off']:.1f}"
                  + (f" | good moment {1 - h['miss'] / max(h['blind'], 1e-6):.2f}" if "miss" in h else "") + f" | {fast:,.0f} decisions/s {gb:.1f} GB", flush=True)
-        now["log"].append(dict(step=now["step"], minutes=round(now["spent"] / 60, 2), fast=round(fast), known=k, hidden=h, learn={q: round(v, 4) for q, v in t.items()}))
+        now["log"].append(dict(step=now["step"], minutes=round(now["spent"] / 60, 2), fast=round(fast), known=k, hidden=h, numb=d, learn={q: round(v, 4) for q, v in t.items()}))
 
     def run(self, stop=None, pause=None):
         """stop: end after so many steps of this call, as if somebody pulled the plug. pause: the same after so many minutes."""
@@ -490,16 +575,19 @@ class School:
         n, many = (24, 40) if self.cuda else (2, 2)
         quiz = [self.exam.batch(n, self.length) for _ in range(many)]
         r, seen, lazy, now = check(self.slow, quiz, self.amp, by=True), notice(self.slow, quiz, self.amp), repeat(quiz), self.now
-        self.write(check=r, notice=seen, lazy=lazy)
-        k, h = r["known"], r["hidden"]
+        same = copies(self.slow, quiz, self.amp)
+        self.write(check=r, notice=seen, lazy=lazy, copies=same)
+        k, h, d = r["known"], r["hidden"], r["numb"]
         say = lambda text: self.say("SUMMARY " + text, flush=True)
         say(f"learn {now['step']:,} steps, {now['read'] / 1e6:.1f} million decisions, {now['spent'] / 60:.0f} min, skipped {now['skipped']}, brain.npz {self.sha[:16]}")
-        say("check games, last order known/hidden: surprise " + " ".join(f"{q} {k[q]:.3f}/{h[q]:.3f}" for q in net.HEADS))
-        say(f"feet right {k['right']:.1%}/{h['right']:.1%} (repeating {lazy['right']:.1%}), at a key change {k['change']:.1%}/{h['change']:.1%} (repeating 0%)")
-        say(f"stick off near the puck {k['off']:.2f}/{h['off']:.2f} degrees (repeating {lazy['off']:.2f})"
+        say("check games, last order known/hidden/and no feeling of the stick: surprise " + " ".join(f"{q} {k[q]:.3f}/{h[q]:.3f}/{d[q]:.3f}" for q in net.HEADS))
+        say(f"feet right {k['right']:.1%}/{h['right']:.1%}/{d['right']:.1%} (repeating {lazy['right']:.1%}), at a key change {k['change']:.1%}/{h['change']:.1%}/{d['change']:.1%} (repeating 0%)")
+        say(f"stick off near the puck {k['off']:.2f}/{h['off']:.2f}/{d['off']:.2f} degrees (repeating {lazy['off']:.2f})"
             + (f", good moment explained {1 - h['miss'] / max(h['blind'], 1e-6):.1%}" if "miss" in h else ""))
         say("puck on his stick, does he notice? chance that moves to other keys: " + ", ".join(f"{q} {v['feet']:.0%}" for q, v in seen.items()))
-        return dict(check=r, notice=seen, lazy=lazy)
+        if same:
+            say("near a loose puck his blade is shown 30 degrees off. In his order comes back: " + ", ".join(f"{q} {v:.0%}" for q, v in same.items()) + ". 100% he repeats its pose, 0% he decides himself")
+        return dict(check=r, notice=seen, lazy=lazy, copies=same)
 
 
 def speed(size, school, seconds=4.):
@@ -542,6 +630,18 @@ def speed(size, school, seconds=4.):
         return f"{size}: too big for the limit of this card"
 
 
+def speeds(school, limit=30.):
+    """The speed of every size, the small one first. A bigger one only if the one before took less than the limit in seconds:
+    the machines of GitHub are sometimes 60 times slower than usual, and a pretended card is slow anyway."""
+    sizes = list(net.SHAPES) if school.cuda else ["small"]
+    for k, size in enumerate(sizes):
+        begin = time.perf_counter()
+        school.say("SUMMARY " + speed(size, school), flush=True)
+        took = time.perf_counter() - begin
+        if took > limit and sizes[k + 1:]:
+            return school.say(f"SUMMARY {size} took {took:.0f} s and not under {limit:.0f}. This machine is slow, so {' and '.join(sizes[k + 1:])} not measured", flush=True)
+
+
 def playable(out):
     """The file on the disk gives legal orders in the hook of the game."""
     import numpy as np
@@ -566,6 +666,9 @@ def main(argv=None):
     p.add_argument("--size", choices=sorted(net.SHAPES), help="Without it: small on a processor, middle on a card")
     p.add_argument("--windows", type=int, default=0, help="windows in a batch. 0 finds the number that fits")
     p.add_argument("--rate", type=float, default=6e-4)
+    p.add_argument("--numb", type=float, default=0., help="the part of the windows in which a line does not feel its sticks on the way to the puck, 0 to 1. "
+                   "Then it learns where a stick has to be, not to repeat where it is. Play it with Player(path, hide=True, numb=True)")
+    p.add_argument("--rest", type=float, default=0., help="the part of those windows in which the hidden blades seem to be at rest and not where they ought to be, 0 to 1")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--device", help="cuda or cpu. Without it: the card if there is one")
     p.add_argument("--smoke", action="store_true", help="three steps on made up lessons, then the file of a brain that knows nothing")
@@ -575,22 +678,15 @@ def main(argv=None):
         for old in ("state.pt", "brain.npz", "learn.json"):
             (a.out / old).unlink(missing_ok=True)
         card = (a.device or "cuda" if torch.cuda.is_available() else "cpu").startswith("cuda")
-        school = School("toy", a.out, 60, a.memory_gb, a.device, windows=0 if card else 4, length=T if card else 16, seed=a.seed, size=a.size or "middle")
+        school = School("toy", a.out, 60, a.memory_gb, a.device, windows=0 if card else 4, length=T if card else 16, seed=a.seed, size=a.size or "middle", numb=.5, rest=.5)
         school.run(stop=3)
         ok = playable(a.out)
-        took = 0.
-        for size in net.SHAPES if school.cuda else ("small",):
-            if took > 30:               # a pretended card on a slow machine: the next one would take minutes
-                print(f"SUMMARY {size}: not measured, the size before it took {took:.0f} s", flush=True)
-                continue
-            begin = time.perf_counter()
-            print("SUMMARY " + speed(size, school), flush=True)
-            took = time.perf_counter() - begin
+        speeds(school)
         print(f"SUMMARY smoke: {school.now['step']} steps on {school.device}, a brain that knows nothing is in brain.npz, it gives legal orders: {ok}", flush=True)
         return 0 if ok else 1
     school = None
     try:
-        school = School(a.lessons, a.out, a.minutes, a.memory_gb, a.device, a.windows, rate=a.rate, seed=a.seed, size=a.size)
+        school = School(a.lessons, a.out, a.minutes, a.memory_gb, a.device, a.windows, rate=a.rate, seed=a.seed, size=a.size, numb=a.numb, rest=a.rest)
         school.run(pause=a.pause)
         if school.now["done"]:
             school.report()
