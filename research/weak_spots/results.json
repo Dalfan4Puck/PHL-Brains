@@ -1574,6 +1574,202 @@
      64
     ]
    }
+  },
+  "run 2": {
+   "rivals gone": {
+    "with the puck": [
+     0.288,
+     0.002,
+     64
+    ],
+    "without": [
+     0.316,
+     0.0,
+     64
+    ]
+   },
+   "one rival left": {
+    "with the puck": [
+     0.07,
+     0.0,
+     48
+    ],
+    "without": [
+     0.085,
+     0.0,
+     48
+    ]
+   },
+   "rivals on the other side": {
+    "with the puck": [
+     0.198,
+     0.0,
+     64
+    ],
+    "without": [
+     0.138,
+     0.001,
+     64
+    ]
+   },
+   "a rival in his way": {
+    "with the puck": [
+     0.237,
+     0.002,
+     64
+    ],
+    "without": [
+     0.149,
+     0.0,
+     64
+    ]
+   },
+   "mates gone": {
+    "with the puck": [
+     0.621,
+     0.004,
+     48
+    ],
+    "without": [
+     0.899,
+     0.014,
+     48
+    ]
+   },
+   "no goalie": {
+    "with the puck": [
+     0.271,
+     0.043,
+     64
+    ],
+    "without": [
+     0.338,
+     0.023,
+     64
+    ]
+   },
+   "10 cm": {
+    "with the puck": [
+     0.005,
+     0.0,
+     64
+    ],
+    "without": [
+     0.007,
+     0.0,
+     64
+    ]
+   },
+   "puck": {
+    "with the puck": [
+     0.465,
+     0.591,
+     64
+    ],
+    "without": [
+     0.323,
+     0.198,
+     64
+    ]
+   }
+  },
+  "loop 2": {
+   "rivals gone": {
+    "with the puck": [
+     0.218,
+     0.03,
+     64
+    ],
+    "without": [
+     0.216,
+     0.497,
+     64
+    ]
+   },
+   "one rival left": {
+    "with the puck": [
+     0.098,
+     0.01,
+     48
+    ],
+    "without": [
+     0.067,
+     0.218,
+     48
+    ]
+   },
+   "rivals on the other side": {
+    "with the puck": [
+     0.148,
+     0.014,
+     64
+    ],
+    "without": [
+     0.118,
+     0.227,
+     64
+    ]
+   },
+   "a rival in his way": {
+    "with the puck": [
+     0.148,
+     0.023,
+     64
+    ],
+    "without": [
+     0.117,
+     0.28,
+     64
+    ]
+   },
+   "mates gone": {
+    "with the puck": [
+     0.661,
+     0.068,
+     48
+    ],
+    "without": [
+     0.896,
+     0.715,
+     48
+    ]
+   },
+   "no goalie": {
+    "with the puck": [
+     0.223,
+     0.044,
+     64
+    ],
+    "without": [
+     0.376,
+     0.442,
+     64
+    ]
+   },
+   "10 cm": {
+    "with the puck": [
+     0.009,
+     0.0,
+     64
+    ],
+    "without": [
+     0.007,
+     0.007,
+     64
+    ]
+   },
+   "puck": {
+    "with the puck": [
+     0.386,
+     0.498,
+     64
+    ],
+    "without": [
+     0.276,
+     0.368,
+     64
+    ]
+   }
   }
  },
  "brains": {
@@ -1636,6 +1832,167 @@
     ]
    },
    "sha256": "ab8b531379c0933da4ceda83b2e23e074ea611a7072f74c6e54ebe4c8ab1d15e"
+  },
+  "run 2": {
+   "shifts": 56,
+   "questions": {
+    "go": [
+     29,
+     62,
+     17,
+     31
+    ],
+    "keep": [
+     27,
+     43,
+     13,
+     27
+    ],
+    "hunt": [
+     10,
+     27,
+     13,
+     47
+    ],
+    "home": [
+     11,
+     16,
+     5,
+     14
+    ],
+    "cover": [
+     0,
+     1,
+     2,
+     9
+    ],
+    "feed": [
+     0,
+     9,
+     1,
+     1
+    ],
+    "loose": [
+     101,
+     207,
+     60,
+     162
+    ],
+    "stuck": [
+     8,
+     28,
+     5,
+     11
+    ],
+    "behind": [
+     3,
+     22,
+     4,
+     13
+    ]
+   }
+  }
+ },
+ "lost": {
+  "run 2": {
+   "minutes": 27.3,
+   "puck": 431.8,
+   "low": 33.5,
+   "lost": 118,
+   "alone": 44,
+   "front": 24,
+   "side": 29,
+   "rink": 9,
+   "sent": 12,
+   "home": 26,
+   "home lost": 7,
+   "under 1 m/s to the net": [
+    3,
+    20
+   ],
+   "1 to 4 m/s": [
+    3,
+    8
+   ],
+   "over 4 m/s": [
+    23,
+    34
+   ]
+  },
+  "run 2, loop 2's way": {
+   "minutes": 26.8,
+   "puck": 445.4,
+   "low": 68.3,
+   "lost": 114,
+   "alone": 47,
+   "front": 21,
+   "side": 26,
+   "rink": 10,
+   "sent": 10,
+   "home": 48,
+   "home lost": 15,
+   "under 1 m/s to the net": [
+    4,
+    17
+   ],
+   "1 to 4 m/s": [
+    2,
+    7
+   ],
+   "over 4 m/s": [
+    21,
+    39
+   ]
+  },
+  "house player": {
+   "minutes": 87.0,
+   "puck": 629.5,
+   "low": 78.0,
+   "lost": 350,
+   "alone": 119,
+   "front": 64,
+   "side": 57,
+   "rink": 33,
+   "sent": 77,
+   "home": 72,
+   "home lost": 36,
+   "under 1 m/s to the net": [
+    10,
+    35
+   ],
+   "1 to 4 m/s": [
+    11,
+    15
+   ],
+   "over 4 m/s": [
+    40,
+    53
+   ]
+  },
+  "people": {
+   "minutes": 864.1,
+   "puck": 7722.3,
+   "low": 518.8,
+   "lost": 2098,
+   "alone": 221,
+   "front": 260,
+   "side": 216,
+   "rink": 64,
+   "sent": 1337,
+   "home": 457,
+   "home lost": 32,
+   "under 1 m/s to the net": [
+    135,
+    255
+   ],
+   "1 to 4 m/s": [
+    195,
+    277
+   ],
+   "over 4 m/s": [
+    835,
+    984
+   ]
   }
  }
 }

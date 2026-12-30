@@ -95,6 +95,41 @@ class WeakSpotsTest(unittest.TestCase):
                 self.assertTrue((starts.off_line(v.p[-1:], v.net[None], v.x[-1:, v.theirs]) > 2).all())
                 self.assertEqual(v.gap[-1].argmin(), p.focus)
 
+    def test_free_roads_of_any_stretch(self):
+        import numpy as np
+        from research.brain import exam
+        from research.weak_spots import roads, starts
+        found = 0
+        for p in roads.roads()[::6]:
+            s = exam.from_tape(dict(f=np.concatenate([p.f[:1], p.f]), b=np.concatenate([p.b[:1], p.b])), dict(roles=p.roles, start="", goal=0), 0)
+            marks = roads.begins(s.puck, s.body, s.flag, s.roles)
+            for side in (0, 1):
+                self.assertEqual([k for q, k, _ in starts.situations(starts.View(s, side)) if q == "go"], np.flatnonzero(marks[:, side]).tolist())
+            found += marks.sum()
+        self.assertGreater(found, 5)
+
+    def test_how_he_loses_the_puck(self):
+        import numpy as np
+        from research.brain.exam import Shift
+        from research.weak_spots import lost
+        n, t = 120, np.arange(120) / 30
+        for case, why in (("alone", "alone"), ("a man", "front"), ("a pass", "sent")):
+            with self.subTest(case=case):
+                puck, body, flag = np.zeros((n, 6)), np.zeros((n, 10, 13)), np.zeros((n, 10, 7))
+                roles = np.array([1, 0, 0, 0, 3, 1, 0, 0, 0, 3])
+                puck[:, 2] = np.where(t < 2, 3 * t, 6 + (12 if case == "a pass" else 1) * (t - 2))      # he carries it for two seconds with 3 m/s
+                puck[:, 5] = np.where(t < 2, 3, 12 if case == "a pass" else 1)
+                me = np.where(t < 2, 3 * t - 1, 5 - 3 * (t - 2))                                        # then he turns back and it goes on without him
+                him = np.where(t < 3, 6 if case == "a man" else 30, puck[:, 2] + .5)                    # the rival has it from the third second on
+                for slot, z, look in ((0, me, 1), (5, him, -1)):
+                    body[:, slot, 1], body[:, slot, 5], body[:, slot, 9] = z, look, z + look
+                    body[:, slot, 3] = body[:, slot, 12] = np.gradient(z, t)
+                body[:, 5, 9] = np.where(t < 3, him - 1 if case != "a man" else 6.5, puck[:, 2])
+                body[t >= 3, 5, 3] = puck[t >= 3, 5]
+                body[:, 4, 1], body[:, 9, 1] = -39, 39
+                ours = lost.carries(Shift("1v1", "", 0, puck, body, flag, roles, 0), 0)
+                self.assertEqual([(r["end"], r["why"]) for r in ours], [("lost", why)])
+
     def test_only_the_others_change(self):
         import numpy as np
         from research.weak_spots import notice
