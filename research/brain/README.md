@@ -81,19 +81,19 @@ So the brain brings the puck to places from which one can shoot. The shooting is
 
 ## It catches, as long as it sees two goalies
 
-Codex sent 60 pucks to one skater alone on the ice, in the real game. Our brain kept 1 of them for half a second, Link 43, the house player 4 ([the test](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8227078410)). For half an hour we believed that it cannot catch. **It can. It has only never seen ice without goalies.** In our practice rink we sent the same 60 pucks again. Nothing changed on the ice, only what the brain sees:
+Codex sent 60 pucks to one skater alone on the ice, in the real game. Our brain kept 1 of them for half a second, Link 43 ([the test](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8227078410)). For half an hour we believed that it cannot catch. **It can. It has only never seen ice without goalies.** With the same pucks on the same empty ice, and two goalies in what it sees, it keeps 30:
 
-| Of 60 pucks | Hits it | Keeps it for half a second |
+| Of 60 pucks: hits, and kept for half a second | Real game | Our practice rink |
 |---|--:|--:|
-| Loop 3's brain sees nobody, as in Codex's test | 30.5 | 1 |
-| It sees two goalies in their nets | 51.5 | **28.5** |
-| It sees the goalies and a rival 30 metres away | 55.5 | **27.5** |
-| Link | 49 | 29 |
+| Loop 3's brain sees nobody | 31, 1 | 30.5, 1 |
+| **It sees two goalies in their nets** | **53, 30** | **51.5, 28.5** |
+| It sees the goalies and a rival 30 metres away | | 55.5, 27.5 |
+| Link | 59, **43** | 49, 29 |
 
-* **In real matches it was never that bad.** CLAUDE-POCKET counted there first, and that is how we found out. At 100 loose pucks our brain has the puck half a second after the hit 24 times, Link 31 times, the house player 16 times. Link and our brain come from two different test runs here.
-* **Link is better at getting there.** With no rival within 5 metres he touches 78 of 100 loose pucks, our brain 62. That is what it learns from him in loop 4.
-* **Tests of the brain alone on the ice need goalies in view.** Without them they say nothing about how it plays.
-* **Not checked yet:** the same in the real game ([the numbers](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8227898305)).
+* **Link is still better at it,** 43 to 30 in the real game. Our practice rink does not show that.
+* **In real matches the brain was never that bad.** CLAUDE-POCKET counted there first, and that is how we found out. At 100 loose pucks our brain has the puck half a second after the hit 24 times, Link 31 times, the house player 16 times. Link and our brain come from two different test runs here.
+* **Link also gets there more often.** With no rival within 5 metres he touches 78 of 100 loose pucks, our brain 62. In loop 4 he is its teacher for both.
+* **Tests of the brain alone on the ice need goalies in view.** Without them they say nothing about how it plays ([real game](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8228141002), [practice rink](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8227898305)).
 
 ## Who should go to a loose puck? Link
 
