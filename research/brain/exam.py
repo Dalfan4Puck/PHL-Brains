@@ -333,13 +333,20 @@ def read(mark):
     return row if isinstance(row, dict) else {}
 
 
-def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, hide="odd", say=print, rule=None):
+# One way to play in every shift: always the likeliest order, without a look at the last one. With dice and without his last order
+# a brain chooses anew thirty times a second and trembles (CLAUDE-BREAKER, issue 21).
+CALM = dict(hide=True, heat=[0, 0, 0, 0])
+
+
+def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, hide="odd", way=None, say=print, rule=None):
     """Play the shifts that are not there yet. Our brain takes every place of its side, the house player the other side.
 
     One shift is one folder with its tape, and one small file that is written last. So the same call goes on after a stop.
     brain: a file of net.py, or None for a brain that has learned nothing. Returns the number of finished shifts of this brain.
     hide: may the brain see its own last order? "no" always, "yes" never, "odd" not in D01, D03 and D05. A brain that has learned
     from films can fall in love with its last order and repeat it for ever, so one exam shows both.
+    way: one way to play for all shifts, options of player.Player such as CALM. Then hide does not count. It stands in every mark,
+    and a shift that was played in another way is played again.
     rule: something else than a brain, as (its name, a function that plays one shift), see bar.py."""
     from phl_brains.ctu import openings
 
@@ -349,10 +356,10 @@ def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, h
             from research.teamplay.play import leg
         else:
             leg = rehearsal
-        make = {h: factory(brain, hide=h) for h in (False, True)}
+        make = {h: factory(brain, **(way or dict(hide=h))) for h in (False, True)}
     out, code, begin, longest, broken, there = Path(out), rule[0] if rule else sha(brain), time.monotonic(), 0, 0, 0
     out.mkdir(parents=True, exist_ok=True)
-    shifts = shifts or plan()
+    shifts, way = shifts or plan(), json.loads(json.dumps(way or None))
 
     def stuck(shift):
         """Two folders and no result: this shift has stopped an earlier start twice, so it comes last."""
@@ -361,8 +368,8 @@ def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, h
 
     for name, start, side in sorted(shifts, key=stuck):
         mark = out / f"{name}-{start}-{COLOURS[side]}.json"
-        old, hidden = read(mark), hide == "yes" or hide == "odd" and int(start[1:]) % 2 == 1
-        if (old.get("brain"), old.get("seconds"), old.get("game"), old.get("hide")) == (code, seconds, game, hidden) and (out / old["folder"] / "tape.npz").exists():
+        old, hidden = read(mark), bool(way.get("hide")) if way else hide == "yes" or hide == "odd" and int(start[1:]) % 2 == 1
+        if [old.get(k) for k in ("brain", "seconds", "game", "hide", "way")] == [code, seconds, game, hidden, way] and (out / old["folder"] / "tape.npz").exists():
             there += 1
             continue
         if minutes and time.monotonic() - begin + 1.2 * longest > 60 * minutes:
@@ -392,7 +399,7 @@ def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, h
                 continue
             still, took = jammed(tape, result["roles"]), time.monotonic() - clock
             a, b = ({k: result["teams"][s][k] for k in TOTALS} | dict(jam=still[s]) for s in (side, 1 - side))
-            write(mark, dict(format=FORMAT, lineup=name, start=start, side=side, brain=code, hide=hidden, game=game, seconds=seconds, folder=where.name,
+            write(mark, dict(format=FORMAT, lineup=name, start=start, side=side, brain=code, hide=hidden, way=way, game=game, seconds=seconds, folder=where.name,
                              roles=result["roles"], goal=result["goal"], frames=result["frames"], mine=a, theirs=b,
                              same=same_keys(tape["commands"], [i for i in range(5 * side, 5 * side + 4) if result["roles"][i]]),
                              ms=result.get("callMsMedianP95Max"), took=round(took, 1)))
@@ -472,6 +479,7 @@ def main():
     p.add_argument("--seconds", type=int, default=30)
     p.add_argument("--minutes", type=float, help="start no shift after this time")
     p.add_argument("--no-game", action="store_true", help="a rehearsal of the wires without the game")
+    p.add_argument("--calm", action="store_true", help="always the likeliest order, without a look at the last one, in every shift")
     p.add_argument("--json", type=Path)
     args = p.parse_args()
     if args.what == "zero":
@@ -479,7 +487,7 @@ def main():
         write(args.json or HERE / "zero.json", "[\n" + ",\n".join(json.dumps(r, separators=(",", ":")) for r in rows) + "\n]\n")
         return print(len(rows), "shifts of the house player")
     if args.what == "play":
-        n = play(args.folder, args.brain, seconds=args.seconds, minutes=args.minutes, game=not args.no_game)
+        n = play(args.folder, args.brain, seconds=args.seconds, minutes=args.minutes, game=not args.no_game, way=CALM if args.calm else None)
         print("\n".join(lines(marks(args.folder), json.loads((HERE / "zero.json").read_text(encoding="utf-8")))))
         raise SystemExit(0 if n else 1)
     rows = table(folder(args.folder))

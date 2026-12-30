@@ -119,6 +119,28 @@ class ExamTest(unittest.TestCase):
         self.assertTrue(all(s[2] and s[3] for s in seen))
         self.assertTrue(teamplay.Shift is old and play.Shift is old)
 
+    def test_the_way_to_play_stands_in_every_mark_and_another_way_is_played_again(self):
+        from research.brain import exam
+        asked, shifts, quiet = [], [("4v1", "D01", 1), ("1v1", "D02", 0)], lambda *a, **k: None
+
+        def factory(brain, **options):
+            return lambda: asked.append(options) or "line"
+
+        def game(where, opening, seconds, red, blue):
+            where.mkdir()
+            np.savez(where / "tape.npz", b=np.zeros((31, 10, 19), "f"), commands=np.zeros((30, 10, 12), "f"))
+            team = {k: 0 for k in exam.TOTALS}
+            return dict(teams=[team, team], roles=opening.roles.tolist(), goal=0, frames=30)
+
+        with mock.patch("research.brain.player.factory", factory), mock.patch.object(exam, "rehearsal", game):
+            for _ in range(2):
+                exam.play(self.folder, None, shifts, game=False, say=quiet)
+            self.assertEqual(asked, [dict(hide=True), dict(hide=False)])            # D01 hidden, D02 not, and nothing twice
+            for _ in range(2):
+                exam.play(self.folder, None, shifts, game=False, say=quiet, way=exam.CALM)
+            self.assertEqual(asked[2:], [exam.CALM, exam.CALM])
+            self.assertEqual([(r["way"], r["hide"]) for r in exam.marks(self.folder)], [(exam.CALM, True)] * 2)
+
     def test_every_lone_man_of_the_bar_sits_where_link_is_put(self):
         from phl_brains.ctu import openings, skater
         from research.brain import bar, exam
