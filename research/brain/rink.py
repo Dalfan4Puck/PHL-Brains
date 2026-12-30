@@ -46,6 +46,7 @@ STEEP = (48, 52, 55, 57, 59, 61, 65, 69, 73, 75, 79, 90), (0, .5, 1.9, 5, 7.2, 1
 BEND = ((-90, 3, 10, 20.5, 24, 28, 30, 32, 34, 36, 38, 50, 90), (-90, 3, 10, 19.4, 22.3, 25.4, 26.9, 28.3, 29.5, 30.6, 31, 31.4, 31.4))
 #                                                                         how far the shaft points down, in degrees: aimed, and what the stick does
 ROUNDS, SMALL = 8, 1e-9                                                 # rounds of blows
+ARM = 1.                                                                # the lever of the rub between blade and puck, as a share of the distance to the middle of the puck. slow.py has 1, the recordings speak for .75
 MASS, FEEL = .374, .001                                                 # weight of the puck, and the smallest impulse that the game counts as a touch
 FOLLOW = .75, 10.                                                       # the wrists follow an aim by this share in a step, and by so many degrees at the most
 BOXES = ((((0, .53, .10), (.51, .45, .25)), ((0, 1.16, .14), (.33, .45, .23)), ((0, .53, .10), (.51, .45, .25)), ((0, 1.16, .14), (.33, .45, .23))),

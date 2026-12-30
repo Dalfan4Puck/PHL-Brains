@@ -42,7 +42,7 @@ def header(rink):
     names |= {f"P_W{i}": v for i, v in enumerate(rink.spring)} | {f"P_LEAN{i}": v for i, v in enumerate(laws.LEAN)}
     names |= dict(P_WIDE=laws.BOARDS[0], P_LONG=laws.BOARDS[1], P_CORNER=laws.BOARDS[2], P_TURN=laws.TURN, P_BACK=laws.BACK, P_FAST0=laws.FAST[0], P_FAST1=laws.FAST[1],
                   P_NET=laws.NET, P_DEEP=laws.DEEP, P_POST=laws.POST, P_BAR=laws.BAR, P_PIPE=laws.PIPE, P_NARROW0=laws.NARROW[0], P_NARROW1=laws.NARROW[1],
-                  P_SLOPE0=math.sin(math.radians(laws.SLOPE)), P_SLOPE1=math.cos(math.radians(laws.SLOPE)), P_PAST=laws.PAST, P_HELD=laws.HELD, P_ROUND=laws.ROUND, P_FLAT=laws.FLAT, P_CHEST=laws.CHEST, P_NEARER=laws.NEARER, P_SHARE=laws.SHARE,
+                  P_SLOPE0=math.sin(math.radians(laws.SLOPE)), P_SLOPE1=math.cos(math.radians(laws.SLOPE)), C_ARM=laws.ARM, P_PAST=laws.PAST, P_HELD=laws.HELD, P_ROUND=laws.ROUND, P_FLAT=laws.FLAT, P_CHEST=laws.CHEST, P_NEARER=laws.NEARER, P_SHARE=laws.SHARE,
                   P_CAGE0=laws.CAGE[0], P_CAGE1=laws.CAGE[1], P_CAGE2=laws.CAGE[2], P_OFF=laws.OFF, P_AHEAD=laws.AHEAD, P_TOP=laws.TOP, P_LENGTH=laws.LENGTH,
                   P_LOW0=laws.LOW[0], P_LOW1=laws.LOW[1], P_HIGH0=laws.HIGH[0], P_HIGH1=laws.HIGH[1], P_FLOOR=laws.FLOOR, P_HEART=laws.HEART, P_MASS=laws.MASS,
                   P_FOLLOW=laws.FOLLOW[0], P_MOST=laws.FOLLOW[1], P_RAD=math.pi / 180, P_COS=rink.tilt[0], P_SIN=rink.tilt[1], P_AT=rink.knots.tolist(), P_BY=rink.bends.tolist(),

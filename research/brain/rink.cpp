@@ -354,14 +354,15 @@ FN void blows(Touch *t, int n, V x, V &v, real &w) {
                 c.stiff = 1 / dot(c.N, c.AN);
             }
             real now = hi(0, c.load - close * c.stiff), add = now - c.load;
-            r = r + c.AN * add;
+            const real turned = w + dot(c.J, c.N) * add / I;
+            r = r + c.AN * add - c.J * ((1 - C_ARM) * turned);          // the rub works with a shorter lever
             r = r - c.N * dot(r, c.N);                                  // then the part along the face, up to MU times the push
             V a = r * (1 / hi(size(r), R(1e-9)));
-            real spin = dot(c.J, a);
+            real spin = C_ARM * dot(c.J, a);
             V want = c.rub - r * (1 / hi(1, dot(a, a) + spin * spin / I + dot(a, loses(c, a))));
             want = want * lo(1, C_MU * now / hi(size(want), R(1e-9)));
-            V blow = c.N * add + want - c.rub;
-            v = v + blow; w += dot(c.J, blow) / I; c.own = c.own + loses(c, blow);
+            V rub = want - c.rub, blow = c.N * add + rub;
+            v = v + blow; w = turned + C_ARM * dot(c.J, rub) / I; c.own = c.own + loses(c, blow);
             c.load = now; c.rub = want;
         }
         real more = hi(0, press - v.y - floor) - press;
