@@ -68,7 +68,8 @@ from zipfile import ZipFile
 
 import numpy as np
 
-FORMAT, MADE = 1, 4                                     # the layout that the loader reads, and the version of the builder
+FORMAT, MADE = 1, 3                                     # the layout that the loader reads, and the version of the builder. A new
+                                                        # number makes every machine build all lessons again. Only if files change
 FOLDER, TRIAL, PACKS, TAPES = Path("local/lessons"), Path("local/lessons-smoke"), Path("local/replays"), Path("local")
 PEOPLE = tuple(f"G{i:03d}" for i in range(1, 113))      # G113 to G120 stay closed, pack 13 is for checks, 14 and 15 are never opened
 CHECK = (*(f"G{i:03d}" for i in range(85, 90)), "E08")   # never in "train"
@@ -88,7 +89,7 @@ END = 3                                                 # ticks cut from the end
 
 # How much more often such a moment is shown. They add up: a shot from a rush near the net counts 1 + 3 + 3 + 2.
 RARE = dict(near=1, fight=1, net=2, lost=2, shot=3, passing=3, rush=3, goal=3)
-NEEDED = "puck", "body", "keys", "order", "aim", "owner", "tick", "start", "hand", "roles", "who", "goal", "shots", "passes", "marks"
+NEEDED = "puck", "body", "keys", "order", "aim", "owner", "tick", "start", "hand", "roles", "who", "goal", "shots", "passes"
 # What one unit of the 16 bit numbers is worth: metres, metres a second, or parts of one.
 PUCK = np.array([.001, .001, .002, .002, .002, .002], "f4")
 BODY = np.array([.001, .002, .001, .001, *[1 / 32000] * 3, .001, .001, .002, .0025, .0025, .0025], "f4")
@@ -166,9 +167,8 @@ def angles(body, flag, hand, start):
 
 
 def happened(puck, body, fallen, roles):
-    """Who controls the puck at each tick of a stretch, the passes that arrived, the hard shots at a net, and the marks of passes.py."""
+    """Who controls the puck at each tick of a stretch, the passes that arrived and the hard shots at a net."""
     from phl_brains.ctu import tracking
-    from research.brain import passes as rule
     roles, t = np.asarray(roles), np.arange(len(puck))
     skater = (roles == 1) | (roles == 2)
     gap = np.linalg.norm(body[:, :, 7:10] - puck[:, None, :3], axis=-1)
@@ -179,8 +179,16 @@ def happened(puck, body, fallen, roles):
     spells, owner = tracking.spells(np.where(clear, near, -1), gap)
     passes = [(a[1] - 1, a[2], b[0], b[2]) for a, b in zip(spells, spells[1:]) if tracking.pass_between(a, b, puck, gap)]
     pace = np.linalg.norm(body[:, :, 2:4], axis=-1)
-    marks = rule.marks(rule.Clip(puck, body, roles, fallen), overlooked=False)[:, SKATERS]
-    return owner, passes, [(s["frame"], s["actor"], s["target"]) for s in tracking.shots(puck, gap, pace, skater)], marks
+    return owner, passes, [(s["frame"], s["actor"], s["target"]) for s in tracking.shots(puck, gap, pace, skater)]
+
+
+def marks(one):
+    """The marks of passes.py for each skater at each tick of a file: T, 8. They are worked out at every start, a third of a second for
+    a game, and stand in no file. So a better rule there does not make anybody build the lessons again."""
+    from research.brain import passes
+    puck, body, fallen = one["puck"] * PUCK, one["body"] * BODY, unpack(torch.from_numpy(one["keys"]))[..., 3].numpy()
+    return np.concatenate([passes.marks(passes.Clip(puck[a:b], body[a:b], roles, fallen[a:b]), overlooked=False)[:, SKATERS]
+                           for a, b, roles in zip(one["start"], one["start"][1:], one["roles"])]).astype("i1")
 
 
 def lesson(name, stretches, **info):
@@ -191,7 +199,7 @@ def lesson(name, stretches, **info):
     return dict(
         puck=whole(rows["puck"], PUCK), body=whole(rows["body"], BODY), keys=pack(rows["flag"]),
         order=pack(rows["order"][:, seat]) | rows["sure"][:, seat].astype("i2") << 12, aim=whole(rows["aim"][:, seat], ANGLE), tick=rows["tick"].astype("i4"),
-        start=start, owner=np.concatenate([e[0] for e in events]).astype("i1"), marks=np.concatenate([e[3] for e in events]).astype("i1"),
+        start=start, owner=np.concatenate([e[0] for e in events]).astype("i1"),
         passes=np.array([(a + i, j, b + i, k) for i, e in zip(start, events) for a, j, b, k in e[1]], "i4").reshape(-1, 4),
         shots=np.array([(a + i, j, on) for i, e in zip(start, events) for a, j, on in e[2]], "i4").reshape(-1, 3),
         **{k: np.array([s[k] for s in stretches], "i1") for k in ("hand", "roles", "who", "goal")},
@@ -493,15 +501,17 @@ class Corpus:
         N, rows = int(first[-1]), {}
         for j, n in enumerate(names):
             with np.load(folder / f"{n}.npz", allow_pickle=False) as z:
-                for k in ("puck", "body", "keys", "order", "aim", "owner", "marks"):
-                    a = torch.from_numpy(z[k])
-                    if k not in rows:
-                        rows[k] = torch.empty((N, *a.shape[1:]), dtype=a.dtype, device=self.device)
-                    rows[k][first[j]:first[j + 1]] = a.to(self.device)
-                for k in ("hand", "roles", "who", "goal"):
-                    rows.setdefault(k, []).append(z[k])
-                for k in ("shots", "passes"):           # their ticks count from the start of all lessons
-                    rows.setdefault(k, []).append(z[k] + first[j] * np.array([1, 0, k == "passes", 0])[:z[k].shape[1]])
+                one = {k: z[k] for k in NEEDED}
+            one["marks"] = marks(one)
+            for k in ("puck", "body", "keys", "order", "aim", "owner", "marks"):
+                a = torch.from_numpy(one[k])
+                if k not in rows:
+                    rows[k] = torch.empty((N, *a.shape[1:]), dtype=a.dtype, device=self.device)
+                rows[k][first[j]:first[j + 1]] = a.to(self.device)
+            for k in ("hand", "roles", "who", "goal"):
+                rows.setdefault(k, []).append(one[k])
+            for k in ("shots", "passes"):               # their ticks count from the start of all lessons
+                rows.setdefault(k, []).append(one[k] + first[j] * np.array([1, 0, k == "passes", 0])[:one[k].shape[1]])
         self.puck, self.body, self.keys, self.order, self.aim = (rows[k] for k in ("puck", "body", "keys", "order", "aim"))
         put = lambda a, kind=None: torch.as_tensor(np.asarray(a), dtype=kind, device=self.device)
         self.hand, self.roles, self.who, self.goal = (put(np.concatenate(rows[k]), torch.long) for k in ("hand", "roles", "who", "goal"))

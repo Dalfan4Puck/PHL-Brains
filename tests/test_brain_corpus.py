@@ -292,6 +292,8 @@ class CorpusTests(unittest.TestCase):
             for name in ("E01", "E02"):
                 shutil.copy(Path(self.box.name) / "G001.npz", box / f"{name}.npz")
             self.assertEqual((corpus.Corpus(box).names, corpus.Corpus(box, games="check").names), (["E01"], ["E02"]))
+            with np.load(box / "E01.npz", allow_pickle=False) as z:
+                self.assertEqual(set(z.files), {*corpus.NEEDED, "info"}, "a new array would make every machine build all lessons again")
             self.assertIn("SUMMARY lessons: no check game is there", said.words())
             for k in range(3, 32):
                 shutil.copy(box / "E01.npz", box / f"G0{k:02d}.npz")
