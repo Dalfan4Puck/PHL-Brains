@@ -6,13 +6,16 @@ import shutil
 import tempfile
 import unittest
 from dataclasses import fields
+from hashlib import sha256
 from pathlib import Path
 from unittest import mock
+from zipfile import BadZipFile
+import io
 
 try:
     import numpy as np
     import torch
-    from research.brain import corpus
+    from research.brain import corpus, passes
     from research.replays import Game
 except ImportError:
     torch = None
@@ -70,7 +73,7 @@ class CorpusTests(unittest.TestCase):
         cls.game, cls.aim = made_up(np.random.default_rng(1))
         cls.box = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.box.cleanup)
-        with mock.patch("research.replays.load", lambda name, folder: cls.game), mock.patch.object(corpus, "wrists", lambda: None):
+        with mock.patch("research.replays.load", lambda name, folder: cls.game), mock.patch.object(corpus, "wrists", lambda: (None, "stand-in")):
             for name in ("G001", "G085"):
                 corpus.save(Path(cls.box.name) / f"{name}.npz", corpus.person(name, "elite", None))
         cls.lessons = corpus.Corpus(cls.box.name, seed=3, small=0)
@@ -115,14 +118,13 @@ class CorpusTests(unittest.TestCase):
     def test_better_angles_take_over(self):
         """With wrists.py its angles and its doubts go into the lessons, and older files are made again."""
         class Part:
-            __file__ = __file__
             infer = staticmethod(lambda body, flag, hand, roles, start: (np.full((*body.shape[:2], 2), 12.34), body[..., 6] > .5, None))
         with tempfile.TemporaryDirectory() as box, mock.patch("research.replays.load", lambda name, folder: self.game):
             path = Path(box) / "G001.npz"
-            with mock.patch.object(corpus, "wrists", lambda: None):
+            with mock.patch.object(corpus, "wrists", lambda: (None, "stand-in")):
                 corpus.save(path, corpus.person("G001", "elite", None))
                 self.assertTrue(corpus.done(path))
-            with mock.patch.object(corpus, "wrists", lambda: Part):
+            with mock.patch.object(corpus, "wrists", lambda: (Part, "new")):
                 self.assertFalse(corpus.done(path))
                 corpus.save(path, corpus.person("G001", "elite", None))
                 self.assertTrue(corpus.done(path))
@@ -174,6 +176,9 @@ class CorpusTests(unittest.TestCase):
         self.assertEqual(b.passer[:, 0].tolist(), [0, 0, -1, -1, -1])
         self.assertEqual(b.receiver[:, 0].tolist(), [1, 1, -1, -1, -1])
         self.assertTrue(torch.allclose(b.pass_in[:2], (leaves - t[:2]) / 30, atol=.04) and (b.pass_in[2:] == 99).all())
+        g = rehearsed()
+        want = passes.marks(passes.Clip(g.puck, g.body, np.array([1, 1, 2, 2, 3] * 2), g.flag[..., 3]), overlooked=False)[t][..., corpus.SKATERS]
+        self.assertTrue(np.array_equal(b.marks.flatten(2), want) and set(np.unique(want)) == {0, 1, 2})
         self.assertTrue((b.shot[:, 0] == 1).all() and torch.allclose(b.shot_in, (shoots - t) / 30, atol=.04))
 
     def test_small_line_ups(self):
@@ -182,7 +187,7 @@ class CorpusTests(unittest.TestCase):
             corpus.save(Path(box) / "G002.npz", corpus.person("G002", "ranked", None))
             lessons = corpus.Corpus(box)
         at, s, one, no = torch.tensor([3, 65]), torch.zeros(2, dtype=torch.long), torch.ones(2), torch.zeros(2, dtype=torch.bool)
-        gone = lessons.idle(at, s, 6)
+        gone = lessons.idle(at, 6)
         self.assertEqual([torch.nonzero(g).flatten().tolist() for g in gone], [[], [2, 3, 7, 8]])
         full, cut = lessons.window(at, s, one, 6, no), lessons.window(at, s, one, 6, no, gone)
         self.assertEqual((full.cut.tolist(), cut.cut.tolist()), ([False, False], [False, True]))
@@ -199,7 +204,7 @@ class CorpusTests(unittest.TestCase):
         self.assertEqual((blind.shot[1, 0].item(), blind.held[1, 0].item()), (-2, -2))
 
     def test_small_only_cuts(self):
-        """The same windows with and without small line-ups. Whole ones are the same bit for bit. Only "train" cuts by itself."""
+        """Whole windows are bit for bit the same with and without small line-ups. Only "train" cuts by itself."""
         with tempfile.TemporaryDirectory() as box, mock.patch("research.replays.load", lambda name, folder: rehearsed()):
             for name in ("G002", "G085"):
                 corpus.save(Path(box) / f"{name}.npz", corpus.person(name, "ranked", None))
@@ -211,7 +216,26 @@ class CorpusTests(unittest.TestCase):
             for f in fields(a):
                 if f.name != "cut":
                     self.assertTrue(torch.equal(getattr(a, f.name)[~b.cut], getattr(b, f.name)[~b.cut]), f.name)
-            self.assertTrue(torch.equal(a.puck, b.puck) and torch.equal(a.weight, b.weight))
+            self.assertTrue((b.weight > 0).all() and (b.roles[b.cut] == 0).any(-1).all())
+
+    def test_line_ups_come_equally_often(self):
+        """Who stays is found by a fast way: a plain count says the same. All line-ups that exist have the same chance."""
+        lessons, T = corpus.Corpus(self.box.name), 8
+        stay, total, fair = lessons.cuts(T)
+        can, crews = 0, {}
+        for a, z in zip(lessons.start.tolist(), lessons.stop.tolist()):
+            for t in range(a, z):
+                men = int(np.bitwise_or.reduce(lessons.play[t:min(t + T + 30, z)].numpy()))
+                self.assertEqual(men, stay[t])
+                chance = (total[t] - (total[t - 1] if t else 0)).item()
+                self.assertEqual(chance > 0, a + corpus.LAG <= t <= z - T and 0 < men < 255 and men == lessons.play[t])
+                crew = tuple(sorted((bin(men & 15).count("1"), bin(men >> 4).count("1"))))
+                crews[crew if crew[0] else 0] = crews.get(crew if crew[0] else 0, 0) + chance
+                can += chance > 0
+        there = [v for v in crews.values() if v]
+        self.assertEqual(can, fair)
+        self.assertGreaterEqual(len(there), 2, crews)
+        np.testing.assert_allclose(there, 1)
 
     def test_cut_is_like_a_real_shift(self):
         """A cut window is, bit for bit, a shift in which these seats were empty from the start: state, orders, masks and what is seen."""
@@ -271,6 +295,8 @@ class CorpusTests(unittest.TestCase):
             for name in ("E01", "E02"):
                 shutil.copy(Path(self.box.name) / "G001.npz", box / f"{name}.npz")
             self.assertEqual((corpus.Corpus(box).names, corpus.Corpus(box, games="check").names), (["E01"], ["E02"]))
+            with np.load(box / "E01.npz", allow_pickle=False) as z:
+                self.assertEqual(set(z.files), {*corpus.NEEDED, "info"}, "a new array would make every machine build all lessons again")
             self.assertIn("SUMMARY lessons: no check game is there", said.words())
             for k in range(3, 32):
                 shutil.copy(box / "E01.npz", box / f"G0{k:02d}.npz")
@@ -359,6 +385,61 @@ class CorpusTests(unittest.TestCase):
         real = np.array([orders[a + t][list(corpus.SKATERS), :8] for _, a, t in at])
         self.assertLess(np.abs(w.controls[:, 0].flatten(1, 2).numpy() - real).max(), .0051)
         self.assertEqual({corpus.WHO[k] for k in w.who.flatten().tolist()}, {"house"})
+
+    def test_one_broken_game_does_not_cost_the_others(self):
+        from phl_brains.challenge import archive
+        facts = corpus.sample("E01", "train")
+
+        def person(name, tier, packs):
+            if name == "G082":
+                raise BadZipFile("a power cut")
+            return facts
+        with tempfile.TemporaryDirectory() as box, mock.patch.object(corpus, "person", person), mock.patch.object(corpus, "series", dict), \
+                mock.patch.object(archive, "fetch", lambda *a: None), mock.patch("builtins.print"):
+            _, missing = corpus.build(box, only=["G081", "G082", "G083"])
+            self.assertEqual((missing, sorted(p.name for p in Path(box).iterdir())), (["G082"], ["G081.npz", "G083.npz"]))
+
+    def test_a_damaged_small_copy_is_made_again(self):
+        from research import replays
+        n = 40
+        raw = dict(ice=np.ones((n, 6), "i4"), skaters=np.arange(n * 10 * 25, dtype="i4").reshape(n, 10, 25), shift=np.zeros(n, "i4"), offset=np.arange(n), period=np.ones(n, "i4"),
+                   start=np.array([0, n]), hand=np.ones((1, 10), "i4"), last=np.array([True]), build="B1")
+        with tempfile.TemporaryDirectory() as box, mock.patch.object(replays, "ARRAYS", Path(box)), mock.patch.object(replays, "read", lambda *a: dict(raw)) as _:
+            first = replays.load("G001")
+            for damage in b"", b"PK half a file", (Path(box) / "G001.npz").read_bytes()[:700]:
+                (Path(box) / "G001.npz").write_bytes(damage)
+                self.assertTrue(np.array_equal(replays.load("G001").flag, first.flag))
+                self.assertTrue(np.array_equal(replays.load("G001").flag, first.flag))       # the new copy
+            self.assertEqual(len(list(Path(box).iterdir())), 1)
+
+    def test_a_download_that_broke_off_is_fetched_again(self):
+        from examples import rink
+        from examples.craft import shifts
+        from examples.drive import duels
+        body = b"twelve shifts"
+        n, h = len(body), sha256(body).hexdigest()
+        ways = (lambda d, on=True: duels.verified(d / "stock", "x.zip", on, assets={"x.zip": (n, h)}, base=""), lambda d, on=True: shifts.verified(d / "craft", "x", ".zip", on),
+                lambda d, on=True: rink.verified("x", d / "rink", on))
+        with mock.patch.object(duels, "urlopen", lambda *a, **k: io.BytesIO(body)), mock.patch.object(shifts, "urlopen", lambda *a, **k: io.BytesIO(body)), \
+                mock.patch.dict(shifts.PACKS, {"x": (n, h, n, h)}), mock.patch.object(rink, "spec", lambda name: (n, h, None)), mock.patch.object(rink, "download", lambda *a: body):
+            for get in ways:
+                with tempfile.TemporaryDirectory() as box, mock.patch.object(corpus.time, "sleep"), mock.patch.object(corpus, "bots", lambda name, folder, how: how(folder)), \
+                        mock.patch("builtins.print"):
+                    self.assertEqual(corpus.stubborn("x", lambda: corpus.published("x", Path(box), get)), body)          # nothing there
+                    file, = Path(box).glob("*/*")                                                                         # and no .part left
+                    file.write_bytes(body[:5])
+                    self.assertEqual(corpus.stubborn("x", lambda: corpus.published("x", Path(box), get)), body)
+                    self.assertEqual(sorted((p.name, p.read_bytes()) for p in file.parent.iterdir()), [("x.zip", body), ("x.zip.bad", body[:5])])
+                    self.assertEqual(get(Path(box), False), body)
+
+    def test_table(self):
+        """The table for the page: every kind of line-up has its row, and the shares of the drawn windows add up."""
+        rows = [[c.strip() for c in r.split("|")[1:-1]] for r in corpus.table(self.box.name, 8).splitlines()[2:16]]
+        self.assertEqual([len(r) for r in rows], [7] * 14)
+        self.assertEqual(rows[0][0], "4v4")
+        for column in (5, 6):
+            self.assertAlmostEqual(sum(float(r[column]) for r in rows), 100, delta=.7)
+        self.assertGreater(sum(float(r[5]) for r in rows[1:]), sum(float(r[6]) for r in rows[1:]), "the cut brings small line-ups")
 
     def test_smoke(self):
         """The command alone: lessons from the clips in the checkout, in their own folder, in the same shapes, with a part for checks."""

@@ -233,14 +233,23 @@ def deck(a):
     return pick
 
 
-def watch(minutes=15):
-    """Ends this process when nothing has happened for so long, then the first process starts it anew. Returns the function to call when something happened."""
-    last_ = [time.time()]
+def watch(a, minutes=15):
+    """Ends this process when nothing has happened for so long, or when the first process is gone, which writes clock.json all the time.
+    Then the line that is typed next starts it anew. Returns the function to call when something happened."""
+    last_, clock = [time.time()], a.folder / "clock.json"
 
     def look():
-        while time.time() - last_[0] < 60 * minutes:
+        why = ""
+        while not why:
             time.sleep(10)
-        print(f"SUMMARY NOTHING HAPPENED FOR {minutes} MINUTES, so this process ends itself", flush=True)
+            if time.time() - last_[0] > 60 * minutes:
+                why = f"NOTHING HAPPENED FOR {minutes} MINUTES"
+            try:
+                if clock.exists() and time.time() - clock.stat().st_mtime > 300:
+                    why = "THE FIRST PROCESS IS GONE"
+            except OSError:
+                pass
+        print(f"SUMMARY {why}, so this process ends itself", flush=True)
         if os.name == "nt":                     # with the game that it has started
             subprocess.run(["taskkill", "/F", "/T", "/PID", str(os.getpid())], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os._exit(3)
@@ -259,7 +268,7 @@ def player(a):
     cli.numerics()
     ways = 2 if a.deeds else 1
     size, start, longest, broken, k = ways * len(CYCLE), deck(a), 0, [], a.turn
-    room, alive = a.folder / f"play-{a.turn}", watch()
+    room, alive = a.folder / f"play-{a.turn}", watch(a)
     with nullcontext() if a.pond else house.listening():
         if a.pond:
             leg = pond_leg
@@ -596,6 +605,7 @@ def teacher(a):
     out, begin, first = a.folder / "brain", time.time(), a.tonight / "brain"
     out.mkdir(exist_ok=True)
     settings, state = lambda p: dict(net.load(p).config), lambda p: torch.load(p, map_location="cpu", weights_only=True)["now"]
+    came = False                                # with a brain of the first run, that plays at once
     if not whole(out / "state.pt", state):      # the first start: what the first run left. After a broken state: the best one
         (out / "state.pt").unlink(missing_ok=True)
         if whole(out / "best.pt", state):
@@ -604,6 +614,7 @@ def teacher(a):
             for name, look in (("brain.npz", settings), ("state.pt", state)):
                 if whole(first / name, look):
                     copy(first / name, out / name)
+                    came = True
     size = whole(out / "brain.npz", settings) or whole(a.folder / "newest.npz", settings)
     weights = None if (out / "state.pt").exists() or not size else next(q for q in (whole(out / "brain.npz", net.load), whole(a.folder / "newest.npz", net.load)) if q).state_dict()
     s = School(a.lessons_shown, out, 1e9, a.memory_gb, a.device or None, windows=a.windows, length=a.length, rate=a.rate, seed=a.seed, size=size or a.size or None,
@@ -624,7 +635,8 @@ def teacher(a):
     if not s.cuda and not a.smoke:              # a card checks more moments than this
         s.quiz = [s.exam.batch(8, a.length) for _ in range(6)]
     s.now = dict(lessons={}, fresh=[], shelf={}, began=s.now["spent"], goal=a.rate) | s.now
-    s.goal, base, ready = s.now["goal"], s.now["spent"], s.now["spent"] >= 60 * a.first
+    s.goal, base = s.now["goal"], s.now["spent"]
+    ready = bool(came or weights or s.now.get("named")) or base >= 60 * a.first
     s.shelf = Shelf(dict(advice=[a.tonight / "answers", a.folder / "advice"], comments=[a.folder / "comments"]), s.device, s.now["shelf"], a.seed + s.now["step"], a.pond or a.smoke)
     say(f"The brain has learned {s.now['step']} steps. " + ("It can play" if ready else f"It learns {a.first - base / 60:.0f} min before it plays"))
     s.news()
@@ -633,7 +645,7 @@ def teacher(a):
         s.publish()
     elif holds:
         s.now["windows"] = s.now["fit"] = holds
-    kept, mark, alive, idle = time.time(), (time.time(), s.now["read"]), watch(), 0
+    kept, mark, alive, idle = time.time(), (time.time(), s.now["read"]), watch(a), 0
     while True:
         end = time.time() >= a.until or (a.folder / "stop").exists()
         try:
@@ -642,7 +654,7 @@ def teacher(a):
                 idle += 2
                 s.news()
             elif not end:
-                s.pace(a.until - time.time(), None if ready else s.now["spent"] / (60 * a.first))
+                s.pace(a.until - time.time(), s.now["spent"] / (60 * a.first) if s.now["spent"] < 60 * a.first else None)
                 s.step()
         except FloatingPointError as e:
             s.back(str(e))
@@ -805,8 +817,11 @@ def pack(a):
     left = 0
     with zipfile.ZipFile(tonight.part(target), "w", zipfile.ZIP_DEFLATED) as z:
         for p in texts:
-            if p.exists():
-                z.writestr(p.relative_to(a.folder).as_posix(), tonight.clean(p.read_text(encoding="utf-8", errors="replace"), names))
+            raw = p.read_text(encoding="utf-8", errors="replace") if p.exists() else None
+            if raw and p.suffix == ".json":
+                raw = json.dumps(tonight.scrub(json.loads(raw), names), indent=1)       # in a finished JSON text each stroke of a path stands twice
+            if raw:
+                z.writestr(p.relative_to(a.folder).as_posix(), tonight.clean(raw, names))
         for p in [*(p for p in exams if p.suffix == ".json"), *big, *(p for p in exams if p.name == "tape.npz"), *sorted((a.folder / "advice").glob("*.npz"))[:-27:-1]]:
             if tonight.part(target).stat().st_size + p.stat().st_size > tonight.SIZE:
                 left += 1
@@ -891,7 +906,10 @@ def together(a):
             if over():
                 return
             born = time.time()
-            wrong = tonight.run(a, name, argv(), (end - born) / 60 + 6)
+            try:
+                wrong = tonight.run(a, name, argv(), (end - born) / 60 + 6)
+            except tonight.Halt as e:           # an old one of the same name still lives
+                wrong = str(e)
             if not wrong or not a.smoke and time.time() > end - 30:
                 return
             tries = 1 if time.time() - born > 600 else tries + 1
@@ -942,6 +960,7 @@ def together(a):
         if left > 0:
             say(f"Until {time.strftime('%H:%M', time.localtime(end))} the brain plays and learns, {a.of} games side by side ({many} processors, {room:.0f} GB of memory free), then its exam. "
                 f"{spent:.0f} min are done already")
+            write(clock, dict(minutes=spent))
             for t in (learner, Thread(target=helpers, daemon=True), *players):
                 t.start()
         while any(t.is_alive() for t in (learner, *players)) and time.time() < end + 400:

@@ -3,7 +3,7 @@
     python -m research.brain.tonight                      # Windows, the game as in SANDBOX.md, a CUDA card. About three hours
     python -m research.brain.tonight --smoke              # everything in small, also without a card and without the game. Two minutes
 
-Eight parts, one after another. Each leaves one small file in local/tonight, and a part whose file says "done" is skipped.
+Eight parts, one after another. Each leaves one small file in local/tonight, and a part whose file says "done" is skipped. A small run has a folder of its own.
 So after a stop, type the same line again. A part that fails is reported, and the later ones still run if they can.
 At the end there are SUMMARY.md and three files to send back: tonight-1-brain.npz, the brain alone, so that somebody can foretell
 its shifts before anybody looks at them, tonight-1.zip with everything we need, less than 100 MB, and tonight-1-tapes.zip with the
@@ -131,7 +131,7 @@ def run(a, name, argv, minutes):
         except BaseException:
             stop(p)
             raise
-    return f"exit code {p.returncode}: " + " | ".join(tail(log, 3))[-600:] if p.returncode else ""
+    return f"exit code {p.returncode}: " + clean(" | ".join(tail(log, 3)), secrets())[-600:] if p.returncode else ""        # a path that was cut is not found any more
 
 
 def me(a, part):
@@ -180,8 +180,19 @@ def check(a):
     if lonely(a):
         raise Halt("NOTHING WAS STARTED. github.com cannot be reached from this window, and the lessons need 1.3 GB of public recordings from there. "
                    "Allow this command to use the network, or name a folder that has the packs with --packs")
-    trouble.append(run(a, "1-smoke", ["research.brain.learn", "--smoke", "--out", f"{a.shown}/smoke", "--memory-gb", a.memory_gb], LIMIT["check"]))
-    return dict(state="failed" if any(trouble) else "done", trouble=trouble, **found)
+    for _ in range(2):                          # a card that is busy for a moment gets a second chance
+        trouble.append(run(a, "1-smoke", ["research.brain.learn", "--smoke", "--out", f"{a.shown}/smoke", "--memory-gb", a.memory_gb, *on_the_card(found)], LIMIT["check"]))
+        if not trouble[-1]:
+            break
+    if trouble[-1] and "card" in found and not a.smoke:
+        raise Halt(f"NOTHING WAS STARTED. Three steps of learning do not work on {found['card']}, tried twice. The end of {a.shown}/logs/1-smoke.txt: "
+                   + clean(" | ".join(tail(a.folder / "logs" / "1-smoke.txt", 8)), secrets())[-900:])
+    return dict(state="failed" if trouble[-1] or trouble[0] else "done", trouble=trouble[:1] + trouble[-1:], **found)
+
+
+def on_the_card(found):
+    """Where there is a card, all learning is done there or not at all: a brain that has learned on the processor would look like a result."""
+    return ["--device", "cuda"] if "card" in found else []
 
 
 def hook(a):
@@ -232,14 +243,12 @@ def learn(a):
         return dict(state="failed", trouble=[wrong, f"only {count['games']} finished games of people, that is too few to learn from"])
     trouble = []
     argv = ["research.brain.learn", "--lessons", a.lessons_shown, "--out", f"{a.shown}/brain", "--minutes", a.minutes, "--memory-gb", a.memory_gb]
-    argv += ["--windows", 2] if a.smoke else []
-    for k in range(3):
-        if k == 2 and not newest(a):            # the card does not want to. A weak brain is better than none
-            argv += ["--device", "cpu", "--minutes", min(a.minutes, 15)]
+    argv += (["--windows", 2] if a.smoke else []) + on_the_card(a.found)
+    for _ in range(3):
         trouble.append(run(a, "5-learn", argv, a.minutes + LIMIT["learn"]))
-        if "limit" in trouble[-1] and newest(a):
-            break                               # it hangs, but it has saved something
         said = tail(a.folder / "logs" / "5-learn.txt", 8, "SUMMARY")
+        if trouble[-1].startswith("stopped at its limit") and newest(a):
+            break                               # it hangs, but it has saved something
         early = [s for s in said if "ended early" in s]
         if not trouble[-1] and not early:
             break
@@ -256,12 +265,13 @@ def exam(a):
     for _ in range(5):
         trouble.append(run(a, "6-exam", me(a, "exam"), LIMIT["exam"]))
         n = len(list((a.folder / "exam").glob("*-D*-*.json")))
-        if not trouble[-1] or "limit" in trouble[-1] or n <= last:
+        if not trouble[-1] or trouble[-1].startswith("stopped at its limit") or n <= last:
             break
         last = n
     found = read(a.folder / "found-exam.json")
-    played, of = found.get("played", 0), found.get("of", 1)
-    return dict(state="done" if played == of else "partly" if played else "failed", trouble=trouble, **found)
+    of = found.get("of", 1)                     # a part that was ended from outside has not counted its shifts itself
+    played = min(of, sum(read(m).get("brain") == found.get("brain") for m in (a.folder / "exam").glob("*-D*-*.json")))
+    return dict(found, state="done" if played == of else "partly" if played else "failed", trouble=trouble, played=played)
 
 
 def answers(a):
@@ -415,8 +425,8 @@ def secrets():
 
 
 # Any other folder of a Windows machine, with one or two strokes between the names, also with blanks in them
-WORD = r"""[^\s\\/"'<>|:*?]+"""
-PLACE = re.compile(rf"(?<![A-Za-z0-9])[A-Za-z]:(?:\\\\|[\\/])(?:{WORD}(?: {WORD})*(?:\\\\|[\\/]))*(?:{WORD})?")
+WORD = r"""(?:[^\s\\/"'<>|:*?]|(?<=\w)'(?=\w))+"""
+PLACE = re.compile(rf"(?<=\")[A-Za-z]:(?:\\+|/)[^\"\n]*|(?<=')[A-Za-z]:(?:\\+|/)[^'\n]*|(?<![A-Za-z0-9])[A-Za-z]:(?:\\+|/)(?:{WORD}(?: {WORD})*(?:\\+|/))*(?:{WORD})?")
 
 
 def clean(text, names):
@@ -424,6 +434,15 @@ def clean(text, names):
     for old, new in names:
         text = re.sub(rf"(?<![A-Za-z0-9]){re.escape(old)}(?![A-Za-z0-9])", new, text, flags=re.IGNORECASE)
     return PLACE.sub("PLACE", text)
+
+
+def scrub(data, names):
+    """clean() for every text in a result, before it is written: in a finished JSON file each stroke of a path stands twice."""
+    if isinstance(data, dict):
+        return {scrub(k, names): scrub(v, names) for k, v in data.items()}
+    if isinstance(data, (list, tuple)):
+        return [scrub(v, names) for v in data]
+    return clean(data, names) if isinstance(data, str) else data
 
 
 def small(path):
@@ -504,7 +523,10 @@ def summary(a, names):
 
     def head():
         c = parts["check"]
-        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=20).stdout.strip()[:10]
+        try:
+            commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=20).stdout.strip()[:10]
+        except (OSError, subprocess.SubprocessError):
+            commit = ""                         # git is not in the PATH
         yield f"tonight-1, commit {commit or 'unknown'}" + (". WITHOUT THE GAME, only a rehearsal of the wires" if a.no_game else "") + (". SMALL" if a.smoke else "")
         yield ", ".join(state(name, r) for name, r in parts.items())
         yield f"Python {c.get('python')}, NumPy {c.get('numpy')}, PyTorch {c.get('torch')}, {c.get('card', 'NO CARD')} {c.get('card_gb', 0)} GB with {c.get('card_free_gb', 0)} free, game {c.get('game', 'not found')}"
@@ -532,17 +554,23 @@ def summary(a, names):
             yield from exam.lines(seen, base)[1:]
 
     def orders():
-        """Does it play better when it cannot see its own last order?"""
-        told = []
+        """Does it play better when it cannot see its own last order? The halves have other starts, so the house player of the same shifts stands in brackets."""
+        base = {(z["lineup"], z["start"], z["side"]): z for z in json.loads((exam.HERE / "zero.json").read_text(encoding="utf-8"))}
+
+        def cells(group):
+            a, b = ({k: sum(r[who][k] for r in group) for k in ("gf", "shots", "controlTicks", "jam")} for who in ("mine", "theirs"))
+            minutes = max(sum(r["frames"] for r in group) / 1800, 1e-9)
+            men = max(sum((4 if r["lineup"] == "5v5" else int(r["lineup"][2 * r["side"]])) * r["frames"] for r in group) / 1800, 1e-9)
+            return (f"{a['gf']}-{b['gf']}", f"{a['shots']}-{b['shots']}", f"{a['controlTicks'] / 100 / minutes:.1f}-{b['controlTicks'] / 100 / minutes:.1f}",
+                    f"{a['jam'] / men:.1f}")
+
         for hidden, word in (False, "sees its last order"), (True, "does not see it"):
             here = [r for r in rows if r.get("hide") == hidden]
             if here:
-                a, b = ({k: sum(r[who][k] for r in here) for k in ("gf", "shots", "controlTicks", "jam")} for who in ("mine", "theirs"))
-                minutes = sum(r["frames"] for r in here) / 1800
-                told.append(f"{word}, starts {' '.join(sorted({r['start'] for r in here}))}: {len(here)} shifts, goals {a['gf']}-{b['gf']}, shots {a['shots']}-{b['shots']}, puck "
-                            f"{a['controlTicks'] / 100 / minutes:.1f}-{b['controlTicks'] / 100 / minutes:.1f} s a minute, stuck {a['jam'] / minutes:.1f} s a minute for the side, "
-                            f"same keys {sum(r['same'] or 0 for r in here) / len(here):.0%}")
-        yield from told
+                old = cells([base[k] for r in here if (k := (r["lineup"], r["start"], r["side"])) in base])
+                goals, shots, puck, stuck = (f"{now} ({then})" for now, then in zip(cells(here), old))
+                yield (f"{word}, starts {' '.join(sorted({r['start'] for r in here}))}: {len(here)} shifts, goals {goals}, shots {shots}, puck {puck} s a minute, "
+                       f"stuck {stuck} s a minute for each skater, same keys {sum(r['same'] or 0 for r in here) / len(here):.0%}")
 
     def foretold():
         if rows:
@@ -582,11 +610,15 @@ def find_pack(a):
         except Exception as e:
             left.append(f"{name} {type(e).__name__}")
 
+    def text(path):
+        """Without the names. A JSON file is opened for that, then it can still be read afterwards."""
+        raw = path.read_text(encoding="utf-8", errors="replace")
+        return json.dumps(scrub(json.loads(raw), names), indent=1) if path.suffix == ".json" else clean(raw, names)
+
     with zipfile.ZipFile(part(target), "w", zipfile.ZIP_LZMA) as z:
-        for path in texts:
-            put(z, path, lambda: clean(path.read_text(encoding="utf-8", errors="replace"), names))
-        for path in [*plain, a.folder / "brain" / "brain.npz"]:
-            put(z, path)
+        for path in [*texts, *plain]:
+            put(z, path, lambda: text(path))
+        put(z, a.folder / "brain" / "brain.npz")
         for m, where in marks:                  # the answers hold the states at 30 Hz. Without them a small tape goes in
             sheet = a.folder / "answers" / f"{where.name}.npz"
             if part(target).stat().st_size > SIZE - 4e6:
@@ -597,8 +629,10 @@ def find_pack(a):
                 put(z, where / "tape.npz", lambda: small(where / "tape.npz"))
         z.writestr("SUMMARY.md", "\n".join(told) + "\n")
     with zipfile.ZipFile(part(tapes), "w", zipfile.ZIP_STORED) as z:
-        for path in [*plain, *(where / "tape.npz" for _, where in marks)]:
-            put(z, path)
+        for path in plain:
+            put(z, path, lambda: text(path))
+        for _, where in marks:
+            put(z, where / "tape.npz")
     back, alone = [], a.folder / "tonight-1-brain.npz"
     if newest(a):
         shutil.copyfile(newest(a), part(alone))
@@ -633,7 +667,7 @@ def main():
     for s in (sys.stdout, sys.stderr):          # an old Windows window does not know every character
         s.reconfigure(errors="replace")
     p = ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--folder", type=Path, default=Path("local/tonight"))
+    p.add_argument("--folder", type=Path, help="Without it local/tonight, for a small run or a rehearsal local/tonight-small")
     p.add_argument("--minutes", type=float, help="of learning. Without it 60 with a card, 10 without")
     p.add_argument("--memory-gb", type=float, default=8, help="limit for the memory of the card")
     p.add_argument("--packs", type=Path, help="a folder that already has the downloaded replay packs (1.3 GB)")
@@ -648,7 +682,7 @@ def main():
     def show(path):
         return path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.as_posix()
 
-    a.folder = (ROOT / a.folder).resolve()
+    a.folder = (ROOT / (a.folder or ("local/tonight-small" if a.smoke or a.no_game else "local/tonight"))).resolve()
     a.shown = show(a.folder)
     a.folder.mkdir(parents=True, exist_ok=True)
     a.lessons = a.folder / "lessons" if a.smoke else ROOT / "local" / "lessons"
@@ -693,6 +727,7 @@ def main():
             except Exception:
                 out = dict(state="failed", trouble=[traceback.format_exc()])
             out.update(fresh=True, minutes=round((time.monotonic() - begin) / 60, 1), trouble=[t for t in out.get("trouble", []) if t])
+            out = scrub(out, names)
             try:
                 write(path, out)
             except OSError as e:
@@ -712,7 +747,7 @@ def main():
     held.close()
     if a.smoke:                                 # a small run is a test, so every part has to work
         return 0 if all(r["state"] == "done" for r in done.values()) else 1
-    return 0 if done["exam"]["state"] in ("done", "partly") else 1
+    return 1 if "failed" in (done["learn"]["state"], done["exam"]["state"]) else 0
 
 
 if __name__ == "__main__":

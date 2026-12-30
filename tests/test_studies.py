@@ -572,6 +572,27 @@ class StudiesTest(TestCase):
         good, blind = pairs(foreseen(luck[:, None], goal, game), goal), pairs(foreseen(rng.normal(size=(2000, 1)), goal, game), goal)
         self.assertTrue(good > .8 and .4 < blind < .6)
 
+    def test_pass_across(self):
+        people, teams, house = (load("pass_across")[k] for k in ("people", "our_teams", "house_goalie"))
+        for name, r in people["before"].items():
+            if name in ("carried a second or more", "pass across", "another pass"):
+                goal, net, went = r["goal"], r["on_net"], r["goal_on_net"]
+                self.has("pass_across", "{:,} | {:.1%} [{:.1f}, {:.1f}] | {:.1%} | {:.1%} [{:.1f}, {:.1f}] | {:.1f} | {:.2f} m |".format(
+                    r["shots"], goal[0], *(100 * v for v in goal[1:]), net[0], went[0], *(100 * v for v in went[1:]), r["metres"], r["goalie_off"]))
+        for key, end in (("goal", "points per shot"), ("on_net", "points")):
+            more, low, high = (whole(100 * v) for v in people["same_place"][key]["more"])
+            self.has("pass_across", f"{more} {end} [{low}, {high}]")
+        self.has("pass_across", f"{people['shots']:,} hard shots", f"{people['open_mate']['moments']} such moments")
+        still = house["at rest"]
+        self.has("pass_across", "| {:.1f} m | {:.0%} | | | {:.0%} |".format(still["late"], still["all_ten"][0], still["best_one"][0]))
+        for speed in (8, 12, 18):
+            at_once, soon, later = (house[f"{speed} m/s, {wait} s"] for wait in (0.0, 0.2, 0.5))
+            self.has("pass_across", "| {} m/s | {:.1f} m | {:.0%} | {:.0%} | {:.0%} | {:.0%} |".format(
+                speed, at_once["late"], *(r["all_ten"][0] for r in (at_once, soon, later)), at_once["best_one"][0]))
+        five, few = teams["five a side"], teams["two and three a side"]
+        self.has("pass_across", f"{five['shifts'] + few['shifts']} shifts", f"{five['minutes'] + few['minutes']:.0f} minutes", f"{five['across'] + few['across']} clean passes across",
+                 f"{five['forward_then']['within_10_m']:.0%} of the time in five a side", f"{five['forward_then']['farther_than_20_m']:.0%} of the time")
+
     @skipUnless(find_spec("numpy"), "needs NumPy")
     def test_more_starts(self):
         from research.more_starts import rebuild
