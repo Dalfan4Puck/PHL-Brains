@@ -86,19 +86,25 @@ class NetTests(unittest.TestCase):
         self.assertEqual(float(a[0][(x.roles == 0).expand(len(x.obs), -1, 4)].abs().sum()), 0)
 
     def test_act_and_evaluate_agree(self):
+        for way in {}, dict(hide=True), dict(hide=True, numb=True), dict(numb="always"):
+            with self.subTest(way):
+                self.agree(**way)
+
+    def agree(self, **way):
         brain, x = net.Brain(**SMALL).eval(), self.scenes(length=9)
         steps, B = x.obs.shape[:2]
         fresh = torch.rand(steps, B) < .2
+        x.obs[:, ::3, :, 40] = (torch.rand(steps, len(x.roles[::3]), 4) < .1).float()
         g, m = torch.Generator().manual_seed(1), brain.start(B)
         logp, value, tokens, first = [], [], [], m.clone()
         for t in range(steps):
             m[fresh[t]] = 0
-            c, k, p, v, m = brain.act(x.obs[t], x.roles, m, generator=g)
+            c, k, p, v, m = brain.act(x.obs[t], x.roles, m, generator=g, **way)
             self.assertTrue(torch.equal(net.encode(c)[x.roles > 0], k[x.roles > 0]))
             self.assertEqual(float(c[x.roles == 0].abs().sum()), 0)
             logp.append(p), value.append(v), tokens.append(k)
         with torch.no_grad():
-            p, entropy, v, tables = brain.evaluate(x.obs, x.roles, first, torch.stack(tokens), fresh, full=True)
+            p, entropy, v, tables = brain.evaluate(x.obs, x.roles, first, torch.stack(tokens), fresh, full=True, **way)
         self.assertEqual(p.shape, (steps, B, 4, 4))
         self.assertLess(float((p - torch.stack(logp)).abs().max()), 1e-4)
         self.assertLess(float((v - torch.stack(value)).abs().max()), 1e-4)
@@ -195,8 +201,8 @@ class NetTests(unittest.TestCase):
             self.assertGreater(float((think(x, last, none) - think(y, last, none)).abs().max()), 1e-2)
             self.assertGreater(float((think(x, last, none) - think(x, other, none)).abs().max()), 1e-3)
             self.assertGreater(float((think(x, last, none) - think(x, last, every)).abs().max()), 1e-2)
-            # the same one by one in the game, with a memory. Nobody has the puck, so "away" hides the same
-            for way in True, "away":
+            # the same one by one in the game, with a memory. Nobody has the puck, so True hides as much as "always"
+            for way in True, "always":
                 m, n = brain.start(len(roles)), brain.start(len(roles))
                 for t in range(len(x)):
                     (c, *_, m), (d, *_, n) = (brain.act(o[t], roles, k, heat=0, hide=True, fine=True, numb=way) for o, k in ((x, m), (y, n)))
@@ -215,24 +221,44 @@ class NetTests(unittest.TestCase):
         here = seen[..., 2] < 100
         self.assertTrue(torch.equal((mates[..., 8] < net.TOUCH)[here], (seen[..., 8] < net.TOUCH)[here]) and here.any() and (~here).any())
         self.assertTrue(torch.equal(mates[~here], seen[~here]))
+        # his blade seems to be on the puck of 0.1 s later where he can reach it, in front of him when the puck is far, and always where a stick can be
+        side, front = obs[:, 15] + .1 * (obs[:, 19] - obs[:, 3]), obs[:, 16] + .1 * (obs[:, 20] - obs[:, 4])
+        flat = torch.hypot(side + net.OFF * obs[:, 10], front - net.AHEAD)
+        close, far = (flat > .5) & (flat < 1.9) & (front > .4), flat > 3.3
+        self.assertTrue(close.any() and far.any())
+        self.assertLess(float((numb[:, 24:26] - torch.stack((side, front), -1))[close].abs().max()), 1e-4)
+        self.assertTrue(torch.equal(numb[far][:, 24:27], torch.tensor(net.REST).expand(int(far.sum()), 3)))
+        pitch, yaw = learn.pose(numb)
+        self.assertTrue(bool((pitch > 35).all() and (pitch < 80.5).all() and (yaw.abs() < 92.6).all()))
         flipped = net.mirror(net.numbed(obs), torch.zeros(1, 8))[0] - net.numbed(net.mirror(obs, torch.zeros(1, 8))[0])
         self.assertLess(float(flipped.abs().max()), 1e-5)
 
     @(torch.no_grad() if torch else lambda f: f)
     def test_he_feels_his_stick_while_he_has_the_puck(self):
-        """numb="away": the one with the puck knows his blade, his mates still do not hear of it."""
+        """The one with the puck knows his blade, his mates still do not hear of it. He knows it for 12 decisions after the puck is gone."""
         x = self.scenes(n=60, length=3)
         owner = (x.obs[0, ..., 40] > 0) & (x.roles > 0)
         pick = (owner.sum(1) == 1) & ((x.roles > 0).sum(1) > 1)
         obs, roles, owner = x.obs[:1, pick], x.roles[pick], owner[pick]
         self.assertGreater(len(roles), 3)
-        self.assertTrue(torch.equal(net.numb_now("away", obs, roles > 0)[0], (roles > 0) & ~owner))
-        self.assertTrue(net.numb_now(False, obs, roles > 0) is None and torch.equal(net.numb_now(True, obs, roles > 0)[0], roles > 0))
+        own = torch.zeros(60, 5, 4, dtype=torch.bool)
+        own[3, 0, 1] = own[4, 0, 1] = own[30, 0, 1] = own[10, 1, 2] = own[2, 2, 0] = True
+        fresh = torch.zeros(60, 5, dtype=torch.bool)
+        fresh[8, 2] = True
+        feels, left = net.feeling(own, torch.tensor([[0.] * 4] * 4 + [[5.] * 4]), fresh)
+        want = torch.zeros_like(own)
+        want[3:17, 0, 1] = want[30:43, 0, 1] = want[10:23, 1, 2] = want[2:8, 2, 0] = want[:5, 4] = True
+        self.assertTrue(torch.equal(feels, want) and not left.any())
+        now = torch.zeros(5, 4)
+        for t in range(60):                                                 # one by one, with the memory
+            one, now = net.feeling(own[t:t + 1], now if t else torch.tensor([[0.] * 4] * 4 + [[5.] * 4]), fresh[t:t + 1])
+            self.assertTrue(torch.equal(one[0], want[t]))
         other, brain = obs.clone(), net.Brain(**SMALL).eval()
         other[0, ..., 24:29] += .1 * owner[..., None]
         other[0, ..., 29] += .05 * owner
-        seen = [torch.cat([v.flatten(2) for v in brain.act(o[0], roles, brain.start(len(roles)), heat=0, hide=True, numb="away")[2:3]], -1) for o in (obs, other)]
-        self.assertGreater(float((seen[0] - seen[1])[owner].abs().max()), 1e-4)
+        for way, least in (True, 1e-4), ("always", 0.):
+            a, b = (brain.act(o[0], roles, brain.start(len(roles)), heat=0, hide=True, numb=way)[2] for o in (obs, other))
+            self.assertEqual(float((a - b)[owner].abs().max()) > 1e-4, least > 0)
         told = learn.loss(brain, x, torch.Generator().manual_seed(0), numb=.75)[0]
         self.assertTrue(torch.isfinite(told))
 
@@ -244,7 +270,6 @@ class NetTests(unittest.TestCase):
         high = learn.held(obs, pitch.clamp(30, 60), yaw.clamp(-60, 60))
         again = learn.pose(high)
         self.assertLess(float((learn.held(high, *again) - high).abs().max()), 1e-3)
-        side, front = high[:, 24] + high[:, 10] * learn.OFF, high[:, 25] - learn.AHEAD
         self.assertTrue(torch.equal(high[:, [*range(24), 28, *range(30, 40), *range(41, 152)]], obs[:, [*range(24), 28, *range(30, 40), *range(41, 152)]]))
         self.assertLess(float((torch.hypot(high[:, 15] - high[:, 24], high[:, 16] - high[:, 25]) - (high[:, 29] ** 2 - (high[:, 18] - high[:, 26]) ** 2).clamp(min=0).sqrt()).abs().max()), 1e-3)
 
@@ -376,7 +401,7 @@ class NetTests(unittest.TestCase):
             p = Player(brain, seed=3)
             given = p.step(obs[0], roles)
             told = net.encode(torch.from_numpy(given))[torch.from_numpy(roles) > 0]
-            self.assertTrue(torch.equal(p.memory[0, torch.from_numpy(roles) > 0][:, -4:].long() - 1, told))
+            self.assertTrue(torch.equal(p.memory[0, torch.from_numpy(roles) > 0][:, -5:-1].long() - 1, told))
             # the same moment again and again: with dice that stay he keeps his mind for 5 decisions, then he may change it
             calm = Player(brain, hide=True, stay=5)
             calm.memory = still = calm.memory.clone()

@@ -40,7 +40,9 @@ SHAPES = dict(                                         # the settings of Brain: 
 FLAGS = slice(6, 9)                                    # sprinting, sliding, stopping: they give away the last keys
 MINE = slice(24, 30)                                   # my own blade: to the right, ahead, up, its speed to the right and ahead, how far from the puck
 REST = 0., 1.85, .03                                   # a blade on the ice, so far to the right, ahead and up: the middle of people's games
+OFF, AHEAD, TOP, LENGTH = .50, .30, 1.50, 2.50         # the stick as in rink.py: the top hand beside, before and above the feet, and how long the shaft is
 TOUCH = .88                                            # a puck nearer to a blade than this is on it, as in sensor 40
+SWING = 12                                             # a shot or a pass takes so many decisions, and the puck leaves the blade on the way
 
 # one number for each sensor about me, the puck and the rink: what counts as far or fast
 _ME = (30, 30, 8, 8, 8, 1, 1, 1, 1, 1, 1, 15, 45, 1, 1, 10, 10, 10, 1, 12, 12, 5, 15, 12, 2, 2, 1, 10, 10, 5,
@@ -92,21 +94,35 @@ PART = (slice(0, 9), slice(11, 19), slice(19, 27), slice(9, 11))      # which of
 STICK = slice(9, 27)                                   # yaw, pitch and roll together
 
 
-def numb_now(numb, obs, there):
-    """Who does not feel his stick, ..., 4, or None. numb: True always, "away" only without the puck (sensor 40), False never."""
-    if not numb:
-        return None
-    return there.expand(obs.shape[:-1]) & ((obs[..., 40] == 0) if numb == "away" else True)
+def feeling(own, left=None, fresh=None):
+    """Who feels his stick although it is hidden on the way to the puck: he has the puck, or he had it in the last 12 decisions. Else he would
+    lose his stick in the middle of a swing: in 20 whole shots and passes of the house player the puck was on the blade in 55% of the fourth
+    steps and in 10% of the eighth. own: T, B, 4, sensor 40. left: B, 4, for how many decisions he still feels it, from the memory.
+    fresh: T, B, a new shift begins. Returns T, B, 4 and the new left."""
+    t = torch.arange(len(own), device=own.device)[:, None, None]
+    had = torch.where(own, t, -99)
+    if left is not None:
+        had[0] = torch.maximum(had[0], left.round().long() - SWING - 1)
+    had = had.cummax(0).values
+    if fresh is not None:
+        had = torch.where(had < torch.where(fresh[..., None], t, -99).cummax(0).values, -99, had)
+    return t - had <= SWING, (SWING - (len(own) - 1 - had[-1])).clamp(min=0)
 
 
 def numbed(obs, own=None):
     """What N skaters see who do not feel their own sticks. A brain that feels his stick learns to order the pose that it has already.
 
-    His blade seems to rest in front of him, whatever it does. Where the puck is from his body stays true, and so does the one word
-    whether he has it (sensor 40). His mates see his blade, and what they know he hears. So nobody in the line sees more of a mate's
-    blade than whether the puck is on it. own: N, false for somebody in this line who feels his own stick just now."""
+    Whatever his blade does, it seems to be where it ought to be: where the puck will be in 0.1 s, or as near as the stick reaches, and at rest
+    in front of him while the puck is far. So a brain that still copies what it sees orders the right pose from the first day, and from there it
+    learns when another one is better. This place comes only from where the puck is beside his body, which stays true. So does the one word whether
+    he has the puck (sensor 40). His mates see his blade, and what they know he hears. So nobody in the line sees more of a mate's blade than
+    whether the puck is on it. own: N, false for somebody in this line who feels his own stick just now, see feeling."""
     o = obs.clone()
-    o[:, 24:27], o[:, 27:29] = o.new_tensor(REST), o[:, 3:5]
+    side, front = o[:, 15] + .1 * (o[:, 19] - o[:, 3]) + OFF * o[:, 10], o[:, 16] + .1 * (o[:, 20] - o[:, 4]) - AHEAD         # from the top hand
+    flat, yaw = torch.hypot(side, front), torch.atan2(side, front).clamp(-1.614, 1.614)                                    # 92.5 degrees
+    reach = flat.clamp(.43, 2.)                                        # with the blade on the ice, pitch 80 to 37 degrees
+    there = torch.stack((reach * yaw.sin() - OFF * o[:, 10], reach * yaw.cos() + AHEAD, torch.full_like(flat, REST[2])), -1)
+    o[:, 24:27], o[:, 27:29] = torch.where(flat[:, None] < 3.2, there, o.new_tensor(REST)), o[:, 3:5]
     o[:, 29] = torch.stack((o[:, 15] - o[:, 24], o[:, 16] - o[:, 25], o[:, 18] - o[:, 26])).norm(dim=0)
     if own is not None:
         o[:, MINE] = torch.where(own[:, None], o[:, MINE], obs[:, MINE])
@@ -179,7 +195,7 @@ class Brain(nn.Module):
     def __init__(self, d=128, layers=3, heads=4, wide=2, cells=160, clock=False, style=2 * LUCK + 1):
         super().__init__()
         self.config = dict(d=d, layers=layers, heads=heads, wide=wide, cells=cells, clock=clock, style=style)
-        self.cells, self.M, self.clock = cells, cells + 4, clock
+        self.cells, self.M, self.clock = cells, cells + 5, clock         # what he remembers: his thoughts, his last order, and how long he still feels his stick
         self.style = style                                               # what act and evaluate use when nobody asks for another one
         self.me, self.one = nn.Linear(ABOUT + 2, d), nn.Linear(ONE, d)          # and two words: my last order is hidden, my stick is hidden
         self.role, self.kind = nn.Embedding(4, d), nn.Embedding(4, d)
@@ -274,13 +290,15 @@ class Brain(nn.Module):
     @torch.no_grad()
     def act(self, obs, roles, memory, style=None, heat=1.0, generator=None, keep=None, hide=False, fine=False, numb=False):
         """One decision of B teams. heat: the temperature, one number or four (feet, yaw, pitch, roll). 0 takes the best.
+        hide: do not look at the last order. numb: do not feel the own stick on the way to the puck, see feeling and numbed. Then the order for the
+        stick does not come from the pose that it has already. "always" hides it with the puck too.
         logp always belongs to heat 1. keep: (which, tokens), both B, 4, 4. Those tokens are given and not drawn.
-        fine: angles between the steps, the mean of the choices next to the picked one. hide: do not look at the last order.
-        numb: do not feel the own stick, see numbed. Then an order for the stick never comes from the pose that the stick has.
-        True always, "away" only without the puck."""
+        fine: angles between the steps, the mean of the choices next to the picked one."""
         there = roles > 0
         shut = there[None] if hide else None
-        z, h = self(obs[None], roles[None], memory, memory[None, ..., self.cells:].round().long(), None, style, shut, numb_now(numb, obs[None], there[None]))
+        feels, left = feeling(obs[None, ..., 40] > 0, memory[..., self.cells + 4])
+        dull = there[None] & ~(feels & (numb != "always")) if numb else None
+        z, h = self(obs[None], roles[None], memory, self.before(memory), None, style, shut, dull)
         z = z[0]
         value, warm = self.value(z), heat if isinstance(heat, (tuple, list)) else (heat,) * 4
         tokens = torch.zeros(*roles.shape, 4, dtype=torch.long, device=obs.device)
@@ -307,18 +325,20 @@ class Brain(nn.Module):
             controls[..., 7] = (controls[..., 7] + soft[1]).clamp(-92.5, 92.5)
             controls[..., 6] = (controls[..., 6] + soft[2]).clamp(-25, 80)
         given = encode(controls) if fine else tokens           # he remembers the angle that he gave, as the lessons do
-        memory = torch.cat((h, (given + 1).to(h)), -1) * there[..., None]
+        memory = torch.cat((h, (given + 1).to(h), left[..., None].to(h)), -1) * there[..., None]
         return controls * there[..., None], tokens * there[..., None], torch.stack(logp, -1) * there[..., None], value * there, memory
 
-    def before(self, memory, tokens, fresh=None):
+    def before(self, memory, tokens=None, fresh=None):
         """The order before each decision of evaluate, plus one. Zero where the shift begins."""
-        last = torch.cat((memory[None, ..., self.cells:].round().long(), tokens[:-1] + 1))
+        last = memory[None, ..., self.cells:self.cells + 4].round().long()
+        last = last if tokens is None else torch.cat((last, tokens[:-1] + 1))
         return last if fresh is None else last * ~fresh[..., None, None]
 
     def evaluate(self, obs, roles, memory, tokens, fresh=None, style=None, full=False, hide=False, numb=False):
         """What this network thinks of T decisions that were taken. full: the four tables of log-probabilities too."""
         there = roles.expand(*obs.shape[:3]) > 0
-        z, _ = self(obs, roles, memory, self.before(memory, tokens, fresh), fresh, style, there if hide else None, numb_now(numb, obs, there))
+        dull = there & ~(feeling(obs[..., 40] > 0, memory[..., self.cells + 4], fresh)[0] & (numb != "always")) if numb else None
+        z, _ = self(obs, roles, memory, self.before(memory, tokens, fresh), fresh, style, there if hide else None, dull)
         tables = self.scores(z, tokens)
         logp = torch.cat([p.gather(-1, tokens[..., j:j + 1]) for j, p in enumerate(tables)], -1) * there[..., None]
         entropy = -sum((p.exp() * p).sum(-1) for p in tables) * there

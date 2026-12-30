@@ -18,9 +18,9 @@ a free road to the net (10 s, research/weak_spots/roads.py). A man alone on the 
 IN HALF OF THE SHIFTS THE TEACHER HELPS (helper.py): he finishes the passes and shots that he begins in our seats, and shows the way to
 the net when it is free. These shifts are lessons only. Every number about how our brain plays comes from the other half, and from the exam.
 
-HE DOES NOT FEEL HIS OWN STICK (--numb, CLAUDE-BRAIN) in most lessons, and in play only while he has the puck. The first brain gave back 96%
+ON THE WAY TO THE PUCK HE DOES NOT FEEL HIS OWN STICK (--numb, CLAUDE-BRAIN), in nine of ten lessons and in play. The first brain gave back 96%
 of the pose in which it saw its stick. It repeated and did not decide. One opening in eight is played with the feeling, to compare. A brain that
-meets this for the first time learns 20 minutes before it plays. A night keeps to the way that it began with (start.json).
+meets this for the first time learns five minutes before it plays. A night keeps to the way that it began with (start.json).
 
 FOUR KINDS OF LESSONS (SHARES): what people did in their games (corpus.py). What the teacher says about our own shifts. What our
 brain did itself in them, with a mark for how it ended, because a teacher who never scored with four against one cannot show it.
@@ -74,8 +74,9 @@ WAYS = "teacher", "good"                        # how it plays: as the teacher o
 # How he draws his orders. New dice thirty times a second and the lesson not to trust his last order made him tremble on one spot: 2.4 turns of
 # the drive key a second in trial rounds, the house player 0.4 (CLAUDE-BREAKER, issue 21). So he picks nearly always the likeliest keys and does
 # not look at his last order. One opening in eight is still played the old way, so that the table can say what this is worth in the real game.
-# numb (CLAUDE-BRAIN): he does not feel his own stick, so he has to say where it belongs and cannot just keep it where it is. "away": only while he does not have the puck. True: never
-NIGHT = dict(hide=True, numb="away", heat=[.3, 0., 0., .5])
+# numb (CLAUDE-BRAIN): on the way to the puck he does not feel his own stick. He believes that it is where it ought to be, so he cannot just keep it where
+# it is. With the puck on the blade, and for 12 decisions after it, he feels it. The first brain gave back 96% of the pose in which it saw its stick.
+NIGHT = dict(hide=True, numb=True, heat=[.3, 0., 0., .5])
 CALM, OLD, CONTROL = dict(hide=True, heat=[.3, .5, .5, .5]), dict(hide=False, heat=[1., .5, .5, .5]), 8
 TEACHERS = {1: "Link"}                          # skaters on a side: their teacher. Everybody else has the house player
 SHARES = dict(people=.30, comments=.35, advice=.25, deeds=.10)      # of the lessons. What is missing or used up leaves its share to the others
@@ -129,8 +130,8 @@ def plan(k, ways=2):
 
 
 def draws(numb):
-    """The way of this night to draw his orders, and that of the control shifts. A night with --numb is measured against run 2's way."""
-    return (NIGHT, CALM) if numb else (CALM, OLD)
+    """The way of this night to draw his orders, and that of the control shifts. With --numb they differ in the feeling of the stick and in nothing else."""
+    return (NIGHT, {**NIGHT, "numb": False}) if numb else (CALM, OLD)
 
 
 def helped(k, ways=2):
@@ -304,9 +305,7 @@ def deck(a):
     from research.weak_spots.roads import roads
 
     def free(name, j):
-        """First those where the man hardly moves yet. There the first brain failed most (CLAUDE-RIVAL)."""
-        slow = roads(name, slow=True)
-        found = slow + [p for p in roads(name) if p.id not in {q.id for q in slow}]
+        found = roads(name)
         return found[j % len(found)] if found else None
 
     if a.pond:                                  # the public starts, without those of the exams
@@ -789,7 +788,7 @@ def teacher(a):
     s.shelf = Shelf(dict(advice=[*(q / n for q in earlier(a) for n in ("answers", "advice")), a.folder / "advice"], comments=[*(q / "comments" for q in earlier(a)), a.folder / "comments"]),
                     s.device, counted, a.seed + s.now["step"], a.pond or a.smoke, home=a.folder)
     say(f"The brain has learned {s.now['step']} steps. " + ("It can play" if ready else f"It learns {(begins - base) / 60:.0f} min before it plays")
-        + (f". In {a.numb:.0%} of its lessons it does not feel its own stick, and it plays that way too" if a.numb else ""))
+        + (f". In {a.numb:.0%} of its lessons it does not feel its own stick on the way to the puck, and it plays that way too" if a.numb else ""))
     s.news()
     if not new:
         small()
@@ -824,7 +823,7 @@ def teacher(a):
             if ready:
                 s.publish()
                 write(a.folder / "others.json", dict(step=s.now["step"], line=others(s)))
-            elif not new:                       # a stop in the first minutes does not cost them
+            else:                               # a stop in the first minutes does not cost them, and life() sees that he learns
                 s.now.update(shelf=s.shelf.remember(), goal=s.goal)
                 s.keep()
             s.news()
@@ -894,13 +893,13 @@ def table(part, name):
             for q in places:
                 most.update(r["held"][q])
         n = sum(r["same"][q][1] for r in part for q in places)
-        return f"{sum(r['same'][q][0] for r in part for q in places) / n:.1%} (one key held for ever {max(most.values()) / n:.1%})" if n else "no moments"
+        return f"{sum(r['same'][q][0] for r in part for q in places) / n:.1%} ({'one key held for ever ' * (len(places) == 2)}{max(most.values()) / n:.1%})" if n else "no moments"
     for way in WAYS:
         here = [r for r in part if r["way"] == way and not r.get("old") and not r.get("helped")]
         if not here:
             continue
         near = [(r["stick"], r["near"]) for r in here if r["stick"] is not None]
-        text = [f"{name} {'played like the teacher' if way == 'teacher' else 'played in his own good way'}: same keys as the teacher {same(here, (0, 1))}, away from the puck {same(here, (0,))}, at the puck {same(here, (1,))}, stick {mean(near):.1f} degrees off, "
+        text = [f"{name} {'played like the teacher' if way == 'teacher' else 'played in his own good way'}: same keys as the teacher {same(here, (0, 1))}, at the puck {same(here, (1,))}, away from it {same(here, (0,))}, stick {mean(near):.1f} degrees off, "
                 f"stuck {each(here, 'jam'):.1f} s a minute for each skater (house player {each(here, 'jam', False):.1f}), "
                 f"{each(here, 'turns') / 60:.1f} turns of his drive key a second ({each(here, 'turns', False) / 60:.1f})"]
         duel = [(r, int(r["ours"] == "blue")) for r in here if r["ours"] != "both"]
@@ -934,11 +933,13 @@ def table(part, name):
         begun, whole = (sum(r["swings"][i] for r in lent) for i in (0, 1))
         far, close = (sum(r["swings"][i] for r in plain if "swings" in r) for i in (0, 1))
         out.append(f"{name} with help, {len(lent)} shifts: the teacher began {begun} shots and passes in our seats, {whole} are whole lessons (without help {close} of {far}). "
+                   + (f"That is {whole / begun:.0%}: " + ("enough, 80% was wanted. " if whole >= .8 * begun else "80% was wanted. " if whole >= .5 * begun
+                      else "UNDER 50%. Please stop, and go on with the same line and --no-help. ") if begun else "") +
                    f"He gave {sum(r['given'][0] for r in lent)} orders for them and {sum(r['given'][1] for r in lent)} on a free road to the net")
     new, old = plain, [r for r in part if r.get("old")]
     if new and old:
         two = lambda f, form: " against ".join(f"{f(q):{form}}" for q in (new, old))
-        ways = ("he does not feel his own stick" + ("" if new[-1]["blind"] is True else " until he has the puck") + ", as in this night, against with that feeling" if new[-1].get("blind")
+        ways = ("on the way to the puck he does not feel his own stick, as in this night, against with that feeling" if new[-1].get("blind")
                 else "orders drawn as in this night (nearly always the likeliest, last order hidden) against the old way")
         out.append(f"{name} {ways}, {len(new)} and {len(old)} shifts: "
                    f"same keys {two(lambda q: mean([(r['keys'], r['moments']) for r in q if r['moments']]), '.0%')}, stuck {two(lambda q: each(q, 'jam'), '.1f')} s a minute for each skater, "
@@ -994,6 +995,13 @@ def home(a):
     return a.folder / f"{label(a)}-brain.npz"
 
 
+def yardstick(a):
+    """The folder of CLAUDE-MATCH's yardstick. The house player plays today as in the last night, so a complete one is taken from there."""
+    from . import bar, exam
+    old = a.tonight / "bar"
+    return old if old.exists() and len(exam.marks(old)) >= len(bar.plan()) else a.folder / "bar"
+
+
 def chosen(a):
     """Which brain goes home and plays the exam, in words."""
     v = read(a.folder / "verdict.json")
@@ -1032,17 +1040,17 @@ def summary(a, names):
         first = next((m for q in sorted(a.tonight.glob("exam*"), key=lambda q: -q.stat().st_mtime) if (m := exam.marks(q))), [])
         ways, now = {r.get("way", {}).get("name", "odd") for r in first}, draws(read(a.folder / "start.json").get("numb", 0))[0]
         out += [f"exam: {chosen(a)} in every place of its side against the house player, {len(marks)} shifts",
-                f"In this exam he never sees his last order{', does not feel his own stick' * bool(now.get('numb'))}{' until he has the puck' * (now.get('numb') == 'away')} "
+                f"In this exam he never sees his last order{', does not feel his own stick on the way to the puck' * bool(now.get('numb'))} "
                 f"and draws his keys at heat {now['heat'][0]}, as in the night. " + (
-                    "" if len(ways) != 1 else "In the run before he felt his stick, the rest was the same" if ways == {"calm"} and now is NIGHT else "In the run before it was the same" if ways == {"calm"}
-                    else "In run 1 it was heat 1, and he saw it in D02, D04 and D06"),
+                    "" if len(ways) != 1 else "In run 1 it was heat 1, and he saw it in D02, D04 and D06" if ways == {"odd"} else "In the run before it was the same" if ways == {"blind" if now is NIGHT else "calm"}
+                    else f"In the run before he felt his stick, and drew its angles at heat {CALM['heat'][1]}, not {now['heat'][1]:g}" if ways == {"calm"} else ""),
                 *exam.told(marks)]
     try:
         from . import bar
-        out += bar.lines(a.folder / "bar")
+        out += bar.lines(yardstick(a))
     except Exception as e:                      # not there, or not ready
         out.append(f"No yardstick here ({type(e).__name__})")
-    return ["SUMMARY " + tonight.clean(line, names).encode("ascii", "replace").decode()[:700] for line in out[:LINES - 2]]
+    return ["SUMMARY " + tonight.clean(line, names).encode("ascii", "replace").decode()[:1000] for line in out[:LINES - 2]]
 
 
 def pack(a):
@@ -1057,7 +1065,7 @@ def pack(a):
         told = [f"SUMMARY the summary fell over: {type(e).__name__}. The numbers are in the package"]
     write(a.folder / "SUMMARY.md", "\n".join(told) + "\n")
     texts = [*sorted((a.folder / "rounds").glob("*.json")), *sorted((a.folder / "shifts").glob("*.json")), a.folder / "brain" / "learn.json", a.folder / "found-check.json",
-             a.folder / "verdict.json", *(p for p in sorted((a.folder / "logs").glob("*.txt")) if "setup" not in p.name)]
+             a.folder / "verdict.json", a.folder / "start.json", *(p for p in sorted((a.folder / "logs").glob("*.txt")) if "setup" not in p.name)]
     brains = sorted((a.folder / "rounds").glob("round-*.npz"))
     big = [alone_, a.folder / "best.npz", *brains[::max(1, len(brains) // 6)]]
     exams = [p for q in (hall(a), a.folder / "bar") for p in sorted(q.rglob("*")) if p.is_file()]
@@ -1099,8 +1107,10 @@ def life(a):
 
     shifts = sorted((a.folder / "shifts").glob("[0-9]*.json"))
     games = ", ".join(ago(p for p in shifts if (int(p.stem) - 1) % a.of == i) for i in range(a.of))
-    comments = list((a.folder / "comments").glob("*.npz"))
-    return (f"ALIVE: learner {ago([a.folder / 'newest.npz'])}, step {read(a.folder / 'verdict.json').get('last')} | {len(shifts)} shifts, last one of each game {games} | "
+    comments, own = list((a.folder / "comments").glob("*.npz")), a.folder / "brain" / "brain.npz"
+    step = read(a.folder / "verdict.json").get("last") or own.exists() and steps(own)
+    wait = "" if (a.folder / "newest.npz").exists() else f". Nobody plays yet, he learns first: {a.warm:g} minutes, or {a.first:g} if he begins from nothing"
+    return (f"ALIVE: learner {ago([a.folder / 'newest.npz', a.folder / 'brain' / 'state.pt'])}, step {step or 'unknown'}{wait} | {len(shifts)} shifts, last one of each game {games} | "
             f"{len(comments):,} comments, {ago(comments[-50:])} | {shutil.disk_usage(a.folder).free / 1e9:.0f} GB free")
 
 
@@ -1137,6 +1147,21 @@ def wires(a, found, names):
         if a.smoke:
             return False
     return True
+
+
+def beginning(a):
+    """How this night began, in start.json: its --numb, and the rounds of openings that the nights before have played. This one goes on behind them.
+    A folder from before this file began with the feeling of the stick. It keeps that, so that all its shifts can be compared."""
+    path = a.folder / "start.json"
+    if not path.exists() and any((a.folder / "shifts").glob("[0-9]*.json")):
+        write(path, dict(numb=0., skip=0))
+    elif not path.exists():
+        seen = max((read(p).get("round", 0) for p in (a.tonight / "shifts").glob("[0-9]*.json")), default=0)
+        write(path, dict(numb=a.numb, skip=seen + read(a.tonight / "start.json").get("skip", 0), before=a.tonight.name))
+    began = read(path)
+    if began["numb"] != a.numb:
+        say(f"This night began with --numb {began['numb']:g} and keeps to it. Take another --folder for --numb {a.numb:g}")
+    a.numb, a.skip = began["numb"], began["skip"]
 
 
 class Voice:
@@ -1188,6 +1213,9 @@ def together(a):
         if a.smoke:                             # a machine without the game has no house player either
             print(f"SUMMARY {error} So nobody can teach or play here, and nothing was tried")
             return 0
+    if not (a.smoke or a.tonight == (ROOT / "local/tonight").resolve() or any((q / "brain" / n).exists() for q in (a.folder, a.tonight) for n in ("state.pt", "brain.npz"))):
+        print(f"SUMMARY NOTHING WAS STARTED. There is no brain in --tonight {a.tonight.name} (brain/state.pt or brain/brain.npz). Is this the name of the folder of the last night?")
+        return 1
     if not a.smoke and (a.tonight / "lock").exists():
         try:
             tonight.lock(a.tonight).close()
@@ -1237,18 +1265,9 @@ def together(a):
     commenting = a.comments if a.comments >= 0 else max(1, min(8, many - 4, int((room - 5 - 2.5 * a.of) // .7)))
     if "card" in found and not a.device:        # on the card or not at all. A quiet move to the processor would look like a result
         a.device = "cuda"
-    fresh = not any((a.folder / "shifts").glob("[0-9]*.json"))
-    if fresh and not wires(a, found, names):
+    if not any((a.folder / "shifts").glob("[0-9]*.json")) and not wires(a, found, names):
         return 1
-    if not (a.folder / "start.json").exists():
-        # which openings the run before has seen: this night goes on behind them. A folder from before this file began with the feeling of the stick, and keeps it
-        size = len(CYCLE) * (2 if a.deeds else 1)
-        seen = max((read(p).get("round", 0) for p in (a.tonight / "shifts").glob("[0-9]*.json")), default=0) + read(a.tonight / "start.json").get("skip", 0)
-        write(a.folder / "start.json", dict(numb=a.numb, skip=seen, size=size) if fresh else dict(numb=0., skip=0, size=26))
-    began = read(a.folder / "start.json")
-    if began.get("numb", a.numb) != a.numb:
-        say(f"This night began with --numb {began['numb']:g} and keeps to it. Take another --folder for --numb {a.numb:g}")
-        a.numb = began["numb"]
+    beginning(a)
     single = read(a.folder / "wires.json").get("of") == 1
     a.of = 1 if single else a.of
     test = 0 if a.no_exam else min(.3 * a.limit_minutes, 8 + 56 * 1.1 / a.of)      # 56 shifts, a good minute for each
@@ -1259,7 +1278,7 @@ def together(a):
     end = time.time() + 60 * left
     common = ["--folder", a.shown, "--tonight", a.tonight, "--lessons", a.lessons_shown, "--memory-gb", a.memory_gb, "--windows", a.windows, "--length", a.length, "--rate", a.rate,
               "--seed", a.seed, "--shifts", a.shifts, "--seconds", a.seconds, "--every", a.every, "--first", a.first, "--until", f"{end:.0f}",
-              "--numb", a.numb, "--warm", a.warm, "--skip", began.get("skip", 0),
+              "--numb", a.numb, "--warm", a.warm, "--skip", a.skip,
               *(f"--{k}" for k in ("pond", "smoke") if getattr(a, k)), *([] if a.deeds else ["--no-deeds"]), *([] if a.help else ["--no-help"]), *(["--device", a.device] if a.device else []), *(["--size", a.size] if a.size else [])]
     me = lambda part, *more: ["research.brain.apprentice", "--part", part, *more, *([] if "--games" in more else ["--games", a.of]), *common]
 
@@ -1331,6 +1350,8 @@ def together(a):
             say("bar.py is not there, so there is no yardstick")
         elif single:
             say("Only one game at a time works here, so there is no yardstick beside it")
+        elif yardstick(a) != a.folder / "bar":
+            say(f"The yardstick of {a.tonight.name} is complete, so nobody plays it again")
         elif not a.smoke:
             for _ in range(2):                  # it ends without an error only when all of its 48 shifts are there
                 room = min(60., (end - time.time()) / 60)
@@ -1436,7 +1457,7 @@ def last(a):
     from . import exam
     shifts = ([("4v1", "D01", 0), ("1v1", "D01", 1)] if a.smoke else exam.plan())[a.turn % a.of::a.of]
     now = draws(a.numb)[0]
-    done = exam.play(hall(a), home(a), shifts, seconds=a.seconds, minutes=a.minutes, game=not a.pond, way=next((k for k, v in exam.WAYS.items() if v == now), now))
+    done = exam.play(hall(a), home(a), shifts, seconds=a.seconds, minutes=a.minutes, game=not a.pond, way=next((k for k, v in exam.WAYS.items() if v == now), dict(name="blind", **now)))
     return 0 if done == len(shifts) else 1
 
 
@@ -1455,8 +1476,8 @@ def main(argv=None):
     p.add_argument("--smoke", action="store_true", help="some shifts of two seconds in the pond, some steps of learning, everything else in small")
     p.add_argument("--no-exam", action="store_true")
     p.add_argument("--no-help", dest="help", action="store_false", help="the teacher never takes a seat of our brain (helper.py)")
-    p.add_argument("--numb", type=float, default=.75, help="the part of the lessons in which he does not feel his own stick. He then plays without that feeling too. 0: as in run 2")
-    p.add_argument("--warm", type=float, default=20, help="minutes of learning before a brain plays that has to do without that feeling for the first time")
+    p.add_argument("--numb", type=float, default=.9, help="the part of the lessons in which he does not feel his own stick on the way to the puck. He then plays that way too. 0: as in run 2")
+    p.add_argument("--warm", type=float, default=5, help="minutes of learning before a brain plays that has to do without that feeling for the first time")
     p.add_argument("--no-deeds", dest="deeds", action="store_false", help="learn only from others, not from our brain's own deeds, and play only as the teacher would")
     p.add_argument("--comments", type=int, default=-1, help="processes that comment on people's games. Without it all processors but four, eight at most")
     p.add_argument("--shifts", type=int, default=100000, help="end after so many shifts")
