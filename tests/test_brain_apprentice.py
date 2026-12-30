@@ -400,6 +400,7 @@ class TheApprentice(unittest.TestCase):
         self.assertTrue(all(0 <= r["keys"] <= 1 and r["took"] > 0 for r in rows))
         self.assertEqual(len(shelf.names["advice"]), 4, said.getvalue())
         self.assertEqual([r["helped"] for r in rows], [a.helped(k) for k in range(4)])
+        self.assertTrue(all(np.array(r["big"]).shape == (2, 2) for r in rows))
 
     def test_who_gets_help(self):
         from research.brain import apprentice as a
@@ -448,7 +449,9 @@ class TheApprentice(unittest.TestCase):
                 seats = np.isin(np.array(house.SEATS), free)
                 for commands, whole in ((tape["commands"], len(free)), (np.where(gave[..., None] > 0, tape["commands"] + 30, tape["commands"]), 0)):
                     tape["extra"][1:, :, :2] = commands[..., 6:8]                            # in the game a stick goes where it is told
-                    self.assertEqual(helper.swings(house.sheet(dict(tape, commands=commands), play, orders, busy, 0, 30), seats), [len(free), whole])
+                    lesson = house.sheet(dict(tape, commands=commands), play, orders, busy, 0, 30)
+                    self.assertEqual(helper.swings(lesson, seats), [len(free), whole])
+                    self.assertTrue((lesson["mask"][5:17][:, seats] == bool(whole)).all())       # all twelve words are a lesson or none, the first ones too
                 last = agents[0].memory[0, 0, brain.cells:brain.cells + 4] - 1               # he remembers what was given
                 self.assertEqual(last.long().tolist(), net.encode(torch.from_numpy(tape["commands"][-1, :1, :8].copy()))[0].tolist())
 
@@ -593,7 +596,7 @@ class TheApprentice(unittest.TestCase):
             for k in range(28):
                 name, _, places, way = a.plan(k)
                 tonight.write(Path(d) / "shifts" / f"{k + 1:04d}.json", dict(shift=k + 1, round=k // 26 + 1, lineup=name, ours=places, way=way, step=5, moments=10, keys=.5,
-                              kind="road" if a.road(k) else "rush", near=3, stick=2., frames=900, old=k // 2 % 8 == 7, helped=a.helped(k), swings=[2, 2 * a.helped(k)], given=[24 * a.helped(k), 0], same=[[5, 10], [1, 5]], held=[{"121": 4, "4": 6}, {"121": 4, "4": 1}], loose=[[2, 1, 1], [3, 3, 0]],
+                              kind="road" if a.road(k) else "rush", near=3, stick=2., frames=900, old=k // 2 % 8 == 7, helped=a.helped(k), swings=[2, 2 * a.helped(k)], given=[24 * a.helped(k), 0], same=[[5, 10], [1, 5]], held=[{"121": 4, "4": 6}, {"121": 4, "4": 1}], loose=[[2, 1, 1], [3, 3, 0]], big=[[0, 2], [1, 1]],
                               road=k % 4 == 0 if a.road(k) else None, questions=[dict(go=[1, 3]), dict(go=[2, 2])], teams=[dict(team, gf=1, jam=a.men(dict(lineup=name), i) * (places in (c, "both")), turns=15 * a.men(dict(lineup=name), i))
                                                                                         for i, c in enumerate(("red", "blue"))]) if k != 7 else dict(shift=8, round=1, broken=True))
                 a.rounds(what, said.append)
@@ -602,7 +605,8 @@ class TheApprentice(unittest.TestCase):
             self.assertIn("stuck 2.0 s a minute for each skater (house player 0.0), 0.5 turns of his drive key a second (0.5)", said[0])
             self.assertIn("played in his own good way", said[1])
             self.assertRegex(said[2], r"BY HIMSELF, \d+ shifts without help: \d+ shots, \d+ passes in \d+ minutes. House player in the same shifts: \d+ shots, \d+ passes")
-            self.assertRegex(said[3], r"he came to a loose puck (\d+) times, had it within half a second \d+ times, blade above 15 cm all the while \d+ times. The house player \d+ times, .* he went there in \d+ of \d+ cases, the house player in (\d+) of \2")
+            self.assertRegex(said[3], r"he came to a loose puck (\d+) times, had it within half a second \d+ times, blade above 15 cm all the while \d+ times. The house player \d+ times, .* he went there in \d+ of \d+ cases, the house player in (\d+) of \2"
+                                      r"\. With the puck on his blade he began a big swing 0 times, the teacher in his place \d+ times\. The house player \d+ times")
             self.assertRegex(said[4], r"from a free road to the net, 8 shifts of 10 s: he went there by himself in \d of 4, with the teacher in \d of 4\. By himself 4 shots, 8 passes, 4 goals there")
             self.assertRegex(said[5], r"with help, 1[12] shifts: the teacher began 2\d shots and passes in our seats, 2\d are whole lessons \(without help 0 of 1\d\)\. That is 100%: enough, 80% was wanted\. He gave")
             self.assertRegex(said[6], r"against the old way, \d+ and 2 shifts: same keys 50% against 50%, stuck 2.0 against 2.0 s")
