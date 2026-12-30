@@ -12,7 +12,7 @@ from unittest import mock
 try:
     import numpy as np
     import torch
-    from research.brain import corpus
+    from research.brain import corpus, passes
     from research.replays import Game
 except ImportError:
     torch = None
@@ -173,6 +173,9 @@ class CorpusTests(unittest.TestCase):
         self.assertEqual(b.passer[:, 0].tolist(), [0, 0, -1, -1, -1])
         self.assertEqual(b.receiver[:, 0].tolist(), [1, 1, -1, -1, -1])
         self.assertTrue(torch.allclose(b.pass_in[:2], (leaves - t[:2]) / 30, atol=.04) and (b.pass_in[2:] == 99).all())
+        g = rehearsed()
+        want = passes.marks(passes.Clip(g.puck, g.body, np.array([1, 1, 2, 2, 3] * 2), g.flag[..., 3]), overlooked=False)[t][..., corpus.SKATERS]
+        self.assertTrue(np.array_equal(b.marks.flatten(2), want) and set(np.unique(want)) == {0, 1, 2})
         self.assertTrue((b.shot[:, 0] == 1).all() and torch.allclose(b.shot_in, (shoots - t) / 30, atol=.04))
 
     def test_small_line_ups(self):
@@ -222,13 +225,13 @@ class CorpusTests(unittest.TestCase):
                 men = int(np.bitwise_or.reduce(lessons.play[t:min(t + T + 30, z)].numpy()))
                 self.assertEqual(men, stay[t])
                 chance = (total[t] - (total[t - 1] if t else 0)).item()
-                self.assertEqual(chance > 0, a + corpus.LAG <= t <= z - T and 0 < men < 255)
+                self.assertEqual(chance > 0, a + corpus.LAG <= t <= z - T and 0 < men < 255 and men == lessons.play[t])
                 crew = tuple(sorted((bin(men & 15).count("1"), bin(men >> 4).count("1"))))
                 crews[crew if crew[0] else 0] = crews.get(crew if crew[0] else 0, 0) + chance
                 can += chance > 0
         there = [v for v in crews.values() if v]
         self.assertEqual(can, fair)
-        self.assertGreater(len(there), 2, crews)
+        self.assertGreaterEqual(len(there), 2, crews)
         np.testing.assert_allclose(there, 1)
 
     def test_cut_is_like_a_real_shift(self):
