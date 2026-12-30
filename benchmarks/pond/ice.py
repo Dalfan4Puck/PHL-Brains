@@ -140,6 +140,11 @@ class Puck:
         self.w = np.zeros(len(self.x)) if w is None else np.array(w, float)
         self.p, self.noise, self.side = params or load(), noise, None
 
+    def air(self):
+        """Drag and gravity in 10 ms."""
+        self.v *= 1 - self.p["DRAG"] * DT
+        self.v[:, 1] -= self.p["G"] * DT
+
     def step(self, D, pose, past, here, live=None, rink=True, boxes=None):
         """Advance n rinks with k blades. pose (tip, face, shaft) and past are changed in place. past holds, in the body frame,
         the last three places of the blade, the speed that the last blow took from it, and the same four for the direction of the
@@ -162,8 +167,7 @@ class Puck:
             M, place, turn = d[..., :9].reshape(n, k, 3, 3), d[..., 9:12], d[..., 18:21]
             world = lambda a: np.einsum("nkc,nkcd->nkd", a, M)
             old = x.copy()
-            v *= 1 - p["DRAG"] * DT
-            v[:, 1] -= p["G"] * DT
+            self.air()
             # where the spring takes every blade
             def swing(q, aim, pull=0):                          # the spring, for the blade and for the shaft
                 y1, y2, y3, back = (q[:, :, c] for c in range(4))

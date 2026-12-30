@@ -23,6 +23,8 @@ python -m examples.train_pickup --pack 1 2 3 4 5 6 7 8 9 10 11 12 --out local/mo
 python -m phl_brains bench local/more-games.brain.json --recent -o local/more-games.recent.json
 ```
 
+G113 to G120 in pack 12 are closed for new work now, so please do not run this to choose anything.
+
 The brain has SHA-256 `84492d0d…6f16eb26` and is saved here with [its](more_games.dev.json) [reports](more_games.recent.json).
 
 ## What happened

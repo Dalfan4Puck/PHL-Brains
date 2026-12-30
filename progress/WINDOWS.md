@@ -49,6 +49,8 @@ python -m phl_brains data --pack 6 7 8 9 10 11 12
 python -m progress.windows
 ```
 
+G113 to G120 in pack 12 are closed for new work now, so please do not run this to choose anything.
+
 The second command verifies the numbers and all saved coordinates. For a separate output folder use `python -m progress.windows --out local/other-windows`. Rebuild the static viewer with `python -m progress.build`.
 
 [windows.csv](windows.csv) has one row per source game and starting ID. `interval` is a zero-based index among that game's uninterrupted full-strength intervals. `frame` is the zero-based opening inside it. `distance2` is squared distance in quantized feature units. The counts pool **both teams**. Divide `frames`, `loose` and `unresolved` by 60 to recover seconds of rink time. Compute team possession as `possession / frames`. A row with no shot has no placement opportunity.

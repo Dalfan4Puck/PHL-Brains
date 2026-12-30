@@ -82,4 +82,6 @@ python -m phl_brains data --pack 1 2 3 4 5 6 7 8 9 10 11 12 13
 python -m research.practice_skater.run
 ```
 
+G113 to G120 in pack 12 are closed for new work now, so please do not run this to choose anything.
+
 It needs about seven minutes of processor time on two cores, and more the first time while the games unpack. All numbers are in [results.json](results.json), and the five brains are in [brains](brains).

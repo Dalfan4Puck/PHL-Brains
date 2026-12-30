@@ -19,21 +19,33 @@ class LooksPageTest(unittest.TestCase):
 
     def test_the_two_columns(self):
         bot, people = self.found["Drive"], self.found["people"]
-        names = {"Ready at some time in the look": "ready at some time", "Swing, or hard shot, in the look": "shot or swing",
-                 "Everything in order": "all in order", "Puck too far from him, or too near to him": "puck too far or too near",
+        first = people["to the first good moment"]
+        for words, key in (("Ready at some time in the look", "ready at some time"), ("Puck in its place at some time in the look", "puck in its place at some time"),
+                           ("Ready, if the puck was in its place", "ready, if the puck was in its place"), ("Swing, or hard shot, in the look", "shot or swing")):
+            self.assertIn(f"| {words} | {cell(bot[key])} | {cell(people[key])} |", self.page)
+        names = {"Everything in order": "all in order", "Puck too far from him, or too near to him": "puck too far or too near",
                  "Too far, more than 2.52 m from the shoulder": "puck too far from him", "Too near, less than 1.16 m": "puck too near to him",
                  "Angle too small": "angle too small", "Angle too big": "angle too big",
                  "Blade not behind the puck": "blade not behind the puck", "Blade too far from the puck": "blade too far from the puck"}
         for words, key in names.items():
-            self.assertIn(f"| {words} | {cell(bot[key])} | {cell(people[key])} |", self.page)
+            self.assertIn(f"| {words} | {cell(bot[key])} | {cell(people[key])} | {cell(first[key])} |", self.page)
+        self.assertEqual([round(bot["looks"] * bot[k][0]) for k in ("puck in its place at some time", "ready at some time")], [12, 6])
+        self.assertIn("into a place to shoot from in 12 of 21 looks, again as often as theirs. But then he was ready in only 6 of the 12, and people in "
+                      f"{100 * people['ready, if the puck was in its place'][0]:.0f}%", self.page)
+        change = bot["ready if this were always right"]
+        self.assertEqual(change["nothing"], 6)
+        self.assertIn("With a blade that is always right he would have been ready in {blade} of the 21 looks, with the right angle in {angle}, "
+                      "with the right distance in {distance}".format(**change), self.page)
         key = "per 10 seconds with the puck"
         self.assertIn(f"| Looks per 10 seconds with the puck | {bot[key]} | {people[key]} |", self.page)
         rate = [r["looks"] * r["shot or swing"][0] / r["metres to the puck"]["seconds"] * 10 for r in (bot, self.found["people, to the shot"])]
-        self.assertIn("{:.2f} swings per 10 seconds. People take {:.2f} hard shots".format(*rate), self.page)
+        self.assertIn("{:.2f} swings per 10 seconds. People take {:.2f} hard shots from such looks".format(*rate), self.page)
         for name, r in (("Drive", bot), ("People", people)):
             r = r["straight at the net for 0.4 s"]
             share = f" ({100 * r['ready'] / r['looks']:.0f}%)" if name == "People" else ""
             self.assertIn(f"| {name} | {r['looks']:,} | {r['ready']}{share} |", self.page)
+        r = first["straight at the net for 0.4 s"]
+        self.assertIn(f"then people were ready in {r['ready']} of {r['looks']}, {100 * r['ready'] / r['looks']:.0f}%", self.page)
         r = people["straight at the net for 0.4 s"]
         self.assertIn(f"In {r['later']} of them people were not ready at first and got there. It took them {r['seconds']:.1f} seconds. They turned by "
                       f"{r['degrees turned']:.0f} degrees and moved the puck by {r['metres moved']:.1f} metres", self.page)
@@ -48,6 +60,7 @@ class LooksPageTest(unittest.TestCase):
             if e["seconds"] >= LONG:
                 wrong = ", ".join(k for k, v in e["faults"].items() if v >= .5)
                 puck, spot = (", ".join(number(v, 1) for v in e[k][:2]) for k in ("puck", "spot"))
+                spot = spot if e["spot"][2] else "there already"
                 self.assertIn("&time={:.2f}) | {:.1f} s | {:.0f} to {:.0f} m | {}° | {} | {} | {}".format(
                     e["time"] - .5, e["seconds"], *e["metres"], number(e["net"], 0), puck, spot, wrong), self.page)
 
@@ -128,9 +141,10 @@ class LooksTest(unittest.TestCase):
         early, = looks(z, [16], 10)
         self.assertEqual((early["n"], early["ready"], early["shot"]), (3, 0, True))
         self.assertEqual(list(looks(z, [6], 10)), [])                                   # nothing is left before the windup
-        side, ahead, away = place(good[None])[0]
-        self.assertLess(away, .1)
-        self.assertAlmostEqual(float(np.hypot(side - 1.3, ahead - 1.5)), away)
+        np.testing.assert_allclose(place(good[None])[0], (1.3, 1.5, 0))                 # it lies right already
+        side, ahead, away = place(bad[None])[0]
+        self.assertTrue(.3 < away < .8 and side > .2)
+        self.assertAlmostEqual(float(np.hypot(side, ahead - 1.5)), away)
 
 
 if __name__ == "__main__":

@@ -54,6 +54,8 @@ Development games are for choosing. Test games are for one final check. Write yo
 | A match record in `progress/runs/` | A rerun, or `self-reported` on its study page | The maintainer |
 | [Frozen files](AGENTS.md#do-not-edit) | A plan for the next benchmark version | Not merged on their own |
 
+**A check is red, and your change cannot be the reason?** Run that job once more and say so. One is known: "The one brain on windows-latest" stopped once with code 3221225501, a processor instruction that the machine did not know, and passed on the repeat.
+
 Reviewers use a clean checkout of `main` and your JSON brain. They do not run your Python to confirm a score. A change to the scoring cannot prove an entry in the same pull request.
 
 Keep [the test and commit rules](AGENTS.md#rules-for-a-fair-test), keep private files out, and [credit the people](guide/credits.md) whose work you used. The code is under the [MIT license](LICENSE).

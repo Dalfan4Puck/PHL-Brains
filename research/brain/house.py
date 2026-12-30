@@ -234,16 +234,20 @@ def answers(team, tape, play, first=0):
     return out, busy
 
 
+HEARD = []                                          # the ear of the shift that is played now, for helper.py
+
+
 class Ear:
     """The house team as a match uses it. It works as always, and his line for every seat is kept."""
 
     def __init__(self, team):
-        self.team, self.orders, self.busy = team, [], []
+        self.team, self.orders, self.busy, self.sent = team, [], [], (-1, -1)
 
     def step(self, frame):
         u = self.team.step(frame)
         self.orders.append(u.copy())
         self.busy.append(self.team.skating.plan[:, 10].astype("i1"))
+        self.sent = [getattr(bench, "sent", -1) for bench in self.team.skating.benches]      # when each bench launched its last pass or shot
         return u
 
     def __getattr__(self, name):
@@ -260,6 +264,7 @@ def listening():
 
     def hear(*args, **more):
         ears.append(Ear(load(*args, **more)))
+        HEARD[:] = ears[-1:]
         return ears[-1]
 
     def loud(dest, *args, **more):
@@ -290,6 +295,8 @@ def sheet(tape, play, orders, busy, first=0, duration=None):
     lost = np.zeros((T, 10), bool)
     for t in range(1, T):
         lost[t] = goes_on[t] & (lost[t - 1] | (apart[t] > FOLLOW))
+    for t in range(T - 2, -1, -1):                  # and nobody learns from him how one begins that does not go on (CLAUDE-DOUBTER)
+        lost[t] |= lost[t + 1] & goes_on[t + 1]
     sure = there & ~lost & (np.arange(T)[:, None] >= first)
     body, flag, hand = compact(tape["b"][:T])
     past = compact(play.b[-4:-1]) if not first else [np.repeat(q[:1], 3, 0) for q in (body, flag)]

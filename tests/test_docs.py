@@ -120,7 +120,7 @@ class DocsTest(TestCase):
         four = next(x for x in page("research/teamplay/STOCK.md").split("| 4v1 |")[1:]).split("|")[0].strip()
         self.assertEqual(four, "0 / 0")
         self.has("research/teamplay/STOCK.md", f"over {house[0][0]} shifts")
-        self.has("README.md", "With four against one, none of them [scored in six minutes]")
+        self.has("README.md", "With four against one none of the older ones [scored in six minutes]")
 
     def test_players(self):
         """The page of the older bots compares them against the same opponent, from the recorded shifts."""

@@ -20,7 +20,7 @@ URL = "https://github.com/Dalfan4Puck/PHL-Brains/releases/download/ctu-swing-ban
 NAME = "fixed24-check.npz"
 ASSETS = {NAME: (222463, "fe64ebca5a5a0fd5eb921e3541b0db480bb9f400cb155e84b357e3cdfbb19df3")}
 HARD, RIDGE = 32, 100
-TOUCH = (2, 4, 6, 9, 99)                    # hundredths of a second from the strongest push to the last touch
+TOUCH = (0, 2, 4, 6, 9, 99)                    # hundredths of a second from the strongest push to the last touch
 
 
 def table(folder, fetch=False):
@@ -67,6 +67,8 @@ def main():
     speed, stay, i = real["release"][..., 5], real["extra"], np.arange(dev.sum())
     x = signals(data, dev)
     picked = run.choices(data, dev)
+    plain = predict(data["obs"][dev], data["arms"][dev], weights()).mean(0)[..., 2].argmax(1)     # output 2: chance on target
+    picked["Network, asked only for its chance on target"] = plain
     picked["Network and correction"] = unseen(x, goal.astype(float))
     net = goal[i, picked["Network"]]
     rows = []
@@ -82,13 +84,17 @@ def main():
         touch.append(dict(ticks=[a, b], swings=int(k.sum()), early=float(early[k].mean()), goals=float(goal[k].mean()),
                           hard=float((goal & (speed >= HARD))[k].mean()), network=int(mine.sum()),
                           network_early=int(early[i, arm][mine].sum()), network_goals=int(net[mine].sum())))
-    rng, gain = np.random.default_rng(0), goal[i, picked["Network and correction"]].astype(int) - net
-    drawn = gain[rng.integers(0, len(i), (10000, len(i)))].sum(1)
+    def ahead(a, b):
+        gain = goal[i, a].astype(int) - goal[i, b]
+        drawn = gain[np.random.default_rng(0).integers(0, len(i), (10000, len(i)))].sum(1)
+        return dict(gain=int(gain.sum()), interval=np.percentile(drawn, (2.5, 97.5)).tolist())
+    best = picked["Network and correction"]
     few = {n: [int(goal[i, unseen(x, goal.astype(float), n, s)].sum()) for s in range(5)] for n in (10, 20, 40, 80)}
     mixed = [int(goal[i, unseen(x, goal[np.random.default_rng(s).permutation(len(i))].astype(float))].sum()) for s in range(5)]
     report = dict(starts=len(i), swings=int(goal.size), any_swing=float(goal.mean(1).sum()), possible=int(goal.any(1).sum()),
                   early=int(early.sum()), goals=int(goal.sum()), both=int((goal & early).sum()), rows=rows, touch=touch,
-                  correction=dict(gain=int(gain.sum()), interval=np.percentile(drawn, (2.5, 97.5)).tolist(), few_starts=few,
+                  correction=dict(**ahead(best, picked["Network"]), over_chance_on_target=ahead(best, plain),
+                                  chance_on_target=ahead(plain, picked["Network"]), few_starts=few,
                                   taught_with_the_early_look=int(goal[i, unseen(x, early.astype(float))].sum()), mixed_up=mixed))
     report = json.loads(json.dumps(report), parse_float=lambda v: float(f"{float(v):.4g}"))
     Path(__file__).with_name("goals.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")

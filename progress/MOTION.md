@@ -51,6 +51,8 @@ python -m phl_brains data --pack 6 7 8 9 10 11 12
 python -m progress.form --league local/replays --out local/league-hands.json
 ```
 
+G113 to G120 in pack 12 are closed for new work now, so please do not run this to choose anything.
+
 ### Measurement notes
 
 - Use only B1692 training games, full strength and uninterrupted lineups. The match uses entry A from both colors. When the two brains are identical, use both forwards of the first leg. The second leg is a repeat.

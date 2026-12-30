@@ -79,6 +79,8 @@ python -m research.more_starts.run --check
 python -m research.more_starts.rebuild --out local/starts.npz
 ```
 
+G113 to G120 in pack 12 are closed for new work now, so please do not run this to choose anything.
+
 You need `numpy==2.3.5`. The second line makes the list and every number above, the third tests every row with separate code, and the last writes the 240 starts in the layout of `openings.npz`.
 
 **Next:** play bank A with today's baseline, and see how much the bots differ from start to start.

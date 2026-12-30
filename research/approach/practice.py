@@ -4,7 +4,7 @@
     python -m research.approach.practice --players 1v1-g --against gather --seeds 0 1 2 3
     python -m research.approach.practice --packs 9-12 --feet none onesided --by-side      the later test
 
-Needs numpy, the training packs, PyTorch and the weights of the house players (python -m phl_brains match setup). One
+Needs numpy, the training packs, PyTorch and the weights of the house players (python -m phl_brains match verify). One
 file with four seeds is 480 shifts of 6 seconds, about 12 minutes with three processes. For a quick look add
 --seeds 0 --feet none sprint.
 

@@ -12,6 +12,7 @@ training machine runs Windows and most of us cannot see it. So a smoke test need
 from argparse import ArgumentParser
 from pathlib import Path
 import os
+import platform
 import subprocess
 import sys
 import time
@@ -31,13 +32,22 @@ def left(root="."):
     return set(run.stdout.splitlines())
 
 
+def processor():
+    """Its name in the log. GitHub gives us another machine every time, and some errors come on one kind only."""
+    try:
+        return next(line.split(":", 1)[1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines() if line.startswith("model name"))
+    except (OSError, StopIteration):
+        return platform.processor() or platform.machine()
+
+
 def attempt(name, minutes=5, root=".", card=False):
     """Run one script. Returns what went wrong, or an empty text."""
     command = [sys.executable, *(["-m", "tools.pretend_card"] if card else []), "-m", f"{BRAIN.replace('/', '.')}.{name}", "--smoke"]
     print("\n> python", *command[1:], flush=True)
     before, start = left(root), time.perf_counter()
     try:
-        code = subprocess.run(command, cwd=root, env={**os.environ, "CUDA_VISIBLE_DEVICES": ""}, timeout=60 * minutes).returncode
+        # A process that dies without a word of its own, as Windows ends one after an unknown instruction, still says in which line it was
+        code = subprocess.run(command, cwd=root, env={**os.environ, "CUDA_VISIBLE_DEVICES": "", "PYTHONFAULTHANDLER": "1"}, timeout=60 * minutes).returncode
     except subprocess.TimeoutExpired:
         return f"{name} did not end within {minutes:g} minutes"
     print(f"  code {code} after {time.perf_counter() - start:.0f} s", flush=True)
@@ -60,6 +70,7 @@ def main(argv=None):
     if not found:
         print(f"No script in {BRAIN} has the option --smoke yet")
         return 0
+    print("Processor:", processor(), flush=True)
     bad = [wrong for s in found if (wrong := attempt(s, a.minutes, card=a.card))]
     print("\n" + ("\n".join(f"FAILED: {wrong}" for wrong in bad) or f"Smoke runs passed: {', '.join(found)}"), flush=True)
     return 1 if bad else 0

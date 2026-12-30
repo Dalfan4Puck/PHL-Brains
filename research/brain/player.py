@@ -18,11 +18,13 @@ from . import net
 
 
 class Player:
-    def __init__(self, path=None, *, seed=0, style=None, heat=(1., .5, .5, .5), hide=False, fine=True, stay=1):
+    def __init__(self, path=None, *, seed=0, style=None, heat=(1., .5, .5, .5), hide=False, fine=True, stay=1, numb=False):
         """style: whose way to play, a number of net.WHO, plus 64 * luck (net.LUCK). Nothing means the one stored in the file.
         heat: how freely it picks feet, yaw, pitch and roll. 1 as learned, 0 always the likeliest.
         hide: it does not look at its last order. fine: stick angles between the steps. stay: it throws new dice only every so many
-        decisions. The choice of a moment is as free as before, but it does not change its mind thirty times a second (CLAUDE-BREAKER)."""
+        decisions. The choice of a moment is as free as before, but it does not change its mind thirty times a second (CLAUDE-BREAKER).
+        numb: on the way to the puck it does not feel its own stick, so it cannot just keep the pose that it has. Best for a brain that has learned
+        with --numb. It feels the stick while it has the puck and for 0.4 s after that, "always" hides it then too."""
         if isinstance(path, net.Brain):
             self.brain = path
         elif path is None:
@@ -31,7 +33,7 @@ class Player:
                 self.brain = net.Brain().eval()
         else:
             self.brain = net.load(path)
-        self.seed, self.style, self.heat, self.hide, self.fine, self.stay = seed, style, heat, hide, fine, stay
+        self.seed, self.style, self.heat, self.hide, self.fine, self.stay, self.numb = seed, style, heat, hide, fine, stay, numb
         self.shifts = 0
         self.reset()
 
@@ -49,7 +51,7 @@ class Player:
         with torch.inference_mode():
             seen = torch.from_numpy(np.asarray(obs, "f4"))[None]
             who = torch.from_numpy(np.asarray(roles, "i8"))[None]
-            c, _, _, value, self.memory = self.brain.act(seen, who, self.memory, self.style, self.heat, self.dice, hide=self.hide, fine=self.fine)
+            c, _, _, value, self.memory = self.brain.act(seen, who, self.memory, self.style, self.heat, self.dice, hide=self.hide, fine=self.fine, numb=self.numb)
         self.good = value[0].numpy()                   # how good the moment is, for films
         out = c[0].numpy()
         out[~np.isfinite(out)] = 0

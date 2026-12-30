@@ -24,13 +24,15 @@ BRIDGE = 15                                 # decisions
 
 def carries(puck, body, me, own):
     """The carries of one skater. Each row: metres to the net, speed toward it, and how far off his nose it is."""
-    has = np.flatnonzero(np.convolve(own == me, np.ones(BRIDGE), "same") > 0)
+    touch = np.flatnonzero(own == me)
+    if not len(touch):
+        return []
     to = np.stack([-body[:, me, 0], (1 if me < 5 else -1) * NET - body[:, me, 1]], 1)
     far, nose = np.linalg.norm(to, axis=1), body[:, me, 4:6]
     speed = (body[:, me, 2:4] * to).sum(1) / far
     off = np.degrees(np.arctan2(abs(to[:, 0] * nose[:, 1] - to[:, 1] * nose[:, 0]), (to * nose).sum(1)))
     rows = np.stack([far, speed, off], 1)
-    return [rows[part] for part in np.split(has, np.flatnonzero(np.diff(has) > 1) + 1) if len(part)]
+    return [rows[part[0]:part[-1] + 1] for part in np.split(touch, np.flatnonzero(np.diff(touch) > BRIDGE) + 1)]
 
 
 def summary(found):
