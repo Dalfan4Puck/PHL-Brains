@@ -7,7 +7,7 @@ the lesson breaks off after one or two of them. In run 1 he began 35 swings in o
 
     swing   he begins a shot or a pass there: until it is over, 12 decisions
     road    our man has had the puck for half a second in their half, nobody is near the straight way to their net, and he does not
-            go there: for two seconds
+            go there: for two seconds. In the shifts that begin at such a moment (research/weak_spots/roads.py) from the first decision
 
 Our man falls: he gives the seat back at once. Our brain thinks on all the time and remembers the orders that were really given.
 Every decision keeps the mark who gave it. A skater who is alone on his side has Link as his teacher and is never helped.
@@ -78,12 +78,15 @@ class Road:
 class Helping(Shift):
     """The hook of a match for one shift in which the teacher helps. gave: a row of ten marks for each decision, see GAVE."""
 
-    def __init__(self, play, ticks, red=None, blue=None, **more):
+    def __init__(self, play, ticks, red=None, blue=None, first=None, **more):
+        """first: the slot of a man who has a free road from the first moment (research/weak_spots/roads.py)."""
         super().__init__(play, ticks, red, blue, **more)
         self.may, self.gave, self.road = self.mask.copy(), [], Road(play.roles)
         for k in alone(play.roles):
             self.may[5 * k:5 * k + 4] = False
         self.left, self.why, self.busy = np.zeros(10, int), np.zeros(10, int), np.zeros(10, int)
+        if first is not None and self.may[first]:
+            self.left[first], self.why[first] = ROAD, 2
 
     def step(self, frame, commands, wrists, record=None):
         out, path = super().step(frame, commands, wrists, record)
@@ -120,13 +123,13 @@ class Helping(Shift):
 
 
 @contextmanager
-def lent():
+def lent(first=None):
     """Shifts of research.teamplay.play.leg inside of this are played with help. The list that it gives gets the hook of each of them."""
     from research.teamplay import play as stage
     shift, hooks = stage.Shift, []
 
     def hook(*args, **more):
-        hooks.append(Helping(*args, **more))
+        hooks.append(Helping(*args, first=first, **more))
         return hooks[-1]
 
     stage.Shift = hook
@@ -142,6 +145,26 @@ def shown(gave):
     for side, j in np.argwhere(gave.any(0)):
         cut = np.flatnonzero(np.diff(np.concatenate([[0], gave[:, side, j], [0]])))
         out += [(int(a), int(b)) for a, b in zip(cut, cut[1:]) if gave[a, side, j]]
+    return out
+
+
+def arrivals(s, seats):
+    """How the skaters in these seats (2, 4) come to a loose puck, as CODEX counts it (issue 23): how often, how often one has it within half
+    a second, and how often his blade stays more than 15 cm above the ice all that time.
+
+    He comes nearer than 3 m to a low and slow puck in front of him that nobody has had for a third of a second. No mate is nearer and no
+    rival within 5 m of it. The first second of a shift does not count."""
+    from .corpus import happened
+    puck, body, T = s["puck"], s["body"], len(s["puck"])
+    owner, man, out = happened(puck, body, s["flag"][..., 3], s["roles"])[0], np.isin(s["roles"], (1, 2)), [0, 0, 0]
+    gap = puck[:, None, [0, 2]] - body[..., :2]
+    far, ahead = np.where(man, np.linalg.norm(gap, axis=-1), 99.), (gap * body[..., 4:6]).sum(-1) > 0
+    calm = (puck[:, 1] < .5) & (np.hypot(puck[:, 3], puck[:, 5]) < 8)
+    for side, j in np.argwhere(seats):
+        i, ours, theirs = 5 * side + j, slice(5 * side, 5 * side + 4), slice(5 - 5 * side, 9 - 5 * side)
+        for t in np.flatnonzero((far[1:, i] <= 3) & (far[:-1, i] > 3)) + 1:
+            if 30 <= t <= T - 15 and calm[t] and ahead[t, i] and (owner[t - 9:t + 1] < 0).all() and far[t, theirs].min() >= 5 and far[t, i] <= far[t, ours].min():
+                out = [n + int(x) for n, x in zip(out, (1, (owner[t:t + 15] == i).any(), (body[t:t + 15, i, 8] > .15).all()))]
     return out
 
 

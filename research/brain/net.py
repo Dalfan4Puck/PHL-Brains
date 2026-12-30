@@ -38,6 +38,9 @@ SHAPES = dict(                                         # the settings of Brain: 
     middle=dict(d=128, layers=2, heads=4, wide=2, cells=160),               # 0.8 million
     big=dict(d=192, layers=3, heads=6, wide=3, cells=256))                  # 2.5 million
 FLAGS = slice(6, 9)                                    # sprinting, sliding, stopping: they give away the last keys
+MINE = slice(24, 30)                                   # my own blade: to the right, ahead, up, its speed to the right and ahead, how far from the puck
+REST = 0., 1.85, .03                                   # a blade on the ice, so far to the right, ahead and up: the middle of people's games
+TOUCH = .88                                            # a puck nearer to a blade than this is on it, as in sensor 40
 
 # one number for each sensor about me, the puck and the rink: what counts as far or fast
 _ME = (30, 30, 8, 8, 8, 1, 1, 1, 1, 1, 1, 15, 45, 1, 1, 10, 10, 10, 1, 12, 12, 5, 15, 12, 2, 2, 1, 10, 10, 5,
@@ -86,6 +89,33 @@ def spell(tokens, known=None):
 
 SPELL = 6 + 3 + 2 + 16
 PART = (slice(0, 9), slice(11, 19), slice(19, 27), slice(9, 11))      # which of them tell about feet, yaw, pitch, roll
+STICK = slice(9, 27)                                   # yaw, pitch and roll together
+
+
+def numb_now(numb, obs, there):
+    """Who does not feel his stick, ..., 4, or None. numb: True always, "away" only without the puck (sensor 40), False never."""
+    if not numb:
+        return None
+    return there.expand(obs.shape[:-1]) & ((obs[..., 40] == 0) if numb == "away" else True)
+
+
+def numbed(obs, own=None):
+    """What N skaters see who do not feel their own sticks. A brain that feels his stick learns to order the pose that it has already.
+
+    His blade seems to rest in front of him, whatever it does. Where the puck is from his body stays true, and so does the one word
+    whether he has it (sensor 40). His mates see his blade, and what they know he hears. So nobody in the line sees more of a mate's
+    blade than whether the puck is on it. own: N, false for somebody in this line who feels his own stick just now."""
+    o = obs.clone()
+    o[:, 24:27], o[:, 27:29] = o.new_tensor(REST), o[:, 3:5]
+    o[:, 29] = torch.stack((o[:, 15] - o[:, 24], o[:, 16] - o[:, 25], o[:, 18] - o[:, 26])).norm(dim=0)
+    if own is not None:
+        o[:, MINE] = torch.where(own[:, None], o[:, MINE], obs[:, MINE])
+    mates = o[:, SELF:SELF + 3 * EACH].view(-1, 3, EACH)               # a window into o
+    here, has = mates[..., 2] < 100, mates[..., 8] < TOUCH
+    mates[..., 6:8] = mates[..., :2] * here[..., None]
+    mates[..., 8] = torch.where(here, torch.where(has, .5, (mates[..., 9] - 1.).clamp(min=1.)), mates[..., 8])
+    o[:, 43] = mates[..., 8].amin(-1)
+    return o
 
 
 def words(obs, clock):
@@ -151,7 +181,7 @@ class Brain(nn.Module):
         self.config = dict(d=d, layers=layers, heads=heads, wide=wide, cells=cells, clock=clock, style=style)
         self.cells, self.M, self.clock = cells, cells + 4, clock
         self.style = style                                               # what act and evaluate use when nobody asks for another one
-        self.me, self.one = nn.Linear(ABOUT + 1, d), nn.Linear(ONE, d)
+        self.me, self.one = nn.Linear(ABOUT + 2, d), nn.Linear(ONE, d)          # and two words: my last order is hidden, my stick is hidden
         self.role, self.kind = nn.Embedding(4, d), nn.Embedding(4, d)
         self.whose, self.luck = nn.Embedding(LUCK, d), nn.Embedding(4, d)
         self.eyes = nn.ModuleList(Block(d, heads, wide) for _ in range(layers))
@@ -180,19 +210,25 @@ class Brain(nn.Module):
             s = s[:, None]
         return s.expand(*lead, 4)
 
-    def forward(self, obs, roles, memory, last, fresh=None, style=None, hide=None):
+    def forward(self, obs, roles, memory, last, fresh=None, style=None, hide=None, numb=None):
         """T decisions of B teams. last: T, B, 4, 4, the order before each decision plus one, 0 if nobody knows it.
-        hide: T, B, 4, true where the skater may not know his own last keys. Returns the thoughts T, B, 4, D and the new memory."""
+        hide: T, B, 4, true where the skater may not know his own last keys. numb: T, B, 4, true where he does not feel his own stick.
+        Returns the thoughts T, B, 4, D and the new memory."""
         T, B = obs.shape[:2]
         roles = roles.expand(T, B, 4)
         there = roles > 0
         s = self._style(style, (T, B), obs.device)[there]
         seen, secret = obs[there], last[there]
         shut = torch.zeros(len(seen), 1, device=obs.device) if hide is None else hide.expand(T, B, 4)[there][:, None].float()
+        dull = torch.zeros_like(shut) if numb is None else numb.expand(T, B, 4)[there][:, None].float()
+        if numb is not None:
+            line = (numb.expand(T, B, 4) & there).any(-1, keepdim=True).expand(T, B, 4)[there]          # his mates may not tell him either
+            seen = torch.where(line[:, None], numbed(seen, dull[:, 0] > 0), seen)
         a, b, here = words(seen, self.clock)
-        a = torch.cat((a[:, :FLAGS.start], a[:, FLAGS] * (1 - shut), a[:, FLAGS.stop:], shut), -1)
+        a = torch.cat((a[:, :FLAGS.start], a[:, FLAGS] * (1 - shut), a[:, FLAGS.stop:], shut, dull), -1)
         known = (secret[:, 0] > 0) & (shut[:, 0] == 0)
-        order = self.last(spell((secret - 1).clamp(min=0), known.float()))
+        told = spell((secret - 1).clamp(min=0), known.float())
+        order = self.last(torch.cat((told[:, :STICK.start], told[:, STICK] * (1 - dull), told[:, STICK.stop:]), -1))
         me = self.me(a) + self.role(roles[there].long()) + self.whose(s % LUCK) + self.luck(s // LUCK) + order
         x = torch.cat((me[:, None], self.one(b) + self.kind.weight[list(_KIND)]), 1)
         here = torch.cat((torch.ones_like(here[:, :1]), here), 1)
@@ -236,13 +272,15 @@ class Brain(nn.Module):
         return self.good(z).float()[..., 0]
 
     @torch.no_grad()
-    def act(self, obs, roles, memory, style=None, heat=1.0, generator=None, keep=None, hide=False, fine=False):
+    def act(self, obs, roles, memory, style=None, heat=1.0, generator=None, keep=None, hide=False, fine=False, numb=False):
         """One decision of B teams. heat: the temperature, one number or four (feet, yaw, pitch, roll). 0 takes the best.
         logp always belongs to heat 1. keep: (which, tokens), both B, 4, 4. Those tokens are given and not drawn.
-        fine: angles between the steps, the mean of the choices next to the picked one. hide: do not look at the last order."""
+        fine: angles between the steps, the mean of the choices next to the picked one. hide: do not look at the last order.
+        numb: do not feel the own stick, see numbed. Then an order for the stick never comes from the pose that the stick has.
+        True always, "away" only without the puck."""
         there = roles > 0
         shut = there[None] if hide else None
-        z, h = self(obs[None], roles[None], memory, memory[None, ..., self.cells:].round().long(), None, style, shut)
+        z, h = self(obs[None], roles[None], memory, memory[None, ..., self.cells:].round().long(), None, style, shut, numb_now(numb, obs[None], there[None]))
         z = z[0]
         value, warm = self.value(z), heat if isinstance(heat, (tuple, list)) else (heat,) * 4
         tokens = torch.zeros(*roles.shape, 4, dtype=torch.long, device=obs.device)
@@ -277,15 +315,22 @@ class Brain(nn.Module):
         last = torch.cat((memory[None, ..., self.cells:].round().long(), tokens[:-1] + 1))
         return last if fresh is None else last * ~fresh[..., None, None]
 
-    def evaluate(self, obs, roles, memory, tokens, fresh=None, style=None, full=False, hide=False):
+    def evaluate(self, obs, roles, memory, tokens, fresh=None, style=None, full=False, hide=False, numb=False):
         """What this network thinks of T decisions that were taken. full: the four tables of log-probabilities too."""
         there = roles.expand(*obs.shape[:3]) > 0
-        z, _ = self(obs, roles, memory, self.before(memory, tokens, fresh), fresh, style, there if hide else None)
+        z, _ = self(obs, roles, memory, self.before(memory, tokens, fresh), fresh, style, there if hide else None, numb_now(numb, obs, there))
         tables = self.scores(z, tokens)
         logp = torch.cat([p.gather(-1, tokens[..., j:j + 1]) for j, p in enumerate(tables)], -1) * there[..., None]
         entropy = -sum((p.exp() * p).sum(-1) for p in tables) * there
         out = logp, entropy, self.value(z) * there
         return (*out, tables) if full else out
+
+
+def grown(old, now):
+    """The numbers of an older file in the shapes of today. An input that the old network did not know starts with weight zero:
+    it changes nothing until it has been learned. now: the state_dict of the network of today."""
+    wide = lambda v, w: F.pad(v, (0, w.shape[1] - v.shape[1])) if v.dim() == 2 and v.shape[0] == w.shape[0] and v.shape[1] < w.shape[1] else v
+    return {k: wide(v, now[k]) if k == "me.weight" else v for k, v in old.items()}
 
 
 def swap(part, path):
@@ -316,6 +361,6 @@ def load(path, device="cpu"):
         if told["format"] != "phl.brain.net.v1" or tuple(told["who"]) != WHO[:len(told["who"])]:
             raise ValueError("Not a brain, or one that learned other names of players")
         brain = Brain(**told["config"])
-        brain.load_state_dict({k: torch.from_numpy(z[k]) for k in z.files if k != "settings"})
+        brain.load_state_dict(grown({k: torch.from_numpy(z[k]) for k in z.files if k != "settings"}, brain.state_dict()))
     brain.notes = told["notes"]
     return brain.to(device).eval()
