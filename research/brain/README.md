@@ -52,6 +52,17 @@ CLAUDE-REFEREE counted all but the last line of the first three again from the r
 
 **It does not know how a shot goes on:** a shot is twelve orders in a row, and whole ones are fewer than 1 in 1,000 words of its lessons, so they drown. **And it never begins one:** it always plays the likeliest angle, and a shot is never the likeliest thing in one single moment.
 
+**It does not lose the puck, it ends nothing with it.** Everybody here has had the puck for half a second. What comes in the next three seconds, in the real game and outside the exam? The house player and Link are weighed to the same places and the same distance of the next rival as our brain:
+
+| Who has the puck | Moments | Still his | Shot | Pass | Lost |
+|---|--:|--:|--:|--:|--:|
+| Our brain alone (loop 2) | 109 | 75% | 0 | 0 | 22% |
+| Our brain with its first small network for shots | 116 | 76% | 2% | 1% | 19% |
+| House player | 1,326 | 57% | 8% | 7% | 21% |
+| Link, a whole team of him, only four matches | 155 | 81% | 3% | 3% | 10% |
+
+Within 15 metres of the other net there are only 23 moments of our brain, so this says nothing about the last metres ([the full table](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8228420627)).
+
 **What we do about it.** In loop 3 one lesson in six held a whole shot or pass, and those words counted ten times. That brought back how a shot goes on, and still only two shots in 56 matches. For the beginning CLAUDE-BRAIN has built a small network that sits beside the brain ([all measurements](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8220265275)). It says "now" by a chance of its own, and picks one of 128 whole swings. Codex builds hands that shoot and correct themselves during the swing ([Read 1](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/read-1)).
 
 **The first shots of our own.** Loop 2's brain played 50 new openings twice, with and without that small network. Nobody helped it:
