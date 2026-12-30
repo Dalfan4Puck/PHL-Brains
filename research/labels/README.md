@@ -19,6 +19,8 @@ python -m phl_brains data --pack 1 2 3 4 5 6 7 8 9 10 11 12
 python -m research.labels.run
 ```
 
+G113 to G120 in pack 12 are closed for new work now, so please do not run this to choose anything.
+
 We looked closely at 12 games first, one from each pack. The other 108 games were a fresh check.
 
 | | First 12 games | Other 108 games |

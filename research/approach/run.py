@@ -2,7 +2,8 @@
 
 Needs numpy, the training packs and the public 100 Hz recordings. About a minute once the games are cached.
 
-    python -m examples.rink all lines --fetch
+    python -m examples.rink all --fetch
+    python -m examples.rink lines --fetch
     python -m research.approach.run
     python -m research.approach.run --shooter film pulse     # also asks two learned shooters, two more minutes each
 
@@ -291,8 +292,11 @@ def gate(q):
             }, np.degrees(angle)
 
 
-FEET = "not too near the net", "within 21.5 m", "net ahead", "angle over 56 degrees", "angle under 115 degrees"
+PLACE = "not too near the net", "within 21.5 m", "net ahead"
+ANGLE = "angle over 56 degrees", "angle under 115 degrees"      # between puck and net. Feet and hands make it together
+FEET = *PLACE, *ANGLE
 HANDS = "close control", "blade within 0.66 m", "puck low", "blade behind the puck"
+REACH = "puck not too near", "puck not too far"
 
 
 def pose(q):
@@ -352,7 +356,8 @@ def arrivals(found, rng):
             "shooter, under pressure": {f"{k}+": share(count[:, 2] >= k, group, rng) for k in (1, 2, 3)},
             "missing under pressure": {k: round(float(1 - m[held, i].mean()), 3) for i, k in enumerate(ok)},
             "chance if a rival came": {"now": fixed(()), "feet always right": fixed(FEET),
-                                       "hands always right": fixed(HANDS)}}
+                                       "hands always right": fixed(HANDS), "place always right": fixed(PLACE),
+                                       "hands, distance and angle always right": fixed(HANDS + REACH + ANGLE)}}
 
 
 def endings(found):

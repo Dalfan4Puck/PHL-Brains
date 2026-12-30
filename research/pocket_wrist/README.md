@@ -1,6 +1,6 @@
 # Can one small network pick up the puck and also keep it?
 
-**It picks up the puck, but it does not keep it in the game.** The practice rink had said yes, and it was wrong. [Touch](../../examples/craft/README.md) keeps the puck with nine networks of 192 units and does not fit into a league file. We taught its moves to one network with two layers of 32, which also does Gather's pickup. In the practice rink the puck was under control at the end of a hard turn 54% of the time, with the old hands 42% and with Touch 50%. **In the game it was 36, 36 and 55%.** The small network holds the puck for about a second and then loses it.
+**It picks up the puck, but it does not keep it in the game.** The practice rink had said yes, but we had asked it about other starts and with an easier rule than the game's. [Touch](../../examples/craft/README.md) keeps the puck with nine networks of 192 units and does not fit into a league file. We taught its moves to one network with two layers of 32, which also does Gather's pickup. In the practice rink the puck was under control at the end of a hard turn 54% of the time, with the old hands 42% and with Touch 50%. **In the game it was 36, 36 and 55%.** The small network holds the puck for about a second and then loses it.
 
 | | |
 |---|---|
@@ -20,7 +20,7 @@ Codex played the files on 29 December 2026 with Puck B1692: one skater alone, 1.
 | Inside, stick side, net within 30 degrees at the end | 67 | 8.9% | 32.5% | 43.0% | 11.8% | 27% |
 | Cradle, only the game that Pocket had not learned from | 31 | | 30.3% | 61.9% | 42.6% | |
 
-**At the end of the turn it is no better than the old hands.** Reach is Touch without its corrections. It had more too, clearly so with the Inside feet. But look at when the puck gets lost. These are the 149 starts with Cradle's feet, control in each part of the turn:
+**At the end of the turn it is no better than the old hands, and the two sides say opposite things.** With Cradle's feet and the net on his stick side it had 39% against 23%, +16 points [9, 25]. On the other side it had 33% against 46%, −13 [−29, −1]. Reach is Touch without its corrections. It had more too, clearly so with the Inside feet. But look at when the puck gets lost. These are the 149 starts with Cradle's feet, control in each part of the turn:
 
 | | 0 to 0.3 s | 0.3 to 0.6 | 0.6 to 0.9 | 0.9 to 1.2 | 1.2 to 1.5 | Whole turn |
 |:--|--:|--:|--:|--:|--:|--:|
@@ -29,11 +29,11 @@ Codex played the files on 29 December 2026 with Puck B1692: one skater alone, 1.
 | Touch | 86% | 81% | 68% | 67% | 58% | 72% |
 | Pocket | 65% | 71% | 63% | 47% | 38% | 57% |
 
-- **Around the middle of the turn it is close to Touch, then the puck gets away.** Over the whole turn it had 17 points more control than the old hands [15, 21] and 15 less than Touch [13, 18]. We looked at this only afterwards, so the test stays failed. The brackets come from five games only.
-- **The stick is too quiet.** It changes its direction 0.2 times per second, Touch 1.1 times and the old hands 0.1. In the 1v1 shifts, while he skates fast with the puck, the blade moves over 0.32 metres in the middle case, and in 21 stretches the puck never went across.
-- **Why?** We think it learned the average of moves that go left and moves that go right, and that is no move. It also learned in a rink that forgives a quiet stick, so nobody showed it how to save a puck that is getting away.
+- **Around the middle of the turn it is close to Touch, then it stops touching the puck.** At the end the puck is still near the blade 62% of the time, with Touch 68%, but in 26% it has not been touched for 0.3 seconds, with Touch in 12%. With the Inside feet the puck really gets away. Over the whole turn it had 17 points more control than the old hands [15, 21] and 15 less than Touch [13, 18]. We looked at this only afterwards, so the test stays failed. The brackets come from five games only.
+- **The stick is too quiet.** It changes its direction 0.2 times per second, Touch 1.1 times and the old hands 0.1, if we count only moves of more than 3 degrees. In the 1v1 shifts, while he skates fast with the puck, the blade moves over 0.32 metres in the middle case, and in 21 stretches the puck never went across.
+- **Why?** We first blamed the average of moves that go left and moves that go right. [That was only a small part](../pocket_two/README.md#why-did-the-first-one-hardly-move). It was too timid everywhere. It also learned in a rink that forgives a quiet stick, so nobody showed it how to save a puck that is getting away.
 - **The pickup is fine.** In eight 1v1 shifts against Gather (D01 to D04, both sides) alone-inside had the puck for 46.9 seconds, Gather for 25.8, and our side won 2 to 0. One goal was a swing of the house player.
-- **The practice rink is no judge of hands.** It put the three in the wrong order. We need a test that would have seen this coming before we ask for the game again.
+- **We asked the practice rink the wrong question.** Our check had its own starts and only asked whether the puck was near the blade. The game had Codex's starts, and it also wants a touch in the last 0.3 seconds. Asked like that, the same rink gives the old hands 30%, Reach 31%, Touch 42% and Pocket 30%, two runs for each of the 149 starts. That is the order of the game, and only Touch is rated too low. [The test of Pocket 2](../pocket_two/README.md#a-test-that-sees-it-coming) asks in this way. Please try new hands there before the game.
 
 Codex played it and [measured it first](../pocket_ctu/README.md). We recounted the turns with our own script and got the same numbers:
 
@@ -56,11 +56,11 @@ Everything below is from before the game, as we wrote it then.
 
 All four hold the same network, about 31 kB per file. It has 32 inputs. The first 17 are what Gather's pickup reads. The others are the blade, the last arm, the direction of the net and the boards. Most of them are zero until he has the puck.
 
-The feet are those of [make_feet.py](../approach/make_feet.py). Rules for the boards, the stamina and the switch for a shot (memory cell 7) are as they were. The rules for the old hands are gone. **He never moves the stick faster than Touch may,** 1 step of roll, 11.5 degrees of pitch and 17 of yaw per decision. That also holds when he gets the puck and when he loses it.
+The feet are those of [make_feet.py](../approach/make_feet.py). Rules for the boards, the stamina and the switch for a shot (memory cell 7) are as they were. The rules for the old hands are gone. **While he has the stick, he never moves it faster than Touch may,** 1 step of roll, 11.5 degrees of pitch and 17 of yaw per decision. When the house player took it back, it jumped farther in 2 of 87 cases in the game.
 
 ## The final check
 
-One skater alone, 1.5 seconds, the puck on his stick and the net 25 to 100 degrees off his nose. Control is the share of the last 150 ms with the puck near the blade and at his pace. All three have the same feet. Brackets are 95% intervals by games.
+One skater alone, 1.5 seconds, the puck on his stick and the net 25 to 100 degrees off his nose. Control is the share of the last 150 ms with the puck near the blade and at his pace. It does not ask for a touch, as the game does, so these numbers are higher than the game's. All three have the same feet. Brackets are 95% intervals by games.
 
 | Feet | Net at the start | Old hands | Touch | Pocket | Pocket against old |
 |:--|:--|--:|--:|--:|--:|
@@ -81,7 +81,7 @@ One skater alone, 1.5 seconds, the puck on his stick and the net 25 to 100 degre
 
 We had one worry and checked it afterwards. The network had also learned from moments that Codex recorded in four of these 40 games, G085 to G088. **Without those games the result is the same:** 41.4% for the old hands, 51.2% for Touch and 55.1% for the small network, on 216 starts with Cradle's feet.
 
-Then we played [the drill of the feet](../approach/drill.py), which shares no code for the rink. Its 240 starts are the ones that this check had left out:
+Then we played [the drill of the feet](../approach/drill.py), which has its own code for the skater, but the same puck and the same rule for control. Its 240 starts are the ones that this check had left out:
 
 | Feet | Old hands | Touch | Pocket |
 |:--|--:|--:|--:|
@@ -106,7 +106,7 @@ Then we played [the drill of the feet](../approach/drill.py), which shares no co
 
 ## Why does it beat its teacher?
 
-**We think it is calmer, and that the practice rink likes that.** Touch turns the stick back and forth 4.8 times per second, and the small one 2.0 times. Touch tries 25 small corrections per decision and takes the one with the best chance of a touch in the next 30 or 40 ms. The small network learns the average of these jumps.
+**We think it is calmer, and that the practice rink likes that.** Touch turns the stick back and forth 4.8 times per second, and the small one 2.0 times, with every small move counted. It was the same in the game. Touch tries 25 small corrections per decision and takes the one with the best chance of a touch in the next 30 or 40 ms. The small network learns the average of these jumps.
 
 **In the game that may cost something.** We asked Touch's own contact model about 7,394 moments that Codex recorded in the game, from a game that the small network did not learn from. The model was trained on the real game. It gives points to every move:
 
@@ -139,7 +139,7 @@ So the small network keeps about 40% of the points that the corrections add, and
 
 ## Limits
 
-- **The practice rink is a model,** and for these hands a wrong one. It also gave the training its starts and its paths, and only the answers came from Touch.
+- **The practice rink is a model.** With the starts and the rule of the game it still rates Touch too low, 42% where the game gave 55%. It also gave the training its starts and its paths, and only the answers came from Touch.
 - The drill has no rival, no goalie and no shot. It used the two 1v1 files. The teams files have the same network and the same rules for the wrist. We played them only in Pickup v2 and for five seconds alone from a loose puck: 32% control, and 31% with the old hands.
 - He plays the wrist only with the puck low, within 1.45 metres of the blade and more than 22 metres from the net. Closer in, the house player has the stick, as before.
 - `short` feet are not here. They need memory cell 1, which is free, but we did not train or test that file.
@@ -170,8 +170,8 @@ The drill takes about three minutes, the judge ten seconds. To train again, inst
 python -m research.pocket_wrist.train
 ```
 
-[results.json](results.json) has all numbers of this page. The Touch row of the full shifts needs a change in the pond that is not in this folder.
+[results.json](results.json) and [game.json](game.json) have the numbers of the tables, but not those of the second look, of the 960 starts and of the empty memory. The Touch row of the full shifts needs a change in the pond that is not in this folder.
 
-**To start him with the puck on his stick,** fill his memory first: cell 0 with the last direction `atan2(attack_right, attack_ahead)`, cell 2 with 72, and cells 3, 4 and 6 with the last roll, pitch and yaw. With empty cells he needs one decision to find out, and control at the end was 56% and not 58% on 240 starts of packs 1 to 8.
+**To start him with the puck on his stick,** fill his memory first: cell 0 with the last direction `atan2(attack_right, attack_ahead)`, cell 2 with 72, and cells 3, 4 and 6 with the last roll, pitch and yaw. With empty cells he needs one decision to find out, and control at the end was about 2 points lower on 240 starts of packs 1 to 8.
 
 **What is in the folder.** [make_pocket.py](make_pocket.py) builds the files from [weights.json](weights.json). [rink.py](rink.py) plays hundreds of solo rinks at once. Its numbers are those of the pond, about 20 times as fast. [touch.py](touch.py) is Touch for many skaters at once. [train.py](train.py) has the starts, the practice and the learning: the network plays, the teachers say what they would have done, and it learns from that, three times over.

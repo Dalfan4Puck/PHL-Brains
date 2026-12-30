@@ -52,6 +52,8 @@ python -m research.windup.run
 python -m research.windup.film
 ```
 
+G113 to G120 in pack 12 are closed for new work now, so please do not run this to choose anything.
+
 Compare the output with [results.json](results.json). Both study commands accept `--folder` for an existing replay directory. The last command checks the diagram against pack 9. Use `--out local/my-shots.svg` to write another copy.
 
 [run.py](run.py) counts a release when a single skater has a nearby stick event, the puck gains over 9 m/s to reach at least 25 m/s, and the change in velocity exceeds 13 m/s and is larger than in the two adjacent frames. The puck must be 3–32 m from goal, moving toward it in a narrow cone and advancing over 5.5 m/s along the rink. These are observed accelerations, including possible passes. We do not assume they crossed the line or hit the target.

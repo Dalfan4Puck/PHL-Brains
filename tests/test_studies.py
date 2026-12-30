@@ -153,9 +153,14 @@ class StudiesTest(TestCase):
     def test_goals_are_compared_game_by_game(self):
         import numpy as np
         from research.shot_choice.goals import compare
-        new, old, game = (np.array(v) for v in ([1, 1, 0, 0, 1, 1], [0, 1, 1, 0, 1, 1], [7, 7, 8, 8, 9, 9]))
+        new, old, game = (np.array(v) for v in ([1, 1, 1, 0, 1, 1], [0, 1, 1, 0, 1, 1], [7, 7, 8, 8, 9, 9]))
         r = compare(new > 0, old > 0, game)
-        self.assertEqual([r[k] for k in ("count", "gained", "lost", "games")], [4, 1, 1, [1, 1, 1]])
+        self.assertEqual([r[k] for k in ("count", "gained", "lost", "games")], [5, 1, 0, [1, 2, 0]])
+
+    def test_the_check_games_never_teach(self):
+        from research.approach.export import CHECK, FIT, group
+        self.assertEqual([group(g) for g in (84, 85, 89, 90, 104)], [FIT, CHECK, CHECK, FIT, FIT])
+        self.assertNotIn(group(113), (FIT, CHECK))
 
     def test_approach(self):
         study = load("approach")
@@ -187,7 +192,8 @@ class StudiesTest(TestCase):
     def test_sides(self):
         study = json.loads((RESEARCH / "approach/sides.json").read_text(encoding="utf-8"))
         signed = lambda v: f"{v:.2f}".replace("-", "−")
-        for series, label in (("1v1 against Gather", "1v1 against Gather"), ("2v2 against Rush", "2v2 against Rush")):
+        for series, label in (("1v1 against Gather", "1v1 against Gather"), ("2v2 against Rush", "2v2 against Rush"),
+                              ("5v5 against Rush", "5v5 against Rush")):
             for side, words in (("stick side", "net on the stick side"), ("other side", "other side")):
                 r = study["Cradle, more than 22 m out"][series][side]
                 self.has("approach", "| {}, {} | {} | {} | {} | {}% |".format(label, words, *(signed(r[k]) for k in (
@@ -206,6 +212,24 @@ class StudiesTest(TestCase):
                                   ("For longer", "seconds with the puck before", 2),
                                   ("Turned for 0.2 to 0.7 seconds", "length", 1), ("Turned for longer", "length", 2)):
             self.has("approach", f"| {label} | " + " | ".join(f"{r[kept.format(table)][row][2]}%" for r in both) + " |")
+
+    def test_what_failed_before(self):
+        """The row of the feet that aimed earlier and lost more pucks, and what would give a bot more chances."""
+        rink = json.loads((RESEARCH / "approach/practice.json").read_text(encoding="utf-8"))
+        def cells(name, what):
+            files = rink[name]["files"]
+            return files["none"][what]["value"], *(files[x][what] for x in ("free+net+early", "free+net+sprint"))
+        before, *after = cells("1v1-g", "lost to a rival")
+        self.has("approach", "a rival took the puck in {:.0%} and {:.0%} of the entries, not {:.0%}: ".format(*(x["value"] for x in after), before)
+                 + " and ".join("+{:.1f}{} [{:.1f}, {:.1f}]".format(100 * x["change"][0], word, *(100 * v for v in x["change"][1:]))
+                                for x, word in zip(after, (" points", ""))))
+        before, *after = cells("2v2-g", "main measure")
+        self.has("approach", "In 2v2 our main measure fell from {:.0%} to {:.0%} and {:.0%}".format(before, *(x["value"] for x in after)))
+        bots = load("approach")["chances"]["bots"]
+        n, r = bots["a rival came"], bots["chance if a rival came"]
+        now, place, feet, both = (round(n * r[k]) for k in ("now", "place always right", "feet always right", "hands, distance and angle always right"))
+        self.has("approach", f"{n} entries of bots had a rival near, and {now} of them a chance.", f"always right it would be {place}, with the right angle as well {feet}.",
+                 f"and the angle were always right it would be {both}.")
 
     def test_drill_trips_and_aim(self):
         """The three tables about what new feet did, how far he gets, and how people face when they shoot."""
@@ -252,7 +276,7 @@ class StudiesTest(TestCase):
             n, " | ".join(f"{sum(b['at first'][k] for b in bots) / n:.0%}" for k in kinds),
             sum(b["wrong side, set up later"] for b in bots), wrong))
         by, late = everybody["by moving"], everybody["half a second after the wrong side"]
-        self.has("approach", f"need {everybody['seconds until then']} seconds", "{puck} moved the puck across, {nose} turned".format(**by),
+        self.has("approach", f"the middle one takes {everybody['seconds until then']} seconds", "{puck} moved the puck across, {nose} turned".format(**by),
                  "side" f"s {everybody['the puck changes sides, per second']} times per second",
                  *("{:.0f}% [{:.0f}, {:.0f}]".format(*(100 * v for v in late[k]["hard_shot"]))
                    for k in ("moved the puck", "turned", "not set up")),
@@ -435,13 +459,14 @@ class StudiesTest(TestCase):
         shares = [r[0] / r[1] for r in people["metres"]]
         self.has("goalie", f"{near} of {near_shots} shots on target from less than 7 m, and {goals - near} of {shots - near_shots} from farther",
                  "{:.0%} go in from less than 7 m, {:.0%} from 7 to 16 m and {:.0%} from farther out".format(*shares),
-                 "{} series with {:,} films".format(house["runs"], house["films"]),
+                 "{} series with {:,} different films. In {} of them both goalies are house goalies".format(house["runs"], house["films"], house["goalies"] - house["films"]),
+                 "Six of these {} goals went in off him".format(goals),
                  *(f"| {n} | {g} |" for g, n in house["metres"]),
                  "{} of {:,} hard shots on target went in, in {} human games".format(*people["on_target"][:2], people["games"]),
                  "{} of the {} goals in these games".format(people["on_target"][0], people["all_goals"]),
                  "The films have {} such crossings".format(house["late"]["crossings"]),
                  "The other {} goals came without one".format(house["goals_without_a_crossing"]))
-        self.assertEqual((people["games"], house["shot_within_a_second"], house["goals_of_these"]), (112, 2, 2))
+        self.assertEqual((people["games"], house["shot_within_a_second"], house["goals_of_these"], house["off_him"]), (112, 2, 2, 6))
         for part, who in ((house, "House goalie, metres from the middle"), (people, "People's goalies")):
             at = {r["seconds"]: r["goalie"] for r in part["late"]["after"]}
             self.assertLess(at[.7], 0)

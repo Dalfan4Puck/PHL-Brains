@@ -59,27 +59,34 @@ def films():
             for side, slot in ((1, 9), (-1, 4)):
                 if leg["roles"][slot] == GOALIE:
                     body = at[:, 3 + 4 * slot:5 + 4 * slot] * side
-                    yield dict(run=page.stem, start=leg["start"], side=side, won=leg["goal"] == side,
+                    yield dict(film=len(known), run=page.stem, start=leg["start"], side=side, won=leg["goal"] == side,
                                puck=np.stack([at[:, 0] * side, at[:, 1], NET - side * at[:, 2]], 1),
                                goalie=np.stack([body[:, 0], NET - body[:, 1]], 1),
                                shots=[e for e in leg["events"] if e["event"] == "shot" and (e["actor"] < 5) == (side > 0)])
 
 
+def last(r, e):
+    """Did this shot bring the goal with which the film ends?"""
+    return bool(r["won"]) and e is r["shots"][-1] and len(r["puck"]) / .3 - e["end"] <= 150
+
+
 def on_target(recorded):
-    """Different shots on target. The same start gives nearly the same shot in many runs, and we count it once."""
+    """Different shots on target. The same start gives nearly the same shot in many runs, and we count it once. "keeper" only says
+    that he touched it first. If the film ends with a goal within 1.5 s and nobody shot again, the puck went in off him: "off"."""
     out = []
     for r in recorded:
         crossed = [t for t, _ in crossings(r["puck"], r["goalie"])]
         for e in r["shots"]:
             if not e["onTarget"] or e["result"] not in ("goal", "plane", "keeper"):
                 continue
+            off = e["result"] == "keeper" and last(r, e)
             j = min(int(round(e["tick"] * .3)), len(r["puck"]) - 1)
             x, aim, out_ = r["puck"][j, 0], e["xy"][0] * r["side"], e["depth"]
             gap, part = room((x, out_), aim, r["goalie"][j])
             pace = (r["goalie"][j] - r["goalie"][max(j - 3, 0)]) * HZ / max(min(j, 3), 1)
             shot = dict(flight=(x, out_, max(r["puck"][j, 1], .05), e["speed"], aim, e["xy"][1], *r["goalie"][j], *pace),
                         run=r["run"], start=r["start"], side=r["side"], actor=e["actor"], tick=e["tick"], out=out_, speed=e["speed"],
-                        goal=e["result"] != "keeper", metres=math.hypot(x, out_), gap=gap,
+                        goal=e["result"] != "keeper" or off, off=off, metres=math.hypot(x, out_), gap=gap,
                         crossed=any(t <= e["tick"] * .3 <= t + HZ for t in crossed),
                         seconds=float(part * math.hypot(aim - x, out_) / e["speed"]))
             if not any(s["start"] == shot["start"] and s["actor"] == shot["actor"] and s["goal"] == shot["goal"]
@@ -167,8 +174,8 @@ def house():
             known.add(key)
             rows.append(follow(r["puck"], r["goalie"], t, to))
             shot_after += any(t <= e["tick"] * .3 <= t + HZ for e in r["shots"])
-            scored += any(t <= e["tick"] * .3 <= t + HZ and e["result"] in ("goal", "plane") for e in r["shots"])
-    return dict(runs=len({r["run"] for r in recorded}), films=len(recorded), on_target=count(shots),
+            scored += any(t <= e["tick"] * .3 <= t + HZ and (e["result"] in ("goal", "plane") or last(r, e)) for e in r["shots"])
+    return dict(runs=len({r["run"] for r in recorded}), films=len({r["film"] for r in recorded}), goalies=len(recorded), on_target=count(shots), off_him=sum(s["off"] for s in shots),
                 metres=[count(shots, ("metres", m)) for m in METRES],
                 grid=[[count(shots, ("gap", g), ("seconds", s)) for s in SECONDS] for g in GAPS],
                 hard_from_7_to_16_m=count(shots, ("metres", METRES[1]), ("speed", (30, 99))),

@@ -86,3 +86,5 @@ python -m pip install numpy==2.3.5
 python -m phl_brains data --pack 1 2 3 4 5 6 7 8 9 10 11 12 13
 python -m research.danger.run
 ```
+
+G113 to G120 in pack 12 are closed for new work now, so please do not run this to choose anything.

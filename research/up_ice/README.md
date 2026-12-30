@@ -90,4 +90,6 @@ python -m research.up_ice.run
 python -m research.up_ice.run local/review/mine
 ```
 
+G113 to G120 in pack 12 are closed for new work now, so please do not run this to choose anything.
+
 **Next:** the same with teammates on the ice. Gather Lines wins the pucks there and goes nowhere with them.

@@ -10,7 +10,8 @@ him, and it shows five degrees or more from where the puck will be 0.15 seconds 
 to the same look, and looks of fewer than three decisions do not count. A look ends with the decision in which he starts a
 swing. For a person we only know when he shot, so his looks end ten decisions, 0.33 seconds, before a hard shot. "To the
 shot" keeps those too. Each condition of the shooter (examples/pulse/player.py, window) is then counted for every decision
-of a look. The numbers go to results.json.
+of a look. A player with that shooter swings at his first good moment and people wait, so "to the first good moment" cuts the looks
+of both there. G113 to G120 are closed for new work, so nothing here reads them. The numbers go to results.json.
 """
 from argparse import ArgumentParser
 from concurrent.futures import ProcessPoolExecutor
@@ -28,7 +29,8 @@ NEAR, FAR, NET_SEEN, AHEAD = 4.5, 23.5, 5, 1        # metres, metres, degrees, m
 BRIDGE, SHORTEST, CONTROL, WINDUP = 5, 3, .88, 10
 SMALL, BIG, CLOSE, LONG, OUTSIDE = .81, 2.16, 1.16, 2.52, .018      # the shooter's angle, the distance to the puck, the blade
 STRAIGHT, WHILE = 20, 12                            # degrees off his nose, decisions: a look straight at the net that lasts
-SPOTS = np.array([(a, b) for a in np.arange(-26, 21) / 10 for b in np.arange(4, 23) / 10])   # to his stick side, ahead
+SPOTS = np.array([(a, b) for a in np.arange(-31, 22) / 10 for b in np.arange(-10, 30) / 10])  # to his stick side, ahead
+OPEN = 112                                          # games. The eight after them are kept for the final test of finishing
 SERIES = "none-touch", "short-touch", "inside-touch"
 FAULTS = ("puck too far from him", "puck too near to him", "angle too small", "angle too big",
           "blade not behind the puck", "blade too far from the puck")
@@ -62,15 +64,16 @@ def window(z):
 
 def place(z):
     """Where could he shoot from now, if only the puck were there? The nearest such spot: metres to his stick side, metres
-    ahead of him, and how far the puck is from it."""
+    ahead of him, and how far the puck is from it. Zero metres if it lies right already."""
     out = np.zeros((len(z), 3))
     for i, row in enumerate(z):
-        moved = np.repeat(row[None], len(SPOTS), 0)
-        moved[:, 15], moved[:, 16] = SPOTS[:, 0] * row[10], SPOTS[:, 1]
+        spots = np.vstack([[row[15] * row[10], row[16]], SPOTS])
+        moved = np.repeat(row[None], len(spots), 0)
+        moved[:, 15], moved[:, 16] = spots[:, 0] * row[10], spots[:, 1]
         angle, _, far = pose(moved)
-        away = np.hypot(SPOTS[:, 0] - row[15] * row[10], SPOTS[:, 1] - row[16])
-        k = np.where((angle > .98) & (angle < 2) & (far > 1.2) & (far < 2.42), away, 9).argmin()
-        out[i] = *SPOTS[k], away[k]
+        away = np.hypot(*(spots - spots[0]).T)
+        k = np.where((angle > SMALL) & (angle < BIG) & (far > CLOSE) & (far < LONG), away, 9).argmin()
+        out[i] = *spots[k], away[k]
     return out
 
 
@@ -96,6 +99,12 @@ def looks(z, shot=(), early=0):
                    puck=puck[0], got=[(int(k), *puck[k], net[k]) for k in first], spot=place(z[start:start + 1])[0],
                    far=far[r], faults=np.stack(faults, 1), metres=(z[start, 32], z[r.stop - 1, 32]),
                    net=float(net[0]), view=float(view[r].max()))
+
+
+def if_right(found):
+    """In how many looks would he have been ready if one thing had always been right?"""
+    without = lambda *out: sum(bool((~np.delete(e["faults"], out, 1)).all(1).any()) for e in found)
+    return dict(nothing=without(), blade=without(4, 5), angle=without(2, 3), distance=without(0, 1), distance_and_angle=without(0, 1, 2, 3))
 
 
 def reach(z):
@@ -170,6 +179,11 @@ def summary(found, held):
 
     one, straight = np.ones(len(found)), [e for e in found if abs(e["net"]) < STRAIGHT and e["n"] >= WHILE]
     got = [e for e in straight if e["got"]]
+    first = [e["faults"][:e["got"][0][0] + 1 if e["got"] else None] for e in found]     # as if everybody shot at the first good moment
+    m = np.array([len(f) for f in first])
+    soon = [(bool(e["got"]), abs(e["net"]) < STRAIGHT and len(f) >= WHILE) for e, f in zip(found, first)]
+    lies = np.array([not e["faults"][:, :4].any(1).all() for e in found])               # the puck was once in a place to shoot from
+    good = np.array([e["ready"] > 0 for e in found])
     return {"looks": len(found), "per 10 seconds with the puck": round(10 * len(found) / (len(held) / HZ), 2),
             "seconds, quarters": [round(float(x), 2) for x in np.percentile(n / HZ, (25, 50, 75))],
             "ready at some time": share([e["ready"] > 0 for e in found], one),
@@ -178,6 +192,11 @@ def summary(found, held):
             **{k: share([e["faults"][:, i].sum() for e in found], n) for i, k in enumerate(FAULTS)},
             "puck too far or too near": share([e["faults"][:, :2].sum() for e in found], n),
             "straight at the net for 0.4 s": dict(looks=len(straight), ready=len(got), **how(got)),
+            "puck in its place at some time": share(lies, one), "ready, if the puck was in its place": share(lies & good, lies),
+            "to the first good moment": {
+                "all in order": share(good, m), **{k: share([f[:, i].sum() for f in first], m) for i, k in enumerate(FAULTS)},
+                "puck too far or too near": share([f[:, :2].any(1).sum() for f in first], m),
+                "straight at the net for 0.4 s": dict(looks=sum(s for _, s in soon), ready=sum(g and s for g, s in soon))},
             "metres from the nearest spot, quarters":
                 [round(float(x), 2) for x in np.percentile([e["spot"][2] for e in found], (25, 50, 75))],
             "metres to the puck": spread(held)}
@@ -196,7 +215,7 @@ def main():
         return
     from examples.drive.duels import sensors as recorded
     found, held = bot(recorded(args.drive))
-    out = {"Drive": summary(found, held)}
+    out = {"Drive": {**summary(found, held), "ready if this were always right": if_right(found)}}
     out["Drive"]["each look"] = [dict(shift=e["game"], time=round(e["start"] / HZ, 2), seconds=round(e["n"] / HZ, 2),
                                       metres=[round(float(v), 1) for v in e["metres"]], net=round(e["net"]),
                                       view=round(e["view"]), swing=e["shot"], ready=e["ready"],
@@ -204,7 +223,7 @@ def main():
                                       spot=[round(float(v), 1) for v in e["spot"]],
                                       faults={k: round(float(v), 2) for k, v in zip(FAULTS, e["faults"].mean(0))}) for e in found]
     with ProcessPoolExecutor(2) as pool:
-        done = list(pool.map(person, games("train"), chunksize=4))
+        done = list(pool.map(person, games("train")[:OPEN], chunksize=4))
     for label, part, k in (("people", slice(None), 0), ("people, packs 1-8", slice(80), 0),
                            ("people, packs 9-12", slice(80, None), 0), ("people, to the shot", slice(None), 2)):
         out[label] = summary(sum((d[k] for d in done[part]), []), np.concatenate([d[1] for d in done[part]]))

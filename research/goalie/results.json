@@ -1,22 +1,24 @@
 {
  "house": {
   "runs": 42,
-  "films": 1011,
+  "films": 517,
+  "goalies": 1011,
   "on_target": [
-   16,
+   22,
    128
   ],
+  "off_him": 6,
   "metres": [
    [
-    12,
+    14,
     22
    ],
    [
-    2,
+    4,
     30
    ],
    [
-    2,
+    4,
     76
    ]
   ],
@@ -27,17 +29,17 @@
      3
     ],
     [
-     0,
+     1,
      6
     ],
     [
-     0,
+     2,
      22
     ]
    ],
    [
     [
-     10,
+     11,
      13
     ],
     [
@@ -45,7 +47,7 @@
      19
     ],
     [
-     2,
+     4,
      65
     ]
    ]
@@ -156,13 +158,13 @@
   },
   "shot_within_a_second": 2,
   "goals_of_these": 2,
-  "goals_without_a_crossing": 14,
+  "goals_without_a_crossing": 20,
   "rule": {
    "expected": 9.939,
    "more_came": [
-    6.061,
-    1.523,
-    10.97
+    12.06,
+    6.379,
+    18.75
    ],
    "starts": 26,
    "rows": [
@@ -173,7 +175,7 @@
      ],
      "shots": 112,
      "expected": 1.818,
-     "goals": 4
+     "goals": 9
     },
     {
      "says": [
@@ -182,7 +184,7 @@
      ],
      "shots": 9,
      "expected": 2.383,
-     "goals": 6
+     "goals": 7
     },
     {
      "says": [
@@ -194,11 +196,11 @@
      "goals": 6
     }
    ],
-   "goal_above_save": 0.9068,
-   "distance_alone": 0.8577,
+   "goal_above_save": 0.8426,
+   "distance_alone": 0.8405,
    "ahead_of_distance": [
-    -0.01604,
-    0.1152
+    -0.05558,
+    0.07212
    ]
   }
  },

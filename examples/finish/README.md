@@ -2,7 +2,7 @@
 
 [468 attacks in the game](../../research/flight/ATTACK.md) · [The measured swings](../../research/flight/GOALIE.md) · [Drive](../drive/README.md) · [Questions and results](https://github.com/Dalfan4Puck/PHL-Brains/issues/10)
 
-Drive shoots well at an empty net. With a goalie in it, 21 of his 287 measured shots went in. Finish has the same feet and hands, but looks at the goalie. It picks one of Drive's 16 swings, and it can also pick the moment.
+Drive shoots well at an empty net. With a goalie in it, 25 of his 287 measured shots went in, 21 of them straight. Finish has the same feet and hands, but looks at the goalie. It picks one of Drive's 16 swings, and it can also pick the moment.
 
 **The better swing helped. Waiting for a better moment did not.** Codex played [the same 468 attacks](../../research/flight/ATTACK.md) with each of them against a moving goalie, three seconds at most:
 
@@ -23,12 +23,12 @@ For each swing, Finish says how likely a goal is. The order is good: moments wit
 | Menus where he would shoot | Menus | He said | Goals | Drive's swing, same moments |
 |---|--:|--:|--:|--:|
 | From his training, each with its game left out | 85 | 37.2 | 24 | 22 |
-| Never seen before | 28 | 13.2 | 14 | 13 |
+| Never seen before, but from games of his training | 28 | 13.2 | 14 | 13 |
 | Together | 113 | 50.4 | **38** | 35 |
 
 Goals divided by promises is 0.75, between 0.55 and 0.96 when drawn by whole games. In the game, when he picked the moment, it was 24 of 41. **Most of the gap is aim.** He expected 70 of those 118 swings on target, and 44 were. A shot on target then beat the goalie about as often as he said.
 
-**The choice of swing helps a little.** On the 347 menus of the training, with games left out, Finish scored 40 and Drive 36. The best of the 16 swings would have scored in 125. On the menus that he had never seen it was 18 and 16:
+**The choice of swing helps a little.** On the 347 menus of the training, with games left out, Finish scored 40 and Drive 36. The best of the 16 swings would have scored in 125. On the menus that he had never seen it was 18 and 16, and that lead does not hold: all 58 close ones come from games of his training. With these games left out too he scores 13 there, not 15, and Drive 15.
 
 | Never seen | Best chance in the menu | Menus | He said | Goals | Drive's swing |
 |---|---|--:|--:|--:|--:|
@@ -74,9 +74,9 @@ print(swing.shape, f"{hope:.0%}")
 
 ## How it works
 
-1. **Where will the puck go?** Drive's networks already hold a lot about a swing. A simple layer on top of them, learned from 19,698 swings in the game, says where the puck leaves the stick, when, how fast and in which direction. It is typically 4 to 6 degrees off, so 200 similar measured swings show how wrong it can be.
+1. **Where will the puck go?** Drive's networks already hold a lot about a swing. A simple layer on top of them, learned from 19,424 swings in the game, says where the puck leaves the stick, when, how fast and in which direction. It is typically 4 to 6 degrees off, so 200 similar measured swings show how wrong it can be.
 2. **How does the puck fly?** [`goalie.py`](goalie.py) has the law. Above about 29 m/s the air brakes it hard. From 10 m a 35 m/s shot needs 0.34 s and a 45 m/s shot 0.30 s, so power beyond 30 m/s buys very little.
-3. **Will the goalie be there?** The skater sees him 0.1 s late. From that picture his place at the shot can be forecast to about 3 cm. On 1,629 shots he covered 1.2 m to each side for a puck on the ice, 0.8 m at 0.75 m and 0.5 m at 1.25 m. He keeps drifting the way he was moving.
+3. **Will the goalie be there?** The skater sees him 0.1 s late. From that picture his place at the shot can be forecast to about 6 cm. He moves about 16 cm in that time. On 1,629 shots he covered 1.2 m to each side for a puck on the ice, 0.8 m at 0.75 m and 0.5 m at 1.25 m. He keeps drifting the way he was moving.
 
 **So shoot wide of him.** These are the measured shots on target from under 8 m:
 
@@ -88,7 +88,7 @@ print(swing.shape, f"{hope:.0%}")
 
 Height helps only when you cannot get wide of him.
 
-**Far shots are rare goals, but Drive's are better than he thinks.** From 14 m or more, 66 of 2,848 measured swings went in. That counts all 16 options. Drive's own pick scored 11 of 178 from there, and 10 of 109 from closer. Finish never shoots from beyond 16 m when it waits. In the 468 attacks, 8 of the 36 goals of `--same-moment` came from beyond 16 m.
+**Far shots are rare goals, but Drive's are better than he thinks.** From 14 m or more, 66 of 2,848 measured swings went straight in, and 93 were in the net in the end. That counts all 16 options. Drive's own pick went straight in 11 of 178 times from there, and 10 of 109 times from closer. Finish never shoots from beyond 16 m when it waits. In the 468 attacks, 8 of the 36 goals of `--same-moment` came from beyond 16 m.
 
 ## Repeat it
 

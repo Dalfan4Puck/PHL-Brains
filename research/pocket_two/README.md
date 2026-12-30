@@ -44,7 +44,7 @@ About 31 kB each. Rules, limits and feet are those of the first Pocket. Two thin
 
 ## A test that sees it coming
 
-**The practice rink made one mistake that mattered.** It counted the puck as controlled when it was near the blade. The game also wants a touch in the last 0.3 seconds. A stick that hardly moves stays near and touches nothing.
+**We had made two mistakes with the practice rink.** It counted the puck as controlled when it was near the blade. The game also wants a touch in the last 0.3 seconds. A stick that hardly moves stays near and touches nothing. And we had asked it about other starts than those of the game.
 
 [foresee.py](foresee.py) uses the game's rule, and the puck moves as Codex's [contact model](../../examples/craft/README.md) says, one decision after the other. We set it up on the old hands, Reach and Touch only, wrote down how close it had to come, and then asked about Pocket. Pocket 2 came last. Control over the last 150 ms, on Codex's own starts:
 

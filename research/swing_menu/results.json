@@ -20,18 +20,18 @@
    "p": 1e-11
   },
   {
-   "name": "Best single swing",
+   "name": "Simple formula, eyes shut",
    "starts": 105,
-   "shots": 88,
-   "on": 14,
-   "placed": 6,
-   "fast_on": 1,
-   "fast_placed": 1,
-   "mps_on": 25.49,
-   "contact_ms_on": 185.0,
-   "network_better": 39,
+   "shots": 99,
+   "on": 32,
+   "placed": 11,
+   "fast_on": 5,
+   "fast_placed": 5,
+   "mps_on": 28.14,
+   "contact_ms_on": 200.0,
+   "network_better": 21,
    "network_worse": 4,
-   "p": 3.108e-08
+   "p": 0.0009105
   },
   {
    "name": "Simple formula",

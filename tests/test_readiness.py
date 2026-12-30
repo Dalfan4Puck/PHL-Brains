@@ -107,3 +107,5 @@ class ReadinessTest(unittest.TestCase):
         useful = y + rng.normal(size=len(y)) / 3
         x = np.column_stack([games * 1.0, useful])
         self.assertLess(held_out(x, y, games, [0]) + 0.2, held_out(x, y, games, [1]))
+        names = (games[:, None] == np.arange(20)).astype(float)                 # with moments instead of games left out this would score 0.6
+        self.assertLess(held_out(names, y, games, list(range(20))), y.mean())

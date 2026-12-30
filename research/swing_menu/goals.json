@@ -17,13 +17,13 @@
    "p": 7.451e-09
   },
   {
-   "name": "Best single swing",
-   "early": 14,
-   "goals": 15,
-   "hard": 5,
-   "network_better": 24,
-   "network_worse": 9,
-   "p": 0.01353
+   "name": "Simple formula, eyes shut",
+   "early": 32,
+   "goals": 28,
+   "hard": 14,
+   "network_better": 15,
+   "network_worse": 13,
+   "p": 0.8506
   },
   {
    "name": "Simple formula",
@@ -53,6 +53,15 @@
    "p": 1
   },
   {
+   "name": "Network, asked only for its chance on target",
+   "early": 55,
+   "goals": 42,
+   "hard": 16,
+   "network_better": 4,
+   "network_worse": 16,
+   "p": 0.01182
+  },
+  {
    "name": "Network and correction",
    "early": 40,
    "goals": 55,
@@ -63,6 +72,19 @@
   }
  ],
  "touch": [
+  {
+   "ticks": [
+    0,
+    2
+   ],
+   "swings": 146,
+   "early": 0.03425,
+   "goals": 0.03425,
+   "hard": 0.0137,
+   "network": 11,
+   "network_early": 1,
+   "network_goals": 1
+  },
   {
    "ticks": [
     2,
@@ -122,6 +144,20 @@
    14.0,
    36.0
   ],
+  "over_chance_on_target": {
+   "gain": 13,
+   "interval": [
+    1.0,
+    24.0
+   ]
+  },
+  "chance_on_target": {
+   "gain": 12,
+   "interval": [
+    4.0,
+    21.0
+   ]
+  },
   "few_starts": {
    "10": [
     38,

@@ -1760,7 +1760,9 @@
    "chance if a rival came": {
     "now": 0.389,
     "feet always right": 0.694,
-    "hands always right": 0.389
+    "hands always right": 0.389,
+    "place always right": 0.583,
+    "hands, distance and angle always right": 0.806
    }
   }
  },

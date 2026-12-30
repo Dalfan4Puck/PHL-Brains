@@ -20,6 +20,8 @@ python -m research.sample_size.run
 python -m phl_brains evidence power
 ```
 
+G113 to G120 in pack 12 are closed for new work now, so please do not run this to choose anything.
+
 The replays have no goal event. We count a shift that ends with the puck entering a net, and find 552 goals in 1,948 minutes. That is one every 3.5 minutes for both teams together.
 
 ## Goals
