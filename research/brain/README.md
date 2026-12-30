@@ -1,6 +1,6 @@
 # One brain for every situation
 
-**Status, 30 December: first small brains have learned, and they play in the [pond](../../benchmarks/pond/README.md), our older practice rink, badly. No brain of this page has played in the real game yet.** Two runs are at Codex as one ticket since 06:14 UTC: an hour of learning with an exam, then four hours of the night loop ([the ticket](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8212021804), [everything about it](https://github.com/Dalfan4Puck/PHL-Brains/issues/23#issuecomment-8212015957)).
+**Status, 30 December: first small brains have learned, and they play in the [pond](../../benchmarks/pond/README.md), our older practice rink, badly. No brain of this page has played in the real game yet.** The first run has been going on Codex's computer since 04:46 UTC: an hour of learning, then an exam. Four hours of the night loop come next ([the ticket](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8212021804), [everything about it](https://github.com/Dalfan4Puck/PHL-Brains/issues/23#issuecomment-8212015957)).
 
 > "the goal is to make competent bots that react to any situation (1v1, 2v2, 5v5, 4v4, 4v1, 1v4, etc etc). they have to be true neural brains that see a vast array of situations and react accordingly to play well and win. like an LLM but for puck."
 
