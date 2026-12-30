@@ -17,6 +17,7 @@ Two corrections stand in this file before the first brain was played, because we
 import argparse
 import hashlib
 import json
+import random
 from pathlib import Path
 
 import numpy as np
@@ -200,6 +201,7 @@ def run(jobs, out, laws="new", batch=8, seconds=SECONDS, says=print):
         if all((out / (j[0] + ".json")).exists() for j in some):        # a batch that was broken off is played again as a whole, with the same dice
             continue
         rink = slow.Rink(len(some), seed=some[0][4] * 1000 + a, laws=laws)
+        random.seed(some[0][4] * 1000 + a), np.random.seed(some[0][4] * 1000 + a)   # the house player throws these. Without it a batch depends on the ones before
         with torch.inference_mode(), quick_cross():
             shifts = [Shift(code, name, team, hook, rink, k) for k, ((_, name, code, _, _, hook), team) in enumerate(zip(some, teams(len(some))))]
             open_, u, paths = np.ones(len(some), bool), np.zeros((len(some), 10, 12)), [{} for _ in some]
