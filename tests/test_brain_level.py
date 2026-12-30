@@ -147,6 +147,16 @@ class WhatCameOfIt(unittest.TestCase):
         self.assertEqual((r["one"], r["two"], r["puck"]), (1, 1, -1))       # won, and lost again
         self.assertEqual(self.shift(holder=((70, 110, 0),))["one"], 0)
 
+    def test_the_pickup_is_there_when_control_and_the_hit_are_both_there(self):
+        from research.brain import level
+        for hit, one, two in ((30, 1, 1), (62, 0, 1), (100, 0, 0)):         # control from 40 on. Decision of the die: 30
+            (p, body, flag, roles), T = rink(), 200
+            s = dict(puck=np.repeat(p[None], T + 1, 0), body=np.repeat(body[None], T + 1, 0), flag=np.repeat(flag[None], T + 1, 0), roles=roles, who=np.zeros((T, 10), "i1"), hit=np.zeros((T, 10)))
+            s["body"][41:81, 0, 7:10], s["hit"][hit, 0] = 0, 1
+            die = dict(n=30, side=0, seat=0, who="link", odds=list(level.ODDS), why="his", reach=3., rival=4., speed=1.)
+            r = next(level.came(dict(dice=[die], goal=0, game=True, shift=1, lineup="2v2", start="x"), s))
+            self.assertEqual((r["one"], r["two"]), (one, two), hit)
+
     def test_control_without_a_hit_of_the_blade_is_no_pickup(self):
         r = self.shift(hit=False)
         self.assertEqual((r["one"], r["puck"]), (0, 1))
@@ -188,7 +198,7 @@ class TheRun(unittest.TestCase):
             self.assertEqual(level.play(Path(d), shifts=12, start=start, say=quiet), 12)
             self.assertEqual(level.play(Path(d), minutes=0, start=start, say=quiet), 12)
             self.assertEqual(played, ["-".join(map(str, level.plan(k))) for k in range(12)])
-            self.assertEqual(played[10], level.CYCLE[0] + "-1")
+            self.assertEqual(played[9], level.CYCLE[0] + "-1")
             self.assertTrue(level.told(Path(d))[0].startswith(Path(d).name))
 
     def test_no_lesson_begins_where_a_test_or_an_exam_begins(self):
@@ -200,7 +210,7 @@ class TheRun(unittest.TestCase):
             for name in level.CYCLE:
                 names[test] |= {pick(name, j).id for j in range(level.TEST if test else 28)}
         self.assertFalse(names[True] & names[False])
-        self.assertEqual((len(names[True]), len(names[False])), (120, 280))
+        self.assertEqual((len(names[True]), len(names[False])), (108, 252))
         games = {int(x.split("-G")[1].split("-")[0]) for x in names[True] | names[False]}
         self.assertFalse(games & {*range(85, 90), *range(113, 200)})
         self.assertEqual(len(d["line"]), 440)

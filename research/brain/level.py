@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parents[2]
 HZ = 30
 BOX = "house", "link", "pickup", "lines"
 ODDS = .4, .3, .3, 0.
-CYCLE = "2v2", "4v1", "3v3", "5v5", "2v1", "4v2", "3v2", "1v1", "3v1", "4v3"      # a round of shifts
+CYCLE = "2v2", "4v1", "3v3", "5v5", "2v1", "4v2", "3v2", "3v1", "4v3"             # a round of shifts. In 1v1 the answer is known: a man alone is Link
 TEST = 12                                       # so many of the 40 openings of a line-up are for the test and in no lesson
 FORMAT = "phl.brain.level.v1"
 LOOSE, FAST, NEAR = 5, 9., 12.                  # decisions without an owner, metres a second, metres: when a puck is loose and somebody's
@@ -461,14 +461,21 @@ def load(folder):
 def came(facts, s):
     """One row for every die: who played, and what came of it. For our team plus, for theirs minus, 0 for nobody, None when the shift was over before.
 
-    A real pickup is control by the rule of phl_brains/ctu/tracking.py together with a hit of the same blade (CODEX, research/loose_puck).
+    A real pickup is control by the rule of phl_brains/ctu/tracking.py together with a hit of the same blade (CODEX, research/loose_puck). It is
+    there as soon as both are there, and the hit may be up to half a second older than the control.
     A goal ends the shift. Then the puck and the rest of the time belong to those who scored."""
     from research.brain import exam
     puck, body, flag, roles, T, goal = s["puck"][1:], s["body"][1:], s["flag"][1:], s["roles"], len(s["who"]), facts["goal"]
     runs, _ = exam.spells(puck, body, flag, roles)
     _, events = exam.count(exam.Shift(facts["lineup"], facts["start"], 0, puck, body, flag, roles, goal))
     shots = [(e["sample"], e["slot"], float(exam.chance(e["metres"]))) for e in events if e["kind"] == "shot"]
-    real = [(a, i) for a, _, i in runs if not facts["game"] or s["hit"][max(0, a - 15):a + 6, i].max(initial=0) > .001]
+    real = []
+    for a, b, i in runs:
+        begin = max(0, a - 15)
+        touched = begin + np.flatnonzero(s["hit"][begin:b, i] > .001) if facts["game"] else [a]
+        if len(touched):
+            real.append((max(a, int(touched[0])), i))
+    real.sort()
     for d in facts["dice"]:
         t, side, us = d["n"], d["side"], lambda i: 1 if i // 5 == d["side"] else -1
         scored = 0 if not goal else 1 if (goal > 0) == (side == 0) else -1
@@ -599,7 +606,13 @@ def main(argv=None):
     if a.table:
         print("\n".join(f"SUMMARY {x}" for x in told(folder)))
         return 0
-    from phl_brains.ctu import cli
+    from phl_brains.ctu import cli, house
+    try:
+        house.load()
+    except ValueError as error:
+        if a.smoke:                             # a machine without the game has no house player either
+            print(f"SUMMARY {error} So nothing was tried")
+            return 0
     from research.brain import tonight
     from research.brain.exam import read, write
     folder.mkdir(parents=True, exist_ok=True)
