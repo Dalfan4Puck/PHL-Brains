@@ -1,0 +1,263 @@
+"""The house player in every seat and somebody else for a moment: the switch, the dice, and what came of it."""
+from pathlib import Path
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest import mock
+
+try:
+    import numpy as np
+except ImportError:
+    np = None
+try:
+    import torch
+except ImportError:
+    torch = None
+
+
+def weights():
+    from phl_brains.ctu import assets
+    try:
+        return assets.weights(None)
+    except ValueError:
+        return None
+
+
+def rink(puck=(0, 0), speed=(0, 0), roles=(1, 2, 0, 0, 3, 1, 2, 0, 0, 3)):
+    """One moment, 2 against 2. Our men stand 4 and 8 m from the middle, theirs 5 and 9 m on the other side, the goalies in their nets."""
+    p, body, flag = np.zeros(6), np.zeros((10, 13)), np.zeros((10, 7))
+    p[[0, 2]], p[[3, 5]] = puck, speed
+    for i, at in {0: (0, -4), 1: (0, -8), 5: (0, 5), 6: (0, 9), 4: (0, -40), 9: (0, 40)}.items():
+        body[i, :2] = at
+        body[i, 7:10] = at[0], 0, at[1]
+    return p, body, flag, np.array(roles)
+
+
+def holds(body, puck, i):
+    body[i, 7:10] = puck[0], 0, puck[2]
+
+
+@unittest.skipUnless(np, "needs NumPy")
+class TheDice(unittest.TestCase):
+    def dice(self, *moments, odds=(0, 1, 0, 0), side=0, **more):
+        from research.brain import level
+        d, (p, body, flag, roles) = level.Dice(odds, 1, **more), rink()
+        d.begin(side, roles, (np.repeat(p[None], 15, 0), np.repeat(body[None], 15, 0), np.repeat(flag[None], 15, 0)))
+        return d, p, body, flag
+
+    def go(self, d, n, p, body, flag, **more):
+        return d.decide(n, p, body, flag, body, flag, **more)
+
+    def test_the_nearest_man_goes_until_he_has_had_it_for_a_third_of_a_second(self):
+        d, p, body, flag = self.dice()
+        self.assertEqual(self.go(d, 0, p, body, flag), (0, "link"))
+        holds(body, p, 0)
+        said = [self.go(d, n, p, body, flag) for n in range(1, 12)]
+        self.assertEqual(said, [(0, "link")] * 8 + [None] * 3)
+        self.assertEqual((d.notes[0]["why"], d.notes[0]["end"], len(d.notes)), ("his", 9, 1))
+
+    def test_a_rival_or_a_mate_who_has_it_ends_the_moment(self):
+        for man, why in ((5, "rival"), (1, "mate")):
+            d, p, body, flag = self.dice()
+            self.go(d, 0, p, body, flag)
+            holds(body, p, man)
+            self.assertEqual([self.go(d, n, p, body, flag) for n in range(1, 7)], [(0, "link")] * 4 + [None] * 2)
+            self.assertEqual(d.notes[0]["why"], why)
+
+    def test_nobody_changes_in_the_middle_of_a_swing(self):
+        d, p, body, flag = self.dice()
+        self.go(d, 0, p, body, flag)
+        holds(body, p, 0)
+        said = [self.go(d, n, p, body, flag, bound=lambda seat, name: n < 15) for n in range(1, 18)]
+        self.assertEqual(said, [(0, "link")] * 14 + [None] * 3)
+        self.assertEqual((d.notes[0]["end"], d.notes[0]["back"]), (9, 15))
+
+    def test_a_mate_who_is_clearly_nearer_takes_over(self):
+        d, p, body, flag = self.dice()
+        self.go(d, 0, p, body, flag)
+        body[1, :2] = 0, -1
+        self.assertEqual([self.go(d, n, p, body, flag) for n in range(1, 5)], [(0, "link")] * 2 + [(1, "link")] * 2)
+        self.assertEqual(d.notes[0]["seats"], [[0, 0], [3, 1]])
+
+    def test_no_die_when_the_puck_is_not_loose(self):
+        for change in ("held", "fast", "high", "goalie", "pass", "far"):
+            d, p, body, flag = self.dice()
+            busy = np.zeros(10, int)
+            if change == "held":
+                holds(body, p, 5)
+            if change == "fast":
+                p[3] = 12
+            if change == "high":
+                p[1] = 1.5
+            if change == "goalie":
+                body[4, :2] = 0, -1
+            if change == "pass":
+                busy[1] = 3
+            if change == "far":
+                body[[0, 1], 1] = -20, -25
+            self.assertIsNone(self.go(d, 0, p, body, flag, busy=busy), change)
+            self.assertEqual(d.notes, [])
+
+    def test_a_team_sees_the_others_late_and_moves_them_on(self):
+        from research.brain import level
+        p, body, flag, roles = rink()
+        late = body.copy()
+        body[[0, 5], 0], late[[0, 5], 0] = 3, 1                 # both have moved from 1 to 3 m
+        late[[0, 5], 2] = 5                                     # at 5 m a second, so 1.5 m after 0.1 s
+        eyes = level.Eyes(0, roles).look(p, body, flag, late, flag)
+        self.assertEqual((eyes.at[0, 0], eyes.at[5, 0]), (3, 1.5))
+
+    def test_the_same_seed_throws_the_same_and_the_odds_are_kept(self):
+        from research.brain import level
+        who = []
+        for seed in range(400):
+            d, p, body, flag = self.dice(odds=level.ODDS)
+            d.dice = np.random.default_rng([seed, 0])
+            who.append(self.go(d, 0, p, body, flag)[1])
+        again = level.Dice(level.ODDS, [7, 0])
+        self.assertEqual(level.BOX[again.dice.choice(4, p=again.odds)], who[7])
+        for name, p in zip(level.BOX, level.ODDS):
+            self.assertAlmostEqual(who.count(name) / 400, p, delta=.08)
+
+    def test_a_network_may_choose_the_odds(self):
+        d, p, body, flag = self.dice(choose=lambda eyes, seat, busy: (0, 0, float(seat == 0), float(seat != 0)))
+        self.assertEqual(self.go(d, 0, p, body, flag), (0, "pickup"))
+        self.assertEqual(d.notes[0]["odds"], [0, 0, 1, 0])
+
+
+@unittest.skipUnless(np, "needs NumPy")
+class WhatCameOfIt(unittest.TestCase):
+    def shift(self, T=200, goal=0, holder=((40, 80, 0),), hit=True, **die):
+        """The puck lies in the middle, and from decision a to b man i has it."""
+        from research.brain import level
+        p, body, flag, roles = rink()
+        s = dict(puck=np.repeat(p[None], T + 1, 0), body=np.repeat(body[None], T + 1, 0), flag=np.repeat(flag[None], T + 1, 0), roles=roles, who=np.zeros((T, 10), "i1"), hit=np.zeros((T, 10)))
+        for a, b, i in holder:
+            s["body"][a + 1:b + 1, i, 7:10] = 0
+            s["hit"][a, i] = hit
+        die = dict(dict(n=30, side=0, seat=0, who="link", odds=list(level.ODDS), why="his", reach=3., rival=4., speed=1.), **die)
+        return next(level.came(dict(dice=[die], goal=goal, game=True, shift=1, lineup="2v2", start="x"), s))
+
+    def test_whose_puck_it_was(self):
+        r = self.shift()
+        self.assertEqual((r["one"], r["two"], r["puck"], r["ours"], r["theirs"]), (1, 1, 1, 2, 2))
+        r = self.shift(side=1)
+        self.assertEqual((r["one"], r["puck"]), (-1, -1))
+        r = self.shift(holder=((40, 60, 0), (75, 110, 6)))
+        self.assertEqual((r["one"], r["two"], r["puck"]), (1, 1, -1))       # won, and lost again
+        self.assertEqual(self.shift(holder=((70, 110, 0),))["one"], 0)
+
+    def test_control_without_a_hit_of_the_blade_is_no_pickup(self):
+        r = self.shift(hit=False)
+        self.assertEqual((r["one"], r["puck"]), (0, 1))
+
+    def test_a_goal_counts_for_those_who_scored_and_a_cut_moment_for_nobody(self):
+        r = self.shift(T=100, goal=-1)
+        self.assertEqual((r["puck"], r["goal"]), (-1, -1))
+        r = self.shift(T=100, goal=0)
+        self.assertEqual((r["one"], r["two"], r["puck"], r["chance"], r["goal"]), (1, 1, None, None, None))
+
+    def test_the_difference_between_two_players(self):
+        from research.brain import level
+        table = [dict(shift=k % 40, who="link" if k % 2 else "house", odds=list(level.ODDS), one=1 if k % 2 or k % 4 else 0) for k in range(400)]
+        r = level.against(table, "link", "one")
+        self.assertAlmostEqual(r["his"], 1)
+        self.assertAlmostEqual(r["house"], .5)
+        self.assertLess(r["low"], .5)
+        self.assertGreater(r["high"], .5)
+        self.assertIsNone(level.against(table, "pickup", "one"))
+
+
+@unittest.skipUnless(np, "needs NumPy")
+class TheRun(unittest.TestCase):
+    def test_a_stopped_run_goes_on_and_plays_nothing_twice(self):
+        from research.brain import level
+        played = []
+
+        def leg(where, opening, seconds, red, blue, game):
+            played.append(opening.id)
+            p, body, flag, roles = rink()
+            T, one = 60, SimpleNamespace(his=1, who=np.zeros((60, 10), "i1"), guests={})
+            return dict(frames=T, goal=0, roles=roles.tolist(), teams=[dict(gf=0, shots=0, targets=0, transfers=0, controlTicks=0)] * 2), one, None
+
+        sheet = dict(puck=np.zeros((61, 6)), body=np.zeros((61, 10, 13)), flag=np.zeros((61, 10, 7)), roles=rink()[3], who=np.zeros((60, 10), "i1"), hit=np.zeros((60, 10)))
+        start = lambda name, j: SimpleNamespace(id=f"{name}-{j}", kind="loose")
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(level, "leg", leg), mock.patch.object(level, "sheet", lambda *_: sheet):
+            quiet = lambda *_, **__: None
+            self.assertEqual(level.play(Path(d), shifts=2, start=start, say=quiet), 2)
+            self.assertEqual(level.play(Path(d), shifts=12, start=start, say=quiet), 12)
+            self.assertEqual(level.play(Path(d), minutes=0, start=start, say=quiet), 12)
+            self.assertEqual(played, ["-".join(map(str, level.plan(k))) for k in range(12)])
+            self.assertEqual(played[10], level.CYCLE[0] + "-1")
+            self.assertTrue(level.told(Path(d))[0].startswith(Path(d).name))
+
+    def test_no_lesson_begins_where_a_test_or_an_exam_begins(self):
+        from research.brain import level, openings
+        names = {True: set(), False: set()}
+        d = openings.stored("learn")
+        for test in names:
+            pick = level.deck(test)
+            for name in level.CYCLE:
+                names[test] |= {pick(name, j).id for j in range(level.TEST if test else 28)}
+        self.assertFalse(names[True] & names[False])
+        self.assertEqual((len(names[True]), len(names[False])), (120, 280))
+        games = {int(x.split("-G")[1].split("-")[0]) for x in names[True] | names[False]}
+        self.assertFalse(games & {*range(85, 90), *range(113, 200)})
+        self.assertEqual(len(d["line"]), 440)
+
+
+@unittest.skipUnless(torch and weights(), "The house weights are not installed")
+class TheLine(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.threads = torch.get_num_threads()
+        torch.set_num_threads(1)
+
+    @classmethod
+    def tearDownClass(cls):
+        torch.set_num_threads(cls.threads)
+
+    def test_with_the_switch_on_house_player_every_number_is_the_same(self):
+        """In our pond, which asks the same hook. The film of the plain house player against a line with both switches on him."""
+        from research.brain import level
+        with tempfile.TemporaryDirectory() as d:
+            r = level.same(Path(d), level.deck()("2v2", 7), False, 1)
+        self.assertEqual((r["same"], r["his"], r["seats"]), (True, 6 * r["decisions"], 6))
+
+    def test_a_guest_reads_the_numbers_by_name(self):
+        """The order in which the frozen code writes them is not the order of the contract."""
+        from examples.drive.check import data
+        from phl_brains import FIELDS
+        from research.brain.level import CONTROLS, Guest
+        from research.carrier.pickup import Pickup
+        row = np.r_[data()["obs"][0, :152], np.zeros(8)].astype("f")
+        x = {k: float(row[FIELDS.index(k)]) for k in sorted(FIELDS)}
+        aim = x["base.pitch"], x["base.yaw"], x["base.roll"]
+        guest = Guest("pickup")
+        guest.sit(x, aim)
+        self.assertEqual(guest.step(x), dict(zip(CONTROLS, map(float, Pickup()(row)))))
+        link = Guest("link")
+        link.sit(x, aim)
+        self.assertEqual(set(link.step(x)) - set(CONTROLS), set())
+
+    def test_only_the_seat_of_the_guest_changes(self):
+        from research.brain import level
+        with tempfile.TemporaryDirectory() as d:
+            odds = 0, 0, 1, 0
+            result, one, tape = level.leg(Path(d) / "x", level.deck()("2v2", 7), 1, level.Dice(odds, 1), None, False)
+            s = level.sheet(result, one, tape)
+        mine = one.who > 0
+        self.assertTrue(mine[:, 0].any())
+        self.assertFalse(mine[:, 5:].any())
+        other = np.abs(tape["orders"][:len(mine), :, :8] - tape["commands"][..., :8]).max(-1) > 0
+        self.assertFalse((other & ~mine).any())
+        self.assertTrue(other[mine].any())
+        self.assertEqual(one.his + int(mine.sum()), 6 * len(mine))
+        first = int(mine[:, 0].argmax())                        # he begins where the stick was told to be, so no jump
+        aim = np.abs(tape["commands"][first, 0, 6:8] - tape["extra"][first, 0, :2])
+        self.assertTrue((aim <= (14.1, 27.1)).all(), aim)
+        self.assertEqual({k: len(v) for k, v in s.items() if k in ("puck", "body", "who", "commands")}, dict(puck=31, body=31, who=30, commands=30))
+
+
+if __name__ == "__main__":
+    unittest.main()
