@@ -161,10 +161,12 @@ def loss(brain, x, g=None, numb=0., rest=0.):
     last[0] *= (r(B, 4, 1) > .1)
     z, _ = brain(x.obs, x.roles, brain.start(B, dev), last, None, style, hide, dull, still)
     m = x.mask
-    tables = brain.scores(z[m], x.tokens[m])
+    tables = brain.scores(z[m], getattr(x, "context", x.tokens)[m])
     tok, true, shut = x.tokens[m], x.controls[m], hide[m]
     new = tok[:, 0] != x.last[m][:, 0] - 1
     feet = 1 + 4. * (new & shut)
+    if hasattr(x, "valid_feet"):
+        feet = feet * x.valid_feet[m]
     stick = .3 + 1.7 * torch.exp(-x.obs[m][:, 29] / 1.5)
     if x.sure is not None:
         stick = stick * x.sure[m]

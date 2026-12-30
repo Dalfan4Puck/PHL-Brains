@@ -76,11 +76,61 @@ class ThePlanner(unittest.TestCase):
             for k, seat in zip(sides, j):
                 np.testing.assert_allclose(z["played"][:, k, seat], [Hand.order] * n, atol=1e-4)
                 self.assertEqual(np.flatnonzero(z["gave"][:, k, seat] == 5).tolist(), list(range(9, 16)))
-                np.testing.assert_allclose(s["controls"][:, k, seat], [Hand.order] * n, atol=1e-4)
-                self.assertEqual(np.flatnonzero(~s["mask"][:, k, seat]).tolist(), list(range(9, 16)))       # nothing came of this swing
+                np.testing.assert_allclose(s["controls"][:, k, seat, 5:], [Hand.order[5:]] * n, atol=1e-4)
+                np.testing.assert_array_equal(s["controls"][:, k, seat, :5], z["controls"][:, k, seat, :5])
+                np.testing.assert_array_equal(s["read_keys"][:, k, seat] > 0, z["mask"][:, k, seat])
+                from research.brain import stale
+                roads = stale.roads(s["puck"], s["body"], s["flag"], s["roles"])
+                omit = set(np.flatnonzero(roads[:, k, seat])) | set(range(9, 16))
+                self.assertEqual(set(np.flatnonzero(~s["mask"][:, k, seat])), omit)
             self.assertTrue(s["not_ours"][his].all())
             self.assertFalse(s.get("shown"))
         self.assertIn("Read had one of our men in 100%", "\n".join(a.table(rows, "round 1,")))
+
+    def test_feet_are_targets_and_played_feet_are_context(self):
+        from research.brain import apprentice as a, learn, net
+        with tempfile.TemporaryDirectory() as d, self.paper(), redirect_stdout(StringIO()):
+            place = self.night(d)
+            self.assertEqual(a.main(["--folder", str(place), "--hands", "read", *NIGHT]), 0)
+            shelf = a.Shelf(dict(advice=[place / "advice"]), out=["loose", "roads"])
+            shelf.look()
+            for flip in (0., 1.):
+                x = shelf.batch("advice", 2, 20, mirror=flip)
+                changed = (x.context[..., 0] != x.tokens[..., 0]) & x.mask
+                self.assertTrue(changed.any())
+                self.assertTrue(torch.equal(x.context[..., 1:], x.tokens[..., 1:]))
+                self.assertTrue(torch.equal(x.tokens, net.encode(x.controls)))
+                # Only the recorded, mirrored keys may condition the observed wrist.
+                foot = torch.tensor(Hand.order, dtype=torch.float32)
+                if flip:
+                    foot *= net.mirror(torch.ones_like(x.obs[0, 0, 0]), torch.ones(8))[1]
+                self.assertTrue((x.context[..., 0][changed] == net.encode(foot)[0]).all())
+                brain = net.Brain(d=32, layers=1, heads=2, wide=2, cells=16)
+                with mock.patch.object(brain, "scores", wraps=brain.scores) as score:
+                    loss, parts = learn.loss(brain, x)
+                    self.assertTrue(torch.equal(score.call_args.args[1], x.context[x.mask]))
+                    self.assertTrue(torch.isfinite(loss))
+                    loss.backward()
+                x.valid_feet[:] = False
+                _, parts = learn.loss(brain, x)
+                self.assertEqual(parts["feet"].item(), 0.)
+                self.assertGreater(parts["yaw"].item(), 0.)
+
+    def test_clear_lanes_do_not_reinforce_played_feet_or_wrist(self):
+        from research.brain import apprentice as a
+        with tempfile.TemporaryDirectory() as d, self.paper(), redirect_stdout(StringIO()):
+            place = self.night(d)
+            self.assertEqual(a.main(["--folder", str(place), "--hands", "read", *NIGHT]), 0)
+            shelf = a.Shelf(dict(advice=[place / "advice"]), out=["roads"])
+            with np.load(place / "advice" / "0001.npz", allow_pickle=False) as z:
+                free = np.zeros_like(z["mask"])
+                free[1:6] = True
+            with mock.patch("research.brain.stale.roads", return_value=free):
+                shelf.look()
+            self.assertTrue(shelf.parts["advice"])
+            for s in shelf.parts["advice"]:
+                self.assertFalse(s["mask"][free].any())
+                self.assertTrue(s["not_ours"][free].all())
 
     def test_without_the_switch_nothing_is_different(self):
         from research.brain import apprentice as a, tonight
@@ -138,7 +188,9 @@ class ThePlanner(unittest.TestCase):
             swing.learned(s, gave, busy)
         no = set(range(10)) | set(range(190, T)) | set(range(79, 91)) | set(range(120, 128)) | set(range(160, 168))         # near, a pass with no shot in it, nothing
         self.assertEqual(set(np.flatnonzero(~s["mask"][seat]).tolist()), no)
-        np.testing.assert_array_equal(s["controls"][10:190, 1, 2], s["played"][10:190, 1, 2])
+        np.testing.assert_array_equal(s["controls"][10:190, 1, 2, 5:], s["played"][10:190, 1, 2, 5:])
+        self.assertFalse(s["controls"][10:190, 1, 2, :5].any())
+        self.assertTrue((s["read_keys"][10:190, 1, 2] == -1).all())
         self.assertEqual(np.flatnonzero(busy[seat] == 16).tolist(), list(range(38, 50)))
         self.assertEqual(swing.taught(s, busy), [(47, 1, 2, 6)])
         self.assertTrue(s["mask"][:, 0].all() and not s["controls"][:, 0].any())

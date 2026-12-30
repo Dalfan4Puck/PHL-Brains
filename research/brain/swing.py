@@ -120,7 +120,7 @@ def own(s, gave, busy=None):
 
 
 def learned(s, gave, busy=None):
-    """Where the planner played one of our men (planner.py), his orders are the words to learn, whatever the teacher said: he catches, turns and carries better than anybody.
+    """Learn the wrist from the planner. Leave the teacher's foot targets intact. The wrist head sees the actual keys through Shelf.batch.
     A shot of his is a word too when it came from CLOSE or farther. busy gets the marks of these whole swings, from nine orders before the moment in which the puck left his
     blade to three after it, like the teacher's. From nearer he hit the goal with 4 of 18 shots in DUET-2, the house player with 8 of 11. Nobody learns from those twelve
     orders, nor from a swing of his that sent nothing away. A whole swing of the house player is never lost here: it is whole only where the stick did what he said."""
@@ -128,7 +128,10 @@ def learned(s, gave, busy=None):
     if not his.any():
         return
     from .stale import NET
-    s["controls"][his], s["mask"][his] = s["played"][his], gave[his] == READ
+    # Never reinforce the skater's own keys as expert labels. A broken
+    # teacher swing has no reliable feet, but may still yield a good wrist.
+    s["read_keys"] = np.where(his, np.where(s["mask"], 1, -1), 0).astype("i1")
+    s["controls"][his, 5:], s["mask"][his] = s["played"][his, 5:], gave[his] == READ
     if busy is not None:
         busy[his] = 1
     for e in sent(s):

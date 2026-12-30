@@ -527,17 +527,24 @@ class Shelf:
             for t, side, j, _ in whole:
                 keep[t - swing.BEFORE:t + swing.AFTER, side, j] = True
             if gave is not None:
-                keep |= gave >= swing.READ      # what the planner did in our seats is a word on a free road too
+                keep |= gave >= swing.READ      # preserve the wrist on loose pucks
+            free = False
             seen = [s["puck"], *(np.concatenate([s[f"{k}_past"], s[k]]) for k in ("body", "flag")), s["roles"]]
             self.words["all"] += int(s["mask"].sum())
             was = facts.get("link_lasts", 9) if facts.get("loose_word") == "link" else 0        # so long Link's word lasts in this file already
             loose = lambda: stale.loose(*seen, busy, self.lasts) & (~stale.loose(*seen, busy, was) if was else True)
             for name, find in (("loose", loose), ("roads", lambda: stale.roads(*seen) | (gave == 2 if gave is not None else False))):
                 if name in self.out and not (name == "loose" and was >= self.lasts):
-                    old = find() & s["mask"] & ~keep
+                    if name == "roads":
+                        # Leave clear lanes to the people in corpus.py and free_road.py.
+                        # Apply even to self-imitation and to completed planner swings.
+                        free = find()
+                        old = free & s["mask"]
+                    else:
+                        old = find() & s["mask"] & ~keep
                     s["mask"], self.words[name] = s["mask"] & ~old, self.words[name] + int(old.sum())
             if gave is not None:                # no deeds of our brain
-                other = (gave >= swing.READ) | (gave == 2 if "roads" in self.out else False)
+                other = (gave >= swing.READ) | free
                 if other.any():
                     s["not_ours"] = other
             if "link" not in facts:             # the house player spoke for everybody. Nobody learns to be alone from him
@@ -621,7 +628,7 @@ class Shelf:
             w = np.where(shot, w, w * min(1., w[shot].sum() / max(1., w[~shot].sum()))) if w[shot].any() else w
         deeds = kind == "deeds"
         rows = {k: [] for k in ("puck", "body", "flag", "hand", "roles", "body3", "flag3", "time", "remaining", "controls", "mask", "played", "before", "first", *(AFTER if deeds else ()))}
-        words = []
+        words, read_keys = [], []
         for j in self.rng.choice(len(w), n, p=w / w.sum()):
             if table:
                 j, a, side, seat, *rest = table[j]
@@ -646,6 +653,7 @@ class Shelf:
             for k in ("hand", "roles"):
                 rows[k].append(np.broadcast_to(s[k], (length, 10)))
             rows["controls"].append(s["played" if deeds else "controls"][t:t + length])
+            read_keys.append(s["read_keys"][t:t + length] if not deeds and "read_keys" in s else None)
             if deeds:                           # nothing from a skater who lies on the ice, or falls in the next moment
                 lies = s["flag"][t + 3:t + 4 + length, :, 3][:, SEATS] != 0
                 rows["mask"].append(s["ours"] & ~(lies[:length] | np.concatenate((lies[1:], lies[-1:]))[:length]) & (~s["not_ours"][t:t + length] if "not_ours" in s else True))
@@ -658,7 +666,17 @@ class Shelf:
         flip = torch.from_numpy(self.rng.random(2 * n) < mirror).to(self.device)
         x, played = learn.unpack(b, flip), learn.team(b.played)
         played = torch.where(flip[:, None, None], played * net.mirror(torch.ones_like(x.obs[0, 0, 0]), torch.ones_like(played[0, 0, 0]))[1], played)
-        x.last[1:] = net.encode(played)[:-1] + 1
+        actual = net.encode(played)
+        x.last[1:] = actual[:-1] + 1
+        if any(k is not None for k in read_keys):
+            none = np.zeros((length, 2, 4), "i1")
+            mask = np.stack([k if k is not None else none for k in read_keys])
+            source = learn.team(torch.from_numpy(mask).to(self.device))
+            # The yaw/pitch/roll labels were produced under the played feet.
+            # Use their mirrored tokens in the conditional head, never as new labels.
+            x.context = x.tokens.clone()
+            x.context[..., 0] = torch.where(source != 0, actual[..., 0], x.tokens[..., 0])
+            x.valid_feet = source >= 0
         x.last[0] *= ~b.first.repeat_interleave(2)[:, None, None]
         if deeds:
             x.who, x.luck = (net.WHO.index("Brain") + net.LUCK * x.luck)[..., None].expand(-1, -1, 4), None
