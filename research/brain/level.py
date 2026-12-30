@@ -1008,7 +1008,7 @@ def played(folder):
     draw = pairs[np.random.default_rng(0).integers(0, len(pairs), (4000, len(pairs)))].mean(1)
     low, high = np.quantile(draw, [.05, .95], 0)
     sums = [sum(f["teams"][f["ours"] if ours else 1 - f["ours"]][k] for f in facts) for k in ("gf", "shots", "targets", "transfers", "controlTicks") for ours in (True, False)]
-    out = [f"the switch against the house player: {len(facts)} shifts from {len(pairs)} openings that no lesson has seen, {sum(f['frames'] for f in facts) / HZ / 60:.0f} minutes, "
+    out = [f"the switch against the house player: {len(facts)} shifts from {len(pairs)} openings where no die of ours has fallen, {sum(f['frames'] for f in facts) / HZ / 60:.0f} minutes, "
            f"{sum(d.get('kind', 'loose') == 'loose' for f in facts for d in f['dice'])} loose pucks, a guest at {sum(d['who'] != 'house' for f in facts for d in f['dice'] if d.get('kind', 'loose') == 'loose')}",
            "ours:theirs goals {}:{}, shots {}:{}, on target {}:{}, passes {}:{}, seconds with the puck {:.0f}:{:.0f}".format(*sums[:8], sums[8] / 100, sums[9] / 100)]
     out += [f"more than they in a shift of {facts[0]['seconds']} s, {n}: {m:+.3f} ({a:+.3f} to {b:+.3f})" for n, m, a, b in zip(names, pairs.mean(0), low, high)]
@@ -1110,7 +1110,7 @@ def main(argv=None):
             say(f"SUMMARY READY. {'The game' if game else 'The pond'} and all players work. {proof['decisions']} decisions of the plain house player and of the switch on house player: "
                 + ("every number is the same" if proof["same"] else f"first difference {proof['first']}") + f". Guests had {proof['guests']} decisions")
         cast, start = lambda k: dice(k, a.odds, a.brain or (None,), a.stay), None
-        if a.match:                             # against the plain house player from openings that no lesson has seen
+        if a.match:                             # against the plain house player from openings where no die of ours has fallen. A brain's own loop may have practised there
             choose = Chooser.load(a.match) if a.match.endswith(".json") else lambda eyes, seat, busy: only(a.match)
             cast, start = lambda k: match(k, choose, a.brain[0] if a.brain else None, a.stay), deck(True)
             a.shifts = min(a.shifts, 2 * TEST * len(CYCLE))
