@@ -189,15 +189,15 @@ class TheApprentice(unittest.TestCase):
             for k, r in ((1, 1), (27, 2), (60, 3)):
                 (old / "shifts").mkdir(parents=True, exist_ok=True), new.mkdir(exist_ok=True)
                 tonight.write(old / "shifts" / f"{k:04d}.json", dict(round=r))
-            was = SimpleNamespace(folder=old, tonight=Path(d) / "tonight", numb=.75, skip=0)
-            now = SimpleNamespace(folder=new, tonight=old, numb=.75, skip=0)
+            was = SimpleNamespace(folder=old, tonight=Path(d) / "tonight", numb=.75, rest=.5, skip=0)
+            now = SimpleNamespace(folder=new, tonight=old, numb=.75, rest=.5, skip=0)
             a.beginning(was), a.beginning(now)
-            self.assertEqual((was.numb, was.skip), (0, 0))      # a folder from before the hidden stick goes on as it began
-            self.assertEqual((now.numb, now.skip), (.75, 3))    # a new night begins with it, behind the openings of the old one
-            now.numb = 0
+            self.assertEqual((was.numb, was.rest, was.skip), (0, 0, 0))     # a folder from before the hidden stick goes on as it began
+            self.assertEqual((now.numb, now.rest, now.skip), (.75, .5, 3))  # a new night begins with it, behind the openings of the old one
+            now.numb, now.rest = 0, 1
             a.beginning(now)
-            self.assertEqual((now.numb, now.skip), (.75, 3))
-            third = SimpleNamespace(folder=Path(d) / "night-3", tonight=new, numb=.75, skip=0)
+            self.assertEqual((now.numb, now.rest, now.skip), (.75, .5, 3))
+            third = SimpleNamespace(folder=Path(d) / "night-3", tonight=new, numb=.75, rest=.5, skip=0)
             third.folder.mkdir()
             a.beginning(third)
             self.assertEqual(third.skip, 3)

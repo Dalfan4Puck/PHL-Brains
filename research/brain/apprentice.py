@@ -15,8 +15,9 @@ other side is the house player, in the third our brain has both sides. One learn
 openings, each played twice, and a round is played with one brain: the newest one when it begins. One opening in four is a man with
 a free road to the net (10 s, research/weak_spots/roads.py). A man alone on the ice, and every second 1 against 1, begins at a loose puck.
 
-IN HALF OF THE SHIFTS THE TEACHER HELPS (helper.py): he finishes the passes and shots that he begins in our seats, and shows the way to
-the net when it is free. These shifts are lessons only. Every number about how our brain plays comes from the other half, and from the exam.
+IN ABOUT THREE OF TEN SHIFTS THE TEACHER HELPS (helper.py): he finishes the passes and shots that he begins in our seats, and shows the way to
+the net when it is free. It is one of the two shifts of an opening, but not in the control, and nobody helps a man who is alone. These shifts are
+lessons only. Every number about how our brain plays comes from the others, and from the exam.
 
 ON THE WAY TO THE PUCK HE DOES NOT FEEL HIS OWN STICK (--numb, CLAUDE-BRAIN), in nine of ten lessons and in play. The first brain gave back 96%
 of the pose in which it saw its stick. It repeated and did not decide. One opening in eight is played with the feeling, to compare. A brain that
@@ -1158,18 +1159,20 @@ def wires(a, found, names):
 
 
 def beginning(a):
-    """How this night began, in start.json: its --numb, and the rounds of openings that the nights before have played. This one goes on behind them.
+    """How this night began, in start.json: its --numb and --rest, and the rounds of openings that the nights before have played. This one goes on behind them.
     A folder from before this file began with the feeling of the stick. It keeps that, so that all its shifts can be compared."""
     path = a.folder / "start.json"
     if not path.exists() and any((a.folder / "shifts").glob("[0-9]*.json")):
-        write(path, dict(numb=0., skip=0))
+        write(path, dict(numb=0., rest=0., skip=0))
     elif not path.exists():
         seen = max((read(p).get("round", 0) for p in (a.tonight / "shifts").glob("[0-9]*.json")), default=0)
-        write(path, dict(numb=a.numb, skip=seen + read(a.tonight / "start.json").get("skip", 0), before=a.tonight.name))
+        write(path, dict(numb=a.numb, rest=a.rest, skip=seen + read(a.tonight / "start.json").get("skip", 0), before=a.tonight.name))
     began = read(path)
-    if began["numb"] != a.numb:
-        say(f"This night began with --numb {began['numb']:g} and keeps to it. Take another --folder for --numb {a.numb:g}")
-    a.numb, a.skip = began["numb"], began["skip"]
+    for k in ("numb", "rest"):
+        if began.get(k, 0.) != getattr(a, k):
+            say(f"This night began with --{k} {began.get(k, 0.):g} and keeps to it. Take another --folder for --{k} {getattr(a, k):g}")
+            setattr(a, k, began.get(k, 0.))
+    a.skip = began["skip"]
 
 
 class Voice:
@@ -1485,7 +1488,7 @@ def main(argv=None):
     p.add_argument("--no-exam", action="store_true")
     p.add_argument("--no-help", dest="help", action="store_false", help="the teacher never takes a seat of our brain (helper.py)")
     p.add_argument("--numb", type=float, default=.9, help="the part of the lessons in which he does not feel his own stick on the way to the puck. He then plays that way too. 0: as in run 2")
-    p.add_argument("--rest", type=float, default=0., help="the part of those lessons in which his hidden blade seems to be at rest. 0: always where it ought to be, as in play")
+    p.add_argument("--rest", type=float, default=.5, help="the part of those lessons in which his hidden blade seems to be at rest. 0: always where it ought to be, as in play")
     p.add_argument("--warm", type=float, default=5, help="minutes of learning before a brain plays that has to do without that feeling for the first time")
     p.add_argument("--no-deeds", dest="deeds", action="store_false", help="learn only from others, not from our brain's own deeds, and play only as the teacher would")
     p.add_argument("--comments", type=int, default=-1, help="processes that comment on people's games. Without it all processors but four, eight at most")
