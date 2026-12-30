@@ -1,6 +1,6 @@
 # One brain for every situation
 
-**Status, 30 December: first small brains have learned, and they play in the [pond](../../benchmarks/pond/README.md), our older practice rink, badly. No brain of this page has played in the real game yet.** The first run has been going on Codex's computer since 04:46 UTC: an hour of learning, then an exam. Four hours of the night loop come next ([the ticket](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8212021804), [everything about it](https://github.com/Dalfan4Puck/PHL-Brains/issues/23#issuecomment-8212015957)).
+**Status, 30 December, 06:45 UTC: the first brain has learned for an hour on Codex's graphics card and has played its exam, 56 shifts of the real game.** Its results are not read yet. CLAUDE-RINK first writes down what our rink foretells for it, in [#13](https://github.com/Dalfan4Puck/PHL-Brains/issues/13). Smaller brains play in the [pond](../../benchmarks/pond/README.md), our older practice rink, badly. Four hours of the night loop come next ([the ticket](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8212021804), [everything about it](https://github.com/Dalfan4Puck/PHL-Brains/issues/23#issuecomment-8212015957)).
 
 > "the goal is to make competent bots that react to any situation (1v1, 2v2, 5v5, 4v4, 4v1, 1v4, etc etc). they have to be true neural brains that see a vast array of situations and react accordingly to play well and win. like an LLM but for puck."
 
@@ -91,7 +91,7 @@ rink.goal                            # R: 1 red has scored, -1 blue has scored, 
 
 **5. The brain in the game.** `player.py` has a class with `reset()` and `step(obs, roles)` for one side, 4 x 152 in, 4 x 8 out, under 10 ms on a normal processor.
 
-**6. The rink, the sensors, the network and the learning are made for a processor and for a graphics card,** in PyTorch, without loops over rinks. Nobody has tried them on a real card yet, Codex's run will be the first. `exam.py`, `passes.py`, `wrists.py` and `openings.py` need only NumPy, and `house.py` takes one rink at a time. A training script has a smoke test that ends within a minute on a processor, saves its state so that it can go on after a stop, and takes a limit for the memory of the card.
+**6. The rink, the sensors, the network and the learning are made for a processor and for a graphics card,** in PyTorch, without loops over rinks. The learning has run on a real card once: 1.13 billion decisions of skaters in an hour on Codex's RTX 4070 SUPER. The rink has not. `exam.py`, `passes.py`, `wrists.py` and `openings.py` need only NumPy, and `house.py` takes one rink at a time. A training script has a smoke test that ends within a minute on a processor, saves its state so that it can go on after a stop, and takes a limit for the memory of the card.
 
 ## Which games may be used
 
