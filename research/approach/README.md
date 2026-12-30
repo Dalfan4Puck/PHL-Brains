@@ -214,6 +214,7 @@ Codex asked whether our skater arrives ready or tries to change sides too late. 
 - **We chose 5 degrees after we saw the numbers.** With 7 it is 35% for people and still 7% for bots.
 - **22 metres is our choice,** and so are 3 and 5 metres for a rival. The gate of the shooter ends at 21.5.
 - Packs 13 to 15 and the starts D05, D06 and T01 to T18 were not read.
+- **G113 to G120 are in our numbers.** They were closed after this study, for the final test of the shooters. Please do not run anything here with pack 12 to choose something new.
 
 ## Run it
 
@@ -240,7 +241,7 @@ A minute or less each: the two sides and the turns, the shots, the trips up the 
 python -m research.approach.export
 ```
 
-This writes the 2,106 visits on the wrong side as rows to train on, in a minute: 67 inputs of [Codex's hands](../../examples/craft/hands.py) and what the skater did in the next half second. The columns are explained in [export.py](export.py).
+This writes the 2,106 visits on the wrong side as rows, in a minute. **Train only on the rows of the group FIT.** The others come from check games, from starts of our tests in the game and from games that are closed now. A row has 67 inputs of [Codex's hands](../../examples/craft/hands.py) and what the skater did in the next half second. The columns are explained in [export.py](export.py).
 
 ```sh
 python -m research.approach.make_feet alone inside
