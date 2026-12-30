@@ -31,6 +31,7 @@ STOPS = {
     "with torch.autocast('cuda', torch.bfloat16): x = net.to('cuda')(c); x[index] = x.softmax(1)[index]": "dtype",
     "with torch.autocast('cuda', torch.bfloat16): nn.GRU(2, 5).to('cuda')(net.to('cuda')(c)[None])": "same dtype",
     "nn.GRU(4, 5).to('cuda').eval()(c[None])[0].sum().backward()": "training mode",
+    "net.to('cuda').bfloat16()(c)": "same dtype",
 }
 WORKS = """
 assert torch.cuda.is_available() and str(c.device) == "cuda:0" and c.is_cuda and not h.is_cuda
@@ -57,6 +58,18 @@ for place in None, "cuda", "cpu":
     net.load_state_dict(s["net"]); opt.load_state_dict(s["opt"]); net(c).sum().backward(); opt.step()
 dice = torch.Generator("cuda").manual_seed(1); assert torch.rand(3, device="cuda", generator=dice).is_cuda and torch.multinomial(c, 1, generator=dice).is_cuda
 seen = []; t = threading.Thread(target=lambda: seen.append(torch.ones(2, device="cuda").is_cuda)); t.start(); t.join(); assert seen == [True]
+from torch.utils._python_dispatch import TorchDispatchMode
+class Spy(TorchDispatchMode):
+    def __torch_dispatch__(self, func, types, args=(), kwargs=None):
+        if func.overloadpacket.__name__ in ("mm", "addmm", "bmm"):
+            seen.append(args[-1].dtype)
+        return func(*args, **(kwargs or {}))
+seen = []
+with Spy():                                             # products in half precision are done with 32 bits, forwards and backwards. See Round
+    with torch.autocast("cuda", torch.bfloat16):
+        x = net(c); y, z = x @ x.T, torch.einsum("ij,kj->ik", x, x)
+    assert y.dtype == z.dtype == torch.bfloat16 and y.is_cuda; (y + z).float().sum().backward()
+assert len(seen) > 9 and set(seen) == {torch.float32}, seen
 import subprocess, sys
 assert subprocess.run([sys.executable, "-c", "import torch; torch.ones(2, device='cuda') + torch.ones(2)"], stderr=subprocess.DEVNULL).returncode == 1
 assert subprocess.run([sys.executable, "-c", "import torch; torch.ones(2, device='cuda') + 1"], stderr=subprocess.DEVNULL).returncode == 0
