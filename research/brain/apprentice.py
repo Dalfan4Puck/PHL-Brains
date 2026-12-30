@@ -281,7 +281,7 @@ def player(a):
             if k >= a.shifts or time.time() + 1.2 * longest > a.quit:
                 break
             alive()
-            (name, j, places, way), r = plan(k, ways), k // size + 1
+            (name, j, places, way), r, hide = plan(k, ways), k // size + 1, k // ways % 2 == 1        # every second opening without seeing his own last order
             file, begin, code = a.folder / "rounds" / f"round-{r:03d}.npz", time.time(), "no opening"
             try:
                 opening = start(name, j)
@@ -289,11 +289,11 @@ def player(a):
                 if not file.exists():           # the first shift of a round takes the newest brain for the whole round
                     copy(a.folder / "newest.npz", file)
                 try:
-                    make = factory(file, style=style(way), seed=k // ways)
+                    make = factory(file, style=style(way), hide=hide, seed=k // ways)
                 except Exception as e:          # half a file: the brain of the round before
                     print(f"SUMMARY {file.name} cannot be read ({type(e).__name__}), I take an older brain", flush=True)
                     file = max(p for p in (a.folder / "rounds").glob("round-*.npz") if p < file)
-                    make = factory(file, style=style(way), seed=k // ways)
+                    make = factory(file, style=style(way), hide=hide, seed=k // ways)
                 shutil.rmtree(room, ignore_errors=True)
                 room.mkdir(exist_ok=True)
                 work = room / f"{k + 1}-{begin:.0f}"            # a name of its own, an old game may still hold the last one
@@ -308,7 +308,7 @@ def player(a):
                 after, worth = ending(s, result["goal"])
                 jam = exam.jammed(tape, result["roles"])
                 ours = np.array([[places in (c, "both")] * 4 for c in PLACES[:2]]) & (s["roles"][house.SEATS] > 0)
-                row = dict(shift=k + 1, round=r, lineup=name, ours=places, way=way, start=opening.id, kind=opening.kind, step=steps(file), frames=result["frames"], goal=result["goal"],
+                row = dict(shift=k + 1, round=r, lineup=name, ours=places, way=way, hide=hide, start=opening.id, kind=opening.kind, step=steps(file), frames=result["frames"], goal=result["goal"],
                            teams=[{q: t[q] for q in ("gf", "shots", "targets", "transfers", "controlTicks", "keptMoves")} | dict(chance=round(worth[i], 3), jam=jam[i])
                                   for i, t in enumerate(result["teams"])],
                            link=links, took=round(played, 1), asked=round(time.time() - begin - played, 1), games=a.of, at=round(time.time()), pond=a.pond, smoke=a.smoke, **compare(s, ours))
@@ -432,6 +432,7 @@ class Shelf:
         import numpy as np
         import torch
         from . import learn, net
+        from .house import SEATS
         w = self.left(kind, length) if only is None else np.where(self.size[kind] >= length, np.isin(np.arange(len(self.size[kind])), only), 0).astype(float)
         if not w.sum():
             return None
@@ -449,7 +450,11 @@ class Shelf:
             for k in ("hand", "roles"):
                 rows[k].append(np.broadcast_to(s[k], (length, 10)))
             rows["controls"].append(s["played" if deeds else "controls"][t:t + length])
-            rows["mask"].append(np.broadcast_to(s["ours"], (length, 2, 4)) if deeds else s["mask"][t:t + length])
+            if deeds:                           # nothing from a skater who lies on the ice, or falls in the next moment
+                lies = s["flag"][t + 3:t + 4 + length, :, 3][:, SEATS] != 0
+                rows["mask"].append(s["ours"] & ~(lies[:length] | np.concatenate((lies[1:], lies[-1:]))[:length]))
+            else:
+                rows["mask"].append(s["mask"][t:t + length])
             rows["before"].append(s["played"][t - 1] if t else 0 * s["played"][0]), rows["first"].append(t == 0)
         b = {k: torch.from_numpy(np.stack(v)).to(self.device) for k, v in rows.items()}
         b = SimpleNamespace(**{k: v.float() if v.dtype == torch.int8 else v for k, v in b.items()}, who=torch.zeros((n, 2, 4), dtype=torch.long, device=self.device))
@@ -470,6 +475,7 @@ class Shelf:
 def total(parts):
     """One number for how far a brain is from a lesson, weighed as in learn.py."""
     return parts["feet"] + .5 * (parts["yaw"] + parts["pitch"] + parts["roll"])
+
 
 def shares(hours):
     """What the next lesson is about, kind -> chance. With the hours our own shifts tell him more than comments on other people's."""
@@ -704,9 +710,22 @@ def rows(a):
     return [r for r in out if r and not r.get("broken")]
 
 
+men = lambda r, side: 4 if r["lineup"] == "5v5" else int(r["lineup"][2 * side])
+
+
+def each(part, what, ours=True):
+    """Something of the teams for each skater and minute: of the skaters with our brain, or of the house player's."""
+    much = time_ = 0
+    for r in part:
+        for side in (0, 1):
+            if (r["ours"] in (PLACES[side], "both")) == ours:
+                much, time_ = much + r["teams"][side][what], time_ + men(r, side) * r["frames"] / 1800
+    return much / time_ if time_ else 0.
+
+
 def table(part, name):
-    """Two or more lines about some shifts, one for each way to play: our brain against the house player, as the many, as many, and as the few."""
-    men = lambda r, side: 4 if r["lineup"] == "5v5" else int(r["lineup"][2 * side])
+    """Some lines about some shifts, one for each way to play: our brain against the house player, as the many, as many, and as the few.
+    Stuck: a skater holds a key and does not move (exam.jammed). The last line: does he play better when he does not see his own last order?"""
     mean = lambda x: sum(v * n for v, n in x) / max(1, sum(n for _, n in x))
     out = []
     for way in WAYS:
@@ -714,7 +733,8 @@ def table(part, name):
         if not here:
             continue
         near = [(r["stick"], r["near"]) for r in here if r["stick"] is not None]
-        text = [f"{name} {'played like the teacher' if way == 'teacher' else 'played in his own good way'}: same keys as the teacher {mean([(r['keys'], r['moments']) for r in here if r['moments']]):.0%}, stick {mean(near):.1f} degrees off"]
+        text = [f"{name} {'played like the teacher' if way == 'teacher' else 'played in his own good way'}: same keys as the teacher {mean([(r['keys'], r['moments']) for r in here if r['moments']]):.0%}, stick {mean(near):.1f} degrees off, "
+                f"stuck {each(here, 'jam'):.1f} s a minute for each skater (house player {each(here, 'jam', False):.1f})"]
         duel = [(r, int(r["ours"] == "blue")) for r in here if r["ours"] != "both"]
         for label, fits in (("more men", lambda a, b: a > b), ("even", lambda a, b: a == b), ("fewer", lambda a, b: a < b)):
             pairs = [(r["teams"][k], r["teams"][1 - k]) for r, k in duel if fits(men(r, k), men(r, 1 - k))]
@@ -722,6 +742,11 @@ def table(part, name):
             if pairs:
                 text.append(f"{label} ({len(pairs)}) goals {both('gf')} shots {both('shots')} chance {both('chance', digits=1)} passes {both('transfers')} puck {both('controlTicks', 100)} s jam {both('jam')} s")
         out.append(" | ".join(text))
+    shown, hidden = ([r for r in part if bool(r.get("hide")) == h] for h in (False, True))
+    if shown and hidden:
+        two = lambda f, form: " against ".join(f"{f(q):{form}}" for q in (shown, hidden))
+        out.append(f"{name} his own last order shown against hidden, {len(shown)} and {len(hidden)} shifts: same keys {two(lambda q: mean([(r['keys'], r['moments']) for r in q if r['moments']]), '.0%')}, "
+                   f"stuck {two(lambda q: each(q, 'jam'), '.1f')} s a minute for each skater, puck {two(lambda q: each(q, 'controlTicks') / 100, '.1f')} s")
     return out
 
 
@@ -862,16 +887,19 @@ def wires(a, found, names):
               + tonight.clean(" | ".join(tonight.tail(a.folder / "logs" / "try-learn.txt", 8)), names)[-900:])
         return False
     games = lambda i: tonight.run(a, f"try-{i}", ["research.brain.tonight", "--part", "hook", "--folder", f"{a.shown}/try-{i}", *(["--no-game"] if a.pond else [])], 8)
-    bad, n = {}, min(2, a.of)
-    tests = [Thread(target=lambda i=i: bad.update({i: games(i)}), daemon=True) for i in range(n)]
-    for t in tests:
-        t.start()
-    while any(t.is_alive() for t in tests):
-        time.sleep(.2)
-    text = tonight.clean(" | ".join(bad.get(i) or "" for i in range(n)), names)[:500]
-    if not any(bad.get(i, "nothing came back") for i in range(n)):
-        say(f"Three steps of learning work, and an untrained brain has played in {n} games side by side" + (". Without the game" if a.pond else ""))
-    elif n > 1 and not games(n):
+    n = min(2, a.of)
+    for _ in range(2):                          # two games that load for the first time may need longer than their limit
+        bad = {}
+        tests = [Thread(target=lambda i=i: bad.update({i: games(i)}), daemon=True) for i in range(n)]
+        for t in tests:
+            t.start()
+        while any(t.is_alive() for t in tests):
+            time.sleep(.2)
+        if not any(bad.get(i, "nothing came back") for i in range(n)):
+            say(f"Three steps of learning work, and an untrained brain has played in {n} games side by side" + (". Without the game" if a.pond else ""))
+            return True
+    text = tonight.clean(" | ".join(bad.get(i, "nothing came back") for i in range(n)), names)[:500]
+    if n > 1 and not games(n):
         a.of = 1
         say(f"SUMMARY ONLY ONE GAME AT A TIME WORKS HERE, so one plays: {text}")
     else:
@@ -1129,7 +1157,11 @@ def main(argv=None):
     a.lessons, a.shown, a.people = ROOT / a.lessons, show(a.folder), a.lessons_shown != "toy" or a.smoke
     a.folder.mkdir(parents=True, exist_ok=True)
     if not a.part:
-        return together(a)
+        try:
+            return together(a)
+        except tonight.Halt as e:               # something from an earlier start still lives
+            print(f"SUMMARY NOTHING WAS STARTED. {tonight.clean(str(e), tonight.secrets())}", flush=True)
+            return 1
     a.quit = min(a.until or 1e18, time.time() + 60 * (a.minutes or 1e6))         # the end of this process. until: the end of the learning, before the exam
     a.until, a.of = a.until or a.quit, a.of or 1
     if a.part in ("play", "learn", "exam"):
