@@ -122,21 +122,21 @@ class Plugs(unittest.TestCase):
 
     def loop(self, plugs, *more, **options):
         """The line of the night with small numbers and without the game. --smoke would begin from nothing at every start."""
-        self.night(plugs, "research.brain.apprentice", *self.SMALL, "--tonight", self.home / "nothing", *more, **options)
+        self.night(plugs, "research.brain.apprentice", *self.SMALL, "--tonight", "local/tonight", *more, **options)
 
     def deaf(self, way, minutes=5, key=True, before=()):
         """The loop writes into a pipe. After its first words nobody reads any more (full), or the other end is gone (closed).
         key: when everything is done somebody presses a key in the window, and it shows what has waited. before: a stop in an earlier start."""
         folder, (ear, mouth) = self.folder, os.pipe()
         for name, wait in before:
-            p, log = self.start("research.brain.apprentice", *self.SMALL, "--tonight", self.home / "nothing", "--no-exam", "--limit-minutes", 30), folder / "logs" / f"{name}.txt"
+            p, log = self.start("research.brain.apprentice", *self.SMALL, "--tonight", "local/tonight", "--no-exam", "--limit-minutes", 30), folder / "logs" / f"{name}.txt"
             while p.poll() is None and time.time() - self.born < 60 * minutes and not (log.exists() and log.stat().st_size):
                 time.sleep(.05)
             time.sleep(wait)
             self.assertIsNone(p.poll(), self.told.read_text(encoding="utf-8", errors="replace")[-2000:])
             self.pull(p, True)
             self.assertEqual(damaged(folder), [])
-        begin, p = time.time(), subprocess.Popen([sys.executable, "-m", "research.brain.apprentice", "--folder", str(folder), *map(str, self.SMALL), "--tonight", str(self.home / "nothing"),
+        begin, p = time.time(), subprocess.Popen([sys.executable, "-m", "research.brain.apprentice", "--folder", str(folder), *map(str, self.SMALL), "--tonight", "local/tonight",
                                                   "--no-exam", "--limit-minutes", "30"], cwd=ROOT, stdin=subprocess.DEVNULL, stdout=mouth, stderr=subprocess.STDOUT,
                                                  env={**os.environ, "CUDA_VISIBLE_DEVICES": ""}, start_new_session=not WINDOWS)
         there = lambda: (folder / "SUMMARY.md").exists() and any(folder.glob("*.zip"))
@@ -270,7 +270,7 @@ class Second(Plugs):
         code = cls.place / "code"
         for line in (["git", "fetch", "-q", "--depth", "1", "origin", RUN2], ["git", "worktree", "add", "-q", "--detach", str(code), RUN2]):
             subprocess.run(line, cwd=ROOT, check=line[1] != "fetch")
-        done = subprocess.run([sys.executable, "-m", "research.brain.apprentice", "--folder", str(cls.place / "night"), *map(str, cls.SMALL), "--tonight", str(cls.place / "nothing")],
+        done = subprocess.run([sys.executable, "-m", "research.brain.apprentice", "--folder", str(cls.place / "night"), *map(str, cls.SMALL[:-2]), "--tonight", str(cls.place / "nothing")],
                               cwd=code, env={**os.environ, "PYTHONPATH": str(code), "CUDA_VISIBLE_DEVICES": ""}, capture_output=True, timeout=900)
         subprocess.run(["git", "worktree", "remove", "--force", str(code)], cwd=ROOT)
         if done.returncode:
