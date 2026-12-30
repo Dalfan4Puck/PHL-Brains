@@ -23,7 +23,8 @@ class Player:
         heat: how freely it picks feet, yaw, pitch and roll. 1 as learned, 0 always the likeliest.
         hide: it does not look at its last order. fine: stick angles between the steps. stay: it throws new dice only every so many
         decisions. The choice of a moment is as free as before, but it does not change its mind thirty times a second (CLAUDE-BREAKER).
-        numb: it does not feel its own sticks, so it cannot just keep the pose that they have. Only for a brain that has learned with --numb."""
+        numb: it does not feel its own sticks, so it cannot just keep the pose that they have. True always, "away" only without the puck.
+        Only for a brain that has learned with --numb."""
         if isinstance(path, net.Brain):
             self.brain = path
         elif path is None:

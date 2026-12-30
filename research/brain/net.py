@@ -92,15 +92,24 @@ PART = (slice(0, 9), slice(11, 19), slice(19, 27), slice(9, 11))      # which of
 STICK = slice(9, 27)                                   # yaw, pitch and roll together
 
 
-def numbed(obs):
+def numb_now(numb, obs, there):
+    """Who does not feel his stick, ..., 4, or None. numb: True always, "away" only without the puck (sensor 40), False never."""
+    if not numb:
+        return None
+    return there.expand(obs.shape[:-1]) & ((obs[..., 40] == 0) if numb == "away" else True)
+
+
+def numbed(obs, own=None):
     """What N skaters see who do not feel their own sticks. A brain that feels his stick learns to order the pose that it has already.
 
     His blade seems to rest in front of him, whatever it does. Where the puck is from his body stays true, and so does the one word
     whether he has it (sensor 40). His mates see his blade, and what they know he hears. So nobody in the line sees more of a mate's
-    blade than whether the puck is on it."""
+    blade than whether the puck is on it. own: N, false for somebody in this line who feels his own stick just now."""
     o = obs.clone()
     o[:, 24:27], o[:, 27:29] = o.new_tensor(REST), o[:, 3:5]
     o[:, 29] = torch.stack((o[:, 15] - o[:, 24], o[:, 16] - o[:, 25], o[:, 18] - o[:, 26])).norm(dim=0)
+    if own is not None:
+        o[:, MINE] = torch.where(own[:, None], o[:, MINE], obs[:, MINE])
     mates = o[:, SELF:SELF + 3 * EACH].view(-1, 3, EACH)               # a window into o
     here, has = mates[..., 2] < 100, mates[..., 8] < TOUCH
     mates[..., 6:8] = mates[..., :2] * here[..., None]
@@ -203,7 +212,7 @@ class Brain(nn.Module):
 
     def forward(self, obs, roles, memory, last, fresh=None, style=None, hide=None, numb=None):
         """T decisions of B teams. last: T, B, 4, 4, the order before each decision plus one, 0 if nobody knows it.
-        hide: T, B, 4, true where the skater may not know his own last keys. numb: T, B or B, true where a line does not feel its sticks.
+        hide: T, B, 4, true where the skater may not know his own last keys. numb: T, B, 4, true where he does not feel his own stick.
         Returns the thoughts T, B, 4, D and the new memory."""
         T, B = obs.shape[:2]
         roles = roles.expand(T, B, 4)
@@ -211,9 +220,10 @@ class Brain(nn.Module):
         s = self._style(style, (T, B), obs.device)[there]
         seen, secret = obs[there], last[there]
         shut = torch.zeros(len(seen), 1, device=obs.device) if hide is None else hide.expand(T, B, 4)[there][:, None].float()
-        dull = torch.zeros_like(shut) if numb is None else numb.expand(T, B)[..., None].expand(T, B, 4)[there][:, None].float()
+        dull = torch.zeros_like(shut) if numb is None else numb.expand(T, B, 4)[there][:, None].float()
         if numb is not None:
-            seen = torch.where(dull > 0, numbed(seen), seen)
+            line = (numb.expand(T, B, 4) & there).any(-1, keepdim=True).expand(T, B, 4)[there]          # his mates may not tell him either
+            seen = torch.where(line[:, None], numbed(seen, dull[:, 0] > 0), seen)
         a, b, here = words(seen, self.clock)
         a = torch.cat((a[:, :FLAGS.start], a[:, FLAGS] * (1 - shut), a[:, FLAGS.stop:], shut, dull), -1)
         known = (secret[:, 0] > 0) & (shut[:, 0] == 0)
@@ -266,10 +276,11 @@ class Brain(nn.Module):
         """One decision of B teams. heat: the temperature, one number or four (feet, yaw, pitch, roll). 0 takes the best.
         logp always belongs to heat 1. keep: (which, tokens), both B, 4, 4. Those tokens are given and not drawn.
         fine: angles between the steps, the mean of the choices next to the picked one. hide: do not look at the last order.
-        numb: do not feel the own stick, see numbed. Then an order for the stick never comes from the pose that the stick has."""
+        numb: do not feel the own stick, see numbed. Then an order for the stick never comes from the pose that the stick has.
+        True always, "away" only without the puck."""
         there = roles > 0
         shut = there[None] if hide else None
-        z, h = self(obs[None], roles[None], memory, memory[None, ..., self.cells:].round().long(), None, style, shut, there.any(-1) if numb else None)
+        z, h = self(obs[None], roles[None], memory, memory[None, ..., self.cells:].round().long(), None, style, shut, numb_now(numb, obs[None], there[None]))
         z = z[0]
         value, warm = self.value(z), heat if isinstance(heat, (tuple, list)) else (heat,) * 4
         tokens = torch.zeros(*roles.shape, 4, dtype=torch.long, device=obs.device)
@@ -307,7 +318,7 @@ class Brain(nn.Module):
     def evaluate(self, obs, roles, memory, tokens, fresh=None, style=None, full=False, hide=False, numb=False):
         """What this network thinks of T decisions that were taken. full: the four tables of log-probabilities too."""
         there = roles.expand(*obs.shape[:3]) > 0
-        z, _ = self(obs, roles, memory, self.before(memory, tokens, fresh), fresh, style, there if hide else None, there.any(-1) if numb else None)
+        z, _ = self(obs, roles, memory, self.before(memory, tokens, fresh), fresh, style, there if hide else None, numb_now(numb, obs, there))
         tables = self.scores(z, tokens)
         logp = torch.cat([p.gather(-1, tokens[..., j:j + 1]) for j, p in enumerate(tables)], -1) * there[..., None]
         entropy = -sum((p.exp() * p).sum(-1) for p in tables) * there

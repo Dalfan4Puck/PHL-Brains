@@ -189,17 +189,18 @@ class NetTests(unittest.TestCase):
         shut[:, ::2] = True
         for torso in (SMALL, {**SMALL, "layers": 2}):
             brain = net.Brain(**torso).eval()
-            think = lambda obs, last, numb: brain(obs, roles, brain.start(len(roles)), last, None, None, shut, numb.expand(len(obs), -1))[0]
-            every, none = torch.ones(len(roles), dtype=torch.bool), torch.zeros(len(roles), dtype=torch.bool)
+            think = lambda obs, last, numb: brain(obs, roles, brain.start(len(roles)), last, None, None, shut, numb.expand(len(obs), -1, 4))[0]
+            every, none = torch.ones(len(roles), 4, dtype=torch.bool), torch.zeros(len(roles), 4, dtype=torch.bool)
             self.assertLess(float((think(x, last, every) - think(y, other, every)).abs().max()), 1e-5)
             self.assertGreater(float((think(x, last, none) - think(y, last, none)).abs().max()), 1e-2)
             self.assertGreater(float((think(x, last, none) - think(x, other, none)).abs().max()), 1e-3)
             self.assertGreater(float((think(x, last, none) - think(x, last, every)).abs().max()), 1e-2)
-            # the same one by one in the game, with a memory
-            m, n = brain.start(len(roles)), brain.start(len(roles))
-            for t in range(len(x)):
-                (c, *_, m), (d, *_, n) = (brain.act(o[t], roles, k, heat=0, hide=True, fine=True, numb=True) for o, k in ((x, m), (y, n)))
-                self.assertLess(float((c - d).abs().max()), 1e-3)
+            # the same one by one in the game, with a memory. Nobody has the puck, so "away" hides the same
+            for way in True, "away":
+                m, n = brain.start(len(roles)), brain.start(len(roles))
+                for t in range(len(x)):
+                    (c, *_, m), (d, *_, n) = (brain.act(o[t], roles, k, heat=0, hide=True, fine=True, numb=way) for o, k in ((x, m), (y, n)))
+                    self.assertLess(float((c - d).abs().max()), 1e-3)
 
     @(torch.no_grad() if torch else lambda f: f)
     def test_what_he_still_knows_without_feeling_his_stick(self):
@@ -216,6 +217,24 @@ class NetTests(unittest.TestCase):
         self.assertTrue(torch.equal(mates[~here], seen[~here]))
         flipped = net.mirror(net.numbed(obs), torch.zeros(1, 8))[0] - net.numbed(net.mirror(obs, torch.zeros(1, 8))[0])
         self.assertLess(float(flipped.abs().max()), 1e-5)
+
+    @(torch.no_grad() if torch else lambda f: f)
+    def test_he_feels_his_stick_while_he_has_the_puck(self):
+        """numb="away": the one with the puck knows his blade, his mates still do not hear of it."""
+        x = self.scenes(n=60, length=3)
+        owner = (x.obs[0, ..., 40] > 0) & (x.roles > 0)
+        pick = (owner.sum(1) == 1) & ((x.roles > 0).sum(1) > 1)
+        obs, roles, owner = x.obs[:1, pick], x.roles[pick], owner[pick]
+        self.assertGreater(len(roles), 3)
+        self.assertTrue(torch.equal(net.numb_now("away", obs, roles > 0)[0], (roles > 0) & ~owner))
+        self.assertTrue(net.numb_now(False, obs, roles > 0) is None and torch.equal(net.numb_now(True, obs, roles > 0)[0], roles > 0))
+        other, brain = obs.clone(), net.Brain(**SMALL).eval()
+        other[0, ..., 24:29] += .1 * owner[..., None]
+        other[0, ..., 29] += .05 * owner
+        seen = [torch.cat([v.flatten(2) for v in brain.act(o[0], roles, brain.start(len(roles)), heat=0, hide=True, numb="away")[2:3]], -1) for o in (obs, other)]
+        self.assertGreater(float((seen[0] - seen[1])[owner].abs().max()), 1e-4)
+        told = learn.loss(brain, x, torch.Generator().manual_seed(0), numb=.75)[0]
+        self.assertTrue(torch.isfinite(told))
 
     @(torch.no_grad() if torch else lambda f: f)
     def test_a_brain_that_copies_its_stick_is_found(self):
