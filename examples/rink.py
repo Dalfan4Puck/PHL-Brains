@@ -135,8 +135,9 @@ def verified(name, folder=DEFAULT, fetch=False):
         raise ValueError(f"Size or digest differs for {name}")
     if online:
         file.parent.mkdir(parents=True, exist_ok=True)
-        with file.open("xb") as out:
-            out.write(body)
+        part = file.with_name(file.name + ".part")      # a stop never leaves half a file under the right name
+        part.write_bytes(body)
+        part.replace(file)
     return body
 
 
