@@ -367,6 +367,7 @@ class TheRun(unittest.TestCase):
             self.assertEqual([level.begun(Path(d), c) for c in (dict(cast, brains=["cd"]), cast)], [[], []])     # nothing was played, so nothing is lost
             write(Path(d) / "proof.json", dict(same=True))
             self.assertEqual(level.begun(Path(d), dict(cast, brains=["cd"], seconds=5)), ["brains", "seconds"])
+            self.assertEqual([level.begun(Path(d), dict(cast, first=k)) for k in (0, 9)], [[], ["first"]])      # a file that does not say it began with 0
             (Path(d) / "cast.json").unlink()                                # a folder from before
             (Path(d) / "shifts").mkdir()
             write(Path(d) / "shifts" / "0001.json", dict(format=level.FORMAT))
@@ -575,6 +576,7 @@ class TheLine(unittest.TestCase):
         from contextlib import redirect_stdout
         from io import StringIO
         from research.brain import level
+        from research.brain.exam import read
         small = level.tries
         with tempfile.TemporaryDirectory() as d, mock.patch.object(level, "ROOT", Path(d).resolve()), mock.patch.object(level, "tries", lambda *a: small(*a[:3], 1, *a[4:])), \
                 redirect_stdout(StringIO()) as said:
@@ -592,6 +594,13 @@ class TheLine(unittest.TestCase):
             self.assertEqual(count(), before)
             self.assertTrue((Path(d) / "local" / "level-smoke" / "shifts" / "0001.npz").exists())
             self.assertEqual(level.main(["--smoke", "--shifts", "1", "--odds", *"10000"]), 0, said.getvalue())      # a small run always begins anew
+            later = ["level-4", *line[1:], "1", "--first", "10", "--odds", *"01000", "--stay", *"11000"]       # a second run with other openings and dice
+            self.assertEqual(level.main(later), 0, said.getvalue())
+            self.assertEqual(level.main([*later[:6], *later[8:]]), 1)           # the same without --first
+            self.assertIn("other values for first.", said.getvalue())
+            told = read(Path(d) / "level-4" / "shifts" / "0001.json")
+            self.assertEqual((told["lineup"], told["start"]), (level.plan(10)[0], level.deck()(*level.plan(10)).id))
+            self.assertTrue({x["who"] for x in told["dice"] if x["kind"] == "loose"} <= {"link"})
             (folder / "cast.json").unlink()
             self.assertEqual(level.main([*line, "2"]), 0, said.getvalue())      # a folder from before goes on
             self.assertEqual(said.getvalue().count("This folder was begun before"), 1)
