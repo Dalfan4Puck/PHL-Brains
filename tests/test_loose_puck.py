@@ -99,6 +99,44 @@ class ArrivalTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Misaligned"):
             hits(tape)
 
+    def test_only_his_own_hits_inside_the_window(self):
+        """The window begins with the last tick of sample 10 and has 51 ticks. A mate's blade does not count for him."""
+        from research.loose_puck.contacts import add, describe
+
+        def tape(*blows):
+            ticks = np.zeros((100, 623), np.float32)                    # 30 decisions of 3, 4 and 3 ticks
+            ends = np.cumsum([(3, 4, 3)[i % 3] for i in range(30)]) - 1
+            for slot, k in blows:                                       # the game's counters run on until the decision ends
+                ticks[k:ends[ends >= k][0] + 1, 19 + 60 * slot + 50:19 + 60 * slot + 52] += [1, .03]
+            return dict(ticks=ticks, b=np.zeros((31, 10, 48), np.float32), f=np.zeros((31, 12), np.float32)), int(ends[10])
+
+        _, zero = tape()
+        for blows, hit, lead in ([(0, zero + 50)], 50, False), ([(0, zero + 51)], None, False), ([(0, zero - 1)], None, True), \
+                                ([(1, zero + 20)], None, False), ([(1, zero + 20), (0, zero)], 0, False):
+            row = dict(frame=10, slot=0, control=3)
+            add([row], tape(*blows)[0])
+            self.assertEqual((row["hit"], row["lead"]), (hit, lead), blows)
+        rows = [dict(frame=10, slot=0, control=None), dict(frame=10, slot=1, control=3), dict(frame=10, slot=2, control=3)]
+        add(rows, tape((0, zero + 9), (2, zero + 30))[0])
+        c = describe(rows)
+        self.assertEqual([c[k] for k in ("checked", "hits", "hitAndControl")], [3, 2, 1])
+
+    def test_goalie_loose_time_side_and_retention(self):
+        from research.loose_puck.measure import counters, source
+
+        a = self.play()
+        a.roles[9] = 3
+        a.body[:, 9, 0], a.body[:, 9, 7] = 4.99, 4.
+        self.assertFalse(next(approaches(a))["open"])                   # the goalie is an opponent too
+        a = self.play()
+        a.body[2:5, 5, 7] = .3                                          # the other one had the puck until sample 4
+        self.assertEqual(list(approaches(a)), [])
+        a.side, a.group = 1, "D01"
+        self.assertEqual([source(a, side) for side in (0, 1)], ["house", "brain"])
+        row, = approaches(self.play())
+        kept = counters(dict(row, control=0, held=n, censored=False) for n in (15, 16))
+        self.assertEqual([kept[k] for k in ("won", "short", "kept")], [2, 1, 1])
+
     def test_late_pickup_is_censored_for_retention(self):
         from research.loose_puck.measure import scan, summary
 
