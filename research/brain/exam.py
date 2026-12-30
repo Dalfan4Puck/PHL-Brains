@@ -250,12 +250,13 @@ def plan(games=GAMES):
 
 
 def place(name, start):
-    """The opening: D01 to D06 of the game, or a shift out of a list of fixed.py by its id."""
+    """The opening and its dice: D01 to D06 of the game, always with the same dice, or a shift out of a list of fixed.py by its id."""
     if start[1:].isdigit():
         from phl_brains.ctu import openings
-        return openings.schedule([start], mode(name))[0]
+        return openings.schedule([start], mode(name))[0], 0
     from research.brain.fixed import find
-    return find(start)[3]
+    number, *_, opening = find(start)
+    return opening, number
 
 
 def jammed(tape, roles):
@@ -420,11 +421,13 @@ def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, h
             where = next(p for k in range(1, 1000) if not (p := out / f"{mark.stem}-{k}").exists())
             clock = time.monotonic()
             try:
-                opening = place(name, start)
+                opening, dice = place(name, start)
                 if rule:
                     result = rule[1](where, opening, side, seconds, game)
                 else:
                     line = make[hidden]()
+                    if dice:
+                        line.seed = dice
                     result = leg(where, opening, seconds, *((None, line) if side else (line, None)))
                 with np.load(where / "tape.npz", allow_pickle=False) as t:
                     tape = {k: t[k] for k in ("b", "commands")}

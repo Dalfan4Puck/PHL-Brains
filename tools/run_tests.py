@@ -34,6 +34,8 @@ def missing():
         here["a graphics card"] = ("graphics card", "CUDA"), "They run on the training machine"
     if not Path("local").exists():
         here["the games in local/"] = ("local/",), "They run on a machine with the games"
+    if not Path("local/response").exists():
+        here["Read's files in local/response"] = ("optional inference weights", "optional recovery files"), "They come from the releases, see research/response"
     if not (assets.CACHE / assets.NAME).exists():
         here["the house weights"] = ("house weights",), "After python -m phl_brains match verify, which loads them (62 MB)"
     return here
