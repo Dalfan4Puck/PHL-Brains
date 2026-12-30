@@ -184,7 +184,7 @@ class NetTests(unittest.TestCase):
             self.assertEqual([school.step() for _ in range(6)], [False] * 5 + [True])
             self.assertEqual(full, [20, 16, 12, 9, 7, 5])
             full.clear()
-            school.lesson = lambda n: (_ for _ in ()).throw(torch.cuda.OutOfMemoryError("full"))
+            school.lesson = lambda n: (_ for _ in ()).throw(RuntimeError("CUDA error: out of memory"))
             with self.assertRaises(MemoryError):
                 for _ in range(99):
                     school.step()

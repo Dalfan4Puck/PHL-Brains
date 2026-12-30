@@ -816,13 +816,13 @@ def pack(a):
     exams = [p for q in ("exam", "bar") for p in sorted((a.folder / q).rglob("*")) if p.is_file()]
     left = 0
     with zipfile.ZipFile(tonight.part(target), "w", zipfile.ZIP_DEFLATED) as z:
-        for p in texts:
+        for p in [*texts, *(p for p in exams if p.suffix == ".json")]:
             raw = p.read_text(encoding="utf-8", errors="replace") if p.exists() else None
             if raw and p.suffix == ".json":
                 raw = json.dumps(tonight.scrub(json.loads(raw), names), indent=1)       # in a finished JSON text each stroke of a path stands twice
             if raw:
                 z.writestr(p.relative_to(a.folder).as_posix(), tonight.clean(raw, names))
-        for p in [*(p for p in exams if p.suffix == ".json"), *big, *(p for p in exams if p.name == "tape.npz"), *sorted((a.folder / "advice").glob("*.npz"))[:-27:-1]]:
+        for p in [*big, *(p for p in exams if p.name == "tape.npz"), *sorted((a.folder / "advice").glob("*.npz"))[:-27:-1]]:
             if tonight.part(target).stat().st_size + p.stat().st_size > tonight.SIZE:
                 left += 1
             elif p.name == "tape.npz":
@@ -965,7 +965,9 @@ def together(a):
         if not HERE.joinpath("bar.py").exists():
             say("bar.py is not there, so there is no yardstick")
         elif not a.smoke:
-            again("bar", lambda: ["research.brain.bar", f"{a.shown}/bar", "--minutes", 60, *(["--no-game", "--seconds", a.seconds] if a.pond else [])], most=2)
+            for _ in range(2):                  # it ends without an error only when all of its 48 shifts are there
+                if not over() and tonight.run(a, "bar", ["research.brain.bar", f"{a.shown}/bar", "--minutes", 60, *(["--no-game", "--seconds", a.seconds] if a.pond else [])], 75):
+                    say("The yardstick is not complete. " + tonight.clean(" ".join(tonight.tail(a.folder / "logs" / "bar.txt")), names)[:200])
 
     brain, alone_ = a.folder / "newest.npz", a.folder / "night-1-brain.npz"
     learner = Thread(target=learn, daemon=True)
@@ -998,6 +1000,8 @@ def together(a):
             print(line, flush=True)
         if brain.exists():
             seen = read(a.folder / "verdict.json")
+            if left > 0 and (a.folder / "exam").exists():       # the line was typed again with more minutes. The old exam belongs to the old brain
+                os.replace(a.folder / "exam", next(p for k in range(1, 1000) if not (p := a.folder / f"exam-before-{k}").exists()))
             if left > 0 or not alone_.exists():
                 better = seen.get("worse") and (a.folder / "best.npz").exists()
                 copy(a.folder / "best.npz" if better else brain, alone_)

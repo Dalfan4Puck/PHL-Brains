@@ -293,6 +293,11 @@ def card(device, limit, say):
     return kind, limit
 
 
+def full(e):
+    """The card is full. Not every part of PyTorch has a word of its own for that."""
+    return isinstance(e, torch.cuda.OutOfMemoryError) or "out of memory" in str(e).lower()
+
+
 class School:
     """The training. Everything that has to survive a stop is in self.now and in OUT/state.pt."""
 
@@ -368,7 +373,9 @@ class School:
             torch.cuda.reset_peak_memory_stats(self.device)
             try:
                 self.lesson(n)
-            except torch.cuda.OutOfMemoryError:
+            except RuntimeError as e:
+                if not full(e):
+                    raise
                 self.say("the card is nearly full, trying with 4 windows", flush=True)
                 self.opt.zero_grad(set_to_none=True)
                 return 4
@@ -385,7 +392,9 @@ class School:
             group["lr"] = self.rate * warm * (.02 + .98 * .5 * (1 + math.cos(math.pi * done)))
         try:
             parts, count = self.lesson(now["windows"])
-        except torch.cuda.OutOfMemoryError:
+        except RuntimeError as e:
+            if not full(e):
+                raise
             parts = None
         if parts is None:
             self.opt.zero_grad(set_to_none=True)

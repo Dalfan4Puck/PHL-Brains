@@ -204,7 +204,8 @@ class CorpusTests(unittest.TestCase):
         self.assertEqual((blind.shot[1, 0].item(), blind.held[1, 0].item()), (-2, -2))
 
     def test_small_only_cuts(self):
-        """Whole windows are bit for bit the same with and without small line-ups. Only "train" cuts by itself."""
+        """Whole windows are bit for bit the same with and without small line-ups. Only "train" cuts by itself. In a cut window
+        a goal counts only if nobody who was taken away has a part in the play before it."""
         with tempfile.TemporaryDirectory() as box, mock.patch("research.replays.load", lambda name, folder: rehearsed()):
             for name in ("G002", "G085"):
                 corpus.save(Path(box) / f"{name}.npz", corpus.person(name, "ranked", None))
@@ -217,6 +218,17 @@ class CorpusTests(unittest.TestCase):
                 if f.name != "cut":
                     self.assertTrue(torch.equal(getattr(a, f.name)[~b.cut], getattr(b, f.name)[~b.cut]), f.name)
             self.assertTrue((b.weight > 0).all() and (b.roles[b.cut] == 0).any(-1).all())
+        at, j = (k.flatten() for k in torch.meshgrid(torch.arange(corpus.LAG, on.ticks - 6), torch.arange(8), indexing="ij"))
+        s = on.stretch[at]
+        fits = (at >= on.start[s] + corpus.LAG) & (at + 6 <= on.stop[s])
+        at, j, s, n = at[fits], j[fits], s[fits], int(fits.sum())            # everybody is taken away once at every moment
+        gone = torch.zeros(n, 10, dtype=torch.bool)
+        gone[torch.arange(n), torch.tensor(corpus.SKATERS)[j]] = True
+        b = on.window(at, s, torch.ones(n), 6, torch.zeros(n, dtype=torch.bool), gone)
+        back = torch.tensor([bool((on.play[a:z] & 2 ** k).any()) for a, z, k in zip(at.tolist(), on.stop[s].tolist(), j.tolist())])
+        self.assertTrue(torch.equal(b.goal, torch.where(back, 0, on.goal[s])[:, None].expand(-1, 6)))
+        self.assertTrue(torch.equal(b.goal_in == 99, back[:, None].expand(-1, 6)))
+        self.assertTrue(all((back[on.goal[s] != 0] == k).any() for k in (True, False)), "both kinds must be there, or this test says nothing")
 
     def test_line_ups_come_equally_often(self):
         """Who stays is found by a fast way: a plain count says the same. All line-ups that exist have the same chance."""

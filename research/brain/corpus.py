@@ -34,7 +34,8 @@ not known: the recording ends before, or it is somebody who was taken off the ic
 
     owner             int64   the skater who controls the puck now, by the rules of phl_brains/ctu/tracking.py
     held, later       int64   the last one who controlled it, now and 2 s later
-    goal, goal_in     1 red or -1 blue scores next, 0 the recording ends without a goal. Seconds until then
+    goal, goal_in     1 red or -1 blue scores next, 0 the recording ends without a goal. Seconds until then. In a cut window a goal counts
+                      only if nobody who was taken away has a part in the play before it. Better learn nothing about goals where b.cut is true
     shot, shot_in     int64   who shoots next at a net. Seconds until then, 99 if nobody does before the recording ends
     passer, receiver, pass_in the next pass that arrives, and the seconds until it leaves the stick
     marks             n, T, 2, 4 int64   of passes.py: 1 gives a good pass now, 2 gets free for it, 3 gives the puck away, 0 else
@@ -565,6 +566,9 @@ class Corpus:
         self.random, self.knife = (torch.Generator(self.device).manual_seed(k) for k in (seed, seed + 1))
         self.bits = 2 ** torch.arange(8, device=self.device)
         self.heat, self.play = self.interest()
+        t = torch.arange(N, device=self.device)         # the last tick of each stretch at which a skater has a part in the play
+        self.final = torch.stack([torch.full_like(self.start, -1).scatter_reduce_(0, self.stretch, torch.where(self.play & bit > 0, t, -1), "amax")
+                                  for bit in self.bits.tolist()], 1)
         self.tables, self.crews = {}, {}
 
     def holder(self, tick, begin):
@@ -712,13 +716,14 @@ class Corpus:
             return *(torch.where(here, events[c][k.clamp(max=events.shape[1] - 1)], -1) for c in columns), torch.where(here, (due - now) / 30, 99.)
 
         known = lambda slot: torch.where((slot >= 0) & gone.gather(1, slot.clamp(min=0)), -2, slot)      # not about somebody who is gone
+        alone = ~(gone[:, self.seats] & (self.final[s] >= at[:, None])).any(1, keepdim=True)     # nobody who is gone comes back before the end
         soon = now + 60
         later = known(torch.where(soon < end, self.holder(torch.minimum(soon, end - 1), begin), -2))
         (shot, shot_in), (passer, receiver, pass_in) = upcoming(self.shots, 1), upcoming(self.passes, 1, 3)
         return Batch(puck, body[:, LAG:], flag[:, LAG:], wide(self.hand[s].masked_fill(gone, 0).float() * (1 - 2 * f[:, None])), wide(roles), body[:, :-LAG], flag[:, :-LAG],
                      clock, SHIFT - clock, controls[:, 1:].reshape(n, T, 2, 4, 8), controls[:, 0].reshape(n, 2, 4, 8),
                      fit.view(n, T, 2, 4), (fit & (orders[:, 1:] >> 12 & 1 > 0)).view(n, T, 2, 4), who[:, self.seats].view(n, 2, 4), weight, game, at - self.first[game], gone.any(1),
-                     self.owner[now].long(), known(self.holder(now, begin)), later, self.goal[s][:, None].expand(n, T), (end - now) / 30,
+                     self.owner[now].long(), known(self.holder(now, begin)), later, (self.goal[s][:, None] * alone).expand(n, T), torch.where(alone, (end - now) / 30, 99.),
                      known(shot), shot_in, known(passer), known(receiver), pass_in,
                      self.marks[now].long().masked_fill(gone[:, None, self.seats], 0).view(n, T, 2, 4))
 
