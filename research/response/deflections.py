@@ -140,8 +140,11 @@ def controller(folder, variant, brain):
         return skater(folder, "teacher", 0, variant)
     from research.brain import apprentice, player
 
-    print("Night settings, stored style, SHA-256", sha256(Path(brain).read_bytes()).hexdigest())
-    base = player.Player(brain, seed=0, **apprentice.NIGHT)
+    print("Stored style,", variant if variant in ("feel", "assisted") else "night", "SHA-256", sha256(Path(brain).read_bytes()).hexdigest())
+    settings = dict(apprentice.NIGHT)
+    if variant == "feel":
+        settings["numb"] = False
+    base = player.Player(brain, seed=0, **settings)
     if variant == "assisted":
         from . import verify
         from .course import Cover
@@ -149,6 +152,10 @@ def controller(folder, variant, brain):
 
         root = verify(folder, incoming=True)
         return InPlay(Receive(Cover(base), root), root)
+    if variant.startswith("lesson-"):
+        from .teacher import Incoming
+
+        base.teacher = Incoming(seat=0, weights=folder, settle=int(variant[7:]))
     return base
 
 
@@ -170,6 +177,16 @@ def inspect(folder, variant, count, brain=None):
     print(f"First decision changed hands in {hands}/{count}, feet in {feet}/{count}. This checks command sensitivity only.")
 
 
+def lesson(teacher, history, current, disk, aim, j):
+    from research.brain.see import compact
+
+    if j == 0:
+        body, flag, hand = compact(history)
+        return teacher.begin(0, np.repeat(disk[None], len(history), axis=0), body, flag, hand[-1], ROLES, aim)
+    body, flag, _ = compact(current[None])
+    return teacher.step(0, disk, body[0], flag[0], aim)
+
+
 def sample(ice, history, puck, actor, seed, delta, dest, key, unseen=None):
     reset(actor, seed)
     b, f, spin, extra, right = restore(history, puck, delta)
@@ -178,6 +195,7 @@ def sample(ice, history, puck, actor, seed, delta, dest, key, unseen=None):
         raise ValueError("Failed to restore the opening")
     cmd = pose.hold()
     orders = []
+    advised = []
     frames = [pose]
     raw = []
     for j in range(STEPS):
@@ -197,6 +215,11 @@ def sample(ice, history, puck, actor, seed, delta, dest, key, unseen=None):
             obs, roles = observe(current, prev, disk, ROLES, 0, j, 210)
             order = checked(actor.step(obs, roles), roles)
             cmd[0, :8] = order[0]
+            if hasattr(actor, "teacher"):
+                offer, on = lesson(actor.teacher, b, current, disk, pose.aim, j)
+                advised.append(int(on))
+                if on:
+                    cmd[0, :8] = offer
         orders.append(cmd.copy())
         pose, rows = ice.interval(protocol.timing(j), cmd, wrist)
         raw.append(rows.copy())
@@ -212,6 +235,8 @@ def sample(ice, history, puck, actor, seed, delta, dest, key, unseen=None):
     lateral = (blade[LAG, [0, 2]] - x[0, 0, [4, 6]]) @ right
     m = summary(own, tap, speed)
     m.update(tip=float(lateral), dv=delta)
+    if advised:
+        m["used"] = advised
     if dest is not None:
         d = dest / key
         d.mkdir(parents=True, exist_ok=False)
@@ -262,6 +287,10 @@ def run(out, folder, variant, count, brain=None):
     report = {"variant": variant, "pairs": len(cases), "cases": cases}
     if brain is not None:
         name = "night-incoming" if variant == "assisted" else "night"
+        if variant == "feel":
+            name = "night-feel"
+        if variant.startswith("lesson-"):
+            name = "night-" + variant
         report.update(variant=name, brain=sha256(Path(brain).read_bytes()).hexdigest())
     for suffix, label in [("", "current"), ("-late", "delayed")]:
         all_runs = [q[side + suffix] for q in cases for side in ("left", "right")]
@@ -282,11 +311,22 @@ def main():
     who = p.add_mutually_exclusive_group()
     who.add_argument("--variant", choices=("read", "incoming", "house", "link"), default="incoming")
     who.add_argument("--brain", type=Path, help="Standalone brain NPZ using the Night settings and its stored style")
-    p.add_argument("--with-incoming", action="store_true", help="Add Incoming to the specified --brain")
+    option = p.add_mutually_exclusive_group()
+    option.add_argument("--lesson", type=int, help="Use the teacher on arrivals plus up to N close decisions, 0..30")
+    option.add_argument("--feel", action="store_true", help="Let a Night brain feel its own stick on approach")
+    option.add_argument("--with-incoming", action="store_true", help="Add Incoming to the specified --brain")
     p.add_argument("--count", type=int, default=30)
     a = p.parse_args()
     if not 1 <= a.count <= 30 or (a.out is not None and a.out.exists()):
         p.error("Use --count 1 to 30 and an unused directory")
+    if a.lesson is not None:
+        if not a.brain or a.inspect or not 0 <= a.lesson <= 30:
+            p.error("--lesson 0..30 requires --brain and --out")
+        a.variant = f"lesson-{a.lesson}"
+    if a.feel:
+        if a.brain is None:
+            p.error("--feel requires --brain")
+        a.variant = "feel"
     if a.with_incoming:
         if a.brain is None:
             p.error("--with-incoming requires --brain")

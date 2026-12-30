@@ -2,6 +2,8 @@
 
 Try **Incoming**, a 1v1 research skater. Its reception model sees the current blade and puck, predicts how a collision will change their paths, and chooses a skating line and wrist motion together. After control, [Read](READ.md) carries and shoots. The underlying Pupil B neural policy, opponents and goalies are unchanged.
 
+To label receptions for a neural skater, see [the teacher API and the follow-through experiment](TEACHER.md).
+
 ## Try a deflection without the game
 
 From the repository root, use the [match Python environment](../../SANDBOX.md) with NumPy and CPU PyTorch. The inspection command needs no GPU, Puck installation or server. Download each set of numeric weights once. Skip any set already present. The loader verifies each file against its published digest.
