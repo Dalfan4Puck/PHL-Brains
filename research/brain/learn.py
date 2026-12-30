@@ -160,18 +160,22 @@ def loss(brain, x, g=None, numb=0., rest=0.):
     last = x.last.clone()
     last[0] *= (r(B, 4, 1) > .1)
     z, _ = brain(x.obs, x.roles, brain.start(B, dev), last, None, style, hide, dull, still)
-    m = x.mask
-    tables = brain.scores(z[m], x.tokens[m])
+    apart = getattr(x, "feet", None) is not None    # the word for the feet is another one than that for the stick, see learned() in swing.py
+    m = x.mask | x.feet if apart else x.mask
+    tables = brain.scores(z[m], x.tokens[m])        # the stick is chosen for the feet that were really played
     tok, true, shut = x.tokens[m], x.controls[m], hide[m]
-    new = tok[:, 0] != x.last[m][:, 0] - 1
+    walk = x.walk[m][:, None] if apart else tok[:, :1]
+    new = walk[:, 0] != x.last[m][:, 0] - 1
     feet = 1 + 4. * (new & shut)
     stick = .3 + 1.7 * torch.exp(-x.obs[m][:, 29] / 1.5)
     if x.sure is not None:
         stick = stick * x.sure[m]
     if getattr(x, "heavy", None) is not None:       # the words of a whole swing, see swing.py
         stick, feet = stick * x.heavy[m], feet * x.heavy[m]
+    if apart:
+        stick, feet = stick * x.mask[m], feet * x.feet[m]
     mean = lambda a, w: (a * w).sum() / w.sum().clamp(min=1)
-    parts = dict(feet=mean(-tables[0].gather(1, tok[:, :1])[:, 0], feet), yaw=mean(near(tables[1], true[:, 7], -92.5), stick),
+    parts = dict(feet=mean(-tables[0].gather(1, walk)[:, 0], feet), yaw=mean(near(tables[1], true[:, 7], -92.5), stick),
                  pitch=mean(near(tables[2], true[:, 6], -25), stick), roll=mean(-tables[3].gather(1, tok[:, 3:])[:, 0], stick))
     total = parts["feet"] + .5 * (parts["yaw"] + parts["pitch"] + parts["roll"])
     if x.ahead is not None:

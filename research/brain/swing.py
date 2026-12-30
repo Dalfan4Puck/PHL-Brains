@@ -120,14 +120,18 @@ def own(s, gave, busy=None):
 
 
 def learned(s, gave, busy=None):
-    """Where the planner played one of our men (planner.py), his orders are the words to learn, whatever the teacher said: he catches, turns and carries better than anybody.
-    A shot of his is a word too when it came from CLOSE or farther. busy gets the marks of these whole swings, from nine orders before the moment in which the puck left his
-    blade to three after it, like the teacher's. From nearer he hit the goal with 4 of 18 shots in DUET-2, the house player with 8 of 11. Nobody learns from those twelve
-    orders, nor from a swing of his that sent nothing away. A whole swing of the house player is never lost here: it is whole only where the stick did what he said."""
+    """Where the planner played one of our men (planner.py), his orders for the stick are the words to learn, whatever the teacher said: he catches, turns and carries better
+    than anybody. The feet are another thing. He nearly always takes the keys that our own network proposes, so they would teach it what it does already: in EXAM-READ our man
+    came 0.4 m a second nearer to the net with the puck, the house player 1.9 (CLAUDE-BREAKER). So the teacher's word for the feet stays, in walk, and feet says where it is one.
+    controls keeps the feet that were really played: the network chooses the stick for the feet that it has chosen, and his stick belongs to these.
+    A shot of his is a word too, with its feet, when it came from CLOSE or farther. busy gets the marks of these whole swings, from nine orders before the moment in which the puck left his
+    blade to three after it, like the teacher's. From nearer he hit the goal with 4 of 18 shots in DUET-2, the house player with 8 of 11. Nobody learns the stick
+    from those twelve orders, nor from a swing of his that sent nothing away. A whole swing of the house player is never lost here: it is whole only where the stick did what he said."""
     his = gave >= READ
     if not his.any():
         return
     from .stale import NET
+    s["walk"], s["feet"] = np.concatenate((s["controls"][..., :5], 0 * s["controls"][..., 5:]), -1).round().astype("i1"), s["mask"].copy()
     s["controls"][his], s["mask"][his] = s["played"][his], gave[his] == READ
     if busy is not None:
         busy[his] = 1
@@ -142,6 +146,8 @@ def learned(s, gave, busy=None):
             stroke[u:v] |= (x, y) == (side, j) and u <= t <= v + 2
         far = NET - (1 - 2 * side) * s["puck"][t, 2] >= CLOSE
         s["mask"][stroke, side, j] = far
+        if far:
+            s["walk"][stroke, side, j, :5], s["feet"][stroke, side, j] = s["played"][stroke, side, j, :5].round(), True
         if far and busy is not None and his[a:b, side, j].sum() == BEFORE + AFTER:
             busy[a:b, side, j] = 16
 

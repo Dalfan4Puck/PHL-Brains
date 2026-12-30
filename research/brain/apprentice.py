@@ -526,16 +526,18 @@ class Shelf:
             whole, keep = swing.taught(s, marks) if kind == "advice" else [], np.zeros_like(s["mask"])
             for t, side, j, _ in whole:
                 keep[t - swing.BEFORE:t + swing.AFTER, side, j] = True
-            if gave is not None:
-                keep |= gave >= swing.READ      # what the planner did in our seats is a word on a free road too
+            stick = keep if gave is None else keep | (gave >= swing.READ)       # what the planner did with the stick is a word on a free road too, for the feet nobody has one there
             seen = [s["puck"], *(np.concatenate([s[f"{k}_past"], s[k]]) for k in ("body", "flag")), s["roles"]]
             self.words["all"] += int(s["mask"].sum())
             was = facts.get("link_lasts", 9) if facts.get("loose_word") == "link" else 0        # so long Link's word lasts in this file already
             loose = lambda: stale.loose(*seen, busy, self.lasts) & (~stale.loose(*seen, busy, was) if was else True)
             for name, find in (("loose", loose), ("roads", lambda: stale.roads(*seen) | (gave == 2 if gave is not None else False))):
                 if name in self.out and not (name == "loose" and was >= self.lasts):
-                    old = find() & s["mask"] & ~keep
+                    there = find()
+                    old = there & s["mask"] & ~stick
                     s["mask"], self.words[name] = s["mask"] & ~old, self.words[name] + int(old.sum())
+                    if "feet" in s:
+                        s["feet"] = s["feet"] & (~there | keep)
             if gave is not None:                # no deeds of our brain
                 other = (gave >= swing.READ) | (gave == 2 if "roads" in self.out else False)
                 if other.any():
@@ -543,7 +545,8 @@ class Shelf:
             if "link" not in facts:             # the house player spoke for everybody. Nobody learns to be alone from him
                 from .helper import alone
                 for k in alone(s["roles"]):
-                    s["mask"][:, k] = False
+                    for q in {"mask", "feet"} & set(s):
+                        s[q][:, k] = False
             s["swings"] = [q for q in whole if s["mask"][q[0] - swing.BEFORE:q[0] + swing.AFTER, q[1], q[2]].all()]
         except Exception as e:                  # the learner goes on without this file
             return f"cannot be read ({type(e).__name__})"
@@ -621,7 +624,7 @@ class Shelf:
             w = np.where(shot, w, w * min(1., w[shot].sum() / max(1., w[~shot].sum()))) if w[shot].any() else w
         deeds = kind == "deeds"
         rows = {k: [] for k in ("puck", "body", "flag", "hand", "roles", "body3", "flag3", "time", "remaining", "controls", "mask", "played", "before", "first", *(AFTER if deeds else ()))}
-        words = []
+        words, taken = [], []
         for j in self.rng.choice(len(w), n, p=w / w.sum()):
             if table:
                 j, a, side, seat, *rest = table[j]
@@ -639,6 +642,7 @@ class Shelf:
                 words.append((max(rest[0] - t, 0), rest[1] - t, side, seat))
             elif only is None:
                 self.done[kind][j] += length
+            taken.append((s, t))
             for k in ("puck", "time", "remaining", "played", *(AFTER if deeds else ())):
                 rows[k].append(s[k][t:t + length])
             for k in ("body", "flag"):
@@ -656,9 +660,15 @@ class Shelf:
         b = SimpleNamespace(**{k: v.float() if v.dtype == torch.int8 else v for k, v in b.items()}, who=torch.zeros((n, 2, 4), dtype=torch.long, device=self.device))
         b.look = lambda: learn.look(b)
         flip = torch.from_numpy(self.rng.random(2 * n) < mirror).to(self.device)
-        x, played = learn.unpack(b, flip), learn.team(b.played)
-        played = torch.where(flip[:, None, None], played * net.mirror(torch.ones_like(x.obs[0, 0, 0]), torch.ones_like(played[0, 0, 0]))[1], played)
-        x.last[1:] = net.encode(played)[:-1] + 1
+        x = learn.unpack(b, flip)
+
+        def turned(c):
+            c = learn.team(c)
+            return torch.where(flip[:, None, None], c * net.mirror(torch.ones_like(x.obs[0, 0, 0]), torch.ones_like(c[0, 0, 0]))[1], c)
+        x.last[1:] = net.encode(turned(b.played))[:-1] + 1
+        if not deeds and any("walk" in s for s, _ in taken):     # the planner had one of our men: his stick, and the feet of the teacher (swing.learned)
+            cut = lambda k, other: torch.from_numpy(np.stack([s.get(k, s[other])[t:t + length] for s, t in taken])).to(self.device)
+            x.walk, x.feet = net.encode(turned(cut("walk", "controls").float()))[..., 0], learn.team(cut("feet", "mask")) & (x.roles > 0)
         x.last[0] *= ~b.first.repeat_interleave(2)[:, None, None]
         if deeds:
             x.who, x.luck = (net.WHO.index("Brain") + net.LUCK * x.luck)[..., None].expand(-1, -1, 4), None
@@ -1186,7 +1196,7 @@ def summary(a, names):
     if len(steered) > 1:                        # does the brain come nearer to the planner? The first shifts against the last ones
         from . import planner
         half = len(steered) // 2
-        out.append(f"DOES HE LEARN FROM READ? How near our brain alone would have been to his orders, the same keys and degrees of the stick: in the first {half} shifts {planner.near(steered[:half])}, "
+        out.append(f"DOES HE LEARN FROM READ? How near our brain alone would have been to his orders, the same keys and degrees of the stick: in the first {half} shifts {planner.near(steered[:half])} (the teacher's keys {planner.feet(steered[:half])}), "
                    f"in the last {half} {planner.near(steered[-half:])}")
     out += [x.split("SUMMARY ", 1)[1] for x in log if "SUMMARY THE LEARNING" in x][-2:] + [x.split("SUMMARY ", 1)[1] for x in log if "SUMMARY learning" in x][-1:]
     out += [x[6:] for x in log if "How far he is" in x][-1:] + [x[6:] for x in log if "The best brain so far" in x][-1:]
@@ -1643,7 +1653,7 @@ def main(argv=None):
     p.add_argument("--link-lasts", type=float, default=.3, help="for how many seconds Link's word lasts when the man has the puck. In LEVEL-1 it was 0.3 s")
     p.add_argument("--road", action="store_true", help="the house player takes the seat of our man at every free road to the net, and his words there are lessons. Without it he has the way only in the shifts that begin with such a road, and people are the teacher (free_road.py)")
     p.add_argument("--shooter", action="store_true", help="the small part that begins shots by itself (shooter.py) goes into every brain file, so it plays in practice and in the exam")
-    p.add_argument("--hands", choices=("read",), help="CODEX's planner Read plays the man of ours at the puck, in the practice shifts and in the exam, and his orders are lessons (planner.py). "
+    p.add_argument("--hands", choices=("read",), help="CODEX's planner Read plays the man of ours at the puck, in the practice shifts and in the exam. What he does with the stick is a lesson, for the feet the teacher's word stays (planner.py). "
                    "Then neither the teacher nor the shooter takes a seat of ours")
     p.add_argument("--read", type=int, default=100, help="so often is every whole swing read on average, then only one lesson in four of these goes on")
     p.add_argument("--swings", type=int, default=6, help="every so many lessons one with a whole shot or pass in each window, see swing.py. 0: none")

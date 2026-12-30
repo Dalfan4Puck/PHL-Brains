@@ -59,16 +59,19 @@ class ThePlanner(unittest.TestCase):
         return place
 
     def test_he_plays_at_the_puck_and_his_orders_are_the_words(self):
-        from research.brain import apprentice as a, helper, tonight
+        from research.brain import apprentice as a, helper, learn, net, stale, tonight
+        roads = lambda first: mock.patch.object(stale, "roads", lambda puck, *_: np.broadcast_to((np.arange(len(puck)) >= first)[:, None, None], (len(puck), 2, 4)))
         with tempfile.TemporaryDirectory() as d, self.paper(), redirect_stdout(StringIO()) as said, mock.patch.object(helper, "Helping", side_effect=AssertionError("the teacher helps too")):
             place = self.night(d)
             self.assertEqual(a.main(["--folder", str(place), "--hands", "read", *NIGHT]), 0, said.getvalue())
             rows = [tonight.read(place / "shifts" / f"{k:04d}.json") for k in range(1, 5)]
-            shelf = a.Shelf(dict(advice=[place / "advice"]), out=["loose", "roads"])
-            shelf.look()
+            shelf, free = (a.Shelf(dict(advice=[place / "advice"]), out=["loose", "roads"]) for _ in range(2))
+            for q, first in (shelf, 999), (free, 20):       # no free road, and one from the twentieth decision on
+                with roads(first):
+                    q.look()
             files = [dict(np.load(place / "advice" / f"{k:04d}.npz", allow_pickle=False)) for k in range(1, 5)]
         self.assertEqual(len(shelf.parts["advice"]), 4, said.getvalue())
-        for r, z, s in zip(rows, files, shelf.parts["advice"]):
+        for r, z, s, f in zip(rows, files, shelf.parts["advice"], free.parts["advice"]):
             self.assertEqual((r["hands"], r["helped"], r["given"]), ("read", False, [0, 0]))
             sides = [k for k in (0, 1) if r["ours"] in (a.PLACES[k], "both")]
             n, his, j = len(z["puck"]), z["gave"] >= 4, [int(np.flatnonzero(z["roles"][5 * k:5 * k + 4])[0]) for k in sides]
@@ -78,9 +81,27 @@ class ThePlanner(unittest.TestCase):
                 self.assertEqual(np.flatnonzero(z["gave"][:, k, seat] == 5).tolist(), list(range(9, 16)))
                 np.testing.assert_allclose(s["controls"][:, k, seat], [Hand.order] * n, atol=1e-4)
                 self.assertEqual(np.flatnonzero(~s["mask"][:, k, seat]).tolist(), list(range(9, 16)))       # nothing came of this swing
+                # his stick is the word, also on a free road. For the feet it is the teacher's, and nobody's on a free road
+                np.testing.assert_array_equal(s["walk"][:, k, seat, :5], z["controls"][:, k, seat, :5])
+                np.testing.assert_array_equal(s["feet"][:, k, seat], z["mask"][:, k, seat])
+                self.assertGreater(z["mask"][:20, k, seat].sum(), 10)
+                self.assertEqual((f["feet"][20:, k, seat].any(), f["mask"][20:, k, seat].all()), (False, True))
             self.assertTrue(s["not_ours"][his].all())
             self.assertFalse(s.get("shown"))
         self.assertIn("Read had one of our men in 100%", "\n".join(a.table(rows, "round 1,")))
+        torch.manual_seed(0)
+        brain, x = net.Brain(d=32, layers=1, heads=2, wide=2, cells=16), free.batch("advice", 8, 24)
+        his = x.mask & (x.controls[..., 5:] == x.controls.new_tensor(Hand.order[5:])).all(-1)
+        self.assertTrue((his & ~x.feet).any() and (his & x.feet).any())
+        far = lambda **new: {k: round(float(v), 5) for k, v in learn.loss(brain, Some(**{**vars(x), **new}), torch.Generator().manual_seed(0))[1].items()}
+        was, other = far(), x.tokens.clone()
+        other[..., 0][his] = 3                                  # other feet of his: no word for the feet is another one
+        self.assertEqual(far(tokens=other)["feet"], was["feet"])
+        other = x.tokens.clone()
+        other[..., 3][his] = 0                                  # his stick is one
+        self.assertEqual({k for k, v in far(tokens=other).items() if v != was[k]}, {"roll"})
+        self.assertEqual(far(walk=torch.where(x.feet, x.walk, 3)), was)      # the teacher's feet on a free road count for nothing
+        self.assertEqual({k for k, v in far(walk=torch.where(his & x.feet, 3, x.walk)).items() if v != was[k]}, {"feet"})
 
     def test_without_the_switch_nothing_is_different(self):
         from research.brain import apprentice as a, tonight
