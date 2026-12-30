@@ -80,6 +80,21 @@ class TheSwing(unittest.TestCase):
         self.assertEqual(shelf.done["advice"].tolist(), [0, 0])      # it does not use up the shift
         self.assertFalse(hasattr(shelf.batch("advice", 4, 48), "heavy"))
 
+    def test_when_a_big_swing_begins(self):
+        """CLAUDE-DOUBTER's count: the puck on the blade, 60 degrees in five words, the next one ten words later."""
+        from research.brain import swing
+        s = dict(puck=np.zeros((60, 6), "f4"), body=np.full((60, 10, 13), 9., "f4"), played=np.zeros((60, 2, 4, 8), "f4"), controls=np.zeros((60, 2, 4, 8), "f4"))
+        s["body"][:50, 1, 7:10] = .3                                # the blade of red's second skater, half a metre from the puck until word 50
+        for orders, words in (("played", (20,)), ("controls", (10, 40, 54))):
+            for t in words:
+                s[orders][t:t + 6, 0, 1, 7] = 15 * np.arange(1, 7)
+                s[orders][t:t + 6, 1, 1, 7] = 15 * np.arange(1, 7)  # he has no puck
+        s["played"][32:38, 0, 1, 7] = 9 * np.arange(1, 7)           # not wide enough
+        seats = np.zeros((2, 4), bool)
+        self.assertEqual(swing.begins(s, seats), [0, 0])
+        seats[:] = True
+        self.assertEqual(swing.begins(s, seats), [1, 2])
+
     def test_the_number_is_the_chance_of_the_right_yaw(self):
         from research.brain import net, swing
         asked = swing.quiz(self.check)                              # shots of D01 and D02
@@ -118,10 +133,15 @@ class TheSwing(unittest.TestCase):
                     "--every", "4", "--minutes", ".2", "--warm", "0"]
             self.assertEqual(a.main(line), 0)
             now = json.loads(torch.load(Path(d) / "night-2" / "brain" / "state.pt", weights_only=True)["now"])
+            line[line.index("--minutes") + 1] = ".3"               # stopped, and the same line again with a later end
+            self.assertEqual(a.main(line), 0)
+            later = json.loads(torch.load(Path(d) / "night-2" / "brain" / "state.pt", weights_only=True)["now"])
             told = json.loads((Path(d) / "night-2" / "others.json").read_text())["line"]
         self.assertRegex(told, r"swing: the right yaw in the middle of the teacher's shots \d+\.\d% \(2 shots that he has never read\)\. He learns from 2 whole shots and passes")
         self.assertEqual(now["swung"], 2 * now["lessons"]["swings"])
         self.assertAlmostEqual(now["lessons"]["swings"], now["step"] / 6, delta=2)
+        self.assertGreater(later["step"], now["step"])
+        self.assertGreaterEqual(later["swung"], now["swung"])
 
     def test_a_third_night_finds_the_shifts_of_the_first(self):
         from research.brain import apprentice as a

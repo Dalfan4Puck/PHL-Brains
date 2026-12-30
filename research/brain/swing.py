@@ -8,11 +8,13 @@ its chance, loop 2's brain 11.8% after 101,855 steps: it knew how a shot begins 
     taught    the whole swings in one shift of the loop: the house player's own, and those that he finished in our seats
     stored    the same in the published shifts of bots
     lesson    windows of the store with a whole swing in each. Its words count ten times
+    begins    how often a big swing begins with the puck on the blade, by him and by the teacher in his place
     quiz      the house player's shots from D01 and D02, that no lesson ever holds, and knows(): the chance that a brain gives to his yaw there
 """
 import numpy as np
 
 HEAVY, BEFORE, AFTER, TURN = 10., 9, 3, 30.     # so much more do the words count from 9 before the release to 2 after it. A swing turns the stick by 30 degrees
+READ = 100                                      # so often is every swing read on average, then only one lesson in four of these goes on
 
 
 def mend(mask, busy=None):
@@ -41,6 +43,22 @@ def taught(s):
         if (e["kind"] in ("shot", "pass") and j < 4 and BEFORE + 1 < t < len(yaw) - 4 and his[t - BEFORE:t + AFTER, side, j].all()
                 and np.abs(np.diff(yaw[t - BEFORE - 1:t + AFTER, side, j])).sum() >= TURN):
             out.append((t, side, j))
+    return out
+
+
+def begins(s, seats):
+    """How often a big swing begins in these seats (2, 4): by the orders that were played, and by the teacher's at the same moments. CLAUDE-DOUBTER's count:
+    the puck within 0.6 m of the blade, and the yaw turns 60 degrees or more in five words. One swing counts once, the next one ten words later."""
+    from .house import SEATS
+    close, out = np.linalg.norm(s["body"][:, SEATS, 7:10] - s["puck"][:, None, None, :3], axis=-1) < .6, []
+    for orders in (s["played"], s["controls"]):
+        wide, n = close[1:-5] & (np.abs(orders[5:-1, ..., 7] - orders[:-6, ..., 7]) >= 60), 0
+        for side, j in np.argwhere(seats):
+            last = -10
+            for t in np.flatnonzero(wide[:, side, j]):
+                if t - last >= 10:
+                    last, n = t, n + 1
+        out.append(n)
     return out
 
 

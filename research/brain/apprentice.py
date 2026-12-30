@@ -362,7 +362,7 @@ def watch(a, minutes=15):
 def player(a):
     """One process that plays. Several share the work: this one takes the shifts turn, turn + of, turn + 2 of, ..."""
     import numpy as np
-    from . import exam, helper, house
+    from . import exam, helper, house, swing
     from .player import factory
     from phl_brains.ctu import cli
 
@@ -420,7 +420,7 @@ def player(a):
                 row = dict(shift=k + 1, round=r, lineup=name, ours=places, way=way, old=old, helped=help_, blind=how.get("numb", False), start=opening.id, kind=opening.kind, step=steps(file), frames=result["frames"], goal=result["goal"],
                            teams=[{q: t[q] for q in ("gf", "shots", "targets", "transfers", "controlTicks", "keptMoves")} | dict(chance=round(worth[i], 3), jam=jam[i], turns=turned[i])
                                   for i, t in enumerate(result["teams"])],
-                           swings=helper.swings(s, mates), loose=[helper.arrivals(s, q) for q in (ours, ~ours & (s["roles"][house.SEATS] > 0))],
+                           swings=helper.swings(s, mates), big=[swing.begins(s, q) for q in (ours, ~ours & (s["roles"][house.SEATS] > 0))], loose=[helper.arrivals(s, q) for q in (ours, ~ours & (s["roles"][house.SEATS] > 0))],
                            road=went(tape, opening) if free else None, questions=questions(tape, opening, places), given=[int((s["gave"] == q).sum()) for q in (1, 2)], link=links, took=round(played, 1), asked=round(time.time() - begin - played, 1), games=a.of, at=round(time.time()), pond=a.pond, smoke=a.smoke, **compare(s, ours))
                 save(a.folder / "advice" / f"{k + 1:04d}.npz", {**{q: s[q] for q in (*STATE, "busy", "gave")}, **after, "ours": ours, "facts": np.array(json.dumps(row))})
                 write(a.folder / "shifts" / f"{k + 1:04d}.json", row)
@@ -655,7 +655,8 @@ def teacher(a):
             size = (n // 4, 4 * self.length) if long else (n, self.length)
             x, there = None, dict(people=a.people, deeds=a.deeds)
             many = len(self.shelf.swings), len(self.stored[0]) if self.stored else 0
-            if a.swings and self.now["step"] % a.swings == 0 and self.now.get("swung", 0) < REUSE["advice"] * sum(many):     # a lesson of whole swings
+            often = a.swings * (1 if self.now.get("swung", 0) < swing.READ * sum(many) else 4)       # when he has read them all so often, only so many that he does not forget
+            if a.swings and sum(many) and self.now["step"] % often == 0:
                 size, own = (n, self.length), self.shelf.rng.random() < many[0] / sum(many)
                 x = self.shelf.batch("advice", *size, swings=True) if own else swing.lesson(self.book, self.stored, *size, self.shelf.rng)
                 self.now["swung"], self.now["lessons"]["swings"] = self.now.get("swung", 0) + n, self.now["lessons"].get("swings", 0) + 1
@@ -969,6 +970,9 @@ def table(part, name):
         if play:                                # run 1: 7 of 24, the house player 27 of 41
             go = lambda who: " of ".join(str(sum(q[who].get("go", [0, 0])[i] for q in play)) for i in (0, 1))
             out[-1] += f". With the puck and a free road to the net he went there in {go(0)} cases, the house player in {go(1)}"
+        if any("big" in r for r in plain):
+            big = lambda i, j: sum(r["big"][i][j] for r in plain if "big" in r)
+            out[-1] += f". With the puck on his blade he began a big swing {big(0, 0)} times, the teacher in his place {big(0, 1)} times. The house player {big(1, 0)} times"
     if roads:
         free = [[r["road"] for r in roads if r.get("road") is not None and bool(r.get("helped")) == h] for h in (False, True)]
         own = [r["teams"][k] for r in roads if not r.get("helped") for k in (0, 1) if r["ours"] == PLACES[k]]
