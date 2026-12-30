@@ -358,26 +358,19 @@ def deck(test=False):
     return pick
 
 
-def public(name, j):
-    """Without the game: the public starts, without D01 and D02."""
-    from phl_brains.ctu import openings
-    return openings.schedule([f"D{3 + j % 4:02d}"], name if name == "5v5" else name + "-g")[0]
-
-
 def plan(k):
     """Shift number k, from 0: the line-up and the number of its opening."""
     return CYCLE[k % len(CYCLE)], k // len(CYCLE)
 
 
-def same(folder, opening, game, seconds=4):
-    """The proof with two whole shifts: the plain hook against a line with both switches on the house player. Every number of both films."""
-    films = []
-    for k, name in enumerate(("plain", "switch")):
-        where = folder / f"proof-{name}"
-        shutil.rmtree(where, ignore_errors=True)
-        if k:
-            _, one, tape = leg(where, opening, seconds, Dice((1, 0, 0, 0), 1), Dice((1, 0, 0, 0), 2), game)
-        else:
+def tries(folder, start, game, seconds=4):
+    """The dangerous things first and small, from a loose puck. Two shifts are the proof: the plain hook against a line with both switches on the
+    house player, every number of both films. In a third one Link and the pickup player take their seats."""
+    opening, films, guests = next(o for o in (start("2v2", j) for j in range(40)) if o.kind.startswith("loose")), [], {}
+    for name in ("plain", "house", "guests"):
+        where = folder / "tries" / f"{name}-{int(time.time())}"
+        where.parent.mkdir(parents=True, exist_ok=True)
+        if name == "plain":
             if game:
                 from research.teamplay import play
                 play.leg(where, opening, seconds)
@@ -385,19 +378,29 @@ def same(folder, opening, game, seconds=4):
                 from research.brain.apprentice import pond_leg
                 pond_leg(where, opening, seconds)
             with np.load(where / "tape.npz", allow_pickle=False) as z:
-                tape = {q: z[q] for q in z.files}
-        films.append(tape)
-        shutil.rmtree(where, ignore_errors=True)
+                films.append({q: z[q] for q in z.files})
+        elif name == "house":
+            _, one, tape = leg(where, opening, seconds, Dice(only("house")), Dice(only("house")), game)
+            films.append(tape)
+        else:
+            _, other, tape = leg(where, opening, seconds, Dice(only("link")), Dice(only("pickup")), game)
+            guests = {q: int((other.who == k).sum()) for k, q in enumerate(BOX) if k and (other.who == k).any()}
+            sheet(dict(roles=opening.roles), other, tape)
+    shutil.rmtree(folder / "tries", ignore_errors=True)
     a, b = films
-    T = min(len(a["commands"]), len(b["commands"]))
-    first = {q: next((int(k) for k in range(min(len(a[q]), len(b[q]))) if not np.array_equal(a[q][k], b[q][k])), None) for q in ("commands", "f", "b", "wrists") if q in a}
-    return dict(decisions=T, seats=int((np.asarray(opening.roles) != 0).sum()), his=one.his, first=first, same=all(v is None for v in first.values()) and len(a["commands"]) == len(b["commands"]))
+    first = {q: next((k for k in range(min(len(a[q]), len(b[q]))) if not np.array_equal(a[q][k], b[q][k])), None) for q in ("commands", "f", "b", "wrists") if q in a}
+    return dict(start=opening.id, decisions=len(a["commands"]), his=one.his, guests=guests, first=first,
+                same=len(a["commands"]) == len(b["commands"]) and all(v is None for v in first.values()))
+
+
+def only(name):
+    return tuple(float(q == name) for q in BOX)
 
 
 def play(folder, *, game=True, seconds=30, minutes=None, shifts=10 ** 6, odds=ODDS, turn=0, of=1, start=None, say=print):
     """Play the shifts that are not there yet. Returns how many there are."""
     from research.brain.exam import read, write
-    start, begin, longest, wrong = start or (deck() if game else public), time.monotonic(), 0, 0
+    start, begin, longest, wrong = start or deck(), time.monotonic(), 0, 0
     there, room = 0, folder / f"room-{turn}"
     for k in range(turn, shifts, of):
         mark, file = folder / "shifts" / f"{k + 1:04d}.json", folder / "shifts" / f"{k + 1:04d}.npz"
@@ -591,7 +594,7 @@ def main(argv=None):
     p.add_argument("--seconds", type=int, default=30, help="length of a shift")
     p.add_argument("--shifts", type=int, default=10 ** 6)
     p.add_argument("--odds", type=float, nargs=len(BOX), default=ODDS, metavar=BOX, help="how often each of them")
-    p.add_argument("--no-game", action="store_true", help="in our pond, a model of the game")
+    p.add_argument("--no-game", action="store_true", help="in our pond, which is a model of the game")
     p.add_argument("--smoke", action="store_true", help="three shifts of three seconds without the game")
     p.add_argument("--table", action="store_true", help="play nothing")
     a = p.parse_args(argv)
@@ -635,11 +638,10 @@ def main(argv=None):
         cli.numerics()
         game, spent = not a.no_game, sum(read(m).get("took", 0) for m in (folder / "shifts").glob("[0-9]*.json")) / 60
         if not (folder / "proof.json").exists():
-            start = (deck() if game else public)("2v2", 0)
-            proof = same(folder, start, game)
+            proof = tries(folder, deck(), game, 1 if a.smoke else 4)
             write(folder / "proof.json", proof)
-            say(f"SUMMARY READY. The game and all players work. {proof['decisions']} decisions of the plain house player and of the switch on house player: "
-                + ("every number is the same" if proof["same"] else f"first difference {proof['first']}"))
+            say(f"SUMMARY READY. {'The game' if game else 'The pond'} and all players work. {proof['decisions']} decisions of the plain house player and of the switch on house player: "
+                + ("every number is the same" if proof["same"] else f"first difference {proof['first']}") + f". Guests had {proof['guests']} decisions")
         n = play(folder, game=game, seconds=a.seconds, minutes=max(0., a.limit_minutes - spent), shifts=a.shifts, odds=a.odds, say=say)
     except KeyboardInterrupt:
         say("Stopped. The same line goes on from here")

@@ -231,8 +231,9 @@ class TheLine(unittest.TestCase):
         """In our pond, which asks the same hook. The film of the plain house player against a line with both switches on him."""
         from research.brain import level
         with tempfile.TemporaryDirectory() as d:
-            r = level.same(Path(d), level.deck()("2v2", 7), False, 1)
-        self.assertEqual((r["same"], r["his"], r["seats"]), (True, 6 * r["decisions"], 6))
+            r = level.tries(Path(d), level.deck(), False, 1)
+        self.assertEqual((r["same"], r["his"], r["decisions"]), (True, 6 * 30, 30))
+        self.assertEqual(set(r["guests"]), {"link", "pickup"})
 
     def test_a_guest_reads_the_numbers_by_name(self):
         """The order in which the frozen code writes them is not the order of the contract."""
@@ -253,8 +254,7 @@ class TheLine(unittest.TestCase):
     def test_only_the_seat_of_the_guest_changes(self):
         from research.brain import level
         with tempfile.TemporaryDirectory() as d:
-            odds = 0, 0, 1, 0
-            result, one, tape = level.leg(Path(d) / "x", level.deck()("2v2", 7), 1, level.Dice(odds, 1), None, False)
+            result, one, tape = level.leg(Path(d) / "x", level.deck()("2v2", 7), 1, level.Dice(level.only("pickup"), 1), None, False)
             s = level.sheet(result, one, tape)
         mine = one.who > 0
         self.assertTrue(mine[:, 0].any())
@@ -267,6 +267,49 @@ class TheLine(unittest.TestCase):
         aim = np.abs(tape["commands"][first, 0, 6:8] - tape["extra"][first, 0, :2])
         self.assertTrue((aim <= (14.1, 27.1)).all(), aim)
         self.assertEqual({k: len(v) for k, v in s.items() if k in ("puck", "body", "who", "commands")}, dict(puck=31, body=31, who=30, commands=30))
+
+    def test_the_whole_command_with_a_rink_of_paper(self):
+        """As CODEX types it, with research.teamplay.play and the real house player. Only the game itself is missing."""
+        from contextlib import redirect_stdout
+        from io import StringIO
+        import json
+        import zipfile
+        from phl_brains.ctu import install, runner, series
+        from research.brain import level
+        from tests.test_pass_across import Paper
+
+        class Rink(Paper):
+            pack = runner.Ice.pack
+
+            def __init__(self, runtime, version, out):
+                super().__init__()
+                self.out = Path(out)
+
+            def __enter__(self):
+                self.out.mkdir(parents=True, exist_ok=False)        # as the real one: the folder must be new
+                return self
+
+            def __exit__(self, *error):
+                self.proof = dict(ticks=self.total - 55)
+
+        small = level.tries
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(runner, "Ice", Rink), mock.patch.object(series, "cached_version", lambda build: SimpleNamespace(ctu="x")), \
+                mock.patch.object(install, "installed", lambda version: ("nowhere", None)), mock.patch.object(level, "tries", lambda *a: small(*a[:3], 1)), \
+                redirect_stdout(StringIO()) as said:
+            line = [str(Path(d) / "level-1"), "--seconds", "1", "--shifts"]
+            self.assertEqual(level.main([*line, "1"]), 0, said.getvalue())
+            self.assertEqual(level.main([*line, "2"]), 0, said.getvalue())      # the same line goes on
+            text = said.getvalue()
+            with zipfile.ZipFile(Path(d) / "level-1" / "level-1.zip") as z:
+                files, facts = z.namelist(), json.loads(z.read("shifts/0001.json"))
+            left = sorted(p.name for p in (Path(d) / "level-1").iterdir())
+        self.assertEqual(text.count("SUMMARY READY. The game and all players work. 30 decisions"), 1, text)
+        self.assertIn("every number is the same", text)
+        self.assertEqual(files, ["SUMMARY.md", "proof.json", "shifts/0001.json", "shifts/0002.json", "log.txt", "shifts/0001.npz", "shifts/0002.npz"])
+        self.assertTrue(facts["game"])
+        self.assertEqual(facts["frames"], 30)
+        self.assertNotIn("tries", left)
+        self.assertFalse([x for x in left if x.startswith("room")])
 
 
 if __name__ == "__main__":
