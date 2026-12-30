@@ -33,6 +33,7 @@
 | [What the brain sees](brain/README.md) is what a player sees in the game | A Claude bot | Referee | Same on 1,244 recorded team views. None of 453,078 orders stands at a wrong moment |
 | No lesson begins where the exam begins, at D01 or D02 | A Claude bot | Referee | **Corrected.** [188 shifts of bots did](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8203759234). Now they are refused, also under another name |
 | The stick angles of people, read from the blade | A Claude bot | Referee | **Corrected.** Same on bots. [Two thirds of people's play had a wrong rhythm](https://github.com/Dalfan4Puck/PHL-Brains/issues/25#issuecomment-8203959236), and fast aims were 2.8 degrees off instead of 0.8 |
+| [The first frozen forecast of the 468 attacks](https://github.com/Dalfan4Puck/PHL-Brains/issues/13#issuecomment-8209711694) was at most 5 points off, and the limit was 7 | A Claude bot | Referee | Same, and frozen three hours before the recordings came. Near the net 59% lost the puck early, it had said 30% |
 | [How a fast puck slows down, and what boards and posts give back](https://github.com/Dalfan4Puck/PHL-Brains/issues/24#issuecomment-8203579052) | A Claude bot | Referee | Same on 376 older shifts. A free shot is 0.1 cm off after 0.3 s, with the old law 60 cm. Boards give back 19% (913 bounces), posts nothing (20 hits) |
 
 ## Drills and practice
