@@ -3,7 +3,7 @@
     python -m examples.finish.train FOLDER                 the report below, a minute or two
     python -m examples.finish.train FOLDER --save          and new weights in finish.npz
     python -m examples.finish.train FOLDER --look          the saved weights on the goalie menus that no training has used
-Add --fetch to download the measurements into FOLDER first (about 200 MB, checked against their SHA-256).
+Add --fetch to download the measurements into FOLDER first (about 200 MB, checked against their SHA-256). --look needs two more files.
 """
 
 from argparse import ArgumentParser
@@ -14,11 +14,13 @@ import re
 import numpy as np
 
 from examples.drive.check import practice
+from phl_brains import FIELDS
 from research.flight import bank, finalists, keeper
 
 from . import ROOT, SWINGS, signature, weights
 from . import goalie as house
 from .chance import chance, forecast, layers, like, rink, sees
+from .player import HURRY, LEAST, hurry, may
 
 NET = 40.25924
 FAR, NEAR = 207, 140                        # goalie menus used here. The last 80 far ones and 58 close ones stay unseen
@@ -150,6 +152,12 @@ def auc(p, y):
     return (order[y > 0].sum() - n * (n - 1) / 2) / (n * (len(y) - n))
 
 
+def shoots(t, full):
+    """The menus in which the player would shoot at once: he may, and the best chance reaches his bar."""
+    x = [dict(zip(FIELDS, o)) for o in t["obs"].tolist()]
+    return np.array([may(v) and p >= LEAST * (HURRY if hurry(v) else 1) for v, p in zip(x, full.max(1))])
+
+
 def report(name, full, empty, t, rows=slice(None)):
     i = np.arange(len(full))[rows]
     goal, choice = t["goal"], full.argmax(1)
@@ -157,14 +165,26 @@ def report(name, full, empty, t, rows=slice(None)):
     print(f"{name}: {len(i)} menus. Drive {old.sum()} goals, best on an open net {goal[i, empty.argmax(1)[i]].sum()}, sees the goalie {new.sum()} "
           f"(+{(new > old).sum()} -{(new < old).sum()}), random {goal[i].mean(1).sum():.1f}, best possible {goal[i].any(1).sum()}. "
           f"It expected {full[i].sum():.0f} goals from all swings, {goal[i].sum()} came. AUC {auc(full[i].ravel(), goal[i].ravel()):.3f}")
-    return full.max(1)[i], new, old
+    return full.max(1)[i], new, old, t["game"][i], shoots(t, full)[i]
 
 
 def chances(rows):
-    p, new, old = (np.concatenate(v) for v in zip(*rows))
-    for a, b in ((0, .05), (.05, .1), (.1, .2), (.2, .3), (.3, .5), (.5, 1.01)):
+    p, new, old, game, fire = (np.concatenate(v) for v in zip(*rows))
+    for a, b in ((0, .1), (.1, .3), (.3, .5), (.5, 1.01)):
         k = (p >= a) & (p < b)
         print(f"   best chance {a:.0%} to {min(b, 1):.0%}: {k.sum()} menus, it says {p[k].sum():.1f} goals, {new[k].sum()} came. Drive's own picks there: {old[k].sum()}")
+    if not fire.any():
+        return print("   the player would not shoot in any of them")
+    by = np.array([[new[k].sum(), p[k].sum()] for k in (fire & (game == g) for g in np.unique(game[fire]))])
+    came, said = by[np.random.default_rng(0).integers(len(by), size=(10000, len(by)))].sum(1).T
+    low, high = np.quantile(came / said, (.025, .975))
+    print(f"   where the player would shoot: {fire.sum()} menus, it says {p[fire].sum():.1f}, {new[fire].sum()} came, Drive's own picks {old[fire].sum()}. "
+          f"Came / said {new[fire].sum() / p[fire].sum():.2f}, 95% by whole games {low:.2f} to {high:.2f}")
+
+
+def part(t, rows):
+    """The same table with these starts only."""
+    return {k: v[rows] if isinstance(v, np.ndarray) and len(v) == len(rows) else v for k, v in t.items() if k != "known"}
 
 
 def main():
@@ -185,6 +205,8 @@ def main():
             t = ready(with_goalie(count, near, a.folder, a.fetch))
             empty, full = chance(w, t["obs"], t["known"], t["keeper"], t["lag"])
             rows.append(report(f"{t['name']}, never seen", full, empty, t, slice(seen, None)))
+            chances(rows[-1:])
+        print("both together")
         return chances(rows)
     tables = [ready(t) for t in (empty_net("check", a.folder, a.fetch), empty_net("train156", a.folder, a.fetch),
                                  with_goalie(FAR, False, a.folder, a.fetch), with_goalie(NEAR, True, a.folder, a.fetch))]
@@ -195,10 +217,11 @@ def main():
         print(f"{t['name']}: off by {miss[0]:.1f} degrees, {miss[1]:.1f} ticks, {miss[2]:.1f} m/s, {miss[4]:.2f} and {miss[5]:.2f} m (medians, games left out)")
     goalies, rows = tables[2:], []
     shots = on_target(goalies)
-    held = np.zeros(len(shots))
+    held, saves = np.zeros(len(shots)), []                      # the save rule and the goalie's movement, each without the games of its fold
     for f in range(FOLDS):
         out = shots[:, -1] % FOLDS == f
-        held[out] = house.beaten(*shots[out, :4].T, rule(shots[~out]))
+        saves.append(steps([part(t, t["game"] % FOLDS != f) for t in goalies]) | dict(rule=rule(shots[~out])))
+        held[out] = house.beaten(*shots[out, :4].T, saves[f]["rule"])
     print(f"the save rule: {len(shots)} shots on target, {int(shots[:, 4].sum())} goals, {held.sum():.0f} expected, AUC {auc(held, shots[:, 4]):.3f} (games left out)")
     w |= steps(goalies) | dict(rule=rule(shots))
     print("reacts after {:.2f} s, gains {:.0f} m/s2 up to {:.1f} m/s, keeps {:.1f} of his drift. Covers".format(*w["rule"][:4]),
@@ -209,8 +232,10 @@ def main():
             k = np.flatnonzero(t["game"] % FOLDS == f)
             other = games % FOLDS != f
             if len(k):
-                empty[k], full[k] = chance(w | parts[f], t["obs"][k], [z[k] for z in t["known"]], t["keeper"][k], t["lag"], lambda _: other)
+                empty[k], full[k] = chance(w | parts[f] | saves[f], t["obs"][k], [z[k] for z in t["known"]], t["keeper"][k], t["lag"], lambda _: other)
         rows.append(report(f"{t['name']}, games left out", full, empty, t))
+        chances(rows[-1:])
+    print("both together")
     chances(rows)
     if a.save:
         file, page = ROOT / "finish.npz", ROOT / "__init__.py"
