@@ -38,6 +38,7 @@ No lesson ever begins at D01 or D02, those starts belong to the exams. Research 
 from argparse import ArgumentParser, SUPPRESS
 from contextlib import nullcontext
 from pathlib import Path
+from queue import Queue
 from threading import Thread
 from types import SimpleNamespace
 import json
@@ -56,6 +57,10 @@ ROOT = HERE.parents[1]
 CYCLE = "4v1", "2v2", "1v1", "3v1", "5v5", "3v2", "4v1", "2v1", "3v3", "1v1", "4v2", "3v1", "4v3"      # a round. The most uneven ones twice
 PLACES = "red", "blue", "both"                  # the places of our brain, in turn. The other side is the house player
 WAYS = "teacher", "good"                        # how it plays: as the teacher of its place would, or like itself when it ended well
+# How he draws his orders. New dice thirty times a second and the lesson not to trust his last order made him tremble on one spot: 2.4 turns of
+# the drive key a second in trial rounds, the house player 0.4 (CLAUDE-BREAKER, issue 21). So he picks nearly always the likeliest keys and does
+# not look at his last order. One opening in eight is still played the old way, so that the table can say what this is worth in the real game.
+NIGHT, OLD, CONTROL = dict(hide=True, heat=[.3, .5, .5, .5]), dict(hide=False, heat=[1., .5, .5, .5]), 8
 TEACHERS = {1: "Link"}                          # skaters on a side: their teacher. Everybody else has the house player
 SHARES = dict(people=.30, comments=.35, advice=.25, deeds=.10)      # of the lessons. What is missing or used up leaves its share to the others
 GROW = .15                                      # so much of the comments' share goes to the advice within the first four hours
@@ -103,6 +108,15 @@ def plan(k, ways=2):
     turn, i = divmod(pair, len(CYCLE))
     twins = [q for q, name in enumerate(CYCLE) if name == CYCLE[i]]
     return CYCLE[i], turn * len(twins) + twins.index(i), PLACES[(turn + i) % 3], WAYS[k % ways]
+
+
+def turns(commands):
+    """How often the red and the blue skaters turn their drive key right round, from forward to back or from back to forward."""
+    import numpy as np
+    out = []
+    for side in (range(4), range(5, 9)):
+        out.append(sum(int((np.diff(np.sign(d[d != 0])) != 0).sum()) for d in (commands[:, i, 1] for i in side)))
+    return out
 
 
 def pond_leg(dest, play, seconds, red=None, blue=None):
@@ -175,6 +189,11 @@ def teach(tape, play, orders, busy, ticks):
     for t in range(len(orders)):
         f = tape["f"][t].copy()
         f[0] = t
+        for k in sides:                         # somebody else holds this stick. As long as no shot of his runs, his next order begins where it really is
+            mind = list(pair.memory[k])
+            if t and mind[31] == 0:
+                mind[29], mind[30], mind[33] = (float(v) for v in (*tape["extra"][t, 5 * k, :2], tape["b"][t, 5 * k, 35]))
+                pair.memory[k] = tuple(mind)
         u, _ = pair.apply(Frame(f, tape["spin"][t], tape["b"][t], tape["extra"][t]), orders[t], {}, t,
                           lambda k, seen, said: shots.__setitem__(k, SHOT in said.fired))
         for k in sides:
@@ -268,20 +287,22 @@ def player(a):
 
     cli.numerics()
     ways = 2 if a.deeds else 1
-    size, start, longest, broken, k = ways * len(CYCLE), deck(a), 0, [], a.turn
-    room, alive = a.folder / f"play-{a.turn}", watch(a)
+    size, start, longest, broken, since, k = ways * len(CYCLE), deck(a), 0, [], 0, a.turn
+    room, alive, memo = a.folder / f"play-{a.turn}", watch(a), a.folder / f"failed-{a.turn}.json"
+    later = set(read(memo).get("shifts", []))   # went wrong twice in the last start. Others first
     with nullcontext() if a.pond else house.listening():
         if a.pond:
             leg = pond_leg
         else:
             from research.teamplay.play import leg
         while True:
-            while (a.folder / "shifts" / f"{k + 1:04d}.json").exists() or broken.count(k) > 1:
+            while (a.folder / "shifts" / f"{k + 1:04d}.json").exists() or broken.count(k) > 1 or k in later:
                 k += a.of
             if k >= a.shifts or time.time() + 1.2 * longest > a.quit:
                 break
             alive()
-            (name, j, places, way), r, hide = plan(k, ways), k // size + 1, k // ways % 2 == 1        # every second opening without seeing his own last order
+            (name, j, places, way), r = plan(k, ways), k // size + 1
+            old = k // ways % CONTROL == CONTROL - 1
             file, begin, code = a.folder / "rounds" / f"round-{r:03d}.npz", time.time(), "no opening"
             try:
                 opening = start(name, j)
@@ -289,11 +310,11 @@ def player(a):
                 if not file.exists():           # the first shift of a round takes the newest brain for the whole round
                     copy(a.folder / "newest.npz", file)
                 try:
-                    make = factory(file, style=style(way), hide=hide, seed=k // ways)
+                    make = factory(file, style=style(way), seed=k // ways, **(OLD if old else NIGHT))
                 except Exception as e:          # half a file: the brain of the round before
                     print(f"SUMMARY {file.name} cannot be read ({type(e).__name__}), I take an older brain", flush=True)
                     file = max(p for p in (a.folder / "rounds").glob("round-*.npz") if p < file)
-                    make = factory(file, style=style(way), hide=hide, seed=k // ways)
+                    make = factory(file, style=style(way), seed=k // ways, **(OLD if old else NIGHT))
                 shutil.rmtree(room, ignore_errors=True)
                 room.mkdir(exist_ok=True)
                 work = room / f"{k + 1}-{begin:.0f}"            # a name of its own, an old game may still hold the last one
@@ -306,10 +327,10 @@ def player(a):
                 orders, busy, links = teach(tape, opening, orders, busy, result["duration"])
                 s = house.sheet(tape, opening, orders, busy, 0, result["duration"])
                 after, worth = ending(s, result["goal"])
-                jam = exam.jammed(tape, result["roles"])
+                jam, turned = exam.jammed(tape, result["roles"]), turns(tape["commands"])
                 ours = np.array([[places in (c, "both")] * 4 for c in PLACES[:2]]) & (s["roles"][house.SEATS] > 0)
-                row = dict(shift=k + 1, round=r, lineup=name, ours=places, way=way, hide=hide, start=opening.id, kind=opening.kind, step=steps(file), frames=result["frames"], goal=result["goal"],
-                           teams=[{q: t[q] for q in ("gf", "shots", "targets", "transfers", "controlTicks", "keptMoves")} | dict(chance=round(worth[i], 3), jam=jam[i])
+                row = dict(shift=k + 1, round=r, lineup=name, ours=places, way=way, old=old, start=opening.id, kind=opening.kind, step=steps(file), frames=result["frames"], goal=result["goal"],
+                           teams=[{q: t[q] for q in ("gf", "shots", "targets", "transfers", "controlTicks", "keptMoves")} | dict(chance=round(worth[i], 3), jam=jam[i], turns=turned[i])
                                   for i, t in enumerate(result["teams"])],
                            link=links, took=round(played, 1), asked=round(time.time() - begin - played, 1), games=a.of, at=round(time.time()), pond=a.pond, smoke=a.smoke, **compare(s, ours))
                 save(a.folder / "advice" / f"{k + 1:04d}.npz", {**{q: s[q] for q in STATE}, **after, "ours": ours, "facts": np.array(json.dumps(row))})
@@ -317,16 +338,30 @@ def player(a):
             except Exception:
                 broken.append(k)
                 print(f"shift {k + 1} in {name} from {code} went wrong\n{traceback.format_exc()}", flush=True)
-                if len(broken) >= 6:            # not one opening, everything is broken
+                words = sorted(room.glob("*/unity.log"))
+                if words:                       # what the game itself says
+                    lines = words[-1].read_text(encoding="utf-8", errors="replace").splitlines()
+                    print("the game: " + tonight.clean(" | ".join([x for x in lines if "Exception" in x][:5] + lines[-10:]), tonight.secrets())[:1500], flush=True)
+                since = since or time.time()
+                if len(broken) >= 6 and any(p.stat().st_mtime > since for p in (a.folder / "shifts").glob("[0-9]*.json")):
+                    pass                        # another player's shift was fine, so it is these openings. They are written off below
+                elif len(broken) >= 6:          # not one opening, everything is broken
                     print(f"SUMMARY SIX SHIFTS IN A ROW WENT WRONG, the last one in {name} from {code}", flush=True)
+                    write(memo, dict(shifts=sorted({q for q in broken if broken.count(q) > 1})))
                     return 1
-                time.sleep(1 if a.smoke else 2 ** len(broken))
-                continue
-            for bad in {q for q in broken if broken.count(q) > 1}:      # another shift works, so these openings are broken
+                if len(broken) < 6:
+                    time.sleep(1 if a.smoke else 2 ** len(broken))
+                    continue
+                row = None
+            for bad in later | {q for q in broken if broken.count(q) > 1}:      # another shift works, so these openings are broken
                 b, r_ = plan(bad, ways), bad // size + 1
                 print(f"SUMMARY shift {bad + 1} in {b[0]} went wrong twice and is left out", flush=True)
                 write(a.folder / "shifts" / f"{bad + 1:04d}.json", dict(shift=bad + 1, round=r_, lineup=b[0], ours=b[2], way=b[3], broken=True))
-            broken, longest, t = [], max(longest, time.time() - begin), row["teams"]
+            memo.unlink(missing_ok=True)
+            broken, since, later = [], 0, set()
+            if not row:
+                continue
+            longest, t = max(longest, time.time() - begin), row["teams"]
             print(f"{time.strftime('%H:%M')} shift {k + 1} {name} {opening.id}, brain {places}, {way}, {result['frames'] / 30:.0f} s in {played:.0f} s, advice in {row['asked']:.0f} s. "
                   f"Goals {t[0]['gf']}-{t[1]['gf']}, puck {t[0]['controlTicks'] / 100:.0f}-{t[1]['controlTicks'] / 100:.0f} s, passes {t[0]['transfers']}-{t[1]['transfers']}. "
                   f"As the teacher said: keys {row['keys']}, stick {row['stick']} degrees off at the puck. Brain of step {row['step']}", flush=True)
@@ -536,12 +571,13 @@ def teacher(a):
 
         def news(self):
             """Read what is new. The brain is asked about new shifts before it learns from them."""
-            n = self.shelf.look()["advice"]
-            there = len(self.shelf.parts["advice"])
-            fresh = self.surprise(range(there - n, there)) if n else None
+            came, there = self.shelf.look()["advice"], len(self.shelf.parts["advice"])
+            # after a new start all files are new to this process. Only what he has never read, and only our own shifts, says how well he agrees
+            unread = [j for j in range(there - came, there) if self.shelf.names["advice"][j].startswith("advice/") and not self.shelf.done["advice"][j]]
+            n, fresh = len(unread), self.surprise(unread) if unread else None
             if fresh:
                 self.now["fresh"] = (self.now["fresh"] + [[n, round(total(fresh), 4)]])[-200:]
-                older = self.surprise(range(max(0, there - n - 200), there - n))
+                older = self.surprise([j for j in range(max(0, there - came - 200), there) if j not in unread])
                 text = lambda q: f"{total(q):.2f} (" + " ".join(f"{k} {q[k]:.2f}" for k in net.HEADS) + ")"
                 say(f"{there} shifts with advice, {(self.shelf.size['comments'] > 0).sum()} pieces with comments. How far he is from the advice of the {n} new ones, before he learns from them: "
                     + text(fresh) + (f". Of the older ones: {text(older)}" if older else ""))
@@ -581,7 +617,7 @@ def teacher(a):
                 getattr(self, k).load_state_dict(s[k])
             old = json.loads(s["now"])
             self.shelf.recall(old["shelf"])     # what he has forgotten now, he may read again
-            self.now.update(step=old["step"], back=self.now.get("back", 0) + 1, worse=False)
+            self.now.update(step=old["step"], fresh=old["fresh"], back=self.now.get("back", 0) + 1, worse=False)
             say(f"SUMMARY THE LEARNING WENT THE WRONG WAY ({why}). Back from step {step} to step {self.now['step']}, on with half the speed")
 
         def publish(self):
@@ -719,34 +755,41 @@ def each(part, what, ours=True):
     for r in part:
         for side in (0, 1):
             if (r["ours"] in (PLACES[side], "both")) == ours:
-                much, time_ = much + r["teams"][side][what], time_ + men(r, side) * r["frames"] / 1800
+                much, time_ = much + r["teams"][side].get(what, 0), time_ + men(r, side) * r["frames"] / 1800
     return much / time_ if time_ else 0.
 
 
 def table(part, name):
     """Some lines about some shifts, one for each way to play: our brain against the house player, as the many, as many, and as the few.
-    Stuck: a skater holds a key and does not move (exam.jammed). The last line: does he play better when he does not see his own last order?"""
+    Stuck: a skater holds a key and does not move (exam.jammed). Turns: of the drive key, right round. The last line: the way of this night
+    against the old way of drawing his orders (NIGHT and OLD above)."""
     mean = lambda x: sum(v * n for v, n in x) / max(1, sum(n for _, n in x))
     out = []
     for way in WAYS:
-        here = [r for r in part if r["way"] == way]
+        here = [r for r in part if r["way"] == way and not r.get("old")]
         if not here:
             continue
         near = [(r["stick"], r["near"]) for r in here if r["stick"] is not None]
         text = [f"{name} {'played like the teacher' if way == 'teacher' else 'played in his own good way'}: same keys as the teacher {mean([(r['keys'], r['moments']) for r in here if r['moments']]):.0%}, stick {mean(near):.1f} degrees off, "
-                f"stuck {each(here, 'jam'):.1f} s a minute for each skater (house player {each(here, 'jam', False):.1f})"]
+                f"stuck {each(here, 'jam'):.1f} s a minute for each skater (house player {each(here, 'jam', False):.1f}), "
+                f"{each(here, 'turns') / 60:.1f} turns of his drive key a second ({each(here, 'turns', False) / 60:.1f})"]
         duel = [(r, int(r["ours"] == "blue")) for r in here if r["ours"] != "both"]
         for label, fits in (("more men", lambda a, b: a > b), ("even", lambda a, b: a == b), ("fewer", lambda a, b: a < b)):
             pairs = [(r["teams"][k], r["teams"][1 - k]) for r, k in duel if fits(men(r, k), men(r, 1 - k))]
-            both = lambda q, over=1, digits=0: "-".join(f"{sum(t[j][q] for t in pairs) / over:.{digits}f}" for j in (0, 1))
+            both = lambda q, digits=0: "-".join(f"{sum(t[j][q] for t in pairs):.{digits}f}" for j in (0, 1))
+            here_ = [r for r, k in duel if fits(men(r, k), men(r, 1 - k))]
             if pairs:
-                text.append(f"{label} ({len(pairs)}) goals {both('gf')} shots {both('shots')} chance {both('chance', digits=1)} passes {both('transfers')} puck {both('controlTicks', 100)} s jam {both('jam')} s")
+                minutes = sum(r["frames"] for r in here_) / 1800
+                puck = "-".join(f"{sum(t[j]['controlTicks'] for t in pairs) / 100 / minutes:.1f}" for j in (0, 1))
+                text.append(f"{label} ({len(pairs)}) goals {both('gf')} shots {both('shots')} chance {both('chance', digits=1)} passes {both('transfers')} puck {puck} s a minute, "
+                            f"stuck {each(here_, 'jam'):.1f}-{each(here_, 'jam', False):.1f} s a minute for each skater")
         out.append(" | ".join(text))
-    shown, hidden = ([r for r in part if bool(r.get("hide")) == h] for h in (False, True))
-    if shown and hidden:
-        two = lambda f, form: " against ".join(f"{f(q):{form}}" for q in (shown, hidden))
-        out.append(f"{name} his own last order shown against hidden, {len(shown)} and {len(hidden)} shifts: same keys {two(lambda q: mean([(r['keys'], r['moments']) for r in q if r['moments']]), '.0%')}, "
-                   f"stuck {two(lambda q: each(q, 'jam'), '.1f')} s a minute for each skater, puck {two(lambda q: each(q, 'controlTicks') / 100, '.1f')} s")
+    new, old = ([r for r in part if bool(r.get("old")) == o] for o in (False, True))
+    if new and old:
+        two = lambda f, form: " against ".join(f"{f(q):{form}}" for q in (new, old))
+        out.append(f"{name} orders drawn as in this night (nearly always the likeliest, last order hidden) against the old way, {len(new)} and {len(old)} shifts: "
+                   f"same keys {two(lambda q: mean([(r['keys'], r['moments']) for r in q if r['moments']]), '.0%')}, stuck {two(lambda q: each(q, 'jam'), '.1f')} s a minute for each skater, "
+                   f"turns {two(lambda q: each(q, 'turns') / 60, '.1f')} a second, puck {two(lambda q: each(q, 'controlTicks') / 100, '.1f')} s")
     return out
 
 
@@ -795,12 +838,16 @@ def chosen(a):
 
 
 def summary(a, names):
-    """At most 39 lines that can be pasted. Each starts with SUMMARY."""
+    """At most 60 lines that can be pasted. Each starts with SUMMARY."""
     from . import exam
     found, all_ = read(a.folder / "found-check.json"), rows(a)
     lost = len(list((a.folder / "shifts").glob("[0-9]*.json"))) - len(all_)
     out = [f"night-1, commit {commit()}" + (". WITHOUT THE GAME" if a.pond else "") + (". SMALL" if a.smoke else ""),
            f"Python {found.get('python')}, PyTorch {found.get('torch')}, {found.get('card', 'NO CARD')}, {found.get('processors')} processors, game {found.get('game', 'not found')}"]
+    if a.lessons_shown != "toy":
+        from .corpus import choose
+        games = len(choose(a.lessons, "people")) if a.lessons.exists() else 0
+        out.append(f"Lessons from {games} of the 107 games of people that he may learn from" + (". NOT ALL OF THEM" if games < 100 else ""))
     logs = sorted((a.folder / "logs").glob("learn.old-*.txt"), key=lambda p: int(p.stem.split("-")[-1])) + [a.folder / "logs" / "learn.txt"]
     log = [line for p in logs for line in tonight.tail(p, 100000)]
     if all_:
@@ -811,53 +858,67 @@ def summary(a, names):
         begin, hours = min(r["at"] for r in all_), {}
         for r in all_:                          # one part of the table for each hour, eight at most
             hours.setdefault(int((r["at"] - begin) // 3600), []).append(r)
-        for h in sorted(hours)[-8:]:
+        for h in sorted(hours) if len(hours) < 4 else [min(hours), *sorted(hours)[-2:]]:
             out += table(hours[h], f"hour {h + 1}, step {hours[h][-1]['step']},")
     seen = read(a.folder / "others.json").get("line")
     out += [seen] if seen else []
     out += [x.split("SUMMARY ", 1)[1] for x in log if "SUMMARY THE LEARNING" in x][-2:] + [x.split("SUMMARY ", 1)[1] for x in log if "SUMMARY learning" in x][-1:]
     out += [x[6:] for x in log if "How far he is" in x][-1:] + [x[6:] for x in log if "The best brain so far" in x][-1:]
-    marks = exam.marks(a.folder / "exam") if (a.folder / "exam").exists() else []
+    marks = exam.marks(hall(a)) if hall(a).exists() else []
     if marks:
-        out += [f"exam: {chosen(a)} against the house player. In brackets the house player in our place in the same shifts",
-                *exam.lines(marks, json.loads((exam.HERE / "zero.json").read_text(encoding="utf-8")))]
+        out += [f"exam: {chosen(a)} in every place of its side against the house player, {len(marks)} shifts",
+                f"In this exam he never sees his last order and draws his keys at heat {NIGHT['heat'][0]}, as in the night. In MATCH-1 it was heat 1, and he saw it in D02, D04 and D06",
+                *exam.told(marks)]
     try:
         from . import bar
         out += bar.lines(a.folder / "bar")
     except Exception as e:                      # not there, or not ready
         out.append(f"No yardstick here ({type(e).__name__})")
-    return ["SUMMARY " + tonight.clean(line, names).encode("ascii", "replace").decode()[:400] for line in out[:38]]
+    return ["SUMMARY " + tonight.clean(line, names).encode("ascii", "replace").decode()[:400] for line in out[:58]]
 
 
 def pack(a):
-    """The brain alone, and one file with the tables, the logs, some brains, the last lessons and the exam. Below 95 MB."""
+    """The brain alone, and one file with the tables, the logs, some brains, the last lessons and the exam. Below 95 MB.
+    Whatever is broken, the rest gets into the package, and the summary is there before it begins."""
     import zipfile
-    names, target, alone_, told = tonight.secrets(), a.folder / "night-1.zip", a.folder / "night-1-brain.npz", []
-    told = summary(a, names)
+    names, target, alone_, left = tonight.secrets(), a.folder / "night-1.zip", a.folder / "night-1-brain.npz", []
+    try:
+        told = summary(a, names)
+    except Exception as e:
+        traceback.print_exc()
+        told = [f"SUMMARY the summary fell over: {type(e).__name__}. The numbers are in the package"]
+    write(a.folder / "SUMMARY.md", "\n".join(told) + "\n")
     texts = [*sorted((a.folder / "rounds").glob("*.json")), *sorted((a.folder / "shifts").glob("*.json")), a.folder / "brain" / "learn.json", a.folder / "found-check.json",
-             *(p for p in sorted((a.folder / "logs").glob("*.txt")) if "setup" not in p.name)]
+             a.folder / "verdict.json", *(p for p in sorted((a.folder / "logs").glob("*.txt")) if "setup" not in p.name)]
     brains = sorted((a.folder / "rounds").glob("round-*.npz"))
-    big = [*(p for p in (alone_, a.folder / "best.npz") if p.exists()), *brains[::max(1, len(brains) // 6)]]
-    exams = [p for q in ("exam", "bar") for p in sorted((a.folder / q).rglob("*")) if p.is_file()]
-    left = 0
+    big = [alone_, a.folder / "best.npz", *brains[::max(1, len(brains) // 6)]]
+    exams = [p for q in (hall(a), a.folder / "bar") for p in sorted(q.rglob("*")) if p.is_file()]
+
+    def text(p):
+        """Without the names. A table is opened for that: in a finished JSON text each stroke of a path stands twice."""
+        raw = p.read_text(encoding="utf-8", errors="replace")
+        return json.dumps(tonight.scrub(json.loads(raw), names), indent=1) if p.suffix == ".json" else tonight.clean(raw, names)
+
     with zipfile.ZipFile(tonight.part(target), "w", zipfile.ZIP_DEFLATED) as z:
-        for p in [*texts, *(p for p in exams if p.suffix == ".json")]:
-            raw = p.read_text(encoding="utf-8", errors="replace") if p.exists() else None
-            if raw and p.suffix == ".json":
-                raw = json.dumps(tonight.scrub(json.loads(raw), names), indent=1)       # in a finished JSON text each stroke of a path stands twice
-            if raw:
-                z.writestr(p.relative_to(a.folder).as_posix(), tonight.clean(raw, names))
-        for p in [*big, *(p for p in exams if p.name == "tape.npz"), *sorted((a.folder / "advice").glob("*.npz"))[:-27:-1]]:
-            if tonight.part(target).stat().st_size + p.stat().st_size > tonight.SIZE:
-                left += 1
-            elif p.name == "tape.npz":
-                z.writestr(p.relative_to(a.folder).as_posix(), tonight.small(p), zipfile.ZIP_LZMA)
-            else:
-                z.write(p, p.relative_to(a.folder).as_posix())
+        for p in [*texts, *(p for p in exams if p.suffix == ".json"), *big, *(p for p in exams if p.name == "tape.npz"), *sorted((a.folder / "advice").glob("*.npz"))[:-27:-1]]:
+            name = p.relative_to(a.folder).as_posix()
+            try:
+                if not p.exists():
+                    continue
+                if p.suffix in (".json", ".txt"):
+                    z.writestr(name, text(p))
+                elif tonight.part(target).stat().st_size + p.stat().st_size > tonight.SIZE:
+                    left.append(f"{name} too big")
+                elif p.name == "tape.npz":
+                    z.writestr(name, tonight.small(p), zipfile.ZIP_LZMA)
+                else:
+                    z.write(p, name)
+            except Exception as e:              # half a file, or somebody holds it
+                left.append(f"{name} {type(e).__name__}")
         z.writestr("SUMMARY.md", "\n".join(told) + "\n")
     tonight.finish(target)
     back = [f"{a.shown}/{p.name} ({p.stat().st_size / 1e6:.1f} MB, SHA-256 {tonight.name_of(p)[:16]})" for p in (alone_, target) if p.exists()]
-    told.append("SUMMARY send back " + ", ".join(back) + (f". Files that did not fit: {left}" if left else ""))
+    told.append("SUMMARY send back " + tonight.clean(", ".join(back), names) + (f". Left out: {len(left)}, {', '.join(left[:3])}" if left else ""))
     write(a.folder / "SUMMARY.md", "\n".join(told) + "\n")
     return 0
 
@@ -901,12 +962,53 @@ def wires(a, found, names):
     text = tonight.clean(" | ".join(bad.get(i, "nothing came back") for i in range(n)), names)[:500]
     if n > 1 and not games(n):
         a.of = 1
+        write(a.folder / "wires.json", dict(of=1))
         say(f"SUMMARY ONLY ONE GAME AT A TIME WORKS HERE, so one plays: {text}")
     else:
         say(f"SUMMARY THE BRAIN COULD NOT PLAY IN THE GAME: {text}. The learning goes on, and the games are tried again")
         if a.smoke:
             return False
     return True
+
+
+class Voice:
+    """Stands in for the output of the first process. A window that somebody has clicked into, or a pipe that nobody reads any more, stops
+    whoever writes into it. So one thread writes there, and everybody else goes on. Every line also goes into logs/first.txt."""
+
+    def __init__(self, out, path):
+        self.out, self.lines, self.encoding = out, Queue(), "utf-8"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.file = path.open("a", encoding="utf-8")
+        Thread(target=self.speak, daemon=True).start()
+
+    def speak(self):
+        while True:
+            text = self.lines.get()
+            try:
+                self.out.write(text)
+                self.out.flush()
+            except (OSError, ValueError):       # nobody is there any more
+                pass
+            self.lines.task_done()
+
+    def write(self, text):
+        try:
+            self.file.write(text)
+            self.file.flush()
+        except (OSError, ValueError):           # a full disk
+            pass
+        self.lines.put(text)
+        return len(text)
+
+    def flush(self):
+        pass
+
+    def done(self, seconds):
+        """True when everything has been said."""
+        end = time.monotonic() + seconds
+        while self.lines.unfinished_tasks and time.monotonic() < end:
+            time.sleep(.05)
+        return not self.lines.unfinished_tasks
 
 
 def together(a):
@@ -936,10 +1038,21 @@ def together(a):
     free = shutil.disk_usage(a.folder).free / 1e9
     if free < 12 and not a.smoke:
         say(f"SUMMARY ONLY {free:.0f} GB ARE FREE on this disk. A night writes about 6 GB")
-    spent, a.until, quit_, trouble = read(clock).get("minutes", 0.), time.monotonic() + 1e6, [], []
+    spent, a.until, a.kids, quit_, trouble = read(clock).get("minutes", 0.), time.monotonic() + 1e6, [], [], []
     halt.unlink(missing_ok=True)
     begin, names, complaint = time.monotonic(), tonight.secrets(), ""
     told = begin
+
+    def tick():
+        """The clock of the night. The other processes end themselves when it stands still for five minutes, so nothing else may stop this thread."""
+        while True:
+            try:
+                write(clock, dict(minutes=round(spent + (time.monotonic() - begin) / 60, 2)))
+            except OSError:
+                pass
+            time.sleep(1 if a.smoke else 15)
+
+    Thread(target=tick, daemon=True).start()
     wrong = tonight.run(a, "check", ["research.brain.tonight", "--part", "check", "--folder", a.shown], 8)
     found = read(a.folder / "found-check.json")
     if not a.pond and "card" in found and "game" not in found:
@@ -958,7 +1071,9 @@ def together(a):
         a.device = "cuda"
     if not any((a.folder / "shifts").glob("[0-9]*.json")) and not wires(a, found, names):
         return 1
-    test = 0 if a.no_exam else min(45., .2 * a.limit_minutes)
+    single = read(a.folder / "wires.json").get("of") == 1
+    a.of = 1 if single else a.of
+    test = 0 if a.no_exam else min(45., .2 * a.limit_minutes, 10 + 56 * 1.2 / a.of)        # 56 shifts, a good minute for each
     brain, alone_ = a.folder / "newest.npz", a.folder / "night-1-brain.npz"
     left = a.limit_minutes - spent - (time.monotonic() - begin) / 60 - test - (0 if a.smoke else 5)
     if alone_.exists() and left < 5:            # the exam had begun already. The same line with more minutes goes on playing and learning
@@ -988,8 +1103,8 @@ def together(a):
             born = time.time()
             try:
                 wrong = tonight.run(a, name, argv(), (end - born) / 60 + 6)
-            except tonight.Halt as e:           # an old one of the same name still lives
-                wrong = str(e)
+            except Exception as e:              # an old one of the same name still lives, or Windows did not let us start it
+                wrong = f"{type(e).__name__} {e}"
             if not wrong or not a.smoke and time.time() > end - 30:
                 return
             tries = 1 if time.time() - born > 600 else tries + 1
@@ -1004,9 +1119,9 @@ def together(a):
                 time.sleep(1)
 
     def learn():
-        few = 2 if a.only else tonight.FEW
-        if a.lessons_shown != "toy" and lessons() < few:
-            say("There are no lessons from people's games. I make them, that takes 15 to 40 minutes")
+        few, many_ = (2, len(a.only) - 1) if a.only else (tonight.FEW, 100)     # there are 107 games to learn from. What is there stays
+        if a.lessons_shown != "toy" and lessons() < many_:
+            say(f"There are lessons from {lessons()} of people's games. I make the others, that takes up to 40 minutes")
             wrong = tonight.run(a, "lessons", ["research.brain.corpus", "build", "--out", a.lessons_shown, "--limit-minutes", 40, *(["--only", *a.only] if a.only else [])], 55)
             if lessons() < few:
                 say(f"SUMMARY NO LESSONS FROM PEOPLE: {wrong[:200]}")
@@ -1030,23 +1145,24 @@ def together(a):
                                                                                      "--until", f"{end:.0f}"]), kwargs=dict(most=3)).start()
         if not HERE.joinpath("bar.py").exists():
             say("bar.py is not there, so there is no yardstick")
+        elif single:
+            say("Only one game at a time works here, so there is no yardstick beside it")
         elif not a.smoke:
             for _ in range(2):                  # it ends without an error only when all of its 48 shifts are there
+                room = min(60., (end - time.time()) / 60)
                 try:
-                    wrong = not over() and tonight.run(a, "bar", ["research.brain.bar", f"{a.shown}/bar", "--minutes", 60, *(["--no-game", "--seconds", a.seconds] if a.pond else [])], 75)
-                except tonight.Halt as e:
-                    wrong = str(e)
+                    wrong = room > 1 and not over() and tonight.run(a, "bar", ["research.brain.bar", f"{a.shown}/bar", "--minutes", f"{room:.0f}", *(["--no-game", "--seconds", a.seconds] if a.pond else [])], room + 5)
+                except Exception as e:
+                    wrong = f"{type(e).__name__} {e}"
                 if wrong:
                     say(f"The yardstick is not complete. {tonight.clean(wrong, names)[:200]}")
 
-    count = lambda: write(clock, dict(minutes=round(spent + (time.monotonic() - begin) / 60, 2)))
     learner = Thread(target=learn, daemon=True)
     players = [Thread(target=again, args=(f"play-{i}", lambda i=i: me("play", "--turn", i), brain.exists, 2 if a.smoke else 1000), daemon=True) for i in range(a.of)]
     try:
         if left > 0:
             say(f"Until {time.strftime('%H:%M', time.localtime(end))} the brain plays and learns, {a.of} games side by side ({many} processors, {room:.0f} GB of memory free), then its exam. "
                 f"{spent:.0f} min are done already")
-            write(clock, dict(minutes=spent))
             for t in (learner, Thread(target=helpers, daemon=True), *players):
                 t.start()
         while any(t.is_alive() for t in (learner, *players)) and time.time() < end + 400:
@@ -1054,7 +1170,6 @@ def together(a):
                 if any(t.is_alive() for t in (learner, *players)):
                     time.sleep(1)
             try:
-                count()
                 rounds(a, say)
                 if time.monotonic() - told > (300 if time.monotonic() - begin < 1500 else 900):
                     told = time.monotonic()
@@ -1068,47 +1183,75 @@ def together(a):
                 halt.touch()
         for line in quit_:
             print(line, flush=True)
+        for p in a.kids:                        # the yardstick or a comment that is not ready. Nothing plays on behind the exam
+            if p.poll() is None:
+                tonight.stop(p)
+        marks = []
         if brain.exists():
+            from . import exam
             seen = read(a.folder / "verdict.json")
-            if left > 0 and (a.folder / "exam").exists():       # the line was typed again with more minutes. The old exam belongs to the old brain
-                os.replace(a.folder / "exam", next(p for k in range(1, 1000) if not (p := a.folder / f"exam-before-{k}").exists()))
-            if left > 0 or not alone_.exists():
-                better = seen.get("worse") and (a.folder / "best.npz").exists()
-                copy(a.folder / "best.npz" if better else brain, alone_)
-                write(a.folder / "verdict.json", {**seen, "exam": "best" if better else "last"})
+            better = seen.get("worse") and (a.folder / "best.npz").exists()
+            chosen_ = a.folder / "best.npz" if better else brain
+            if tonight.learned(alone_) != tonight.learned(chosen_):     # another brain than in the exam before, if there was one
+                copy(chosen_, alone_)
+            write(a.folder / "verdict.json", {**seen, "exam": "best" if better else "last"})
             if test:
-                from . import exam
                 say(f"{chosen(a)} plays its exam")
                 a.until = time.monotonic() + 60 * (test + 30)
-                one = lambda i, of: trouble.append(f"exam: {x}") if (x := tonight.run(a, f"exam-{i}", me("exam", "--turn", i, "--games", of, "--minutes", test), test + 5)) else None
+
+                def one(i, of):
+                    try:
+                        x = tonight.run(a, f"exam-{i}", me("exam", "--turn", i, "--games", of, "--minutes", test), test + 5)
+                    except Exception as e:
+                        x = f"{type(e).__name__} {e}"
+                    if x:
+                        trouble.append(f"exam: {tonight.clean(x, names)[:300]}")
+
                 rooms = [Thread(target=one, args=(i, a.of), daemon=True) for i in range(a.of)]
                 for t in rooms:
                     t.start()
                 while any(t.is_alive() for t in rooms):
                     time.sleep(1)
-                count()
-                if len(exam.marks(a.folder / "exam")) < (2 if a.smoke else len(exam.plan())):
+                marks = lambda: exam.marks(hall(a)) if hall(a).exists() else []
+                want = 2 if a.smoke else len(exam.plan())
+                if len(marks()) < want:
                     one(a.of, 1)                # what is missing, one after the other
+                marks = marks()
+                if len(marks) < want:
+                    say(f"SUMMARY THE EXAM HAS ONLY {len(marks)} OF {want} SHIFTS. " + " | ".join(x for x in trouble if x.startswith("exam"))[-600:])
+        for name in ("SUMMARY.md", "night-1.zip"):          # what an earlier start sent home never looks like the result of this one
+            if (a.folder / name).exists():
+                try:
+                    os.replace(a.folder / name, a.folder / name.replace(".", "-before."))
+                except OSError as e:
+                    say(f"SUMMARY {name} of an earlier start is still open somewhere ({type(e).__name__}). Please look at the time of the file")
         wrong = tonight.run(a, "8-pack", me("pack"), 20)
     except KeyboardInterrupt:
         quit_.append("stopped")
         say("Stopped. The same line goes on from here")
         time.sleep(3)
         raise SystemExit(1) from None
-    for line in tonight.tail(a.folder / "SUMMARY.md", 40, "SUMMARY") or [f"SUMMARY could not be written: {wrong[:300]}"]:
+    for line in tonight.tail(a.folder / "SUMMARY.md", 60, "SUMMARY") if (a.folder / "SUMMARY.md").exists() else []:
         print(line, flush=True)
+    if wrong:
+        print(f"SUMMARY THE PACK FAILED: {tonight.clean(wrong, names)[:600]}", flush=True)
     held.close()
     if a.smoke and (trouble or wrong):
         print("SUMMARY SOMETHING FAILED: " + " | ".join([*trouble, wrong])[:900])
         return 1
-    return 0 if rows(a) else 1
+    return 0 if rows(a) and not wrong and (marks or not test) else 1
+
+
+def hall(a):
+    """The folder of the exam of the brain that goes home. Every brain has its own."""
+    return a.folder / f"exam-{tonight.learned(a.folder / 'night-1-brain.npz')}"
 
 
 def last(a):
-    """The exam of MATCH, 56 shifts, with the brain of night-1-brain.npz. Several processes share the shifts."""
+    """The exam of MATCH, 56 shifts, with the brain of night-1-brain.npz, his orders drawn as in the night. Several processes share the shifts."""
     from . import exam
     shifts = ([("4v1", "D01", 0), ("1v1", "D01", 1)] if a.smoke else exam.plan())[a.turn % a.of::a.of]
-    done = exam.play(a.folder / "exam", a.folder / "night-1-brain.npz", shifts, seconds=a.seconds, minutes=a.minutes, game=not a.pond)
+    done = exam.play(hall(a), a.folder / "night-1-brain.npz", shifts, seconds=a.seconds, minutes=a.minutes, game=not a.pond, way=NIGHT)
     return 0 if done == len(shifts) else 1
 
 
@@ -1157,11 +1300,23 @@ def main(argv=None):
     a.lessons, a.shown, a.people = ROOT / a.lessons, show(a.folder), a.lessons_shown != "toy" or a.smoke
     a.folder.mkdir(parents=True, exist_ok=True)
     if not a.part:
+        real = sys.stdout, sys.stderr
+        sys.stdout = sys.stderr = voice = Voice(real[0], a.folder / "logs" / "first.txt")
         try:
-            return together(a)
+            code = together(a)
         except tonight.Halt as e:               # something from an earlier start still lives
             print(f"SUMMARY NOTHING WAS STARTED. {tonight.clean(str(e), tonight.secrets())}", flush=True)
-            return 1
+            code = 1
+        except Exception as e:
+            traceback.print_exc()
+            print(f"SUMMARY THE FIRST PROCESS FELL OVER: {tonight.clean(f'{type(e).__name__} {e}', tonight.secrets())}. Please type the same line again", flush=True)
+            code = 1
+        finally:
+            heard = voice.done(120)
+            sys.stdout, sys.stderr = real
+        if not heard:                           # the window or the pipe is still stopped, and Python would wait for it for ever
+            os._exit(code)
+        return code
     a.quit = min(a.until or 1e18, time.time() + 60 * (a.minutes or 1e6))         # the end of this process. until: the end of the learning, before the exam
     a.until, a.of = a.until or a.quit, a.of or 1
     if a.part in ("play", "learn", "exam"):

@@ -39,11 +39,14 @@ import time
 
 import numpy as np
 
+from research.brain import tonight
+
 GAMES = tuple(f"G{i:03d}" for i in (*range(1, 85), *range(90, 105)))     # nobody comments on a game that tests somebody
-COUNT, LEAD, PAST = 150, 30, 34                 # decisions in a file, decisions in which he only gets into the play, pictures of his past
+COUNT, LEAD, PAST = 240, 30, 34                 # decisions in a file (a long lesson reads 192), decisions in which he only gets into the play, pictures of his past
 SMALL, TRIES = .5, 60                           # so many windows get a small line-up, and so many windows he looks at to find a fitting one
 LINEUPS = tuple((a, b) for a in (1, 2, 3, 4) for b in (1, 2, 3, 4) if a + b < 8)
 SHIFT = 900                                     # decisions in a shift of the game. Link looks at the clock
+GONE = 300                                      # seconds. The loop of the night (apprentice.py) writes clock.json all the time. An older one: it is gone
 SKATERS = np.array([0, 1, 2, 3, 5, 6, 7, 8])
 
 
@@ -109,7 +112,9 @@ def draw(book, rng, small=SMALL):
     want = LINEUPS[rng.integers(len(LINEUPS))] if rng.random() < small else None
     for _ in range(TRIES):
         w = film(book, rng)
-        if w is None or want is None:
+        if w is None:
+            continue
+        if want is None:
             return w
         kept = stay(*(w[k][w["lead"]:] for k in ("puck", "body", "owner")), w["roles"], want)
         if tuple(map(len, kept)) == want:
@@ -166,6 +171,11 @@ def lone(t, play, orders, busy, first, clock):
         pair, shoots = Pair(play, [Link("finish") if k in sides else Silent for k in (0, 1)], SHIFT), {}
         pair.n = clock = int(np.clip(clock, 0, SHIFT - (len(orders) - first)))
         for i in range(first, len(orders)):
+            for k in sides:                     # somebody else holds the stick. As long as he does not shoot, Link has to know where it really is
+                m = list(pair.memory[k])
+                if any(m) and not m[31]:
+                    m[29], m[30], m[33] = (float(x) for x in (*t["extra"][i, 5 * k, :2], t["b"][i, 5 * k, 35]))
+                    pair.memory[k] = tuple(m)
             f = t["f"][i].copy()
             f[0] = clock + i - first
             u, _ = pair.apply(Frame(f, t["spin"][i], t["b"][i], t["extra"][i]), orders[i], {}, clock + i - first,
@@ -207,10 +217,9 @@ def write(path, s, w):
     facts = dict(comment=True, game=w["game"], tick=w["tick"], lineup=lineup(w["roles"]), cut=bool(w["cut"]), link=s["link"], **share(s))
     if not all(np.isfinite(s[k]).all() for k in KEEP):
         raise ValueError("a number is missing")
-    part = path.with_name(path.name + ".part")
-    with part.open("wb") as f:
+    with tonight.part(path).open("wb") as f:
         np.savez_compressed(f, **{k: s[k] for k in KEEP}, facts=np.array(json.dumps(facts)))
-    os.replace(part, path)
+    tonight.finish(path)                        # Windows may hold a new file for a moment
 
 
 def share(s):
@@ -219,12 +228,20 @@ def share(s):
     return dict(here=int(s["here"].sum()), sure=int(s["mask"].sum()), same=int((same & s["mask"]).sum()))
 
 
+def gone(out):
+    """Whether the loop that started this process has stopped. Somebody who starts it by hand has no clock.json."""
+    try:
+        return time.time() - (out.parent / "clock.json").stat().st_mtime > GONE
+    except OSError:
+        return False
+
+
 def watch(out, lessons, turn=0, of=1, until=None, seed=0, small=SMALL, most=None, games=None, say=print):
     """One process: windows from its part of the games until the time is up. Returns the moments and the seconds."""
     from phl_brains.ctu import cli, house
     from research.brain.corpus import Corpus
-    low()
     cli.numerics()
+    low()                                       # after numerics(), which asks Windows for the class of the game
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     have = {p.stem for p in Path(lessons).glob("*.npz")}
@@ -238,6 +255,9 @@ def watch(out, lessons, turn=0, of=1, until=None, seed=0, small=SMALL, most=None
     say(f"SUMMARY comments {turn + 1} of {of}: {len(mine)} games, window {k} is next")
     begin, told, busy, moments, made, broken = time.time(), time.time(), time.process_time(), 0, 0, 0
     while (until is None or time.time() + (time.time() - begin) / max(made, 1) < until) and (most is None or made < most):
+        if gone(out):
+            say("SUMMARY comments: the loop that started this is gone, so this ends too")
+            break
         w = draw(book, np.random.default_rng([seed, turn, k]), small)
         path = out / f"c{turn:02d}-{k:06d}.npz"
         k += 1
@@ -334,8 +354,8 @@ def smoke(a, say):
             say(f"SUMMARY comments, only the wires, no house weights here: windows in {', '.join(lineup(w['roles']) for w in windows)}")
             return 0
         from phl_brains.ctu import cli, house
-        low()
         cli.numerics()
+        low()
         team, begin = house.load(), time.time()
         for k, w in enumerate(windows):
             write(folder / f"c00-{k:06d}.npz", comment(team, w), w)

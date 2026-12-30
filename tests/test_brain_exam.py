@@ -119,6 +119,62 @@ class ExamTest(unittest.TestCase):
         self.assertTrue(all(s[2] and s[3] for s in seen))
         self.assertTrue(teamplay.Shift is old and play.Shift is old)
 
+    def test_the_way_to_play_stands_in_every_mark_and_two_ways_never_mix(self):
+        from research.brain import exam
+        asked, shifts, quiet = [], [("4v1", "D01", 1), ("1v1", "D02", 0)], lambda *a, **k: None
+
+        def factory(brain, **options):
+            return lambda: asked.append(options) or "line"
+
+        def game(where, opening, seconds, red, blue):
+            where.mkdir()
+            np.savez(where / "tape.npz", b=np.zeros((31, 10, 19), "f"), commands=np.zeros((30, 10, 12), "f"))
+            team = {k: 0 for k in exam.TOTALS}
+            return dict(teams=[team, team], roles=opening.roles.tolist(), goal=0, frames=30)
+
+        with mock.patch("research.brain.player.factory", factory), mock.patch.object(exam, "rehearsal", game):
+            for _ in range(2):
+                exam.play(self.folder, None, shifts, game=False, say=quiet)
+            self.assertEqual(asked, [dict(hide=True), dict(hide=False)])            # D01 hidden, D02 not, and nothing twice
+            for name in "4v1-D01-blue.json", "1v1-D02-red.json":                    # run 1 wrote no way at all
+                old = exam.read(self.folder / name)
+                self.assertEqual(old.pop("way"), dict(name="odd"))
+                exam.write(self.folder / name, old)
+            exam.play(self.folder, None, shifts, game=False, say=quiet)
+            with self.assertRaisesRegex(SystemExit, "folder of its own"):
+                exam.play(self.folder, None, shifts, game=False, say=quiet, way="calm")
+            self.assertEqual(len(asked), 2)
+            calm = dict(hide=True, heat=[.3, .5, .5, .5])
+            for _ in range(2):
+                exam.play(self.folder / "calm", None, shifts, game=False, say=quiet, way="calm")
+            self.assertEqual(asked[2:], [calm, calm])
+            self.assertEqual([(r["way"], r["hide"]) for r in exam.marks(self.folder / "calm")], [(dict(name="calm", **calm), True)] * 2)
+            exam.play(self.folder / "other", None, shifts, game=False, say=quiet, way=dict(heat=(0, 1, 1, 1)))
+            self.assertEqual(asked[4:], [dict(hide=True, heat=(0, 1, 1, 1)), dict(hide=False, heat=(0, 1, 1, 1))])
+            both = [*exam.marks(self.folder), *exam.marks(self.folder / "calm")]
+            self.assertIn("MIXED", next(exam.told(both)))
+            self.assertIn("against Gather (1v1) or a line with Cradle Lines", next(exam.told(both[:2])))
+
+    def test_the_exam_ends_when_the_loop_that_started_it_is_gone(self):
+        import os
+        from threading import Event
+        from research.brain import exam
+        clock, quiet = self.folder / "clock.json", lambda *a, **k: None
+        ways = dict(gone=True, still=False, none=False, lives=False)
+        for name, ends in ways.items():
+            gone = Event()
+            if name == "none":
+                clock.unlink()
+            else:
+                clock.write_text("{}", encoding="utf-8")
+                os.utime(clock, (1, 1) if name == "still" else None)                # still: an old file, and nobody writes it any more
+            exam.watch(clock, quiet, every=.01, old=.3, end=gone.set)
+            if name in ("gone", "lives"):
+                for k in range(4 if name == "gone" else 60):
+                    time.sleep(.02)
+                    os.utime(clock)
+            self.assertEqual(gone.wait(2 if ends else .3 if name != "lives" else .01), ends, name)
+
     def test_every_lone_man_of_the_bar_sits_where_link_is_put(self):
         from phl_brains.ctu import openings, skater
         from research.brain import bar, exam
@@ -150,7 +206,9 @@ class ExamTest(unittest.TestCase):
             (self.folder / "1v1-D01-red-1" / "tape.npz").unlink()
             self.assertEqual(bar.play(self.folder, shifts, seconds=1, say=quiet), 2)
             self.assertEqual(sorted(played[2:]), ["1v1-D01-red-2", "4v1-D01-blue-2"])
-            self.assertIn("2 of 48", bar.lines(self.folder)[0])
+            told = bar.lines(self.folder)
+            self.assertIn("2 of 48", told[0])
+            self.assertEqual([line.split() for line in told[2:]], [["4v1", "as", "1", "1", "0-0", "0-0", "0-0", "0.0", "|", "-"], ["1v1", "1", "0-0", "0-0", "0-0", "0.0", "|", "-"]])
             old = exam.read(self.folder / "1v1-D01-red.json")
             tonight.write(self.folder / "1v1-D01-red.json", dict(old, brain="rule-0-old"))                  # an older Link does not count
             self.assertIn("1 of 48", bar.lines(self.folder)[0])

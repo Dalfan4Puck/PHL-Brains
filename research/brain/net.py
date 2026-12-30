@@ -268,7 +268,8 @@ class Brain(nn.Module):
         if fine:
             controls[..., 7] = (controls[..., 7] + soft[1]).clamp(-92.5, 92.5)
             controls[..., 6] = (controls[..., 6] + soft[2]).clamp(-25, 80)
-        memory = torch.cat((h, (tokens + 1).to(h)), -1) * there[..., None]
+        given = encode(controls) if fine else tokens           # he remembers the angle that he gave, as the lessons do
+        memory = torch.cat((h, (given + 1).to(h)), -1) * there[..., None]
         return controls * there[..., None], tokens * there[..., None], torch.stack(logp, -1) * there[..., None], value * there, memory
 
     def before(self, memory, tokens, fresh=None):
