@@ -580,7 +580,10 @@ def plan(k):
 def tries(folder, start, game, seconds=4, brain=None, search=False):
     """The dangerous things first and small, from a loose puck. Two shifts are the proof: the plain hook against a line with both switches on the
     house player, every number of both films. In a third one Link and the pickup player take their seats, then our own brain and the man who imagines."""
-    opening, films, guests = next(o for o in (start("2v2", j) for j in range(40)) if o.kind.startswith("loose")), [], {}
+    opening, films, guests, more = next(o for o in (start("2v2", j) for j in range(40)) if o.kind.startswith("loose")), [], {}, {}
+    if search:                                  # he first shows that his rink plays here as it does with us
+        from research.brain.imagine import check
+        more = dict(imagines=check())
     for name in ("plain", "house", "guests", *(("brain",) if brain else ()), *(("search",) if search else ())):
         where = folder / "tries" / f"{name}-{int(time.time())}"
         where.parent.mkdir(parents=True, exist_ok=True)
@@ -604,7 +607,7 @@ def tries(folder, start, game, seconds=4, brain=None, search=False):
     shutil.rmtree(folder / "tries", ignore_errors=True)
     a, b = films
     first = {q: next((k for k in range(min(len(a[q]), len(b[q]))) if not np.array_equal(a[q][k], b[q][k])), None) for q in ("commands", "f", "b", "wrists") if q in a}
-    return dict(start=opening.id, decisions=len(a["commands"]), his=one.his, guests=guests, first=first,
+    return dict(start=opening.id, decisions=len(a["commands"]), his=one.his, guests=guests, first=first, **more,
                 same=len(a["commands"]) == len(b["commands"]) and all(v is None for v in first.values()))
 
 
@@ -1195,7 +1198,8 @@ def main(argv=None):
             proof = tries(folder, deck(), game, 1 if a.smoke else 4, a.brain[0] if a.brain else None, a.match == "search" or any(v and len(v) > 5 and v[5] > 0 for v in (a.odds, a.stay)))
             write(folder / "proof.json", proof)
             say(f"SUMMARY READY. {'The game' if game else 'The pond'} and all players work. {proof['decisions']} decisions of the plain house player and of the switch on house player: "
-                + ("every number is the same" if proof["same"] else f"first difference {proof['first']}") + f". Guests had {proof['guests']} decisions")
+                + ("every number is the same" if proof["same"] else f"first difference {proof['first']}") + f". Guests had {proof['guests']} decisions"
+                + (". The man who imagines plays his tries on: {}, {} of 15 fixed ones end as they should".format(*proof["imagines"]) if "imagines" in proof else ""))
         cast, start = lambda k: dice(k + a.first, a.odds, a.brain or (None,), a.stay), None
         if a.match:                             # against the plain house player from openings where no die of ours has fallen. A brain's own loop may have practised there
             choose = Chooser.load(a.match) if a.match.endswith(".json") else lambda eyes, seat, busy: only(a.match)

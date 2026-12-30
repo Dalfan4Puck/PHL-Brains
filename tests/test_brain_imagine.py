@@ -106,6 +106,14 @@ class ManWhoImagines(unittest.TestCase):
         self.assertGreater(float(((a - b).abs() < .002).float().mean()), .95)
         self.assertLess(abs(float((a - b).mean())), .01)
 
+    def test_this_machine_plays_the_same_rink(self):
+        from research.brain import imagine
+        self.assertEqual(imagine.check(), ("cpu", 15))
+        with mock.patch.object(imagine, "KNOWN", (9.,) * 15), self.assertRaisesRegex(imagine.Unavailable, "only 0 of 15"):
+            imagine.check()
+        with mock.patch.object(imagine, "Rink", mock.Mock(side_effect=imagine.Unavailable("no C++ compiler"))), self.assertRaisesRegex(imagine.Unavailable, "needs a C.. compiler .* cuda: no C"):
+            imagine.place.__wrapped__()
+
     def test_the_same_seed_gives_the_same_orders(self):
         from research.brain.imagine import Planner
         say = lambda seed: [Planner(16, 9, seed=seed).step(0, self.b, self.b, self.puck, self.aim, np.zeros(10), self.roles, 5, self.calm, True)]

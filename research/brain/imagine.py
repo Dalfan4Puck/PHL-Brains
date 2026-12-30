@@ -163,21 +163,26 @@ class Planner:
         return feet, off, lead, roll
 
     def plan(self, seat, others):
-        K, r, dev = self.tries, self.rink, self.device
         feet, off, lead, roll = tried = self.plans(seat)
-        r.row.copy_(self.main.row.expand(K, -1))
-        near = (r.body[0, :, :2] - r.puck[0, [0, 2]]).norm(dim=-1) <= self.FAR
+        worth = self.worth(seat, others, torch.cat((self.feet[feet].flatten(1), off, lead[:, None], roll[:, None]), 1))
+        pick = int(worth.argmax())
+        self.last, self.sure = [x[pick].clone() for x in tried], float(worth[pick])
+
+    def worth(self, seat, others, plans):
+        """Plays the plans to their end from the moment in self.main and says how good each one was. others: 8 x 8, what the skaters keep doing. plans: a row
+        for each try, his five keys in each part of the time ahead, then where his stick is beside the puck in x and z, how far ahead of it, and the roll."""
+        main, r, dev = self.main, self.rink, self.device
+        r.row.copy_(main.row.expand(self.tries, -1))
+        near = (main.body[0, :, :2] - main.puck[0, [0, 2]]).norm(dim=-1) <= self.FAR
         near[seat] = True
         r.s["here"][:] *= near
         # the orders of the others as rink.cpp reads them: 13 numbers for each of the ten. The goalies go on as they begin
         all_ = torch.zeros(10, 13, device=dev)
         all_[SKATERS, :8] = others
-        all_[r.net, :12] = self.main.keeper.act(self.main.puck, self.main.body, self.main.flag, self.main.s["hand"], self.main.roles)[0]
-        plans, worth = torch.cat((self.feet[feet].flatten(1), off, lead[:, None], roll[:, None]), 1), torch.empty(K, device=dev)
-        ask = torch.cat((self.ask.run, self.ask.miss, self.ask.hit), 1).float()
-        r.engine.run("imagine", r.row, all_, plans, ask, worth, seat, self.PARTS, self.ahead, self.main.t, self.seed + 1, r.noise, r.bump)
-        pick = int(worth.argmax())
-        self.last, self.sure = [x[pick].clone() for x in tried], float(worth[pick])
+        all_[r.net, :12] = main.keeper.act(main.puck, main.body, main.flag, main.s["hand"], main.roles)[0]
+        ask, worth = torch.cat((self.ask.run, self.ask.miss, self.ask.hit), 1).float(), torch.empty(self.tries, device=dev)
+        r.engine.run("imagine", r.row, all_, plans, ask, worth, seat, self.PARTS, self.ahead, main.t, self.seed + 1, r.noise, r.bump)
+        return worth
 
 
 def small():
@@ -198,11 +203,30 @@ def small():
     return b, puck, np.tile([30., 0.], (10, 1)), np.array([1, 1, 0, 0, 3, 1, 1, 0, 0, 3])
 
 
+KNOWN = -.33, -.67, -.16, -.16, -.1, 1.07, 1.33, .15, .15, -.22, 1.22, 1.38, .78, .77, -.15
+
+
+def check(device=None):
+    """Does this machine play the same tries as the one where this was written? Fifteen fixed ones: he holds one of his keys for 1.5 s, his stick on the puck.
+    Gives where they were played and how many of them are worth what they should be. Raises Unavailable if it is another rink."""
+    b, puck, aim, roles = small()
+    man = Planner(len(FEET), 45, seed=7, device=device)
+    man.see(0, b, b, puck, aim, roles, np.arange(10) < 5)
+    man.ask, others = Loose(1, man.device), torch.zeros(8, 8, device=man.device)
+    others[:, 6:] = man.main.s["aim"][0, SKATERS]
+    plans = torch.cat((man.feet.repeat(1, man.PARTS), torch.zeros(len(FEET), 4, device=man.device)), 1)
+    said = man.worth(0, others, plans).tolist()
+    same = sum(abs(a - b) < .05 for a, b in zip(said, KNOWN))
+    if same < 13:
+        raise Unavailable(f"On this machine ({man.device}) only {same} of {len(KNOWN)} fixed tries end as they should: {[round(v, 2) for v in said]}")
+    return man.device, same
+
+
 def main():
     import time
     torch.set_num_threads(1)
     b, puck, aim, roles = small()
-    print(f"The tries are played on: {place()}", flush=True)
+    print("The tries are played on: {}. {} of 15 fixed ones end as they should".format(*check()), flush=True)
     for tries in (32, 64, 128, 512):
         for ahead in (18, 27):
             man, took = Planner(tries, ahead, every=1), []
