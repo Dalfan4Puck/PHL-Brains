@@ -5,6 +5,7 @@ import contextlib
 import io
 import re
 import unittest
+from unittest import mock
 
 try:
     import numpy as np
@@ -46,6 +47,35 @@ class FinishTests(unittest.TestCase):
         obs = self.films["obs"][at].astype(float)
         arms = np.stack([offer(o)[::80] for o in obs]).astype("f")
         return obs, chance.layers(self.drive, obs, arms, np.zeros(len(obs), "f"))
+
+    def moment(self, i, keeper=(0., 1.4, 0., 0.)):
+        """Drive's moment in recorded approach i with a goalie in the net: to the right, out, and both speeds. And the last arm."""
+        x = self.seen(int(self.films["offset"][i] + self.films["start"][i]), keeper[:2])
+        r, a = x["attack_right"], x["attack_ahead"]
+        x["goalie.vr"], x["goalie.vf"] = keeper[2] * a - keeper[3] * r, -keeper[2] * r - keeper[3] * a
+        return x, (r, a, 9., x["base.pitch"], x["base.yaw"], 0., 0., x["base.roll"])
+
+    def test_known_answers(self):
+        """Six recorded moments, each with a goalie who moves. The hope and the chosen swing stay what they are."""
+        for i, keeper, hope, size in ((3, (.3, 1.4, -2., 1.), .400, 807.), (31, (-.4, 1.8, 2., 0.), .276, 1194.8), (128, (.8, 1.2, 1.5, -1.), .169, 583.9),
+                                      (183, (-.9, 1.5, -1., 1.), .110, 1024.2), (206, (0., 2., -2.5, .5), .233, 1031.8), (255, (.5, 1., 2., 1.), .235, 835.)):
+            swing, says = chance.best(self.w, self.drive, *self.moment(i, keeper))
+            np.testing.assert_allclose((says, np.abs(swing).sum() / 1e3), (hope, size / 1e3), atol=.003)
+
+    def test_when_he_shoots(self):
+        """Just above 25%, or just above 10% when it is urgent. Never without the puck, after a fall, or from too far or too near."""
+        x, old = self.moment(3)
+        calm = dict(x, threat=9., time=20., remaining=20., **{"goal.distance": 9.})
+        self.assertTrue(player.may(calm))
+        for change in (dict(close_control=0.), dict(fallen=1.), {"goal.distance": 17.}, {"goal.distance": 1.}):
+            self.assertFalse(player.may(dict(calm, **change)), change)
+        he, swing = player.Finish(self.coach, drill=True), np.arange(39.).reshape(13, 3)
+        for change, enough in (({}, .25), (dict(threat=1.4), .1), ({"goal.distance": 4.4}, .1), (dict(remaining=.9), .1)):
+            for hope, what in ((enough - .01, player.AGAIN), (enough + .01, player.START)):
+                with mock.patch.object(player, "best", return_value=(swing, hope)):
+                    self.assertEqual(he.wants(dict(calm, **change), old)[0], what, change)
+        with mock.patch.object(player, "best", return_value=(swing, 1.)):
+            self.assertEqual(he.step(calm).memory[34:], tuple(swing.ravel()))
 
     def test_puck_in_the_air(self):
         t, high = goalie.fly(np.array([10., 10, 10]), np.array([25., 35, 45]), 3., .1)

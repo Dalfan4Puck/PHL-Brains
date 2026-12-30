@@ -83,4 +83,6 @@ python -m phl_brains data --pack 1 2 3 4 5 6 7 8 9 10 11 12 13
 python -m research.keeping_the_puck.run
 ```
 
+G113 to G120 in pack 12 are closed for new work now, so please do not run this to choose anything.
+
 **Next:** bots. Codex took [a first look](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8176916175) at Gather's 18 public test starts in 1v1. After a quiet touch on skates it had the puck a second later 84 times out of 211. Only nine touches were anything else, so a bot that already arrives quietly loses pucks for another reason.

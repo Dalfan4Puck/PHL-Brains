@@ -30,20 +30,32 @@ def squares(x):
     return np.concatenate([x, x ** 2, np.ones((len(x), 1))], 1)
 
 
-def choices(data, dev):
-    """One swing per start from five ways to choose. Only the last four learn, and only from the training starts."""
-    obs, arms, out, family = data["obs"], data["arms"], data["outcomes"], data["split"][:, 0]
-    x = features(obs, arms).astype(float)
+def flat(x, dev):
+    """The inputs of all training swings and of all swings to judge, on the scale of the training starts."""
     x = (x - x[~dev].mean((0, 1))) / (x[~dev].std((0, 1)) + 1e-6)
-    known, asked, y = x[~dev].reshape(-1, x.shape[-1]), x[dev].reshape(-1, x.shape[-1]), worth(out[~dev]).ravel()
-    fixed = np.array([worth(out[~dev & (family == k)]).mean(0).argmax() for k in (0, 1)])
+    return x[~dev].reshape(-1, x.shape[-1]), x[dev].reshape(-1, x.shape[-1])
+
+
+def formula(known, asked, y):
     a = squares(known)
-    line = squares(asked) @ np.linalg.solve(a.T @ a + RIDGE * np.eye(a.shape[1]), a.T @ y)
+    return squares(asked) @ np.linalg.solve(a.T @ a + RIDGE * np.eye(a.shape[1]), a.T @ y)
+
+
+def choices(data, dev):
+    """One swing per start from five ways to choose. Only the last four learn, and only from the training starts.
+
+    Options 1 to 23 are drawn anew for every start, so the same number is not the same swing. The rival that knows good swings
+    but cannot see the situation gets the 46 swing inputs minus those of option 0: puck, blade and net cancel out."""
+    obs, arms, out = data["obs"], data["arms"], data["outcomes"]
+    x, y = features(obs, arms).astype(float), worth(out[~dev]).ravel()
+    shut = formula(*flat(x[..., 23:] - x[:, :1, 23:], dev), y)
+    known, asked = flat(x, dev)
+    line = formula(known, asked, y)
     near = np.empty(len(asked))
     for i, row in enumerate(asked):
         near[i] = y[np.argpartition(((known - row) ** 2).sum(1), ALIKE)[:ALIKE]].mean()
     menu = dev.sum(), arms.shape[1]
-    return {"Standard swing": np.zeros(dev.sum(), int), "Best single swing": fixed[family[dev]],
+    return {"Standard swing": np.zeros(dev.sum(), int), "Simple formula, eyes shut": shut.reshape(menu).argmax(1),
             "Simple formula": line.reshape(menu).argmax(1),
             f"The {ALIKE} most similar swings": near.reshape(menu).argmax(1),
             "Network": choose(obs[dev], arms[dev], weights())}

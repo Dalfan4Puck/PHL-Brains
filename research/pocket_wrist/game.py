@@ -4,7 +4,7 @@
     python -m research.entries.run --fetch
     python -m research.pocket_wrist.game
 
-A few seconds. Control is Codex's: the puck near the blade and at his pace, for every hundredth of a second. The pocket files and
+A few seconds. Control is Codex's: the puck near the blade, at his pace and touched by him in the last 0.3 seconds, for every hundredth of a second. The pocket files and
 two of the big wrists are in the first recording, the old hands in the second. Both have the same 243 starts. The numbers go
 to game.json.
 """

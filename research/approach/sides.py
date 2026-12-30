@@ -1,6 +1,7 @@
 """Does it matter whether the net is on his stick side, and how do people turn to it? About a minute.
 
-    python -m examples.rink all lines --fetch
+    python -m examples.rink all --fetch
+    python -m examples.rink lines --fetch
     python -m research.approach.sides
 
 People: every entry of run.py, by the side the net was on one second before the line. And carries of 1.5 seconds that

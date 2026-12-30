@@ -1,12 +1,14 @@
 """The slow rink as a judge: its starts are no exam, its counts are those of the game's tapes, and a short shift goes through all of it."""
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 try:
     import numpy as np
-    from research.brain import foretell, ways
+    from research.brain import exam, foretell, ways
 except ImportError:
     np = None
 try:
@@ -103,6 +105,100 @@ class Starts(unittest.TestCase):
         self.assertIn("200 of 200 (100%)", "\n".join(said))
 
 
+@unittest.skipUnless(np, "NumPy is not installed")
+class Papers(unittest.TestCase):
+    """No number without its brain, no forecast without all its shifts, no game file without its exam."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder, self.said = Path(folder.name), []
+
+    def call(self, *words):
+        with mock.patch.object(sys, "argv", ["foretell", *map(str, words)]):
+            foretell.main()
+
+    def write(self, file, **row):
+        (self.folder / file).write_text(json.dumps(row), encoding="utf-8")
+
+    def places(self, some, **more):
+        """Made-up shifts in the rink on these places of the exam, and one of the house teams for the yardstick."""
+        team = dict(soft_control=600, controlTicks=700, soft_shots=1, shots=1, soft_targets=0, transfers=2, soft_chances=.1, chances=.1, jam=1)
+        self.write("stock-1v1-D01-0-1.json", name="1v1", start="D01", side=0, teams=[team, team])
+        for name, start, side in some:
+            row = dict(name=name, start=start, side=side, frames=900, roles=[1, 1, 0, 0, 3] * 2, teams=[team, team])
+            self.write(f"exam-{name}-{start}-{side}-1.json", **row, **more)
+
+    def test_a_folder_keeps_to_one_brain(self):
+        who = dict(brain="a", way="calm", player={})
+        jobs = [("exam-1v1-D01-0-1", "1v1", "D01", 0, 1, None)]
+        self.write(jobs[0][0] + ".json", **who, start="D01", seconds=30, laws="new")
+        if torch:
+            foretell.run(jobs, self.folder, says=self.said.append, who=who)     # nothing to play and nothing to say
+            self.assertEqual(self.said, [])
+            for other, seconds in ((dict(brain="b"), 30), (dict(way="odd"), 30), (dict(player=dict(numb=True)), 30), ({}, 5)):
+                with self.assertRaisesRegex(SystemExit, "Two kinds of shifts"):
+                    foretell.run(jobs, self.folder, seconds=seconds, says=self.said.append, who=who | other)
+            self.write(jobs[0][0] + ".json", start="D01", laws="new")           # as the shifts were written before
+            foretell.run(jobs, self.folder, says=self.said.append, who=who)
+            self.assertIn("1 older shifts", self.said[0])
+        self.assertEqual(foretell.who_played([who, who], "here"), who)
+
+    def test_the_table_knows_the_brain_from_the_shifts(self):
+        self.places(exam.plan(), brain="a", way="calm")
+        few = foretell.forecast
+        with mock.patch.object(foretell, "forecast", lambda *a: few(*a, n=20, says=None)):
+            self.call("table", "--out", self.folder)
+        self.assertEqual(json.loads((self.folder / "forecast.json").read_text(encoding="utf-8"))["sha256"]["brain"], "a")
+        self.write("other.npz")
+        with self.assertRaisesRegex(SystemExit, "is not the brain that played"):
+            self.call("table", "--out", self.folder, "--brain", self.folder / "other.npz")
+
+    def test_no_forecast_from_half_an_exam(self):
+        self.places(exam.plan()[1:-2])
+        with self.assertRaisesRegex(SystemExit, "3 of the 56 places"):
+            foretell.forecast(self.folder, says=None, n=20)
+        self.places(exam.plan())
+        out = foretell.forecast(self.folder, says=None, n=200)
+        self.assertEqual(out["lines"]["goals for, all shifts"]["shifts"], 56)
+        self.assertTrue(all(.75 < v["inside"] <= 1 for v in out["lines"].values()))
+
+    def test_compare_says_what_is_missing(self):
+        for file in ("run1-game.json", "run2-game.json", "forecast-run1.json", "forecast-run2.json"):
+            (self.folder / file).write_bytes((foretell.HERE / file).read_bytes())
+        lines = json.loads((self.folder / "forecast-run2.json").read_text(encoding="utf-8"))["lines"]
+        with mock.patch.object(foretell, "HERE", self.folder):
+            foretell.compare("run2", self.said.append)
+            self.assertNotIn("Left out", "".join(self.said))
+            self.assertNotIn("Not the same", "".join(self.said))                # the frozen forecasts were complete
+            foretell.compare("run1", self.said.append)
+            self.assertIn("Left out", self.said[-1])
+            self.assertEqual(self.said[-1].count("; "), 1)
+            self.write("forecast-run2.json", lines={k: v | dict(inside=.9) for k, v in lines.items()})
+            foretell.compare("run2", self.said.append)
+            self.assertIn("19 of 21 numbers in their range of 8 in 10, 18.9 were to be expected", "".join(self.said))
+            self.write("forecast-run2.json", lines=lines | {"shots for, all shifts": lines["shots for, all shifts"] | dict(shifts=28)})
+            foretell.compare("run2", self.said.append)
+            self.assertIn("shots for, all shifts (28 and 56)", self.said[-1])
+
+    def test_the_book_takes_one_whole_exam(self):
+        with mock.patch.object(foretell, "HERE", self.folder):
+            with self.assertRaisesRegex(SystemExit, "needs --name"):
+                self.call("book", "--tapes", self.folder)
+            with self.assertRaisesRegex(SystemExit, "No marks"):
+                self.call("book", "--name", "x", "--tapes", self.folder)
+            for a, b in ((dict(brain="a"), dict(brain="b")), (dict(brain="a"), dict(brain="a", way=dict(name="calm")))):
+                self.write("1v1-D01-red.json", **a)
+                self.write("1v1-D01-blue.json", **b)
+                with self.assertRaisesRegex(SystemExit, "more than one brain or more than one way"):
+                    self.call("book", "--name", "x", "--tapes", self.folder)
+            self.assertFalse((self.folder / "x-game.json").exists())
+
+    def test_one_seed_for_the_sticks(self):
+        with self.assertRaisesRegex(SystemExit, "one seed"):
+            self.call("stick", "--seeds", 1, 2, "--out", self.folder)
+
+
 @unittest.skipUnless(np and torch, "PyTorch is not installed")
 class ShortShift(unittest.TestCase):
     def test_one_second_for_a_brain_and_for_the_house_player(self):
@@ -110,9 +206,11 @@ class ShortShift(unittest.TestCase):
         torch.manual_seed(0)
         with tempfile.TemporaryDirectory() as folder:
             for brain in (net.Brain(d=32, layers=1, cells=32).eval(), None):
-                foretell.run(foretell.way_shifts(brain, [1], seconds=1)[:1], Path(folder) / str(brain is None), seconds=1, says=lambda *a, **k: None)
+                foretell.run(foretell.way_shifts(brain, [1], seconds=1)[:1], Path(folder) / str(brain is None), seconds=1, says=lambda *a, **k: None,
+                             who=dict(brain="a", way="calm", player={}))
                 r, = foretell.load(Path(folder) / str(brain is None), "way")
                 self.assertEqual(r["frames"], 30)
+                self.assertEqual([r[k] for k in ("brain", "way", "player", "seconds", "laws")], ["a", "calm", {}, 1, "new"])
                 self.assertEqual(foretell.small(r)["seconds"], 1)
                 self.assertTrue(all(q["frame"] + 15 < 30 for q in r["races"]))
 
