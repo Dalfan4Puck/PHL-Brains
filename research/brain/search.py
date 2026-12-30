@@ -10,12 +10,20 @@ who     n, the slot of the skater who is searched for
 others  n, 2, 4, 8: the orders that everybody else keeps while he tries
 
 The house player follows rules. This one knows no rule about hockey, only the laws of the rink and the question. What it finds is written down as
-lessons for the brain (`lessons`), with the brain's own shifts as the moments, so that the brain learns what to do where it really gets to.
+lessons for the brain (`gather`), with the brain's own shifts as the moments, so that the brain learns what to do where it really gets to.
+
+    python -m research.brain.search --brain PUPIL.npz --rival FIRST.npz --out FOLDER
+
+does all of it: two rounds of lessons, the quiz on starts that no lesson has seen, and the gate. About 20 minutes on one processor. It stops by
+itself. After a stop the same command goes on with the next step. PUPIL has learned with the hidden stick (net.py, numb).
 """
 
 import torch
 
 from .selfplay import HZ, SKATERS
+
+EACH = 1024                                         # starts for every line-up
+STEADY = .5, .4, .4, .5                             # half the randomness: these heats on top of the calm way (feet, yaw, pitch, roll)
 
 FEET = [(s, d, f, 0, b) for s in (-1, 0, 1) for d, f, b in ((1, 0, 0), (1, 1, 0), (0, 0, 0), (0, 0, 1), (-1, 0, 0))]
 
@@ -256,3 +264,65 @@ def learn(brain, first, lessons, rest=None, seconds=60., rate=1e-3, stay=1., bat
         away = float(sum((o.exp() * (o - t)).sum(-1).mean() for t, o in zip(brain.scores(pool, told), tables)))
         says(f"{k} steps in {time.perf_counter() - begin:.0f} s. After: " + " ".join(f"{float(m):.2f}" for m in miss(brain, out)) + f". Everywhere else he moved by {away:.4f}")
     return brain
+
+
+# ------------------------------------------------------------------------------------------------ all of it with one command
+
+def gate(before, after, points=10.):
+    """Points more in all questions, points more in those later than 3 s, and whether both are enough. before, after: tables of selfplay.quiz."""
+    share = lambda q, yes, asked: 100 * sum(v[yes] for v in q.values()) / max(sum(v[asked] for v in q.values()), 1)
+    gain = [share(after, *k) - share(before, *k) for k in ((0, 2), (3, 5))]
+    return *gain, min(gain) >= points
+
+
+def main(args=None):
+    import argparse
+    import json
+    from pathlib import Path
+    from . import net
+    from .rink import Rink
+    from .selfplay import CALM, Loose, Plan, cool, marks, pool, quiz, read, write
+    p = argparse.ArgumentParser(description="The loose puck: lessons from the search, the quiz and the gate")
+    p.add_argument("--brain", type=Path, required=True, help="the pupil. He has learned with the hidden stick")
+    p.add_argument("--rival", type=Path, required=True, help="the brain to compare with. He feels his stick")
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--starts", type=Path, help="the folder of moments.npz, if it is not the usual one")
+    p.add_argument("--rounds", type=int, default=2)
+    p.add_argument("--seconds", type=float, default=360., help="of play in a round")
+    p.add_argument("--shifts", type=int, default=64, help="of the quiz for each line-up")
+    a = p.parse_args(args)
+    a.out.mkdir(parents=True, exist_ok=True)
+    torch.set_num_threads(1)
+    load = lambda path: cool(net.load(path, "cpu"), CALM)
+    keep = lambda brain, path: net.save(cool(brain, [1 / h for h in CALM]), path, made="search", way="calm", numb=True)
+    first, brain, rival, parts = load(a.brain), load(a.brain), load(a.rival), []
+    for k in range(1, a.rounds + 1):
+        notes, file = a.out / f"lessons-{k}.npz", a.out / f"brain-{k}.npz"
+        if not notes.exists():
+            print(f"Round {k}: {a.seconds:.0f} s of play, the search tells the man nearest to a loose puck what to do", flush=True)
+            drills = pool(a.out / "starts.npz", "cpu", EACH, 0, a.starts, "loose", False, Rink)
+            found, tally = gather(brain, Rink, drills, Loose.often, Loose, 24, a.seconds, 10 * k + 11, lead=.5 if k == 1 else .35, numb=True)
+            write(notes, found)
+            print(f"  led by the search {tally['led_yes']} of {tally['led']} loose pucks, his own head {tally['own_yes']} of {tally['own']}", flush=True)
+        parts.append(read(notes, "cpu"))
+        parts[-1]["shift"] = parts[-1]["shift"] + 100000 * k
+        if not file.exists():
+            keep(learn(load(a.brain), first, {n: torch.cat([x[n] for x in parts]) for n in parts[0]}, seconds=120., says=lambda x: print(" ", x, flush=True)), file)
+        brain = load(file)
+    brain = cool(brain, STEADY)
+    keep(brain, a.out / "loose.npz")
+    tests, tables = pool(a.out / "quiz-starts.npz", "cpu", max(EACH // 4, 24), 1, a.starts, "loose", True, Rink), []
+    for name, who, numb in (("before", rival, False), ("after", brain, True)):
+        known = a.out / f"quiz-{name}-{a.shifts}.json"
+        if not known.exists():
+            print(f"The quiz, {name}", flush=True)
+            known.write_text(json.dumps(quiz(Plan(question="loose", calm=1), who, rival, Rink, tests, a.shifts, numb=(numb, False))), encoding="utf-8")
+        tables.append(json.loads(known.read_text(encoding="utf-8")))
+    more, late, yes = gate(*tables)
+    print(f"{marks(*tables)}\n\nTHE GATE SAYS {'YES' if yes else 'NO'}: {more:.1f} points more loose pucks, later than 3 s {late:.1f} points more. It asks for 10 in both.\n"
+          f"The brain is {a.out / 'loose.npz'}. Play him with hide=True, numb=True and the heats {CALM}.", flush=True)
+    return yes
+
+
+if __name__ == "__main__":
+    main()

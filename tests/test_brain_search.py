@@ -72,6 +72,11 @@ class SearchTests(unittest.TestCase):
                 self.assertTrue(torch.equal(a, b), name)
         self.assertLess(float(said[-1].split("moved by ")[1]), .3)
 
+    def test_the_gate_asks_for_both(self):
+        table = lambda yes, late: {"1v1": [yes // 2, 0, 50, late // 2, 0, 20, 0., 0.], "2v2": [yes - yes // 2, 0, 50, late - late // 2, 0, 20, 0., 0.]}
+        for after, says in ((table(20, 8), True), (table(20, 7), False), (table(19, 20), False)):
+            self.assertEqual(search.gate(table(10, 4), after)[2], says)
+
 
 if __name__ == "__main__":
     unittest.main()
