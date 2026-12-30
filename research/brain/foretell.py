@@ -1,9 +1,12 @@
 """What will a brain do in the real game? Its exam, played in the slow rink before anybody has seen the game.
 
-    python -m research.brain.foretell stick --brain brain.npz --out local/stick        does he get loose pucks, and does he shoot? About ten minutes on two processors
+    python -m research.brain.foretell stick --brain brain.npz --out local/stick        200 starts before a loose puck: one learned brain against another. Ten minutes on two processors
+    python -m research.brain.foretell shifts --brain brain.npz --out local/shifts      40 whole shifts, no exam: also against the house player. A quarter of an hour on two processors
     python -m research.brain.foretell exam --brain brain.npz --out local/foretell      the 56 shifts of exam.py, one brain on every place of its side
     python -m research.brain.foretell stock --out local/foretell                       the 120 recorded shifts of house teams, for the yardstick
-    python -m research.brain.foretell table --out local/foretell                       what is there so far, with the forecast for the game
+    python -m research.brain.foretell table --out local/foretell --known run1 local/run1    what is there so far, with the forecast for the game
+    python -m research.brain.foretell book --name run2 --tapes local/night/exam        the exam in the game, for the yardstick: run2-game.json
+    python -m research.brain.foretell compare --name run2                              the frozen forecast beside the game
 
 --part 1/4 plays a quarter of the shifts, so four calls can share the work. Finished shifts are kept. Needs NumPy and PyTorch, no game and no card.
 
@@ -171,12 +174,12 @@ def carried(owner, puck, people):
     return out, soft
 
 
-def exam_shifts(brain, seeds, seconds=SECONDS, way="odd"):
+def exam_shifts(brain, seeds, seconds=SECONDS, way="odd", options=None):
     """The 56 shifts of exam.py, in one of its ways to play. Red has the extra men."""
-    from .exam import GAMES, WAYS
+    from .exam import GAMES
     from .player import factory
     from research.teamplay import Shift as Hook
-    make = {h: factory(brain, **({"hide": h} | WAYS[way])) for h in (False, True)}
+    make = {h: factory(brain, **({"hide": h} | chosen(way, options))) for h in (False, True)}
     out = []
     for seed in seeds:
         for name, n in GAMES:
@@ -201,14 +204,22 @@ def chosen(way, options=None):
     return out
 
 
-def way_shifts(brain, seeds, seconds=5, way="calm", options=None):
-    """The 200 starts of ways.py, for `stick`: our side has a man on his way to a loose puck. brain None: the house player keeps all places."""
+def whole_starts():
+    """40 whole shifts for `shifts`: the ten line-ups of the exam, two openings of openings.py each, from both sides. No exam starts there."""
+    from .openings import openings as deck
+    decks = {name: deck(name, 2, seed=1) for name in STOCK}
+    return [(name, decks[name][j], side) for j in (0, 1) for name in STOCK for side in (0, 1)]
+
+
+def way_shifts(brain, seeds, seconds=5, way="calm", options=None, kind="way"):
+    """The 200 starts of ways.py, for `stick`: our side has a man on his way to a loose puck. Or the 40 whole shifts, for `shifts`.
+    brain None: the house player keeps all places."""
     from .player import factory
     from .ways import ways
     from research.teamplay import Shift as Hook
     make, out = brain and factory(brain, **chosen(way, options)), []
     for seed in seeds:
-        for j, (name, play, side) in enumerate(ways()):
+        for j, (name, play, side) in enumerate(ways() if kind == "way" else whole_starts()):
             def hook(play, side=side, seed=seed + 1000 * j):
                 if brain is None:
                     return lambda frame, u, w, t: (u, w)
@@ -216,7 +227,7 @@ def way_shifts(brain, seeds, seconds=5, way="calm", options=None):
                 line.seed = seed
                 h = Hook(play, 30 * seconds, *((None, line) if side else (line, None)))
                 return lambda frame, u, w, t: h.step(frame, u, w)
-            out.append((f"way-{j:03d}-{seed}", name, play, side, seed, hook))
+            out.append((f"{kind}-{j:03d}-{seed}", name, play, side, seed, hook))
     return out
 
 
@@ -310,13 +321,19 @@ def share(k, n):
     return f"{k} of {n} ({k / max(1, n):.0%})"
 
 
-def stick_table(folder, others=None, says=print):
-    """What the 200 starts say about a brain, next to run 1's brain and the house player in the same place (stick-reference.json)."""
-    known = json.loads((HERE / "stick-reference.json").read_text(encoding="utf-8")) if others is None and (HERE / "stick-reference.json").exists() else others or {}
-    rows = {r["start"]: small(r) for r in load(folder, "way")}
-    known = {"This one": rows} | known
+def stick_table(folder, kind="way", others=None, says=print):
+    """What the 200 starts or the 40 whole shifts say about a brain, next to run 1's brain and the house player in the same place (stick-reference.json)."""
+    name_of = lambda r: f"{r['start']}-{r['side']}"
+    if others is None:
+        at = HERE / "stick-reference.json"
+        others = json.loads(at.read_text(encoding="utf-8")).get(kind, {}) if at.exists() else {}
+    rows = {name_of(r): small(r) for r in load(folder, kind)}
+    known = {"This one": rows} | others
     same = sorted(set.intersection(*(set(v) for v in known.values())))
-    says(f"{len(same)} starts, {sum(rows[k]['seconds'] for k in same) / 60:.0f} minutes of play. Ours : theirs where two numbers stand\n\n| | " + " | ".join(known) + " |\n|---|" + "--:|" * len(known))
+    if not same:
+        raise SystemExit(f"No finished shifts in {folder}")
+    minutes = sum(rows[k]["seconds"] for k in same) / 60
+    says(f"{len(same)} starts, {minutes:.0f} minutes of play. Ours : theirs where two numbers stand\n\n| | " + " | ".join(known) + " |\n|---|" + "--:|" * len(known))
     lines, out = {}, {}
     for name, v in known.items():
         some = [v[k] for k in same]
@@ -329,11 +346,15 @@ def stick_table(folder, others=None, says=print):
                              "blade above 15 cm for the whole half second", "nearest that the blade came, in the middle", "Puck, s", "Shots", "On target", "Goals", "Passes"), *lines.values()):
         says(f"| {word} | " + " | ".join(cells) + " |")
     rng = np.random.default_rng(0)
-    for name, v in list(known.items())[1:]:                             # start by start, so that the luck of the starts falls out
-        d = np.array([[(r[k]["first"] == 0) for r in (rows, v)] for k in same], float)
-        gap = d[:, 0] - d[:, 1]
-        draws = gap[rng.integers(len(gap), size=(4000, len(gap)))].mean(1)
-        says(f"\nHas it first, against {name}: {gap.mean():+.1%} of the starts (8 of 10: {np.quantile(draws, .1):+.1%} to {np.quantile(draws, .9):+.1%})")
+    pulls = {"puck of our side, s a minute": lambda r: r["puck"][0] * 60 / r["seconds"], "puck of the other side, s a minute": lambda r: r["puck"][1] * 60 / r["seconds"],
+             "confirmed pickups a minute": lambda r: sum(q["control"] is not None and q["hit"] is not None for q in r["ways"]) * 60 / r["seconds"]}
+    says("\nStart by start, so that the luck of the starts falls out, with the range of 8 in 10:")
+    for name, v in others.items():
+        for word, pull in pulls.items():
+            gap = np.array([pull(rows[k]) - pull(v[k]) for k in same])
+            draws = gap[rng.integers(len(gap), size=(4000, len(gap)))].mean(1)
+            says(f"* {word}: {gap.mean():+.2f} against {name} ({np.quantile(draws, .1):+.2f} to {np.quantile(draws, .9):+.2f})")
+            out[name][word] = [round(float(x), 3) for x in (gap.mean(), np.quantile(draws, .1), np.quantile(draws, .9))]
     return out
 
 
@@ -357,23 +378,24 @@ SAME = dict(controlTicks="soft_control", shots="soft_shots", targets="soft_targe
 
 
 class Yardstick:
-    """Shifts that were played in the game and in this rink, pair by pair: the 120 recorded ones of house teams (zero.json), and the 56 of run 1 (run1-game.json)."""
+    """Shifts that were played in the game and in this rink, pair by pair: the 120 recorded ones of house teams (zero.json) and the exams of our brains
+    (run1-game.json and so on, made by `book`). known: for every brain its name and the folders with its exam in the rink."""
 
-    def __init__(self, stock, first=()):
-        read = lambda name: json.loads((HERE / name).read_text(encoding="utf-8"))
-        game = {("stock", r["lineup"], r["start"], r["side"]): r for r in read("zero.json")} | {("exam", r["lineup"], r["start"], r["side"]): r for r in read("run1-game.json")}
-        self.played = {}
-        for kind, folders in (("stock", [stock]), ("exam", first or [])):
-            for r in (r for folder in folders for r in load(folder, kind)):
-                self.played.setdefault((kind, r["name"], r["start"], r["side"]), []).append(r)
-        self.keys, self.game = sorted(self.played), game
+    def __init__(self, stock, known=()):
+        self.game, self.played, self.brains = {}, {}, [str(name) for name, *_ in known]
+        for who, file, kind, folders in [("stock", "zero.json", "stock", [stock]), *((str(name), f"{name}-game.json", "exam", folders) for name, *folders in known)]:
+            self.game |= {(who, r["lineup"], r["start"], r["side"]): r for r in json.loads((HERE / file).read_text(encoding="utf-8"))}
+            for r in (r for folder in folders for r in load(Path(folder), kind)):
+                self.played.setdefault((who, r["name"], r["start"], r["side"]), []).append(r)
+        self.keys, game = sorted(self.played), self.game
         # pair, side (0 the house team or our brain, 1 the others), number, game or rink
         self.x = np.array([[[(game[k][("mine", "theirs")[s]][q], np.mean([r["teams"][k[3] if s == 0 else 1 - k[3]].get(v, 0) for r in self.played[k]])) for q, v in SAME.items()] for s in (0, 1)] for k in self.keys], float)
-        ours = np.array([[k[0] == "exam", False] for k in self.keys])
-        house = np.array([[k[0] == "stock", k[0] == "exam"] for k in self.keys])
+        stock = np.array([[k[0] == "stock"] * 2 for k in self.keys])
+        ours, house = ~stock & [True, False], np.where(stock, [True, False], [False, True])
         few = np.array([[k[1] in ("4v1", "3v1") and (k[3] if s == 0 else 1 - k[3]) == 1 for s in (0, 1)] for k in self.keys])
         some = np.array([[k[1] in ("4v1", "3v1")] * 2 for k in self.keys])
-        self.seats = dict(house=house, hands=~ours & ~house, first=ours, all=house | ~house, ours=ours | np.array([[k[0] == "stock"] * 2 for k in self.keys]), one=few & (ours | ~ours), many=some & ~few)
+        self.seats = dict(house=house, hands=~ours & ~house, all=house | ~house, ours=ours | stock, brains=ours, one=few, many=some & ~few) | {
+            name: np.array([[k[0] == name, False] for k in self.keys]) for name in self.brains}
 
     def ratio(self, what, seats, pick=None):
         """Game / rink. seats: whose numbers, a name in self.seats. pick: which pairs, for a draw by whole shifts."""
@@ -382,7 +404,7 @@ class Yardstick:
         return x[..., 0][on].sum() / max(1e-9, x[..., 1][on].sum())
 
     def show(self, says, rng):
-        words = dict(house="House player", hands="Gather or Cradle Lines", first="Brain of run 1", all="All together", one="The one against 3 or 4")
+        words = dict(house="House player", hands="Gather or Cradle Lines") | {b: "Brain of " + b.replace("run", "run ") for b in self.brains} | dict(all="All together", one="The one against 3 or 4")
         says(f"\n{len(self.x)} shifts played in both. Game / rink, the ratio, and its range of 8 in 10 by whole shifts\n\n| | " + " | ".join(words.values()) + " |\n|---|" + "--:|" * len(words))
         picks = rng.integers(len(self.x), size=(1000, len(self.x)))
         for k, word in zip(SAME, ("Puck, s", "Shots", "On target", "Passes", "Goals (rink: from chances)", "Stuck, s")):
@@ -394,44 +416,59 @@ class Yardstick:
             says(f"| {word} | " + " | ".join(cells) + " |")
 
 
-BELIEVE = .5                                    # how much of the difference between game and rink in run 1's approaches goes into a forecast. The same commands
-#                                                 give the same hits in both (703 approaches, 97%), so half of it is taken for luck
+BELIEVE = .5                                    # how much of the difference between game and rink in the approaches of the brains before goes into a forecast. The same
+#                                                 commands give the same hits in both (703 approaches, 97%), so half of it is taken for luck
+WAYS = ("ways", "both", "hit", "control", "easy", "high")
+PARTS = {"of them control and a real hit": (1, 0), "of them any hit": (2, 0), "of them control": (3, 0), "blade high for the whole half second, of the easy ones": (5, 4)}
+OPEN = "open ways to a loose puck, D01 and D02"
 
 
 def approaches_ahead(rows, yard, rng, n=4000):
-    """D01 and D02: how his ways to loose pucks will end in the game. Rink for the new brain, corrected with half of what run 1 showed."""
-    names, by = ("ways", "both", "hit", "control", "easy", "high"), {}
-    count = lambda r: [stick([q for q in r["races"] if q["us"]])[k] for k in names]
+    """D01 and D02: how his ways to loose pucks will end in the game. Rink for the new brain, corrected with half of what the brains before him showed, each with the same weight."""
+    by, count = {}, lambda r: [stick([q for q in r["races"] if q["us"]])[k] for k in WAYS]
     for r in rows:
         if r["start"] <= "D02" and "races" in r:
             by.setdefault((r["name"], r["start"], r["side"]), []).append(count(r))
-    old = {k: [count(r) for r in yard.played.get(("exam", *k), []) if "races" in r] for k in by}
-    keys = [k for k in sorted(by) if old[k]]
+    old = {b: {k: [count(r) for r in yard.played.get((b, *k), []) if "races" in r] for k in by} for b in yard.brains}
+    keys, before = sorted(by), [b for b in yard.brains if sum(map(bool, old[b].values())) > len(by) / 2]
     if not keys:
         return {}
-    odds, back, out = lambda a, b: np.log((a + .5) / (b - a + .5)), lambda x: 1 / (1 + np.exp(-x)), {}
-    draws = {k: [] for k in ("open ways to a loose puck, D01 and D02", "of them control and a real hit", "of them any hit", "of them control", "blade high for the whole half second, of the easy ones")}
+    odds, back, draws = lambda a, b: np.log((a + .5) / (b - a + .5)), lambda x: 1 / (1 + np.exp(-x)), {k: [] for k in (OPEN, *PARTS)}
     for _ in range(n):
-        some = [keys[i] for i in rng.integers(len(keys), size=len(keys))]
-        new, was, game = (np.sum([pick(k) for k in some], 0) for pick in (lambda k: by[k][rng.integers(len(by[k]))], lambda k: old[k][rng.integers(len(old[k]))], lambda k: yard.game["exam", *k]["ways"][0]))
-        ways = rng.poisson(max(1, new[0] * (game[0] / was[0]) ** BELIEVE))
-        for (label, d), (part, whole) in zip(draws.items(), ((0, None), (1, 0), (2, 0), (3, 0), (5, 4))):
-            if whole is None:
-                d.append(ways)
-                continue
-            chance_ = back(odds(new[part], new[whole]) + BELIEVE * (odds(game[part], game[whole]) - odds(was[part], was[whole])))
+        some, gaps = [keys[i] for i in rng.integers(len(keys), size=len(keys))], []
+        new = np.sum([by[k][rng.integers(len(by[k]))] for k in some], 0)
+        for b in before:
+            there = [k for k in some if old[b][k]]
+            was, game = np.sum([old[b][k][rng.integers(len(old[b][k]))] for k in there], 0), np.sum([yard.game[b, *k]["ways"][0] for k in there], 0)
+            gaps.append([np.log((game[0] + .5) / (was[0] + .5))] + [odds(game[a], game[b]) - odds(was[a], was[b]) for a, b in PARTS.values()])
+        gap = BELIEVE * np.mean(gaps, 0) if gaps else np.zeros(1 + len(PARTS))
+        ways = rng.poisson(max(1, new[0] * np.exp(gap[0])))
+        draws[OPEN].append(ways)
+        for (label, (part, whole)), g in zip(PARTS.items(), gap[1:]):
             of = max(1, ways if whole == 0 else rng.binomial(ways, min(1, new[4] / max(1, new[0]))))
-            d.append(rng.binomial(of, chance_) / of)
+            draws[label].append(rng.binomial(of, back(odds(new[part], new[whole]) + g)) / of)
     total = np.sum([np.mean(by[k], 0) for k in keys], 0)
-    for (label, d), (part, whole) in zip(draws.items(), ((0, None), (1, 0), (2, 0), (3, 0), (5, 4))):
-        out[label] = dict(mean=round(float(np.mean(d)), 2), middle=round(float(np.median(d)), 2), low=round(float(np.quantile(d, .1)), 2), high=round(float(np.quantile(d, .9)), 2),
-                          rink=round(float(total[part] / (total[whole] if whole is not None else 1)), 2), shifts=len(keys))
-    return out
+    rink = {OPEN: total[0]} | {label: total[a] / max(1, total[b]) for label, (a, b) in PARTS.items()}
+    return {label: dict(mean=round(float(np.mean(d)), 2), middle=round(float(np.median(d)), 2), low=round(float(np.quantile(d, .1)), 2), high=round(float(np.quantile(d, .9)), 2),
+                        rink=round(float(rink[label]), 2), shifts=len(keys)) for label, d in draws.items()}
 
 
-def forecast(folder, stock=None, first=(), n=4000, says=print):
+SHIFTS = dict(many=lambda name, start, side: name in ("4v1", "3v1") and side == 0, one=lambda name, start, side: name in ("4v1", "3v1") and side == 1,
+              full=lambda name, start, side: name == "5v5", every=lambda name, start, side: True, exam=lambda name, start, side: start <= "D02")
+ASKED = [("goals with four or three against one", "many", "gf", {}), ("shots there", "many", "shots", {}),       # what, in which shifts, which number, and how
+         ("puck there, s a minute", "many", "controlTicks", dict(per="team", seats="many")),
+         ("puck as the one against three or four, s a minute", "one", "controlTicks", dict(per="team", seats="one")),
+         ("puck in 5v5, s a minute", "full", "controlTicks", dict(per="team")), ("stuck, s a minute for each skater", "every", "jam", dict(per="man", seats="brains")),
+         ("goals for, all shifts", "every", "gf", {}), ("goals against, all shifts", "every", "gf", dict(who=1)),
+         ("goals for, D01 and D02", "exam", "gf", {}), ("goals against, D01 and D02", "exam", "gf", dict(who=1)),
+         ("shots for, all shifts", "every", "shots", {}), ("shots against, all shifts", "every", "shots", dict(who=1)),
+         ("passes for, all shifts", "every", "transfers", {}), ("passes against, all shifts", "every", "transfers", dict(who=1)),
+         ("puck for, all shifts, s a minute", "every", "controlTicks", dict(per="team")), ("puck against, all shifts, s a minute", "every", "controlTicks", dict(who=1, per="team"))]
+
+
+def forecast(folder, stock=None, known=(), n=4000, says=print):
     """What the exam in the game will show: the mean and the range of 8 in 10, after the corrections."""
-    yard, rows, rng = Yardstick(stock or folder, first), load(folder, "exam"), np.random.default_rng(0)
+    yard, rows, rng = Yardstick(stock or folder, known), load(folder, "exam"), np.random.default_rng(0)
     if says:
         yard.show(says, rng)
     by, out = {}, {}
@@ -448,6 +485,7 @@ def forecast(folder, stock=None, first=(), n=4000, says=print):
         pull = lambda r, f: float(r["teams"][side(r)].get(f, 0)) / (100 if what == "controlTicks" else 1)
         clock = lambda r: r["frames"] / 1800 * men(r) if per else 0.
         seats = seats or ("all" if what == "gf" else "house" if who else "ours")       # goals are so few that everybody's count
+        seats = seats if yard.seats[seats].any() else "ours"                        # the house player gets stuck in another way than a brain that carries the puck, see run 2
         sums = []
         for _ in range(n):
             a = [by[k][rng.integers(len(by[k]))] for k in (keys[i] for i in rng.integers(len(keys), size=len(keys)))]
@@ -461,36 +499,74 @@ def forecast(folder, stock=None, first=(), n=4000, says=print):
         raw = sum(np.mean([pull(r, plain) for r in by[k]]) for k in keys) / (sum(np.mean([clock(r) for r in by[k]]) for k in keys) if per else 1)
         out[label] = dict(mean=round(float(np.mean(sums)), 2), middle=round(float(np.median(sums)), 2), low=round(float(np.quantile(sums, .1)), 2), high=round(float(np.quantile(sums, .9)), 2), rink=round(float(raw), 2), shifts=len(keys))
 
-    many = lambda name, start, side: name in ("4v1", "3v1") and side == 0
-    one = lambda name, start, side: name in ("4v1", "3v1") and side == 1
-    full, every, exam = (lambda name, start, side: name == "5v5"), (lambda name, start, side: True), (lambda name, start, side: start <= "D02")
-    ask("goals with four or three against one", many, "gf")
-    ask("shots there", many, "shots")
-    ask("puck there, s a minute", many, "controlTicks", per="team", seats="many")
-    ask("puck as the one against three or four, s a minute", one, "controlTicks", per="team", seats="one")
-    ask("puck in 5v5, s a minute", full, "controlTicks", per="team")
-    ask("stuck, s a minute for each skater", every, "jam", per="man")
-    ask("goals for, all shifts", every, "gf")
-    ask("goals against, all shifts", every, "gf", who=1)
-    ask("goals for, D01 and D02", exam, "gf")
-    ask("goals against, D01 and D02", exam, "gf", who=1)
-    ask("shots for, all shifts", every, "shots")
-    ask("shots against, all shifts", every, "shots", who=1)
-    ask("passes for, all shifts", every, "transfers")
-    ask("passes against, all shifts", every, "transfers", who=1)
-    ask("puck for, all shifts, s a minute", every, "controlTicks", per="team")
-    ask("puck against, all shifts, s a minute", every, "controlTicks", who=1, per="team")
+    for label, which, what, more in ASKED:
+        ask(label, SHIFTS[which], what, **more)
     out |= approaches_ahead(rows, yard, rng, n)
     if says:
         says(f"\n{len(rows)} shifts of the brain in the rink\n\n| | Rink alone | Forecast for the game | 8 of 10 |\n|---|--:|--:|--:|")
         for k, v in out.items():
             says(f"| {k} | {v['rink']} | {v['mean']} | {v['low']} to {v['high']} |")
-    return dict(lines=out, shifts=len(rows), pairs=len(yard.x), ratio={k: {w: round(float(yard.ratio(k, w)), 3) for w in ("house", "ours", "first", "all", "one", "many")} for k in SAME})
+    return dict(lines=out, shifts=len(rows), pairs=len(yard.x), ratio={k: {w: round(float(yard.ratio(k, w)), 3) for w in ("house", "ours", *yard.brains, "brains", "all", "one", "many")} for k in SAME})
+
+
+def small_tape(ticks):
+    """What a pack keeps of the 100 steps a second (tonight.py): the puck, and the last 12 of each skater's 60 numbers."""
+    return dict(puck100=ticks[:, :19], touch100=ticks[:, 19:619].reshape(-1, 10, 60)[:, :, 48:])
+
+
+def raw_ticks(z):
+    """The 100 steps a second of a tape. Those of a small tape again in their places: the skaters only as the decisions saw them, zeros between.
+    That is enough for the hits. It is not enough for custody at 100 steps a second, which nobody here asks for."""
+    if "ticks" in z:
+        return z["ticks"]
+    n, men = len(z["puck100"]), np.zeros((len(z["puck100"]), 10, 60), "f4")
+    men[:, :, 48:] = z["touch100"]
+    men[np.cumsum([timing(t) for t in range(len(z["b"]) - 1)]) - 1, :, :48] = z["b"][1:]
+    return np.concatenate([z["puck100"], men.reshape(n, 600), np.zeros((n, 4), "f4")], 1)
+
+
+def book(exam):
+    """The exam of a brain in the game, shift by shift, for the yardstick: the numbers of its marks, and its approaches to loose pucks counted like CODEX (research/loose_puck).
+    exam: the folder with the marks and the tapes. Each row of `ways` has the numbers of WAYS, first ours, then theirs."""
+    from research.loose_puck import arrivals, contacts
+    out = []
+    for p in sorted(Path(exam).glob("*-D*-*.json")):
+        mark = json.loads(p.read_bytes())
+        with np.load(p.parent / mark["folder"] / "tape.npz", allow_pickle=False) as z:
+            f, b, ticks = z["f"], z["b"], raw_ticks(z)
+        roles = np.asarray(mark["roles"])
+        on, (body, flags, hand) = (roles > 0)[:, None], slow.compact(b)
+        rows = list(arrivals.approaches(arrivals.Play("", mark["start"], f[1:, 4:10], body[1:] * on, flags[1:] * on, hand[0], roles, mark["side"], int(mark["goal"]))))
+        if rows:
+            contacts.add(rows, dict(ticks=ticks, f=f, b=b))
+        ways = [stick([q for q in rows if (q["slot"] // 5 == mark["side"]) == us]) for us in (True, False)]
+        out.append({k: mark[k] for k in ("lineup", "start", "side", "frames", "mine", "theirs")} | dict(ways=[[c[k] for k in WAYS] for c in ways]))
+    return out
+
+
+def compare(name, says=print):
+    """The frozen forecast of a run beside its exam in the game: every number, its range, and whether it lay in it."""
+    lines, rows = (json.loads((HERE / f).read_text(encoding="utf-8")) for f in (f"forecast-{name}.json", f"{name}-game.json"))
+    lines, game = lines["lines"], {}
+    for label, which, what, more in ASKED:
+        some = [r for r in rows if SHIFTS[which](r["lineup"], r["start"], r["side"])]
+        men = lambda r: min(4, int(r["lineup"].split("v")[r["side"]])) if more["per"] == "man" else 1
+        clock = sum(r["frames"] / 1800 * men(r) for r in some) if "per" in more else 1
+        game[label] = sum(r[("mine", "theirs")[more.get("who", 0)]][what] for r in some) / (100 if what == "controlTicks" else 1) / max(clock, 1e-9)
+    ways = np.sum([r["ways"][0] for r in rows if r["start"] <= "D02"], 0)
+    game |= {OPEN: ways[0]} | {label: ways[a] / max(1, ways[b]) for label, (a, b) in PARTS.items()}
+    both = [k for k in lines if k in game]
+    fits = {k: bool(lines[k]["low"] <= round(float(game[k]), 2) <= lines[k]["high"]) for k in both}
+    says(f"{len(rows)} shifts in the game. {sum(fits.values())} of {len(both)} numbers in their range of 8 in 10\n\n| | Rink alone | Forecast | 8 of 10 | Game | |\n|---|--:|--:|--:|--:|---|")
+    for k in both:
+        says(f"| {k} | {lines[k]['rink']} | {lines[k]['mean']} | {lines[k]['low']} to {lines[k]['high']} | {round(float(game[k]), 2)} | {'' if fits[k] else '**missed**'} |")
+    return {k: round(float(game[k]), 3) for k in both}, fits
 
 
 def main():
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ask.add_argument("what", choices=("stick", "sticktable", "trial", "exam", "stock", "table"))
+    ask.add_argument("what", choices=("stick", "shifts", "sticktable", "trial", "exam", "stock", "table", "book", "compare"))
+    ask.add_argument("--print", action="store_true", dest="show", help="stick and shifts: only the table of what is there")
     ask.add_argument("--brain", type=Path)
     ask.add_argument("--out", type=Path, default=Path("local/foretell"))
     ask.add_argument("--seeds", type=int, nargs="+", default=[1])
@@ -501,30 +577,41 @@ def main():
     ask.add_argument("--way", default="calm", help="How the brain plays, a name in exam.WAYS. Run 1 played odd, everything after it plays calm")
     ask.add_argument("--only", nargs="*", help="Only these line-ups")
     ask.add_argument("--rows", type=Path, help="trial: a file with one opening:seconds:colour:style:seed in every line")
-    ask.add_argument("--player", type=json.loads, help="stick and trial: more options of player.Player as JSON, for example '{\"numb\": true}'")
+    ask.add_argument("--player", type=json.loads, help="More options of player.Player as JSON, for example '{\"numb\": true}'")
     ask.add_argument("--starts", nargs="*", help="Only these starts, like D01 D02")
     ask.add_argument("--seconds", type=int, help="Length of a shift: 30, and 5 for stick")
     ask.add_argument("--stock", type=Path, help="Folder with the stock shifts, for the table")
-    ask.add_argument("--first", type=Path, nargs="*", default=[], help="Folders with run 1's exam in the rink, for the table")
+    ask.add_argument("--known", nargs="+", action="append", default=[], help="table: a brain that has played its exam in the game, and the folders with that exam in the rink, "
+                     "like --known run1 local/run1. Several times, the last run last")
+    ask.add_argument("--name", help="book and compare: the run, like run2")
+    ask.add_argument("--tapes", type=Path, help="book: the folder with the marks and tapes of the exam")
     a = ask.parse_args()
+    if a.what == "sticktable":
+        a.what, a.show = "stick", True
+    if a.what == "book":
+        rows = book(a.tapes)
+        (HERE / f"{a.name}-game.json").write_text("[" + ",\n ".join(json.dumps(r) for r in rows) + "]\n", encoding="utf-8")
+        return print(len(rows), "shifts, D01 and D02, ours and theirs:", np.sum([r["ways"] for r in rows if r["start"] <= "D02"], 0).tolist(), WAYS)
+    if a.what == "compare":
+        return compare(a.name) and None
     if a.what == "table":
-        said = forecast(a.out, a.stock, a.first)
+        said = forecast(a.out, a.stock, a.known)
         sums = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (a.brain, Path(slow.__file__), Path(__file__)) if p}
         played = hashlib.sha256(b"".join(p.read_bytes() for p in sorted(a.out.glob("exam-*.json")))).hexdigest()
         (a.out / "forecast.json").write_text(json.dumps(said | dict(sha256=sums | {"the shifts in the rink": played}), indent=1) + "\n", encoding="utf-8")
         return
-    seconds = a.seconds or (5 if a.what == "stick" else SECONDS)
-    if a.what == "stick" and not a.part:
-        calls = [[sys.executable, "-m", "research.brain.foretell", *sys.argv[1:], "--part", f"{k + 1}/{a.jobs}"] for k in range(a.jobs)]
-        if any([p.wait() for p in [subprocess.Popen(c) for c in calls]]):
-            raise SystemExit("A part broke off. The same call goes on where it stopped")
-    if a.what == "sticktable" or a.what == "stick" and not a.part:
-        (a.out / "stick.json").write_text(json.dumps(stick_table(a.out), indent=1) + "\n", encoding="utf-8")
+    seconds, kind = a.seconds or (5 if a.what == "stick" else SECONDS), dict(stick="way", shifts="whole").get(a.what)
+    if kind and not a.part:
+        if not a.show:
+            calls = [[sys.executable, "-m", "research.brain.foretell", *sys.argv[1:], "--part", f"{k + 1}/{a.jobs}"] for k in range(a.jobs)]
+            if any([p.wait() for p in [subprocess.Popen(c) for c in calls]]):
+                raise SystemExit("A part broke off. The same call goes on where it stopped")
+        (a.out / f"{a.what}.json").write_text(json.dumps(stick_table(a.out, kind), indent=1) + "\n", encoding="utf-8")
         return
     house = str(a.brain) == "house"
     if a.what == "trial":
         return run(trial_shifts(a.brain, a.rows.read_text(encoding="utf-8").split(), a.seeds, a.seconds or 16, a.player), a.out, a.laws, a.batch, a.seconds or 16)
-    jobs = way_shifts(None if house else a.brain, a.seeds, seconds, a.way, a.player) if a.what == "stick" else exam_shifts(a.brain, a.seeds, seconds, a.way) if a.what == "exam" else stock_shifts(a.seeds, seconds)
+    jobs = way_shifts(None if house else a.brain, a.seeds, seconds, a.way, a.player, kind) if kind else exam_shifts(a.brain, a.seeds, seconds, a.way, a.player) if a.what == "exam" else stock_shifts(a.seeds, seconds)
     if a.only:
         jobs = [j for j in jobs if j[1] in a.only]
     if a.starts:

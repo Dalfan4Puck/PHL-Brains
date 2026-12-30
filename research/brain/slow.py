@@ -300,7 +300,7 @@ class Man(bodies.Body):
         else:
             b = b * (1 - K["stop"] * .01) if stop else b - bodies.clamp(b, -K["grip"] * .01, K["grip"] * .01)
             if drive * ahead < 0:
-                gain = SKATE["turning"][ahead < -2.6] if drive > 0 and strafe and ahead < -.5 else K["brake"]
+                gain = SKATE["turning"][int(ahead < -2.6)] if drive > 0 and strafe and ahead < -.5 else K["brake"]
             elif abs(ahead) >= K["top"]:
                 gain = K["sprint_over"] if sprint and drive > 0 else 0
             elif sprint and drive > 0:
