@@ -168,6 +168,8 @@ def loss(brain, x, g=None, numb=0., rest=0.):
     stick = .3 + 1.7 * torch.exp(-x.obs[m][:, 29] / 1.5)
     if x.sure is not None:
         stick = stick * x.sure[m]
+    if getattr(x, "heavy", None) is not None:       # the words of a whole swing, see swing.py
+        stick, feet = stick * x.heavy[m], feet * x.heavy[m]
     mean = lambda a, w: (a * w).sum() / w.sum().clamp(min=1)
     parts = dict(feet=mean(-tables[0].gather(1, tok[:, :1])[:, 0], feet), yaw=mean(near(tables[1], true[:, 7], -92.5), stick),
                  pitch=mean(near(tables[2], true[:, 6], -25), stick), roll=mean(-tables[3].gather(1, tok[:, 3:])[:, 0], stick))
