@@ -850,6 +850,37 @@ def life(a):
             f"{len(comments):,} comments, {ago(comments[-50:])} | {shutil.disk_usage(a.folder).free / 1e9:.0f} GB free")
 
 
+def wires(a, found, names):
+    """The dangerous things first, and small: three steps of learning, then an untrained brain in two games side by side. A loose wire shows
+    in the first minutes, not after an hour. False when nobody can learn here."""
+    for _ in range(2):                          # a card that is busy for a moment gets a second chance
+        wrong = tonight.run(a, "try-learn", ["research.brain.learn", "--smoke", "--out", f"{a.shown}/try-learn", "--memory-gb", a.memory_gb, *(["--device", a.device] if a.device else [])], 8)
+        if not wrong:
+            break
+    else:
+        print(f"SUMMARY NOTHING WAS STARTED. Three steps of learning do not work on {found.get('card', 'the processor')}, tried twice. "
+              + tonight.clean(" | ".join(tonight.tail(a.folder / "logs" / "try-learn.txt", 8)), names)[-900:])
+        return False
+    games = lambda i: tonight.run(a, f"try-{i}", ["research.brain.tonight", "--part", "hook", "--folder", f"{a.shown}/try-{i}", *(["--no-game"] if a.pond else [])], 8)
+    bad, n = {}, min(2, a.of)
+    tests = [Thread(target=lambda i=i: bad.update({i: games(i)}), daemon=True) for i in range(n)]
+    for t in tests:
+        t.start()
+    while any(t.is_alive() for t in tests):
+        time.sleep(.2)
+    text = tonight.clean(" | ".join(bad.get(i) or "" for i in range(n)), names)[:500]
+    if not any(bad.get(i, "nothing came back") for i in range(n)):
+        say(f"Three steps of learning work, and an untrained brain has played in {n} games side by side" + (". Without the game" if a.pond else ""))
+    elif n > 1 and not games(n):
+        a.of = 1
+        say(f"SUMMARY ONLY ONE GAME AT A TIME WORKS HERE, so one plays: {text}")
+    else:
+        say(f"SUMMARY THE BRAIN COULD NOT PLAY IN THE GAME: {text}. The learning goes on, and the games are tried again")
+        if a.smoke:
+            return False
+    return True
+
+
 def together(a):
     """Starts everything, starts again what fell over, writes the tables, and ends with the clock."""
     try:
@@ -895,9 +926,13 @@ def together(a):
     many, room = found.get("processors") or 4, memory()
     a.of = a.of or max(1, min(4, many // 4, int((room - 6) // 2.5)))                # a game with its brains needs a good two processors and 2 GB
     commenting = a.comments if a.comments >= 0 else max(1, min(8, many - 4, int((room - 5 - 2.5 * a.of) // .7)))
+    if "card" in found and not a.device:        # on the card or not at all. A quiet move to the processor would look like a result
+        a.device = "cuda"
+    if not any((a.folder / "shifts").glob("[0-9]*.json")) and not wires(a, found, names):
+        return 1
     test = 0 if a.no_exam else min(45., .2 * a.limit_minutes)
     brain, alone_ = a.folder / "newest.npz", a.folder / "night-1-brain.npz"
-    left = a.limit_minutes - spent - test - (0 if a.smoke else 5)
+    left = a.limit_minutes - spent - (time.monotonic() - begin) / 60 - test - (0 if a.smoke else 5)
     if alone_.exists() and left < 5:            # the exam had begun already. The same line with more minutes goes on playing and learning
         left = 0
     end = time.time() + 60 * left
