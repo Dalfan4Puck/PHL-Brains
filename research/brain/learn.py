@@ -138,25 +138,28 @@ def near(p, angle, low):
     return -(torch.softmax(-k * k / 1.3, -1) * p).sum(-1)
 
 
-def loss(brain, x, g=None, numb=0.):
+def loss(brain, x, g=None, numb=0., rest=0.):
     """One lesson. Returns the loss and its parts. Half of the skaters are not told their last order.
     numb: in this part of the windows nobody of the line feels his stick on the way to the puck, see net.feeling and net.numbed.
-    They are not told any last order either, as in play."""
+    They are not told any last order either, as in play.
+    rest: in this part of those windows the hidden blade seems to be at rest in front of him, not where it ought to be. A pose that is nearly always
+    right could be copied again, and at rest there is nothing to copy: he has to find the pose from the puck. In play it is always where it ought to be."""
     steps, B = x.obs.shape[:2]
     dev = x.obs.device
     r = lambda *s: torch.rand(*s, device=dev, generator=g)
     hide = (r(1, B, 4) < .5).expand(steps, B, 4)
-    dull = None
+    dull = still = None
     if numb:
         line = (r(1, B, 1) < numb).expand(steps, B, 4)
         dull, hide = line & ~net.feeling(x.obs[..., 40] > 0)[0], hide | line
+        still = r(B) < rest if rest else None
     who = torch.where(r(B, 4) < .15, 0, x.who)
     style = who.expand(steps, B, 4)
     if getattr(x, "luck", None) is not None:
         style = style + net.LUCK * (x.luck * (r(B) < .5))[..., None]
     last = x.last.clone()
     last[0] *= (r(B, 4, 1) > .1)
-    z, _ = brain(x.obs, x.roles, brain.start(B, dev), last, None, style, hide, dull)
+    z, _ = brain(x.obs, x.roles, brain.start(B, dev), last, None, style, hide, dull, still)
     m = x.mask
     tables = brain.scores(z[m], x.tokens[m])
     tok, true, shut = x.tokens[m], x.controls[m], hide[m]
@@ -384,10 +387,10 @@ def full(e):
 class School:
     """The training. Everything that has to survive a stop is in self.now and in OUT/state.pt."""
 
-    def __init__(self, folder, out, minutes, memory, device=None, windows=0, length=T, rate=6e-4, seed=0, size=None, say=print, numb=0.):
-        """size: small, middle or big, or a dict of settings for Brain. Without it: small on a processor, middle on a card. numb: see loss."""
+    def __init__(self, folder, out, minutes, memory, device=None, windows=0, length=T, rate=6e-4, seed=0, size=None, say=print, numb=0., rest=0.):
+        """size: small, middle or big, or a dict of settings for Brain. Without it: small on a processor, middle on a card. numb, rest: see loss."""
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        self.out, self.total, self.memory, self.length, self.rate, self.say, self.numb = Path(out), minutes * 60, memory, length, rate, say, numb
+        self.out, self.total, self.memory, self.length, self.rate, self.say, self.numb, self.rest = Path(out), minutes * 60, memory, length, rate, say, numb, rest
         self.out.mkdir(parents=True, exist_ok=True)
         self.cuda, self.state = self.device.startswith("cuda"), self.out / "state.pt"
         self.full, self.heard, self.lots = 0, {}, 0                            # full cards in a row, and what the lessons cost since the last line
@@ -447,7 +450,7 @@ class School:
         long = n >= 8 and self.now["step"] % 4 == 3
         x = unpack(self.book.batch(n // 4, 4 * self.length) if long else self.book.batch(n, self.length))
         with self.amp():
-            value, parts = loss(self.brain, x, numb=self.numb)
+            value, parts = loss(self.brain, x, numb=self.numb, rest=self.rest)
         self.scaler.scale(value).backward()
         return parts, int(x.mask.sum())
 
@@ -665,6 +668,7 @@ def main(argv=None):
     p.add_argument("--rate", type=float, default=6e-4)
     p.add_argument("--numb", type=float, default=0., help="the part of the windows in which a line does not feel its sticks on the way to the puck, 0 to 1. "
                    "Then it learns where a stick has to be, not to repeat where it is. Play it with Player(path, hide=True, numb=True)")
+    p.add_argument("--rest", type=float, default=0., help="the part of those windows in which the hidden blades seem to be at rest and not where they ought to be, 0 to 1")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--device", help="cuda or cpu. Without it: the card if there is one")
     p.add_argument("--smoke", action="store_true", help="three steps on made up lessons, then the file of a brain that knows nothing")
@@ -674,7 +678,7 @@ def main(argv=None):
         for old in ("state.pt", "brain.npz", "learn.json"):
             (a.out / old).unlink(missing_ok=True)
         card = (a.device or "cuda" if torch.cuda.is_available() else "cpu").startswith("cuda")
-        school = School("toy", a.out, 60, a.memory_gb, a.device, windows=0 if card else 4, length=T if card else 16, seed=a.seed, size=a.size or "middle", numb=.5)
+        school = School("toy", a.out, 60, a.memory_gb, a.device, windows=0 if card else 4, length=T if card else 16, seed=a.seed, size=a.size or "middle", numb=.5, rest=.5)
         school.run(stop=3)
         ok = playable(a.out)
         speeds(school)
@@ -682,7 +686,7 @@ def main(argv=None):
         return 0 if ok else 1
     school = None
     try:
-        school = School(a.lessons, a.out, a.minutes, a.memory_gb, a.device, a.windows, rate=a.rate, seed=a.seed, size=a.size, numb=a.numb)
+        school = School(a.lessons, a.out, a.minutes, a.memory_gb, a.device, a.windows, rate=a.rate, seed=a.seed, size=a.size, numb=a.numb, rest=a.rest)
         school.run(pause=a.pause)
         if school.now["done"]:
             school.report()

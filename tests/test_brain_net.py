@@ -209,6 +209,36 @@ class NetTests(unittest.TestCase):
                     self.assertLess(float((c - d).abs().max()), 1e-3)
 
     @(torch.no_grad() if torch else lambda f: f)
+    def test_a_lesson_with_the_stick_at_rest(self):
+        """rest: in this part of the windows without the feeling the blade seems to be at rest. What he feels stays, and so does play."""
+        brain, x, real, heard = net.Brain(**SMALL).eval(), self.scenes(n=24, length=9), net.numbed, []
+        x.obs[2, ::3, 0, 40] = 1.                                           # some have the puck, and feel their stick from then on
+
+        def listen(obs, own=None, rest=None):
+            heard.append((obs, own, rest, real(obs, own, rest)))
+            return heard[-1][-1]
+
+        same = learn.loss(brain, x, torch.Generator().manual_seed(1), numb=1.)[0]
+        with mock.patch.object(net, "numbed", listen):
+            for rest in 0., 1., .5:
+                value = learn.loss(brain, x, torch.Generator().manual_seed(1), numb=1., rest=rest)[0]
+                self.assertEqual(float(value) == float(same), rest == 0)
+            brain.act(x.obs[0], x.roles, brain.start(len(x.roles)), heat=0, hide=True, numb=True)
+        quiet, seat = torch.tensor(net.REST), (x.roles > 0).expand(9, -1, 4)
+        for (obs, own, rest, out), part in zip(heard, (0., 1., .5, 0.)):
+            aim = real(obs, own)
+            self.assertTrue(own.any())
+            self.assertTrue(torch.equal(out[~own][:, net.MINE], obs[~own][:, net.MINE]))           # what he feels is true
+            still = torch.zeros_like(own) if rest is None else rest
+            self.assertTrue(torch.equal(out[own & still][:, 24:27], quiet.expand(int((own & still).sum()), 3)))
+            self.assertTrue(torch.equal(out[~still], aim[~still]))
+            self.assertGreater(float((aim[own][:, 24:27] - quiet).abs().max()), .1)                 # the two are not the same
+            self.assertEqual((bool(still.all()), bool(still.any())), {0.: (False, False), 1.: (True, True), .5: (False, True)}[part])
+            if part == .5:                                                  # one die for a window
+                window = torch.arange(len(x.roles))[None, :, None].expand(9, -1, 4)[seat]
+                self.assertTrue(all(len(still[window == k].unique()) == 1 for k in window.unique()))
+        self.assertFalse(heard[0][1].all())
+
     def test_what_he_still_knows_without_feeling_his_stick(self):
         x = self.scenes(n=30)
         obs = x.obs[(x.roles > 0).expand(len(x.obs), -1, 4)]

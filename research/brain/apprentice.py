@@ -15,12 +15,14 @@ other side is the house player, in the third our brain has both sides. One learn
 openings, each played twice, and a round is played with one brain: the newest one when it begins. One opening in four is a man with
 a free road to the net (10 s, research/weak_spots/roads.py). A man alone on the ice, and every second 1 against 1, begins at a loose puck.
 
-IN HALF OF THE SHIFTS THE TEACHER HELPS (helper.py): he finishes the passes and shots that he begins in our seats, and shows the way to
-the net when it is free. These shifts are lessons only. Every number about how our brain plays comes from the other half, and from the exam.
+IN ABOUT THREE OF TEN SHIFTS THE TEACHER HELPS (helper.py): he finishes the passes and shots that he begins in our seats, and shows the way to
+the net when it is free. It is one of the two shifts of an opening, but not in the control, and nobody helps a man who is alone. These shifts are
+lessons only. Every number about how our brain plays comes from the others, and from the exam.
 
 ON THE WAY TO THE PUCK HE DOES NOT FEEL HIS OWN STICK (--numb, CLAUDE-BRAIN), in nine of ten lessons and in play. The first brain gave back 96%
 of the pose in which it saw its stick. It repeated and did not decide. One opening in eight is played with the feeling, to compare. A brain that
 meets this for the first time learns five minutes before it plays. A night keeps to the way that it began with (start.json).
+In play he believes that his blade is where it ought to be. --rest .5 shows it at rest in half of those lessons (learn.loss).
 
 FOUR KINDS OF LESSONS (SHARES): what people did in their games (corpus.py). What the teacher says about our own shifts. What our
 brain did itself in them, with a mark for how it ended, because a teacher who never scored with four against one cannot show it.
@@ -647,7 +649,7 @@ def teacher(a):
             if x is None:
                 x = learn.unpack(self.book.batch(*size))
             with self.amp():
-                value, parts = learn.loss(self.brain, x, numb=self.numb)
+                value, parts = learn.loss(self.brain, x, numb=self.numb, rest=self.rest)
             self.scaler.scale(value).backward()
             return parts, int(x.mask.sum())
 
@@ -758,7 +760,7 @@ def teacher(a):
     size = whole(out / "brain.npz", settings) or whole(a.folder / "newest.npz", settings)
     weights = None if (out / "state.pt").exists() or not size else next(q for q in (whole(out / "brain.npz", net.load), whole(a.folder / "newest.npz", net.load)) if q).state_dict()
     s = School(a.lessons_shown, out, 1e9, a.memory_gb, a.device or None, windows=a.windows, length=a.length, rate=a.rate, seed=a.seed, size=size or a.size or None,
-               say=lambda text, flush=True: say(text), numb=a.numb)
+               say=lambda text, flush=True: say(text), numb=a.numb, rest=a.rest)
     if weights:                                 # a brain without its state: the learning begins anew from there
         say("There is a brain and no state to go on from, so I begin with its weights")
         for q in (s.brain, s.slow):
@@ -780,16 +782,18 @@ def teacher(a):
     s.now = dict(lessons={}, fresh=[], shelf={}, began=s.now["spent"], goal=a.rate) | s.now
     s.goal, base = s.now["goal"], s.now["spent"]
     new = not (came or weights or s.now.get("named")) and base < 60 * a.first
-    if a.numb:                                  # since when he has to do without the feeling of his stick
-        s.now.setdefault("blind", base)
-    begins = max(60 * a.first * new, s.now["blind"] + 60 * a.warm if a.numb else 0)      # from here on he may play, counted like spent
-    ready = base >= begins
     counted = {k: {f"{a.tonight.name}-{n}" if n.startswith("answers/") else n: d for n, d in v.items()} for k, v in s.now["shelf"].items()}   # the older names
     s.shelf = Shelf(dict(advice=[*(q / n for q in earlier(a) for n in ("answers", "advice")), a.folder / "advice"], comments=[*(q / "comments" for q in earlier(a)), a.folder / "comments"]),
                     s.device, counted, a.seed + s.now["step"], a.pond or a.smoke, home=a.folder)
-    say(f"The brain has learned {s.now['step']} steps. " + ("It can play" if ready else f"It learns {(begins - base) / 60:.0f} min before it plays")
-        + (f". In {a.numb:.0%} of its lessons it does not feel its own stick on the way to the puck, and it plays that way too" if a.numb else ""))
     s.news()
+    here = base + time.time() - begin           # reading all these files was no learning
+    if a.numb:                                  # since when he has to do without the feeling of his stick
+        s.now.setdefault("blind", here)
+    begins = max(60 * a.first * new, s.now["blind"] + 60 * a.warm if a.numb else 0)      # from here on he may play, counted like spent
+    ready = here >= begins
+    say(f"The brain has learned {s.now['step']} steps. " + ("It can play" if ready else f"It learns {(begins - here) / 60:.0f} min before it plays")
+        + (f". In {a.numb:.0%} of its lessons it does not feel its own stick on the way to the puck, and it plays that way too" if a.numb else "")
+        + (f". In {a.rest:.0%} of these lessons the hidden blade seems to be at rest" if a.numb and a.rest else ""))
     if not new:
         small()
     elif holds:
@@ -894,6 +898,8 @@ def table(part, name):
                 most.update(r["held"][q])
         n = sum(r["same"][q][1] for r in part for q in places)
         return f"{sum(r['same'][q][0] for r in part for q in places) / n:.1%} ({'one key held for ever ' * (len(places) == 2)}{max(most.values()) / n:.1%})" if n else "no moments"
+    # our man has the puck from the first moment there, so these shifts count in their own line and with the help, and nowhere else (CLAUDE-REFEREE)
+    roads, part = ([r for r in part if (r.get("kind") == "road") == yes] for yes in (True, False))
     for way in WAYS:
         here = [r for r in part if r["way"] == way and not r.get("old") and not r.get("helped")]
         if not here:
@@ -922,19 +928,22 @@ def table(part, name):
         if any("loose" in r for r in plain):
             came = lambda i: "{} times, had it within half a second {} times, blade above 15 cm all the while {} times".format(*(sum(r["loose"][i][q] for r in plain if "loose" in r) for q in range(3)))
             out.append(f"{name} without help he came to a loose puck {came(0)}. The house player {came(1)}")
-        free = [[r["road"] for r in part if r.get("road") is not None and bool(r.get("helped")) == h] for h in (False, True)]
-        if any(free):
-            out[-1] += f". Shifts that begin with a free road to the net: he went there by himself in {sum(free[0])} of {len(free[0])}, with the teacher in {sum(free[1])} of {len(free[1])}"
-        play = [r["questions"] for r in plain if "questions" in r and r.get("road") is None]
+        play = [r["questions"] for r in plain if "questions" in r]
         if play:                                # run 1: 7 of 24, the house player 27 of 41
             go = lambda who: " of ".join(str(sum(q[who].get("go", [0, 0])[i] for q in play)) for i in (0, 1))
-            out[-1] += f". With the puck and a free road in all other shifts he went in {go(0)} cases, the house player in {go(1)}"
+            out[-1] += f". With the puck and a free road to the net he went there in {go(0)} cases, the house player in {go(1)}"
+    if roads:
+        free = [[r["road"] for r in roads if r.get("road") is not None and bool(r.get("helped")) == h] for h in (False, True)]
+        own = [r["teams"][k] for r in roads if not r.get("helped") for k in (0, 1) if r["ours"] == PLACES[k]]
+        out.append(f"{name} from a free road to the net, {len(roads)} shifts of {ROAD} s: he went there by himself in {sum(free[0])} of {len(free[0])}, with the teacher in {sum(free[1])} of {len(free[1])}. "
+                   f"By himself {sum(t['shots'] for t in own)} shots, {sum(t['transfers'] for t in own)} passes, {sum(t['gf'] for t in own)} goals there")
+    lent += [r for r in roads if r.get("helped")]
     if lent:
         begun, whole = (sum(r["swings"][i] for r in lent) for i in (0, 1))
         far, close = (sum(r["swings"][i] for r in plain if "swings" in r) for i in (0, 1))
         out.append(f"{name} with help, {len(lent)} shifts: the teacher began {begun} shots and passes in our seats, {whole} are whole lessons (without help {close} of {far}). "
-                   + (f"That is {whole / begun:.0%}: " + ("enough, 80% was wanted. " if whole >= .8 * begun else "80% was wanted. " if whole >= .5 * begun
-                      else "UNDER 50%. Please stop, and go on with the same line and --no-help. ") if begun else "") +
+                   + (f"That is {whole / begun:.0%}: " + ("enough, 80% was wanted. " if whole >= .8 * begun else "too few to say anything. " if begun < 10 else "80% was wanted. " if whole >= .5 * begun
+                      else "UNDER 50%. Please press Ctrl+C (no file stop, that begins the exam) and type the same line with --no-help. ") if begun else "") +
                    f"He gave {sum(r['given'][0] for r in lent)} orders for them and {sum(r['given'][1] for r in lent)} on a free road to the net")
     new, old = plain, [r for r in part if r.get("old")]
     if new and old:
@@ -1150,18 +1159,20 @@ def wires(a, found, names):
 
 
 def beginning(a):
-    """How this night began, in start.json: its --numb, and the rounds of openings that the nights before have played. This one goes on behind them.
+    """How this night began, in start.json: its --numb and --rest, and the rounds of openings that the nights before have played. This one goes on behind them.
     A folder from before this file began with the feeling of the stick. It keeps that, so that all its shifts can be compared."""
     path = a.folder / "start.json"
     if not path.exists() and any((a.folder / "shifts").glob("[0-9]*.json")):
-        write(path, dict(numb=0., skip=0))
+        write(path, dict(numb=0., rest=0., skip=0))
     elif not path.exists():
         seen = max((read(p).get("round", 0) for p in (a.tonight / "shifts").glob("[0-9]*.json")), default=0)
-        write(path, dict(numb=a.numb, skip=seen + read(a.tonight / "start.json").get("skip", 0), before=a.tonight.name))
+        write(path, dict(numb=a.numb, rest=a.rest, skip=seen + read(a.tonight / "start.json").get("skip", 0), before=a.tonight.name))
     began = read(path)
-    if began["numb"] != a.numb:
-        say(f"This night began with --numb {began['numb']:g} and keeps to it. Take another --folder for --numb {a.numb:g}")
-    a.numb, a.skip = began["numb"], began["skip"]
+    for k in ("numb", "rest"):
+        if began.get(k, 0.) != getattr(a, k):
+            say(f"This night began with --{k} {began.get(k, 0.):g} and keeps to it. Take another --folder for --{k} {getattr(a, k):g}")
+            setattr(a, k, began.get(k, 0.))
+    a.skip = began["skip"]
 
 
 class Voice:
@@ -1278,7 +1289,7 @@ def together(a):
     end = time.time() + 60 * left
     common = ["--folder", a.shown, "--tonight", a.tonight, "--lessons", a.lessons_shown, "--memory-gb", a.memory_gb, "--windows", a.windows, "--length", a.length, "--rate", a.rate,
               "--seed", a.seed, "--shifts", a.shifts, "--seconds", a.seconds, "--every", a.every, "--first", a.first, "--until", f"{end:.0f}",
-              "--numb", a.numb, "--warm", a.warm, "--skip", a.skip,
+              "--numb", a.numb, "--rest", a.rest, "--warm", a.warm, "--skip", a.skip,
               *(f"--{k}" for k in ("pond", "smoke") if getattr(a, k)), *([] if a.deeds else ["--no-deeds"]), *([] if a.help else ["--no-help"]), *(["--device", a.device] if a.device else []), *(["--size", a.size] if a.size else [])]
     me = lambda part, *more: ["research.brain.apprentice", "--part", part, *more, *([] if "--games" in more else ["--games", a.of]), *common]
 
@@ -1477,6 +1488,7 @@ def main(argv=None):
     p.add_argument("--no-exam", action="store_true")
     p.add_argument("--no-help", dest="help", action="store_false", help="the teacher never takes a seat of our brain (helper.py)")
     p.add_argument("--numb", type=float, default=.9, help="the part of the lessons in which he does not feel his own stick on the way to the puck. He then plays that way too. 0: as in run 2")
+    p.add_argument("--rest", type=float, default=.5, help="the part of those lessons in which his hidden blade seems to be at rest. 0: always where it ought to be, as in play")
     p.add_argument("--warm", type=float, default=5, help="minutes of learning before a brain plays that has to do without that feeling for the first time")
     p.add_argument("--no-deeds", dest="deeds", action="store_false", help="learn only from others, not from our brain's own deeds, and play only as the teacher would")
     p.add_argument("--comments", type=int, default=-1, help="processes that comment on people's games. Without it all processors but four, eight at most")

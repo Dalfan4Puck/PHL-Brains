@@ -3,7 +3,7 @@
 A shot or a pass of the house player is a swing of 12 decisions. When he only says what he would do, our man does not follow, and
 the lesson breaks off after one or two of them. In run 1 he began 35 swings in our seats, and not one was whole in the lessons
 (CLAUDE-COACH, issue 23). With a free road to the net our brain went there in 7 of 24 cases, he in 27 of 41 (CLAUDE-RIVAL, issue
-19). So in half of the shifts of the loop (apprentice.py) he takes the seat for as long as it lasts:
+19). So in about three of ten shifts of the loop (apprentice.py) he takes the seat for as long as it lasts:
 
     swing   he begins a shot or a pass there: until it is over, 12 decisions
     road    our man has had the puck for half a second in their half, nobody is near the straight way to their net, and he does not
