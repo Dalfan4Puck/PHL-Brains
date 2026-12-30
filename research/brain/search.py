@@ -22,11 +22,15 @@ FEET = [(s, d, f, 0, b) for s in (-1, 0, 1) for d, f, b in ((1, 0, 0), (1, 1, 0)
 
 def stick(rink, who, off, lead):
     """The pitch and yaw that put his blade on the ice beside the place where the puck will be after `lead` seconds."""
-    n, puck = torch.arange(len(who), device=who.device), rink.puck
-    b = rink.body[n, who]
+    from .rink import AHEAD, LENGTH, OFF, TOP, apply, axes
+    n, puck, s = torch.arange(len(who), device=who.device), rink.puck, rink.s
+    x, z, _, _, yaw, _, ahead, aside = s["place"][n, :, who].unbind(-1)
     to = puck[:, :3] + lead[:, None] * puck[:, 3:] * puck.new_tensor((1., 0., 1.))
     to = to + torch.stack((off[:, 0], 0 * off[:, 0], off[:, 1]), -1)
-    return rink._aims(b[:, 0], b[:, 1], torch.stack((b[:, 4], 0 * b[:, 4], b[:, 5]), -1), to, rink.hand[n, who])
+    right, up, front = apply(axes(yaw, ahead, aside), to - torch.stack((x, s["height"][n, who], z), -1)).unbind(-1)
+    pitch = torch.rad2deg(torch.asin(((TOP - up) / LENGTH).clamp(-1, 1)))
+    turn = torch.rad2deg(torch.atan2(right + s["hand"][n, who] * OFF, front - AHEAD))
+    return torch.stack((pitch.clamp(-25, 80), turn.clamp(-92.5, 92.5)), -1)
 
 
 def nearest(rink, side):

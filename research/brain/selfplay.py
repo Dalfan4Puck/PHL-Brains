@@ -905,12 +905,13 @@ class Openings:
 
     @torch.no_grad()
     def fair(self, make, device, seed):
-        """Throw out the starts whose puck finds an empty net within 2 s although nobody does anything. Returns how many there were."""
+        """Throw out the starts whose puck finds an empty net within 2 s although nobody does anything, and those with a skater faster than
+        9 m/s (nobody in the recordings is). Returns how many there were."""
         n = len(self.all["puck"])
         rink, rows = make(n, device, seed), torch.arange(n, device=device)
         man = torch.arange(10, device=device) % 5 != 4
         rink.reset(rows, {k: v if k == "puck" else v * man.view(1, 10, *[1] * (v.dim() - 2)).to(v) for k, v in self.all.items()})
-        gift = torch.zeros(n, dtype=torch.bool, device=device)
+        gift = (self.all["body"][..., 2:4].norm(dim=-1) * (self.all["roles"] > 0)).amax(1) > 9
         for _ in range(2 * HZ):
             rink.step(torch.zeros(n, 2, 4, 8, device=device))
             gift |= rink.goal != 0
