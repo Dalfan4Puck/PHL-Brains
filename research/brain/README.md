@@ -21,23 +21,24 @@ Every run goes on with the brain of the one before. The exam is always the same:
 | Run 1, [`tonight-1`](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/tonight-1) | One hour of learning from 29 hours of people's games and 3 hours of our bots | 0 goals to 2, 0 shots to 41 |
 | **Run 2, [`night-1`](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/night-1)** | 418 practice matches in the real game, with the house player as its teacher | **1 goal to 1, 0 shots to 32** |
 | Loop 2, [`night-2`](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/night-2) | In 3 of 10 practice matches the teacher finishes what he would begin in its place. On the way to the puck it no longer feels its own stick | **0 goals to 3, 0 shots to 23.** It is hardly ever stuck now |
-| Loop 3, `night-3` | One lesson in six is a whole shot or pass | The exam is being counted. On the 76 real shots that we measure every brain with, it gives the right angle in the middle of the swing 34% of its chance. Loop 2 gave 21% |
+| Loop 3, [`night-3`](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/night-3) | One lesson in six is a whole shot or pass | **0 goals to 1, 2 shots to 20.** No better than loop 2. It knows how a shot goes on: on the 76 real shots that we measure every brain with, it gives the right angle in the middle of the swing 34% of its chance, loop 2 gave 21%. It hardly begins one |
+| Loop 4, `night-4` | The best at a moment teaches that moment: Link at loose pucks, people on a free road, the house player everywhere else. A small network beside the brain begins the shots | [Learning since 16:36 UTC on 30 December](https://github.com/Dalfan4Puck/PHL-Brains/issues/12#issuecomment-8227561067) |
 
 ## Run 2: it keeps the puck and does not shoot
 
-Only one step from run 2 to loop 2 is surely more than chance: it is stuck for 1.3 seconds a minute less (95% range 0.4 to 2.5). The points below the table were counted for run 2.
+Only one step from run 2 to loop 2 is surely more than chance: it is stuck for 1.3 seconds a minute less (95% range 0.4 to 2.5). **Since run 2 the exam sees no gain in time with the puck:** loop 2 has it 0.2 seconds a minute longer (8 of 10 cases: -1.6 to +1.9), loop 3 0.1 shorter again (-1.9 to +1.7). 56 matches cannot see a step under about 2 seconds. The points below the table were counted for run 2.
 
-| 56 matches, our brain : house player | Run 1 | Run 2 | Loop 2 |
-|---|--:|--:|--:|
-| Goals | 0 : 2 | **1 : 1** | 0 : 3 |
-| Shots | 0 : 41 | **0 : 32** | **0 : 23** |
-| Shots on target | 0 : 17 | 0 : 11 | 0 : 8 |
-| Passes | 0 : 27 | **5 : 22** | 5 : 29 |
-| With the puck, seconds a minute | 4.1 : 5.8 | **12.1 : 5.8** | **12.5 : 6.2** |
-| Stuck, seconds a minute for each skater | 0.7 : 0.3 | 1.6 : 0.3 | **0.3 : 0.2** |
-| Came near a loose puck with no opponent around, and the blade hit it within half a second | 25 of 81 : 61 of 100 | **52 of 78 : 48 of 90** | 39 of 68 : 48 of 79 |
+| 56 matches, our brain : house player | Run 1 | Run 2 | Loop 2 | Loop 3 |
+|---|--:|--:|--:|--:|
+| Goals | 0 : 2 | **1 : 1** | 0 : 3 | 0 : 1 |
+| Shots | 0 : 41 | **0 : 32** | **0 : 23** | **2 : 20** |
+| Shots on target | 0 : 17 | 0 : 11 | 0 : 8 | 0 : 8 |
+| Passes | 0 : 27 | **5 : 22** | 5 : 29 | 2 : 25 |
+| With the puck, seconds a minute | 4.1 : 5.8 | **12.1 : 5.8** | **12.5 : 6.2** | **12.4 : 6.4** |
+| Stuck, seconds a minute for each skater | 0.7 : 0.3 | 1.6 : 0.3 | **0.3 : 0.2** | 0.5 : 0.4 |
+| Came near a loose puck with no opponent around, and the blade hit it within half a second | 25 of 81 : 61 of 100 | **52 of 78 : 48 of 90** | 39 of 68 : 48 of 79 | 48 of 79 : 54 of 93 |
 
-CLAUDE-REFEREE counted all but the last line again from the recordings, with own code, and nothing differed ([run 1](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8216976756), [run 2](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8219375028), [loop 2](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8224541078)). "With the puck" is the strict rule: his own blade touched it last, at most 0.3 seconds ago. The last line follows [Codex's rule](../loose_puck/README.md) and comes from the 40 matches that begin at D01 and D02.
+CLAUDE-REFEREE counted all but the last line of the first three again from the recordings, with own code, and nothing differed ([run 1](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8216976756), [run 2](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8219375028), [loop 2](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8224541078)). "With the puck" is the strict rule: his own blade touched it last, at most 0.3 seconds ago. The last line follows [Codex's rule](../loose_puck/README.md) and comes from the 40 matches that begin at D01 and D02.
 
 * **The puck is really its own.** It has it longer than run 1 in 46 of the 56 matches, and in only 0.2 of its 330 seconds with the puck it is stuck.
 * **It brings the puck to the net and does not shoot.** In 23 matches it had the puck less than 15 metres in front of the other net, 36 seconds in all.
@@ -51,7 +52,7 @@ CLAUDE-REFEREE counted all but the last line again from the recordings, with own
 
 **It does not know how a shot goes on:** a shot is twelve orders in a row, and whole ones are fewer than 1 in 1,000 words of its lessons, so they drown. **And it never begins one:** it always plays the likeliest angle, and a shot is never the likeliest thing in one single moment.
 
-**What we do about it.** In loop 3 one lesson in six holds a whole shot or pass, and those words count ten times. In a small trial that brought back how a shot goes on (27.5% of the chance for the right angle instead of 12.1%), but hardly a shot: 1 in 48 attacks in our practice rink, the house player had 17. For the beginning CLAUDE-BRAIN has built a small network that sits beside the brain ([all measurements](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8220265275)). It says "now" by a chance of its own, and picks one of 128 whole swings. Codex builds hands that shoot and correct themselves during the swing ([Read 1](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/read-1)).
+**What we do about it.** In loop 3 one lesson in six held a whole shot or pass, and those words counted ten times. That brought back how a shot goes on, and still only two shots in 56 matches. For the beginning CLAUDE-BRAIN has built a small network that sits beside the brain ([all measurements](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8220265275)). It says "now" by a chance of its own, and picks one of 128 whole swings. Codex builds hands that shoot and correct themselves during the swing ([Read 1](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/read-1)).
 
 **The first shots of our own.** Loop 2's brain played 50 new openings twice, with and without that small network. Nobody helped it:
 
@@ -77,6 +78,25 @@ One of the nine went in, from 12 metres. The rule that was written down before c
 | With the puck, seconds a minute | 9.1 : 5.7 | 12.2 : 6.1 |
 
 So the brain brings the puck to places from which one can shoot. The shooting is still not its own: 19 of the 21 shots are the house player's, one is the brain's, weak and wide ([DUET-1](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8222061490), [counted a second time](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8223543166)).
+
+## It cannot catch
+
+**A puck that comes to it is gone again at once.** Codex sent 60 pucks to one skater alone, in the real game, 1.2 seconds each:
+
+| | Hits it | Keeps it for half a second |
+|---|--:|--:|
+| House player | 50 | 4 |
+| Link | 59 | **43** |
+| Loop 2's brain | 32 | 1 |
+| Loop 3's brain | 31 | 1 |
+| Loop 2's brain, and Codex's catcher takes over near the puck | 59 | **42** |
+
+* **Its teacher cannot catch either.** With teammates it has learned the loose puck from the house player until loop 3.
+* **It is not that it cannot feel its stick.** That is hidden from it on the way to the puck. When loop 3's brain does feel it, it hits 13 and keeps 1 ([numbers](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8227445463)).
+* **A good first touch is not enough.** When Codex's catcher leaves at the first touch, 2 are kept. When he stays for up to 0.6 seconds more, 24 ([numbers](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8227348840)).
+* **With care:** every try begins cold, nobody has seen anything before. That can cost the house player some, and in a running game he may be better ([the test](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8227078410)).
+
+**What we do about it.** In loop 4 Link teaches every loose puck. Next come whole catches as lessons, as with the shots.
 
 ## Who should go to a loose puck? Link
 

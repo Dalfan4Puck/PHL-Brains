@@ -20,20 +20,20 @@
 
 ## Where we stand
 
-**30 December, 16:20 UTC: the new brain wins the puck and keeps it, twice as long as its opponent. By itself it has never shot, with a small helper network of its own it does.** Its opponent in all ten line-ups is the house player:
+**30 December, 16:45 UTC: the new brain has the puck twice as long as its opponent and hardly ever shoots. With a small helper network of its own it does.** Its opponent in all ten line-ups is the house player:
 
-| 56 matches of up to 30 seconds, new brain : house player | Run 1, after one hour of learning | Run 2, after 418 practice matches more | **Run 3, after 318 more** |
-|---|--:|--:|--:|
-| Goals | 0 : 2 | 1 : 1 | **0 : 3** |
-| Shots | 0 : 41 | 0 : 32 | **0 : 23** |
-| Passes | 0 : 27 | 5 : 22 | **5 : 29** |
-| With the puck, seconds a minute | 4.1 : 5.8 | 12.1 : 5.8 | **12.5 : 6.2** |
-| Stuck, seconds a minute for each skater | 0.7 : 0.3 | 1.6 : 0.3 | **0.3 : 0.2** |
+| 56 matches of up to 30 seconds, new brain : house player | Run 1, after one hour of learning | Run 2, after 418 practice matches more | Run 3, after 318 more | **Run 4, after 267 more** |
+|---|--:|--:|--:|--:|
+| Goals | 0 : 2 | 1 : 1 | 0 : 3 | **0 : 1** |
+| Shots | 0 : 41 | 0 : 32 | 0 : 23 | **2 : 20** |
+| Passes | 0 : 27 | 5 : 22 | 5 : 29 | **2 : 25** |
+| With the puck, seconds a minute | 4.1 : 5.8 | 12.1 : 5.8 | 12.5 : 6.2 | **12.4 : 6.4** |
+| Stuck, seconds a minute for each skater | 0.7 : 0.3 | 1.6 : 0.3 | 0.3 : 0.2 | **0.5 : 0.4** |
 
-- **What works:** it plays every line-up, it is hardly ever stuck, and its stick finds the puck. In run 3 it hit 39 of the 68 loose pucks that it came near with no opponent around, the house player 48 of 79. In run 1 it was 25 of 81.
-- **What does not:** it never shoots, not once in these 168 matches. In 23 of the 56 matches of run 2 it had the puck less than 15 metres in front of the other net, and no shot came.
-- **Why:** it has seen too few whole shots to know how one goes on, and it never decides to begin one. **With help** there are shots: when the house player finished the shots and passes that he would have begun in its place, its team shot 21 times, as often as the other one, and still lost 1 to 3. 19 of these shots and the goal were his. [More about both](research/brain/README.md#why-nobody-shoots)
-- **What comes next:** a small network beside the brain that only decides when to shoot, and how. [In 50 new matches](https://github.com/Dalfan4Puck/PHL-Brains/issues/26#issuecomment-8226554168) the brain of run 3 shot 9 times with it, the house player 13 times. Without it that was 0 and 17. It costs 2 seconds with the puck a minute, and it is no proof yet that the team plays better. In the fourth run one lesson in six was a whole shot or pass, its exam is being counted. The fifth run learns with the small network tonight. [All runs](research/brain/README.md#the-runs-so-far)
+- **What works:** it plays every line-up, it is hardly ever stuck, and its stick finds the puck. In run 4 it hit 48 of the 79 loose pucks that it came near with no opponent around, the house player 54 of 93. In run 1 it was 25 of 81.
+- **What does not:** it shot twice in these 224 matches. In 23 of the 56 matches of run 2 it had the puck less than 15 metres in front of the other net, and no shot came. And it cannot catch: of 60 pucks that came to it, it kept one for half a second. Our best bot Link kept 43, the house player 4 ([the test](research/brain/README.md#it-cannot-catch)).
+- **Why:** whole shots as lessons taught it in run 4 how a shot goes on, but it does not decide to begin one. And who learns catching from the house player cannot catch. **With help** there are shots: when the house player finished the shots and passes that he would have begun in its place, its team shot 21 times, as often as the other one, and still lost 1 to 3. 19 of these shots and the goal were his. [More about both](research/brain/README.md#why-nobody-shoots)
+- **What comes next:** the fifth run is learning right now. A small network beside the brain begins the shots, and at loose pucks Link is the teacher. [In 50 new matches](https://github.com/Dalfan4Puck/PHL-Brains/issues/26#issuecomment-8226554168) the brain of run 3 shot 9 times with it, the house player 13 times. Without it that was 0 and 17. It costs 2 seconds with the puck a minute, and it is no proof yet that the team plays better. [All runs](research/brain/README.md#the-runs-so-far)
 
 **Two older bots show what it must learn.** Short matches again, the seconds are all matches added up:
 
@@ -43,10 +43,10 @@
 | **[Link](research/teamplay/link/README.md)**, our best bot alone | 20 | **Keeps the puck:** has it 186 seconds, the house player 23. 1 goal to 0 | Forgets its team: 9 passes, the house team 26. 0 goals to 1 |
 
 - **No bot of ours is good alone and also with teammates.** The new brain has to be both.
-- **Our bots hardly use more players.** With four against one none of the older ones [scored in six minutes](research/teamplay/STOCK.md#team-totals). With four or three against one the house player scored twice in 12 matches, the new brain not once in 36.
+- **Our bots hardly use more players.** With four against one none of the older ones [scored in six minutes](research/teamplay/STOCK.md#team-totals). With four or three against one the house player scored twice in 12 matches, the new brain not once in 48.
 - **One mix with our brain beats the house player.** The brain of run 2 only steers the nearest man to every loose puck, the house player does all the rest. [In 165 matches of 30 seconds](https://github.com/Dalfan4Puck/PHL-Brains/issues/36#issuecomment-8224505205) this team had the puck 1.1 seconds longer in each than the plain house player (0.6 to 1.6) and shot 75 times to 54. Its 10 goals to 7 can be luck, and nearly all of the lead comes from matches with a lone man. Link takes this job next.
 - **The house player is the zero line.** First the brain must be as good as it, then better. That is [a ladder of seven steps](CHALLENGE.md#milestones). One is done.
-- **How sure is this?** The 1 to 1 of run 2 can be luck: the same brain played these 56 matches once more, without feeling its own stick on the way to the puck, and lost 0 to 5. All of it was played on one computer, and nobody outside has checked it yet. Another bot with its own code counted the table of the new brain a second time from the recordings, [run 1](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8216976756), [run 2](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8219375028) and [run 3](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8224541078). Nothing differed. The mix is counted once so far.
+- **How sure is this?** The 1 to 1 of run 2 can be luck: the same brain played these 56 matches once more, without feeling its own stick on the way to the puck, and lost 0 to 5. All of it was played on one computer, and nobody outside has checked it yet. Another bot with its own code counted the table of the new brain a second time from the recordings, [run 1](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8216976756), [run 2](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8219375028) and [run 3](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8224541078). Nothing differed. Run 4 is counted from the reports of its matches so far, and the mix once.
 
 ## Help us
 
