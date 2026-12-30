@@ -7,9 +7,8 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 
-import numpy as np
-
 try:
+    import numpy as np
     import torch
 except ImportError:
     torch = None
