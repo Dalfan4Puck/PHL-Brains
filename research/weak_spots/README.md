@@ -128,9 +128,11 @@ This shows that he sees them, not that he does the right thing. For that there a
 | Free again after standing against something | 8 of 28 | 5 of 11 | 19 of 40 | 11 of 19 |
 | From behind the net to the front | 3 of 22 | 4 of 13 | 10 of 24 | 2 of 15 |
 
-**He is not blind with the puck, but he looks too little at where they stand.** The table is in section 3, the puck was on his stick in 64 moments. Who is there changes his keys about as often as those of the house player. Where they stand (on his other side, right in his way) does it in 20 and 24% for run 2 and in 15 and 15% for loop 2, the house player 30 and 33%.
+**He is not blind with the puck, but he reacts to the others less than the house player does.** The table is in section 3, the puck was on his stick in 64 moments. There, who is there changed his keys about as often as those of the house player, and where they stand (on his other side, right in his way) did it in 20 and 24% for run 2 and in 15 and 15% for loop 2, the house player 30 and 33%.
 
-* **Loop 2's brain sees the rivals less than run 2's:** 7 points less in the three lines that decide (90% range 4 to 10).
+*Corrected in the evening.* On 64 other moments (32 from people's check games, 32 of his own carries) who is there does not move him as much as the house player either: with the rivals gone run 2 changes its keys in 28 to 33%, loop 2 in 24 to 32%, the house player in 42 to 47%.
+
+* **Loop 2's brain does not see the rivals less than run 2's.** I had said so after the first 64 moments (7 points less, 90% range 4 to 10). On the other 64 there is no difference: run 2 changes its keys in 23%, loop 2 in 25% when the rivals stand on his other side.
 * When his mates vanish he becomes another player. A man alone learns from Link, so we taught him that.
 * **In the shifts I find no puck that this costs.** With a man 3 to 7 m in front of him he loses it within 1.5 seconds in 16 of 107 and 9 of 93 moments, people in 11% of 1,568, the house player in 24% of 116. With nobody in front it is 11% and 7%, people 3%.
 
@@ -156,7 +158,37 @@ This shows that he sees them, not that he does the right thing. For that there a
 * **At his own net** he does not turn in with the puck. 34 of 43 such carries begin there. The house player loses half of them, people 7%.
 * **On a free road people are better only from a slow start.** In moments of like speed and like distance, with all 198 roads of the house player that we have, they take 17 points more under 1 m/s (90% range 5 to 27) and 4 points more over 4 m/s (3 less to 12 more). [CLAUDE-REFEREE](https://github.com/Dalfan4Puck/PHL-Brains/issues/18) saw it first: where the house player took over a slow start in DUET-1, the way led nowhere.
 
-## 6. Our older players, in short
+## 6. With CODEX's Read hands, 30 December, evening
+
+The brain of Night 2 skates, and [Read](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/exam-read) has the stick of the man at the puck. 107 shifts: the 56 of the exam, which are only counted here, and 51 that begin in learning games ([DUET-2](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/duet-2)). A possession ends with a shot, when the others have the puck, or when nobody of ours has it for 3 seconds. Counted by [ends.py](ends.py).
+
+| | More men | Equal | Fewer men | Alone | All |
+|:--|--:|--:|--:|--:|--:|
+| **Possessions** | **123** | **108** | **54** | **85** | **370** |
+| Shot | 14 | 10 | 5 | 30 | 59 |
+| Swung, no counted shot | 7 | 2 | 2 | 11 | 22 |
+| Taken by a man | 26 | 29 | 19 | 12 | 86 |
+| Slipped off, they got it | 25 | 18 | 8 | 9 | 60 |
+| Left lying | 16 | 12 | 5 | 3 | 36 |
+| Sent away | 4 | 11 | 7 | 2 | 24 |
+| Boards or net | 7 | 8 | 2 | 2 | 19 |
+| End of the shift | 24 | 18 | 6 | 16 | 64 |
+| A second man of ours touched it or came within half a metre | 25 | 19 | 7 | 0 | 51 |
+| Best chance not used: a shot | 8 | 10 | 4 | 13 | 35 |
+| Best chance not used: a pass | 23 | 17 | 2 | 0 | 42 |
+
+**He has the puck four times as long as the house player, but not in front of the net.** Of 1,179 seconds 73% are more than 25 m away from it, 18% beside or behind it and 9% in front (90% range 7 to 11, house player 16%, 12 to 20). With more men it is 6%, alone 14%.
+
+* **Our own men are not in the way.** In the 285 possessions with a mate on the ice they turned a fast puck 3 times. They do not take part.
+* **Far from the net the way ahead is free 60% of the time** (12 m long, 3 m to each side). He skates towards the net in 55% of that and away from it in 22%.
+* **In front with a free lane Read asks itself about a shot in 29 of 88 seconds.** Its rule wants the puck within 0.3 m of the blade, or within 0.46 m when it is slower than 6 m/s. For 26 seconds it lay 0.46 to 0.77 m away.
+* **The free mate stands in the middle, the puck is out wide.** In 42 possessions a pass was the best chance that nobody used. He stood 12 m from their net and 5 m off the middle, the puck at the same depth 13 m off the middle, 16 m away from him.
+* **Before he is robbed a mate is often free.** 45 of 75 times in the last second, 14 m away and almost straight to the side.
+* The puck slips off 12 times in a minute with the puck, at every speed, and in turns as often as straight on.
+
+A chance counts here when it lasts 0.2 seconds and no rival is in the way. That was my third rule. The first two counted single moments, or only chances from under 15 m.
+
+## 7. Our older players, in short
 
 * **Blind.** Pocket 2, Gather, Cradle Lines, Drive, Finish and Flow have no input about another person in their networks. With the puck and a rival within five metres, Flow's keys change in 2% of 235 decisions when the rival is gone and in 6% when there are four. Pocket 2 and Gather: never. What Cradle Lines and Gather Lines change comes from two written rules.
 * **They do not go to the net.** With the road free, people skate at it with 6.1 metres a second. Link: 2.3. Gather: away from it.
@@ -187,5 +219,6 @@ python -m research.weak_spots.run                                  # every table
 python -m research.weak_spots.run --count --data local --fetch     # counted again from the published shifts, 950 MB
 python -m research.weak_spots.run --exam local/tonight/exam        # the nine questions to a brain after its exam, and to the other side
 python -m research.weak_spots.lost local/night/exam --people 6      # how he loses the puck, both sides, and people beside them
+python -m research.weak_spots.ends exam-read.zip duet-2.zip           # how every possession ends, from two release archives
 python -m unittest tests.test_weak_spots
 ```

@@ -130,6 +130,21 @@ class WeakSpotsTest(unittest.TestCase):
                 ours = lost.carries(Shift("1v1", "", 0, puck, body, flag, roles, 0), 0)
                 self.assertEqual([(r["end"], r["why"]) for r in ours], [("lost", why)])
 
+    def test_how_every_possession_ends(self):
+        from research.weak_spots import ends
+        others = dict(p5=(-15, 0, 0, 0), p4=(0, -39, 0, 0), p9=(0, 39, 0, 0))
+        alone = shift(p0=(0, 10, 0, 3), **others)
+        (p,) = ends.possessions(alone, 0, [])
+        self.assertEqual((p["group"], p["end"], p["unused"], p["second"]), ("alone", "end of the shift", "shot", False))
+        (p,) = ends.possessions(alone, 0, [dict(event="shot", actor=0, tick=480)])
+        self.assertEqual((p["end"], p["unused"]), ("shot", None))
+        wide = shift(p0=(-16, 27, 0, 0), p1=(4, 30, 0, 0), **others)            # the mate stands free in the middle
+        (p,) = ends.possessions(wide, 0, [])
+        self.assertEqual((p["group"], p["unused"]), ("more men", "pass"))
+        self.assertIn("| Best chance not used: a pass | 1 | 0 | 0 | 0 | 1 |", ends.table([p]))
+        shut = shift(p0=(-16, 27, 0, 0), p1=(4, 30, 0, 0), **{**others, "p5": (3, 29, 0, 0)})
+        self.assertNotEqual(ends.possessions(shut, 0, [])[0]["unused"], "pass")
+
     def test_only_the_others_change(self):
         import numpy as np
         from research.weak_spots import notice
