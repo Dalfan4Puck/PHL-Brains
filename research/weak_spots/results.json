@@ -1,0 +1,1481 @@
+{
+ "habits": {
+  "1v1": {
+   "shifts": 32,
+   "minutes": 16.0,
+   "we_have_it": 7,
+   "they_have_it": 35,
+   "half": 161.1,
+   "road": 124.5,
+   "road_share": 77,
+   "behind_share": 50,
+   "shifts_with_road": 24,
+   "their_spells": 239,
+   "late": 135,
+   "their_long_spells": 0,
+   "alone": 0,
+   "losses": 65,
+   "ran": 37,
+   "taken": 23,
+   "hit": 5,
+   "losses_own_zone": 31,
+   "losses_their_half": 27,
+   "open": 16,
+   "man_at_net": 56.4,
+   "free": 37.7,
+   "free_share": 67,
+   "tired_share": 24
+  },
+  "1v2": {
+   "shifts": 6,
+   "minutes": 3.0,
+   "we_have_it": 11,
+   "they_have_it": 32,
+   "half": 18.4,
+   "road": 11.7,
+   "road_share": 64,
+   "behind_share": 20,
+   "shifts_with_road": 4,
+   "their_spells": 32,
+   "late": 22,
+   "their_long_spells": 0,
+   "alone": 0,
+   "losses": 9,
+   "ran": 7,
+   "taken": 1,
+   "hit": 1,
+   "losses_own_zone": 2,
+   "losses_their_half": 6,
+   "open": 3,
+   "man_at_net": 18.5,
+   "free": 18.5,
+   "free_share": 100,
+   "tired_share": 24
+  },
+  "1v3": {
+   "shifts": 6,
+   "minutes": 3.0,
+   "we_have_it": 12,
+   "they_have_it": 26,
+   "half": 27.1,
+   "road": 19.5,
+   "road_share": 72,
+   "behind_share": 51,
+   "shifts_with_road": 5,
+   "their_spells": 37,
+   "late": 24,
+   "their_long_spells": 0,
+   "alone": 0,
+   "losses": 12,
+   "ran": 8,
+   "taken": 2,
+   "hit": 2,
+   "losses_own_zone": 4,
+   "losses_their_half": 5,
+   "open": 2,
+   "man_at_net": 10.8,
+   "free": 10.2,
+   "free_share": 94,
+   "tired_share": 22
+  },
+  "1v4": {
+   "shifts": 6,
+   "minutes": 3.0,
+   "we_have_it": 7,
+   "they_have_it": 29,
+   "half": 6.6,
+   "road": 3.5,
+   "road_share": 53,
+   "behind_share": 5,
+   "shifts_with_road": 1,
+   "their_spells": 30,
+   "late": 17,
+   "their_long_spells": 0,
+   "alone": 0,
+   "losses": 10,
+   "ran": 7,
+   "taken": 1,
+   "hit": 2,
+   "losses_own_zone": 2,
+   "losses_their_half": 8,
+   "open": 5,
+   "man_at_net": 9.7,
+   "free": 8.5,
+   "free_share": 88,
+   "tired_share": 19
+  },
+  "2v1": {
+   "shifts": 6,
+   "minutes": 3.0,
+   "we_have_it": 8,
+   "they_have_it": 30,
+   "half": 16.4,
+   "road": 13.5,
+   "road_share": 83,
+   "behind_share": 33,
+   "shifts_with_road": 4,
+   "their_spells": 35,
+   "late": 14,
+   "their_long_spells": 17,
+   "alone": 17,
+   "losses": 12,
+   "ran": 4,
+   "taken": 2,
+   "hit": 6,
+   "losses_own_zone": 5,
+   "losses_their_half": 6,
+   "open": 2,
+   "man_at_net": 7.9,
+   "free": 7.5,
+   "free_share": 95,
+   "tired_share": 12
+  },
+  "2v2": {
+   "shifts": 31,
+   "minutes": 14.8,
+   "we_have_it": 11,
+   "they_have_it": 22,
+   "half": 53.9,
+   "road": 38.0,
+   "road_share": 70,
+   "behind_share": 33,
+   "shifts_with_road": 11,
+   "their_spells": 134,
+   "late": 75,
+   "their_long_spells": 58,
+   "alone": 56,
+   "losses": 62,
+   "ran": 40,
+   "taken": 8,
+   "hit": 14,
+   "losses_own_zone": 12,
+   "losses_their_half": 44,
+   "open": 4,
+   "man_at_net": 53.2,
+   "free": 47.5,
+   "free_share": 89,
+   "tired_share": 9
+  },
+  "2v3": {
+   "shifts": 6,
+   "minutes": 2.3,
+   "we_have_it": 12,
+   "they_have_it": 19,
+   "half": 11.4,
+   "road": 8.2,
+   "road_share": 72,
+   "behind_share": 12,
+   "shifts_with_road": 3,
+   "their_spells": 27,
+   "late": 19,
+   "their_long_spells": 9,
+   "alone": 9,
+   "losses": 8,
+   "ran": 6,
+   "taken": 0,
+   "hit": 2,
+   "losses_own_zone": 1,
+   "losses_their_half": 7,
+   "open": 1,
+   "man_at_net": 6.9,
+   "free": 5.8,
+   "free_share": 84,
+   "tired_share": 13
+  },
+  "2v4": {
+   "shifts": 6,
+   "minutes": 3.0,
+   "we_have_it": 11,
+   "they_have_it": 27,
+   "half": 15.2,
+   "road": 9.1,
+   "road_share": 60,
+   "behind_share": 18,
+   "shifts_with_road": 3,
+   "their_spells": 42,
+   "late": 16,
+   "their_long_spells": 17,
+   "alone": 16,
+   "losses": 16,
+   "ran": 8,
+   "taken": 5,
+   "hit": 3,
+   "losses_own_zone": 6,
+   "losses_their_half": 7,
+   "open": 2,
+   "man_at_net": 26.6,
+   "free": 25.3,
+   "free_share": 95,
+   "tired_share": 5
+  },
+  "3v1": {
+   "shifts": 6,
+   "minutes": 3.0,
+   "we_have_it": 6,
+   "they_have_it": 44,
+   "half": 32.7,
+   "road": 18.9,
+   "road_share": 58,
+   "behind_share": 3,
+   "shifts_with_road": 5,
+   "their_spells": 33,
+   "late": 12,
+   "their_long_spells": 19,
+   "alone": 16,
+   "losses": 11,
+   "ran": 5,
+   "taken": 2,
+   "hit": 4,
+   "losses_own_zone": 3,
+   "losses_their_half": 7,
+   "open": 0,
+   "man_at_net": 4.1,
+   "free": 1.6,
+   "free_share": 39,
+   "tired_share": 4
+  },
+  "3v2": {
+   "shifts": 6,
+   "minutes": 3.0,
+   "we_have_it": 13,
+   "they_have_it": 13,
+   "half": 7.5,
+   "road": 4.3,
+   "road_share": 58,
+   "behind_share": 35,
+   "shifts_with_road": 1,
+   "their_spells": 30,
+   "late": 11,
+   "their_long_spells": 8,
+   "alone": 7,
+   "losses": 22,
+   "ran": 17,
+   "taken": 0,
+   "hit": 5,
+   "losses_own_zone": 3,
+   "losses_their_half": 18,
+   "open": 1,
+   "man_at_net": 2.8,
+   "free": 2.8,
+   "free_share": 100,
+   "tired_share": 8
+  },
+  "3v3": {
+   "shifts": 12,
+   "minutes": 5.5,
+   "we_have_it": 17,
+   "they_have_it": 24,
+   "half": 29.6,
+   "road": 18.3,
+   "road_share": 62,
+   "behind_share": 11,
+   "shifts_with_road": 5,
+   "their_spells": 56,
+   "late": 25,
+   "their_long_spells": 27,
+   "alone": 25,
+   "losses": 25,
+   "ran": 17,
+   "taken": 6,
+   "hit": 2,
+   "losses_own_zone": 7,
+   "losses_their_half": 12,
+   "open": 0,
+   "man_at_net": 27.8,
+   "free": 21.0,
+   "free_share": 76,
+   "tired_share": 5
+  },
+  "3v4": {
+   "shifts": 6,
+   "minutes": 3.0,
+   "we_have_it": 15,
+   "they_have_it": 18,
+   "half": 11.1,
+   "road": 4.5,
+   "road_share": 40,
+   "behind_share": 5,
+   "shifts_with_road": 2,
+   "their_spells": 25,
+   "late": 9,
+   "their_long_spells": 11,
+   "alone": 10,
+   "losses": 16,
+   "ran": 7,
+   "taken": 4,
+   "hit": 5,
+   "losses_own_zone": 4,
+   "losses_their_half": 9,
+   "open": 0,
+   "man_at_net": 6.7,
+   "free": 6.3,
+   "free_share": 94,
+   "tired_share": 5
+  },
+  "4v1": {
+   "shifts": 6,
+   "minutes": 3.0,
+   "we_have_it": 10,
+   "they_have_it": 42,
+   "half": 18.3,
+   "road": 3.3,
+   "road_share": 18,
+   "behind_share": 4,
+   "shifts_with_road": 2,
+   "their_spells": 24,
+   "late": 13,
+   "their_long_spells": 14,
+   "alone": 12,
+   "losses": 12,
+   "ran": 5,
+   "taken": 3,
+   "hit": 4,
+   "losses_own_zone": 1,
+   "losses_their_half": 10,
+   "open": 0,
+   "man_at_net": 0.0,
+   "free": 0.0,
+   "free_share": null,
+   "tired_share": 3
+  },
+  "4v2": {
+   "shifts": 6,
+   "minutes": 3.0,
+   "we_have_it": 18,
+   "they_have_it": 12,
+   "half": 11.1,
+   "road": 8.2,
+   "road_share": 74,
+   "behind_share": 23,
+   "shifts_with_road": 3,
+   "their_spells": 21,
+   "late": 11,
+   "their_long_spells": 5,
+   "alone": 4,
+   "losses": 12,
+   "ran": 3,
+   "taken": 2,
+   "hit": 7,
+   "losses_own_zone": 4,
+   "losses_their_half": 8,
+   "open": 0,
+   "man_at_net": 3.5,
+   "free": 3.5,
+   "free_share": 100,
+   "tired_share": 3
+  },
+  "4v3": {
+   "shifts": 6,
+   "minutes": 3.0,
+   "we_have_it": 19,
+   "they_have_it": 24,
+   "half": 18.1,
+   "road": 12.9,
+   "road_share": 71,
+   "behind_share": 10,
+   "shifts_with_road": 4,
+   "their_spells": 22,
+   "late": 10,
+   "their_long_spells": 10,
+   "alone": 9,
+   "losses": 14,
+   "ran": 8,
+   "taken": 3,
+   "hit": 3,
+   "losses_own_zone": 6,
+   "losses_their_half": 8,
+   "open": 0,
+   "man_at_net": 10.7,
+   "free": 10.6,
+   "free_share": 99,
+   "tired_share": 4
+  },
+  "4v4": {
+   "shifts": 32,
+   "minutes": 15.4,
+   "we_have_it": 18,
+   "they_have_it": 19,
+   "half": 57.5,
+   "road": 33.5,
+   "road_share": 58,
+   "behind_share": 4,
+   "shifts_with_road": 13,
+   "their_spells": 152,
+   "late": 65,
+   "their_long_spells": 53,
+   "alone": 43,
+   "losses": 71,
+   "ran": 34,
+   "taken": 13,
+   "hit": 24,
+   "losses_own_zone": 21,
+   "losses_their_half": 43,
+   "open": 0,
+   "man_at_net": 94.3,
+   "free": 75.1,
+   "free_share": 80,
+   "tired_share": 4
+  },
+  "people": {
+   "shifts": 130,
+   "minutes": 242.1,
+   "we_have_it": 15,
+   "they_have_it": 15,
+   "half": 1109.2,
+   "road": 788.9,
+   "road_share": 71,
+   "behind_share": 11,
+   "shifts_with_road": 105,
+   "their_spells": 1600,
+   "late": 861,
+   "their_long_spells": 702,
+   "alone": 597,
+   "losses": 599,
+   "ran": 210,
+   "taken": 38,
+   "hit": 351,
+   "losses_own_zone": 119,
+   "losses_their_half": 383,
+   "open": 9,
+   "man_at_net": 1756.6,
+   "free": 1394.0,
+   "free_share": 79,
+   "tired_share": 16
+  }
+ },
+ "questions": {
+  "house": {
+   "loose": {
+    "1v1": [
+     9,
+     53
+    ],
+    "2v1": [
+     3,
+     15
+    ],
+    "1v2": [
+     4,
+     13
+    ],
+    "2v2": [
+     28,
+     92
+    ],
+    "3v1": [
+     2,
+     14
+    ],
+    "1v3": [
+     3,
+     11
+    ],
+    "3v2": [
+     11,
+     27
+    ],
+    "2v3": [
+     6,
+     14
+    ],
+    "3v3": [
+     14,
+     35
+    ],
+    "4v1": [
+     8,
+     19
+    ],
+    "1v4": [
+     4,
+     13
+    ],
+    "4v2": [
+     10,
+     24
+    ],
+    "2v4": [
+     8,
+     15
+    ],
+    "3v4": [
+     11,
+     19
+    ],
+    "4v3": [
+     9,
+     14
+    ],
+    "4v4": [
+     48,
+     91
+    ]
+   },
+   "go": {
+    "1v1": [
+     6,
+     10
+    ],
+    "1v2": [
+     2,
+     3
+    ],
+    "2v1": [
+     2,
+     2
+    ],
+    "2v2": [
+     7,
+     18
+    ],
+    "3v1": [
+     3,
+     5
+    ],
+    "1v3": [
+     1,
+     1
+    ],
+    "2v3": [
+     3,
+     4
+    ],
+    "3v2": [
+     6,
+     7
+    ],
+    "3v3": [
+     5,
+     8
+    ],
+    "4v1": [
+     2,
+     3
+    ],
+    "1v4": [
+     2,
+     3
+    ],
+    "4v2": [
+     5,
+     7
+    ],
+    "2v4": [
+     1,
+     3
+    ],
+    "3v4": [
+     3,
+     4
+    ],
+    "4v3": [
+     3,
+     7
+    ],
+    "4v4": [
+     10,
+     18
+    ]
+   },
+   "home": {
+    "1v1": [
+     9,
+     16
+    ],
+    "1v2": [
+     2,
+     3
+    ],
+    "2v1": [
+     0,
+     2
+    ],
+    "2v2": [
+     2,
+     4
+    ],
+    "1v3": [
+     2,
+     2
+    ],
+    "2v3": [
+     1,
+     1
+    ],
+    "1v4": [
+     0,
+     2
+    ],
+    "2v4": [
+     2,
+     2
+    ]
+   },
+   "hunt": {
+    "2v1": [
+     2,
+     23
+    ],
+    "3v1": [
+     9,
+     27
+    ],
+    "4v1": [
+     7,
+     16
+    ]
+   },
+   "keep": {
+    "1v2": [
+     5,
+     7
+    ],
+    "1v3": [
+     6,
+     13
+    ],
+    "1v4": [
+     5,
+     9
+    ]
+   },
+   "stuck": {
+    "1v2": [
+     0,
+     2
+    ],
+    "2v1": [
+     1,
+     2
+    ],
+    "2v2": [
+     7,
+     12
+    ],
+    "1v3": [
+     2,
+     3
+    ],
+    "3v2": [
+     0,
+     2
+    ],
+    "2v3": [
+     0,
+     1
+    ],
+    "3v3": [
+     3,
+     5
+    ],
+    "4v1": [
+     2,
+     2
+    ],
+    "1v4": [
+     2,
+     3
+    ],
+    "4v2": [
+     2,
+     2
+    ],
+    "2v4": [
+     1,
+     1
+    ],
+    "4v3": [
+     5,
+     5
+    ],
+    "3v4": [
+     0,
+     2
+    ],
+    "4v4": [
+     5,
+     7
+    ],
+    "1v1": [
+     0,
+     3
+    ]
+   },
+   "behind": {
+    "1v2": [
+     0,
+     2
+    ],
+    "2v2": [
+     1,
+     6
+    ],
+    "1v3": [
+     1,
+     1
+    ],
+    "3v1": [
+     0,
+     1
+    ],
+    "3v2": [
+     0,
+     2
+    ],
+    "4v1": [
+     0,
+     4
+    ],
+    "1v4": [
+     0,
+     3
+    ],
+    "2v4": [
+     1,
+     3
+    ],
+    "4v2": [
+     0,
+     1
+    ],
+    "3v4": [
+     0,
+     4
+    ],
+    "4v3": [
+     3,
+     3
+    ],
+    "4v4": [
+     3,
+     9
+    ],
+    "1v1": [
+     0,
+     1
+    ]
+   },
+   "cover": {
+    "1v2": [
+     0,
+     3
+    ],
+    "2v2": [
+     0,
+     2
+    ],
+    "1v3": [
+     0,
+     1
+    ],
+    "2v3": [
+     0,
+     2
+    ],
+    "3v3": [
+     0,
+     1
+    ],
+    "1v4": [
+     1,
+     2
+    ],
+    "2v4": [
+     1,
+     2
+    ],
+    "3v4": [
+     1,
+     1
+    ],
+    "4v3": [
+     1,
+     1
+    ],
+    "4v4": [
+     2,
+     4
+    ]
+   },
+   "feed": {
+    "2v2": [
+     0,
+     2
+    ],
+    "3v2": [
+     0,
+     2
+    ],
+    "3v4": [
+     0,
+     2
+    ],
+    "4v4": [
+     1,
+     5
+    ]
+   }
+  },
+  "Gather": {
+   "go": {
+    "1v1": [
+     21,
+     42
+    ]
+   },
+   "home": {
+    "1v1": [
+     22,
+     44
+    ]
+   },
+   "stuck": {
+    "1v1": [
+     17,
+     31
+    ]
+   },
+   "loose": {
+    "1v1": [
+     133,
+     200
+    ]
+   },
+   "behind": {
+    "1v1": [
+     7,
+     32
+    ]
+   }
+  },
+  "Cradle Lines": {
+   "go": {
+    "1v2": [
+     5,
+     8
+    ],
+    "2v1": [
+     1,
+     5
+    ],
+    "2v2": [
+     4,
+     4
+    ],
+    "1v3": [
+     3,
+     10
+    ],
+    "3v1": [
+     2,
+     10
+    ],
+    "2v3": [
+     1,
+     3
+    ],
+    "3v2": [
+     3,
+     3
+    ],
+    "3v3": [
+     6,
+     8
+    ],
+    "1v4": [
+     1,
+     3
+    ],
+    "4v1": [
+     2,
+     2
+    ],
+    "2v4": [
+     2,
+     5
+    ],
+    "4v2": [
+     3,
+     7
+    ],
+    "3v4": [
+     2,
+     6
+    ],
+    "4v3": [
+     1,
+     3
+    ],
+    "4v4": [
+     4,
+     5
+    ]
+   },
+   "keep": {
+    "1v2": [
+     17,
+     21
+    ],
+    "1v3": [
+     18,
+     26
+    ],
+    "1v4": [
+     6,
+     15
+    ]
+   },
+   "home": {
+    "1v2": [
+     2,
+     2
+    ],
+    "2v1": [
+     1,
+     3
+    ],
+    "2v2": [
+     3,
+     3
+    ],
+    "1v3": [
+     2,
+     2
+    ],
+    "3v3": [
+     0,
+     2
+    ],
+    "1v4": [
+     1,
+     1
+    ],
+    "2v4": [
+     0,
+     1
+    ]
+   },
+   "loose": {
+    "1v2": [
+     19,
+     27
+    ],
+    "2v1": [
+     14,
+     24
+    ],
+    "2v2": [
+     24,
+     45
+    ],
+    "1v3": [
+     17,
+     23
+    ],
+    "3v1": [
+     23,
+     33
+    ],
+    "2v3": [
+     12,
+     21
+    ],
+    "3v2": [
+     10,
+     19
+    ],
+    "3v3": [
+     17,
+     29
+    ],
+    "1v4": [
+     10,
+     11
+    ],
+    "4v1": [
+     16,
+     29
+    ],
+    "4v2": [
+     17,
+     23
+    ],
+    "2v4": [
+     4,
+     10
+    ],
+    "3v4": [
+     6,
+     16
+    ],
+    "4v3": [
+     14,
+     23
+    ],
+    "4v4": [
+     25,
+     38
+    ]
+   },
+   "hunt": {
+    "2v1": [
+     1,
+     8
+    ],
+    "3v1": [
+     4,
+     13
+    ],
+    "4v1": [
+     2,
+     9
+    ]
+   },
+   "stuck": {
+    "2v1": [
+     4,
+     7
+    ],
+    "1v2": [
+     0,
+     1
+    ],
+    "2v2": [
+     2,
+     7
+    ],
+    "3v1": [
+     5,
+     9
+    ],
+    "1v3": [
+     2,
+     2
+    ],
+    "2v3": [
+     2,
+     5
+    ],
+    "3v2": [
+     0,
+     1
+    ],
+    "3v3": [
+     3,
+     5
+    ],
+    "4v1": [
+     3,
+     5
+    ],
+    "1v4": [
+     0,
+     2
+    ],
+    "2v4": [
+     1,
+     1
+    ],
+    "4v2": [
+     2,
+     4
+    ],
+    "4v3": [
+     3,
+     5
+    ],
+    "3v4": [
+     1,
+     1
+    ],
+    "4v4": [
+     2,
+     2
+    ]
+   },
+   "feed": {
+    "2v1": [
+     0,
+     3
+    ],
+    "2v2": [
+     0,
+     1
+    ],
+    "3v1": [
+     0,
+     1
+    ],
+    "3v2": [
+     0,
+     2
+    ],
+    "3v3": [
+     0,
+     1
+    ],
+    "4v1": [
+     0,
+     2
+    ],
+    "4v2": [
+     0,
+     2
+    ],
+    "4v3": [
+     0,
+     1
+    ],
+    "3v4": [
+     0,
+     1
+    ],
+    "4v4": [
+     0,
+     1
+    ]
+   },
+   "behind": {
+    "2v1": [
+     0,
+     2
+    ],
+    "2v2": [
+     0,
+     2
+    ],
+    "1v3": [
+     0,
+     3
+    ],
+    "2v3": [
+     0,
+     2
+    ],
+    "3v2": [
+     0,
+     1
+    ],
+    "3v3": [
+     2,
+     5
+    ],
+    "1v4": [
+     0,
+     3
+    ],
+    "4v1": [
+     0,
+     1
+    ],
+    "2v4": [
+     0,
+     2
+    ],
+    "4v2": [
+     1,
+     3
+    ],
+    "4v3": [
+     1,
+     2
+    ],
+    "3v4": [
+     1,
+     1
+    ],
+    "4v4": [
+     0,
+     6
+    ]
+   },
+   "cover": {
+    "2v2": [
+     0,
+     1
+    ],
+    "2v3": [
+     0,
+     2
+    ],
+    "4v3": [
+     0,
+     2
+    ],
+    "4v4": [
+     0,
+     1
+    ]
+   }
+  },
+  "Link": {
+   "go": {
+    "1v1": [
+     22,
+     45
+    ],
+    "2v2": [
+     5,
+     10
+    ],
+    "4v4": [
+     9,
+     17
+    ]
+   },
+   "loose": {
+    "1v1": [
+     69,
+     91
+    ],
+    "2v2": [
+     29,
+     69
+    ],
+    "4v4": [
+     31,
+     56
+    ]
+   },
+   "behind": {
+    "1v1": [
+     11,
+     19
+    ],
+    "2v2": [
+     3,
+     8
+    ],
+    "4v4": [
+     1,
+     4
+    ]
+   },
+   "home": {
+    "1v1": [
+     6,
+     10
+    ],
+    "2v2": [
+     1,
+     2
+    ]
+   },
+   "stuck": {
+    "1v1": [
+     1,
+     4
+    ],
+    "2v2": [
+     3,
+     7
+    ],
+    "4v4": [
+     4,
+     4
+    ]
+   },
+   "cover": {
+    "2v2": [
+     0,
+     1
+    ],
+    "4v4": [
+     1,
+     4
+    ]
+   },
+   "feed": {
+    "2v2": [
+     0,
+     1
+    ],
+    "4v4": [
+     0,
+     3
+    ]
+   }
+  },
+  "Flow": {
+   "go": {
+    "1v1": [
+     70,
+     156
+    ]
+   },
+   "home": {
+    "1v1": [
+     76,
+     99
+    ]
+   },
+   "loose": {
+    "1v1": [
+     154,
+     204
+    ]
+   },
+   "behind": {
+    "1v1": [
+     12,
+     43
+    ]
+   },
+   "stuck": {
+    "1v1": [
+     25,
+     36
+    ]
+   }
+  },
+  "people": {
+   "go": {
+    "4v4": [
+     370,
+     476
+    ]
+   },
+   "feed": {
+    "4v4": [
+     18,
+     125
+    ]
+   },
+   "loose": {
+    "4v4": [
+     770,
+     1227
+    ]
+   },
+   "behind": {
+    "4v4": [
+     18,
+     84
+    ]
+   },
+   "cover": {
+    "4v4": [
+     26,
+     127
+    ]
+   },
+   "stuck": {
+    "4v4": [
+     64,
+     80
+    ]
+   },
+   "home": {
+    "4v4": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "starts": {
+  "number": 272,
+  "solved": 106,
+  "sha256": "4293006cd31e235ddbc2de4a2ad02a395620076b18ed50c0c5962321ef1d4473"
+ },
+ "notice": {
+  "house player": {
+   "rivals gone": {
+    "with the puck": [
+     0.263,
+     0.08,
+     40
+    ],
+    "without": [
+     0.26,
+     0.017,
+     60
+    ]
+   },
+   "one rival left": {
+    "with the puck": [
+     0.11,
+     0.048,
+     48
+    ],
+    "without": [
+     0.067,
+     0.006,
+     48
+    ]
+   },
+   "rivals on the other side": {
+    "with the puck": [
+     0.302,
+     0.109,
+     64
+    ],
+    "without": [
+     0.258,
+     0.009,
+     64
+    ]
+   },
+   "a rival in his way": {
+    "with the puck": [
+     0.327,
+     0.134,
+     64
+    ],
+    "without": [
+     0.317,
+     0.014,
+     64
+    ]
+   },
+   "mates gone": {
+    "with the puck": [
+     0.127,
+     0.11,
+     48
+    ],
+    "without": [
+     0.181,
+     0.019,
+     48
+    ]
+   },
+   "no goalie": {
+    "with the puck": [
+     0.217,
+     0.155,
+     64
+    ],
+    "without": [
+     0.103,
+     0.009,
+     64
+    ]
+   },
+   "10 cm": {
+    "with the puck": [
+     0.017,
+     0.013,
+     64
+    ],
+    "without": [
+     0.011,
+     0.0,
+     64
+    ]
+   },
+   "puck": {
+    "with the puck": [
+     0.356,
+     0.314,
+     64
+    ],
+    "without": [
+     0.223,
+     0.061,
+     64
+    ]
+   }
+  }
+ }
+}
