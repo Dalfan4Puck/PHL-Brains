@@ -57,6 +57,16 @@ s = starts.load("loose", "1v4")          # puck body flag hand roles, puck3 body
 starts.answer("loose", shift, side, 0)   # shift: a research.brain.exam.Shift that begins at such a start
 ```
 
+**84 free roads for the real game.** The first brain's biggest hole is the free road (section 4). So these moments are there as finished openings, cut from the shifts of the zero line that do not begin at D01 or D02: 61 to learn from, 23 for a test. All line-ups, and all roads of one shift are on the same side of that line.
+
+```python
+from research.weak_spots.roads import roads
+deck = roads("3v1")                       # phl_brains.ctu.openings.Opening objects. Our brain belongs on the side of p.focus
+```
+```sh
+python -m research.weak_spots.roads brain.npz      # how often does he take the 23 roads of the test in the practice rink? The house player from the same ones
+```
+
 ## 3. The door: does he see the others?
 
 He sits in a film of one second from a real shift, 30 decisions. Then the same second again, with the same dice, but with other people on the ice. He and the puck are where they were. In how many of the last ten decisions does he press other keys? 128 films, eight for each line-up, half of them with the puck on his stick.
