@@ -41,7 +41,7 @@ class Plan:
     rinks: int = 2048
     piece: int = 32             # decisions between two lessons
     hold: int = 1               # the feet choose again every so many decisions, the stick always
-    half_life: float = 10.      # seconds after which a goal counts half
+    half_life: float = 5.       # seconds after which a goal counts half. The value of net.py has learned with the same number
     lam: float = .95
     rate: float = 3e-4          # of learning. It moves by itself, so that a lesson changes the play by about `change`
     change: float = .01
@@ -49,7 +49,7 @@ class Plan:
     epochs: int = 2
     batches: int = 4
     clip: float = .2
-    entropy: float = .003       # pay for staying curious
+    entropy: float = .001       # pay for staying curious. The price below does the same work
     value: float = .5
     helpers: float = 1.         # at the start. Zero after `helpers_end` minutes
     helpers_end: float = 80.
@@ -68,6 +68,7 @@ class Plan:
     seconds: float = 30.        # longest shift
     short: float = .5           # share of the shifts that end earlier, at any time after a fifth of it
     styles: tuple = ()          # for the people's bench, numbers of net.py
+    film: int = 4               # keep one rink of every so many lessons in moments/, so that a teacher can say later what he would do
     seed: int = 0
 
 
@@ -156,6 +157,7 @@ class Arena:
         self.weight = torch.stack([self.lineups(solo=k == 0) for k in range(len(KINDS))]).to(dev)
         self.tally = torch.zeros(len(KINDS), 5, 5, 2, len(COUNTS), dtype=torch.float64, device=dev)
         self.score = torch.zeros(max(1, len(older)), 2, dtype=torch.float64, device=dev)
+        self.shown = 0                                                  # the rink that is filmed
         self.refill(rows)
         self.limit = (self.limit * self.rand(n)).long().clamp(min=10)   # so that not all shifts end at the same moment
         self.phi = self.potential()
@@ -205,8 +207,9 @@ class Arena:
         return obs.flatten(0, 1), r.roles[:, SKATERS].view(-1, 4)
 
     @torch.no_grad()
-    def play(self, scale=0.):
-        """One piece. Returns everything that the lesson needs, only for the sides that the brain played itself."""
+    def play(self, scale=0., film=None):
+        """One piece. Returns everything that the lesson needs, only for the sides that the brain played itself.
+        film: a list that gets the plain state and the orders of one rink, decision by decision."""
         me, r, d = self.me, self.rink, {}
         gamma = .5 ** (1 / (self.plan.half_life * HZ))
         begin, rows, way = me.memory, me.sides // 2, 1. - 2 * (me.sides % 2)
@@ -217,6 +220,9 @@ class Arena:
             out[me.sides], logp, value, drawn = me.act(obs, roles, self.clock, self.rng)
             for b in self.benches:
                 out[b.sides] = b.act(obs, roles, self.clock, self.rng)[0]
+            if film is not None:
+                film.append({k: getattr(r, k)[self.shown].clone() for k in ("puck", "body", "flag", "hand", "roles", "body3", "flag3")}
+                            | {"played": out.view(self.n, 2, 4, 8)[self.shown].clone(), "fresh": fresh[self.shown]})
             r.step(out.view(self.n, 2, 4, 8))
             self.clock += 1
             over = (r.goal != 0) | (self.clock >= self.limit)
@@ -296,6 +302,15 @@ class Arena:
 
 
 # ------------------------------------------------------------------------------------------------ one lesson
+
+def reading(net, obs, roles, memory, tokens, fresh):
+    """What another network thinks of a piece, and its memory after the last decision."""
+    if not hasattr(net, "before"):
+        out = net.evaluate(obs, roles, memory, tokens, fresh, None, True)
+        return out[3], out[4]
+    x, cells = net(obs, roles, memory, net.before(memory, tokens, fresh), fresh)
+    return net.scores(x, tokens), torch.cat((cells, (tokens[-1] + 1).to(cells)), -1) * (roles[-1] > 0)[..., None]
+
 
 class Teacher:
     """Turns pieces of play into better weights."""
@@ -379,8 +394,8 @@ class Teacher:
             self.memory = self.people.start(B, d.obs.device)
         tables, memory = [], []
         for j in torch.arange(B, device=d.obs.device).split(min(self.chunk, 1024)):
-            out = self.people.evaluate(d.obs[:, j], d.roles[:, j], self.memory[j], d.tokens[:, j], d.fresh[:, j], None, True)
-            tables.append(out[3]), memory.append(out[4])
+            table, after = reading(self.people, d.obs[:, j], d.roles[:, j], self.memory[j], d.tokens[:, j], d.fresh[:, j])
+            tables.append(table), memory.append(after)
         self.memory = torch.cat(memory) * ~d.over[-1].view(-1, *[1] * (memory[0].dim() - 1))
         return [torch.cat(t, 1) for t in zip(*tables)]
 
@@ -452,7 +467,7 @@ class Training:
         self.teacher = Teacher(plan, self.brain, self.first if plan.price > 0 else None)
         self.dice = np.random.default_rng(plan.seed + 3)
         self.lessons, self.minutes, self.decisions = 0, 0., 0
-        self.pool, self.ice, self.history, self.recent = [], [0] * len(self.others), [], []
+        self.pool, self.ice, self.history, self.recent, self.films = [], [0] * len(self.others), [], [], []
         self.snapshot()
 
     def copy(self, brain):
@@ -500,7 +515,11 @@ class Training:
     def turn(self, minutes=None):
         """One piece, one lesson. minutes: how long it took, for tests that must not depend on the clock."""
         begin = time.perf_counter()
-        d = self.arena.play(self.helper())
+        film = [] if self.plan.film and self.lessons % self.plan.film == 0 else None
+        self.arena.shown = self.lessons * 7919 % self.plan.rinks
+        d = self.arena.play(self.helper(), film)
+        if film:
+            self.films.append({k: torch.stack([one[k] for one in film]).cpu().numpy() for k in film[0]})
         middle = time.perf_counter()
         info = self.teacher.lesson(d, self.price())
         self.lessons += 1
@@ -604,6 +623,11 @@ class Training:
 
     def save(self):
         write(self.out / "state.npz", self.state())
+        if self.films:                                                  # pieces, decisions, ...: the arrays of README.md and `played`
+            (self.out / "moments").mkdir(exist_ok=True)
+            np.savez_compressed(self.out / "moments" / f"{self.lessons:06d}.npz",
+                                **{k: np.stack([f[k] for f in self.films]) for k in self.films[0]})
+            self.films = []
 
     def load(self):
         s = read(self.out / "state.npz", self.device)
@@ -756,7 +780,7 @@ def main(argv=None):
     torch.manual_seed(plan.seed)
     if a.device.startswith("cuda"):
         whole = torch.cuda.get_device_properties(a.device).total_memory / 2 ** 30
-        torch.cuda.set_per_process_memory_fraction(min(1., a.memory / whole), a.device)
+        torch.cuda.set_per_process_memory_fraction(min(1., a.memory / whole), torch.device(a.device).index or 0)
         torch.backends.cuda.matmul.allow_tf32 = torch.backends.cudnn.allow_tf32 = True
         print(f"{torch.cuda.get_device_name(a.device)}, {whole:.1f} GB, this training takes at most {a.memory:g}")
     if a.toy:
@@ -804,7 +828,7 @@ def main(argv=None):
         t.save()
         note = "stopped by hand, the same command goes on"
     small = a.smoke or a.device == "cpu"
-    finish(t, make, starts, 16 if a.smoke else 128 if small else 2048, 90 if a.smoke else 1800, note=note)
+    finish(t, make, starts, 16 if a.smoke else 256 if small else 2048, 90 if a.smoke else 3600, note=note)
     return 3 if note.startswith("STOPPED") else 0
 
 
