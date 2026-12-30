@@ -53,7 +53,7 @@ The three rink rows used every fourth start.
 - **A second version in the same file, for a trigger that we had corrected, was worse:** up to 9 points off for the patient player.
 - It said nothing about goals or shots on target.
 
-**The four wrong laws are not the reason.** On 29 December at 23:40 UTC, before the result was out, we wrote here that the forecast had used a wrong drag above 20 m/s, end boards 0.75 m too far away, posts 9 cm too far out and pucks that bounce off a post. The same forecast with the same random numbers and the corrected laws moves by one point at Drive's moment.
+**The four wrong laws are not the reason.** On 29 December at 23:40 UTC, before the result was out, we wrote here that the forecast had used a wrong drag above 20 m/s, end boards 0.75 m too far away, posts 9 cm too far out and pucks that bounce off a post. The same forecast with the same random numbers and the corrected laws moves by 1.1 points at most at Drive's moment, and by 0.6 for the patient player.
 
 **What the two runs say about the hands.** Pocket 2 keeps the puck longer in a real attack. Without counting those who shoot, 77% still have it after 1 second against 62% with Drive's hands, 60% against 41% after 1.5 and 37% against 27% after 2. For the player who waits: 83% against 73%, 67% against 53% and 45% against 38%. **It brought no sure goals:** 33 instead of 36 at Drive's moment and 36 instead of 30 for the player who waits. In 95 of 100 draws of whole games the change lies between -9 and +4, and between -2 and +14.
 

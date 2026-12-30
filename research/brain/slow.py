@@ -233,6 +233,9 @@ TURNS = dict(rest=3.0, gain=(2.0, 4.2), first=1.25, against=(8.0, 16.8), over=2.
 SINK = 91.2, 7.2, -.240, .031                                           # the spring that lowers him in a slide: pull, fade, and where it goes
 WRIST = .75, 10.                                                        # the aim of the stick follows the wrists by this share, at most so many degrees in 10 ms
 
+STEEP = [48, 52, 55, 57, 59, 61, 65, 69, 73, 75, 79, 90], [0, .5, 1.9, 5, 7.2, 11, 20, 28, 33, 42, 53, 60]
+#                                                                         an aim steeper than 50 degrees turns the shaft out to his hand's side, by so many degrees
+
 
 class Man(bodies.Body):
     """A player whom boards and nets stop at his chest. A skater turns and leans as one body, 100 times a second."""
@@ -388,6 +391,12 @@ class Man(bodies.Body):
         d = self.wood @ before.T
         self.rate = np.clip(np.array([d[2, 1] - d[1, 2], d[0, 2] - d[2, 0], d[1, 0] - d[0, 1]]) * 50, -22, 22)
         self.swing = float(np.array(self.M[1]) @ self.rate) - self.turn
+
+    def target(self, pitch, yaw, M, place):
+        """What an aim asks of the blade and of the shaft, in his own axes."""
+        p, y = radians(pitch), radians(yaw)
+        out = y + radians(self.hand * float(np.interp(pitch, *STEEP))) if pitch > STEEP[0][0] else y
+        return bodies.lift(self.spot(pitch, yaw), M, place), M @ bodies.bow(np.array([cos(p) * sin(out), -sin(p), cos(p) * cos(out)]) @ M)
 
     def _solid(self):
         x, z = self.x + CHEST[0] * self.up[0], self.z + CHEST[0] * self.up[1]
