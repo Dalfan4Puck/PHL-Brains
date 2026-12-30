@@ -1,0 +1,201 @@
+import io
+import json
+import tempfile
+import time
+import unittest
+import zipfile
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+try:
+    import numpy as np
+    import torch
+except ImportError:
+    np = torch = None
+
+
+@unittest.skipUnless(np, "NumPy or PyTorch is not installed")
+class ExamTest(unittest.TestCase):
+    """The exam of the one brain, and the one line that teaches it and lets it play."""
+
+    def setUp(self):
+        held = tempfile.TemporaryDirectory()
+        self.addCleanup(held.cleanup)
+        self.folder = Path(held.name).resolve()
+
+    def test_a_jam_is_a_key_held_for_a_second_without_getting_faster_than_a_walk(self):
+        from research.brain.exam import jams
+        keys, speed = np.zeros((90, 3, 2)), np.zeros((90, 3))
+        keys[10:40, 0, 1] = 1                       # just long enough
+        keys[10:39, 1, 0] = -1                      # one decision too short
+        keys[10:69, 2, 1], speed[39, 2] = 1, 1.2    # in the middle he gets going
+        self.assertEqual(jams(keys, speed).tolist(), [30, 0, 0])
+        keys[10:40, 0, 1] = np.tile([1, -1], 15)    # another key does not save him
+        self.assertEqual(jams(keys, speed)[0], 30)
+
+    def test_the_uneven_line_ups_come_first(self):
+        from research.brain.exam import plan
+        shifts = plan()
+        self.assertEqual((len(shifts), len(set(shifts))), (56, 56))
+        self.assertEqual({name for name, _, _ in shifts[:24]}, {"4v1", "3v1"})
+        self.assertEqual(sum(side for _, _, side in shifts), 28)
+
+    def test_the_same_call_goes_on_and_another_brain_plays_again(self):
+        from research.brain import exam, net
+        shifts, said = [("4v1", "D01", 0), ("2v2", "D01", 1)], []
+        say = lambda text, **_: said.append(text)
+        self.assertEqual(exam.play(self.folder / "exam", None, shifts[:1], seconds=1, game=False, say=say), 1)
+        self.assertEqual(exam.play(self.folder / "exam", None, shifts, seconds=1, game=False, say=say), 2)
+        self.assertEqual(len(said), 2)              # the first shift was not played twice
+        net.save(net.Brain(**net.SHAPES["small"]), self.folder / "brain.npz")
+        self.assertEqual(exam.play(self.folder / "exam", self.folder / "brain.npz", shifts, seconds=1, game=False, say=say), 2)
+        rows = exam.marks(self.folder / "exam")
+        self.assertEqual({r["brain"] for r in rows}, {exam.sha(self.folder / "brain.npz")})
+        self.assertEqual([r["frames"] for r in rows], [30, 30])
+        base = json.loads((exam.HERE / "zero.json").read_text(encoding="utf-8"))
+        table = exam.lines(rows, base)
+        self.assertEqual([line.split("  ")[0] for line in table], ["place", "4v1 as 4", "2v2"])
+        self.assertTrue(all(line.isascii() for line in table))
+
+    def test_the_house_player_has_a_row_for_every_place(self):
+        from research.brain import exam
+        base = json.loads((exam.HERE / "zero.json").read_text(encoding="utf-8"))
+        here = {(z["lineup"], z["start"], z["side"]) for z in base}
+        self.assertLessEqual(set(exam.plan()), here)
+
+    def test_no_name_of_the_machine_gets_out(self):
+        from research.brain.tonight import clean
+        names = [("C:\\Users\\Jo Doe\\repo", "REPO"), ("Jo Doe", "SOMEBODY")]
+        for text, wanted in (('File "C:\\Users\\Jo Doe\\repo\\a.py", line 3', 'File "REPO\\a.py", line 3'),
+                             ("c:\\users\\jo doe\\repo", "REPO"), ("Jo Doery and Jo Doe", "Jo Doery and SOMEBODY"),
+                             ("in D:\\Steam Library\\common\\Puck\\x.dll now", "in PLACE now"), ('{"at": "D:\\\\My Games\\\\Puck"}', '{"at": "PLACE"}'),
+                             ("E:/games/puck", "PLACE"), ("at 23:15 https://github.com/a/b", "at 23:15 https://github.com/a/b")):
+            self.assertEqual(clean(text, names), wanted)
+
+    def test_a_card_that_cannot_learn_never_becomes_a_processor(self):
+        from research.brain import tonight
+        a = SimpleNamespace(folder=self.folder, shown="local/tonight", lessons_shown="local/lessons", smoke=False, allow_cpu=False, no_game=False,
+                            minutes=60, memory_gb=8, found=dict(card="a card"))
+        calls = []
+
+        def run(a, name, argv, minutes):
+            calls.append((name, [str(x) for x in argv]))
+            if name == "1-check":
+                tonight.write(a.folder / "found-check.json", dict(torch="2.11.0", card="a card", card_free_gb=11))
+            elif name == "5-count":
+                tonight.write(a.folder / "found-lessons.json", dict(games=95, bots=50))
+            else:
+                (a.folder / "logs").mkdir(exist_ok=True)
+                (a.folder / "logs" / f"{name}.txt").write_text("Traceback\nValueError: no number\n", encoding="utf-8")
+                return "exit code 1: ValueError: no number"
+            return ""
+
+        with mock.patch.object(tonight, "run", run), mock.patch.object(tonight, "lonely", lambda a: False), mock.patch.object(tonight.sys, "version_info", (3, 13)):
+            with self.assertRaisesRegex(tonight.Halt, "do not work on a card.*Traceback . ValueError: no number"):
+                tonight.check(a)
+            self.assertEqual(tonight.learn(a)["state"], "failed")
+        tried = [argv[argv.index("--device"):] for name, argv in calls if name in ("1-smoke", "5-learn")]
+        self.assertEqual(tried, [["--device", "cuda"]] * 5)
+
+    def test_nobody_is_named_in_the_package_also_when_an_error_names_a_folder(self):
+        from research.brain import tonight
+        home = "C:\\Users\\Jörg O'Brien"
+        names = [(home.replace("\\", "\\\\"), "HOME"), (home, "HOME"), ("Jörg O'Brien", "SOMEBODY"), ("DESKTOP-7QK", "SOMEBODY")]
+        place = home.replace("Users", "Leute") + "\\Kunde Meier\\tape.npz"
+        error = str(FileNotFoundError(2, "No such file or directory", place))
+        a = SimpleNamespace(folder=self.folder, shown="local/tonight", smoke=True, no_game=True, until=time.monotonic() + 3000)
+        with mock.patch.object(tonight, "secrets", lambda: names):
+            trouble = tonight.run(a, "6-exam", ["json.tool", place], 1)
+            self.assertIn("PLACE", trouble)
+            said = [trouble, error, error[:-9], f"on DESKTOP-7QK {place}"]
+            tonight.write(self.folder / "6-exam.json", tonight.scrub(dict(state="failed", trouble=said), names))
+            tonight.write(self.folder / "5-learn.json", dict(state="failed", trouble=said, said=[error]))        # written by an older version
+            shift = self.folder / "exam" / "4v1-D01-red-1"
+            shift.mkdir(parents=True)
+            tonight.write(shift / "score.json", dict(goal=0, note=error))
+            tonight.write(self.folder / "exam" / "4v1-D01-red.json", {"folder": shift.name, "note": said, place: r"C:\Users\JANEDO~1\AppData\Local\Temp"})
+            tonight.find_pack(a)
+        inside = {}
+        for name in "tonight-1.zip", "tonight-1-tapes.zip":
+            with zipfile.ZipFile(self.folder / name) as z:
+                inside |= {f"{name} {n}": z.read(n).decode("utf-8") for n in z.namelist()}
+        both = ["exam/4v1-D01-red.json", "exam/4v1-D01-red-1/score.json"]
+        self.assertEqual(set(inside), {f"tonight-1.zip {n}" for n in ("5-learn.json", "6-exam.json", "SUMMARY.md", "logs/6-exam.txt", *both)} | {f"tonight-1-tapes.zip {n}" for n in both})
+        for name, text in [*inside.items(), ("SUMMARY.md outside", (self.folder / "SUMMARY.md").read_text(encoding="utf-8"))]:
+            for word in "J\u00f6rg", "J\\u00f6rg", "Brien", "Leute", "Kunde", "Meier", "7QK", "JANEDO":
+                self.assertNotIn(word, text, name)
+            if name.endswith(".json"):
+                json.loads(text)
+        self.assertEqual(json.loads(inside["tonight-1.zip 5-learn.json"])["state"], "failed")
+
+    def test_a_small_run_has_a_folder_of_its_own(self):
+        from research.brain import tonight
+        seen = []
+
+        def lock(folder):
+            seen.append(folder.relative_to(self.folder).as_posix())
+            raise SystemExit
+
+        for argv in [], ["--smoke"], ["--no-game"], ["--folder", "local/x"]:
+            with mock.patch.object(tonight, "ROOT", self.folder), mock.patch.object(tonight, "lock", lock), mock.patch("sys.argv", ["tonight", *argv]), \
+                    mock.patch("sys.stdout", io.TextIOWrapper(io.BytesIO())), mock.patch("sys.stderr", io.TextIOWrapper(io.BytesIO())), self.assertRaises(SystemExit):
+                tonight.main()
+        self.assertEqual(seen, ["local/tonight", "local/tonight-small", "local/tonight-small", "local/x"])
+
+    def test_what_is_there_after_a_stop_counts(self):
+        from research.brain import tonight
+        a = SimpleNamespace(folder=self.folder, shown="local/tonight", lessons_shown="local/lessons", memory_gb=8, minutes=60, smoke=False, no_game=False, found={})
+        (self.folder / "exam").mkdir()
+        tonight.write(self.folder / "found-exam.json", dict(brain="new", of=56, played=0))
+        for k, brain in enumerate(("new", "new", "old")):
+            tonight.write(self.folder / "exam" / f"4v1-D0{k + 1}-red.json", dict(brain=brain))
+        with mock.patch.object(tonight, "run", lambda *_: "exit code 1: killed"):
+            out = tonight.exam(a)
+        self.assertEqual((out["state"], out["played"], out["of"]), ("partly", 2, 56))
+        calls = []
+
+        def run(a, name, argv, minutes):
+            calls.append(name)
+            tonight.write(self.folder / "found-lessons.json", dict(games=95, bots=50))
+            return "stopped at its limit of 80 minutes" if name == "5-learn" else ""
+
+        with mock.patch.object(tonight, "run", run), mock.patch.object(tonight, "newest", lambda a: "a brain"):
+            self.assertEqual(tonight.learn(a)["state"], "partly")
+        self.assertEqual(calls, ["5-count", "5-learn"])
+
+    def test_seconds_a_minute_are_over_the_minutes_of_the_one_who_played_them(self):
+        from research.brain import exam
+
+        def row(frames, jam):
+            none = dict.fromkeys(exam.TOTALS, 0)
+            return dict(lineup="2v2", start="D01", side=0, frames=frames, same=.5, mine=none | dict(jam=jam), theirs=none | dict(jam=0))
+        self.assertIn("6.0 (3.0)", exam.lines([row(300, 2)], [row(900, 3)])[1])      # 2 s in ten seconds for two men, and 3 s in thirty
+
+    def test_there_is_a_package_even_when_every_part_has_failed(self):
+        from research.brain import tonight
+        a = SimpleNamespace(folder=self.folder, shown="local/tonight", smoke=False, no_game=False)
+        (self.folder / "logs").mkdir()
+        (self.folder / "logs" / "2-setup.txt").write_text("the folders of the game", encoding="utf-8")
+        (self.folder / "logs" / "4-lessons.txt").write_text("nothing came", encoding="utf-8")
+        tonight.write(self.folder / "4-lessons.json", dict(state="failed", games=0, minutes=1, trouble=["no\nnet"]))
+        tonight.find_pack(a)
+        with zipfile.ZipFile(self.folder / "tonight-1.zip") as z:
+            self.assertEqual(sorted(z.namelist()), ["4-lessons.json", "SUMMARY.md", "logs/4-lessons.txt"])
+        shift = self.folder / "exam" / "4v1-D01-red-1"      # then a power cut leaves a broken tape and an empty result
+        shift.mkdir(parents=True)
+        (shift / "tape.npz").write_bytes(b"half a tape")
+        (self.folder / "exam" / "4v1-D01-blue.json").write_bytes(b"")
+        (self.folder / "exam" / "4v1-D01-red.json").write_text('{"format": "phl.brain.exam.v1", "folder": "4v1-D01-red-1"}', encoding="utf-8")
+        tonight.find_pack(a)
+        with zipfile.ZipFile(self.folder / "tonight-1.zip") as z:
+            self.assertIn("exam/4v1-D01-red.json", z.namelist())
+        self.assertIn("SUMMARY send back", (self.folder / "SUMMARY.md").read_text(encoding="utf-8"))
+        told = (self.folder / "SUMMARY.md").read_text(encoding="utf-8").splitlines()
+        self.assertTrue(all(line.startswith("SUMMARY ") for line in told))
+        self.assertTrue(any("WENT WRONG in lessons: no net" in line for line in told))
+        self.assertLessEqual(len(told), 40)
+
+
+if __name__ == "__main__":
+    unittest.main()

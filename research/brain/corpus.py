@@ -58,14 +58,16 @@ WHAT NOBODY LEARNS FROM. The games G085 to G089, and every bots' shift that begi
 import hashlib
 import json
 import os
+import re
 import time
+import zlib
 from argparse import ArgumentParser
 from dataclasses import dataclass, fields
 from functools import lru_cache
 from http.client import HTTPException
 from pathlib import Path
 from types import SimpleNamespace
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
 import numpy as np
 
@@ -305,6 +307,19 @@ def bots(name, folder, how=None):
     return parted(name, [(leg["start"], shift(tape, leg["roles"], *((a, b) if j % 2 else (b, a)), leg["goal"])) for j, leg, tape, *_ in read(Path(folder))])
 
 
+def published(name, folder, how):
+    """bots() from the downloads. A file on the disk that is not the published one, mostly half a download of an older version of this
+    code, gets another name. Then the next try fetches it again, and nothing is lost."""
+    try:
+        return bots(name, folder, how)
+    except ValueError as e:
+        file = re.search(r"differs for ([\w.-]+)$", str(e))
+        for p in list(Path(folder).glob(f"*/{file[1]}*")) if file else ():
+            if p.suffix in (".zip", ".json", ".npz"):
+                p.replace(p.with_name(p.name + ".bad"))
+        raise
+
+
 def bundled():
     """The six shifts of full lines, 56 s, that lie in the checkout: D01 to D06, the house player in every seat."""
     from phl_brains.ctu import openings
@@ -323,6 +338,11 @@ def save(path, arrays):
     part = path.with_name(f"{path.stem}.{os.getpid()}.part")
     with part.open("wb") as f:
         np.savez(f, **arrays)
+    for _ in range(40):                                 # Windows may hold a new file for a moment
+        try:
+            return part.replace(path)
+        except PermissionError:
+            time.sleep(.25)
     part.replace(path)
 
 
@@ -344,12 +364,15 @@ def done(path):
     return (made(path) or {}).get("made") == edition(path.stem)
 
 
+TROUBLE = OSError, ValueError, KeyError, HTTPException, BadZipFile, EOFError, zlib.error       # no network, no room, a held or a damaged file
+
+
 def stubborn(what, job, tries=3):
     """Do a job that needs the network. When the line breaks: wait, then ask again."""
     for k in range(tries):
         try:
             return job()
-        except (OSError, ValueError, HTTPException) as e:
+        except TROUBLE as e:
             print(f"  {what}, try {k + 1} of {tries}: {e}", flush=True)
             if k == tries - 1:
                 raise
@@ -382,22 +405,29 @@ def build(out=FOLDER, packs=PACKS, limit=None, only=None, smoke=False, tapes=TAP
         return len(SMOKE), []
     parts = {p["pack"]: p for p in catalog()["packs"]}
     for number in ORDER:
-        todo = [g for g in parts[number]["games"] if g["id"] in PEOPLE and wanted(g["id"])]
+        todo, came = [g for g in parts[number]["games"] if g["id"] in PEOPLE and wanted(g["id"])], True
         try:
             if todo and not (limit and spent() > limit) and not all((ARRAYS / f"{g['id']}.npz").exists() for g in todo):
                 print(f"Pack {number}: {parts[number]['bytes'] / 1e6:.0f} MB, fetching or checking", flush=True)
                 stubborn(f"pack {number}", lambda: fetch(number, packs))
-            for g in todo:
+        except TROUBLE as e:                    # the other packs can still be used, and what was read before
+            print(f"Pack {number} did not come: {e}", flush=True)
+            came = False
+        for g in todo:
+            if not came and not (ARRAYS / f"{g['id']}.npz").exists():
+                missing.append(g["id"])
+                continue
+            try:
                 make(g["id"], lambda: {g["id"]: person(g["id"], g["tier"], packs)})
-        except (OSError, ValueError, HTTPException) as e:                # the other packs can still be used
-            print(f"Pack {number} is left out: {e}", flush=True)
-            missing += [g["id"] for g in todo if not done(out / f"{g['id']}.npz")]
+            except TROUBLE as e:                # and the other games
+                print(f"{g['id']} is left out: {type(e).__name__} {e}", flush=True)
+                missing.append(g["id"])
     for name, how in series().items():
         if wanted(name):
             try:
-                make(name, lambda: stubborn(name, lambda: bots(name, tapes, how)))
-            except (OSError, ValueError, HTTPException) as e:
-                print(f"{name} is left out: {e}", flush=True)
+                make(name, lambda: stubborn(name, lambda: published(name, tapes, how)))
+            except TROUBLE as e:
+                print(f"{name} is left out: {type(e).__name__} {e}", flush=True)
                 missing.append(name)
     return sum(done(out / f"{g}.npz") for g in PEOPLE), sorted(set(missing))
 

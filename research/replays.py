@@ -9,8 +9,11 @@ and leaves a small copy in local/arrays.
 """
 
 import os
+import time
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
+from zipfile import BadZipFile
 
 import numpy as np
 
@@ -77,19 +80,31 @@ def read(name, folder=DEFAULT):
 
 
 def load(name, folder=DEFAULT):
-    path = ARRAYS / f"{name}.npz"
+    path, raw = ARRAYS / f"{name}.npz", None
     if path.exists():
-        with np.load(path, allow_pickle=False) as z:
-            raw = {k: z[k] for k in (*RAW, "build")}
-        raw["skaters"] = np.cumsum(raw["skaters"], -1).transpose(2, 0, 1)
-    else:
+        try:
+            with path.open("rb") as f, np.load(f, allow_pickle=False) as z:
+                raw = {k: z[k] for k in (*RAW, "build")}
+            raw["skaters"] = np.cumsum(raw["skaters"], -1).transpose(2, 0, 1)
+        except (BadZipFile, EOFError, KeyError, ValueError, zlib.error):
+            raw = None
+        if raw is None:                         # a power cut has damaged the small copy, so it is made again
+            path.unlink(missing_ok=True)
+    if raw is None:
         raw = read(name, folder)
         ARRAYS.mkdir(parents=True, exist_ok=True)
         part = path.with_suffix(f".{os.getpid()}.npz")
         # Steps from tick to tick pack into half the space.
         steps = np.diff(raw["skaters"], axis=0, prepend=0).transpose(1, 2, 0)
         np.savez_compressed(part, **{**raw, "skaters": steps})
-        part.replace(path)
+        for k in range(40):                     # Windows may hold a new file for a moment
+            try:
+                part.replace(path)
+                break
+            except PermissionError:
+                if k == 39:
+                    raise
+                time.sleep(.25)
     a = np.ascontiguousarray(raw["skaters"])
     return Game(name, str(raw["build"]), (raw["ice"] / 1000).astype("f4"),
                 (a[..., :13] / 1000).astype("f4"), a[..., 16:23], a[..., 23:25],

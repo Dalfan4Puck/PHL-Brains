@@ -504,6 +504,15 @@ class StudiesTest(TestCase):
         self.assertTrue(2 <= top["play_middle"] <= top["launch_middle"] <= 3)
         self.has("more_starts", f"at worst {int(max(top['launch_worst'], top['play_worst']))}")
 
+    def test_pocket_three(self):
+        from phl_brains import compile_brain
+        from research.pocket_three import make_pocket_three as make
+        for brain in (make.carry(), make.lend()):
+            self.assertLessEqual(make.pocket.nodes(brain), 512)
+            compile_brain(json.dumps(brain))
+        table = load("pocket_three")["swings and decisions by distance: in front, 45 to 90 degrees, the rest"]
+        self.has("pocket_three", *(f"| {name} | " + " | ".join(f"{a} of {b}" for a, b in cells) + " |" for name, cells in table.items()))
+
     def test_published_brains_match_their_scripts(self):
         from research.cradle import make_cradle
         from research.cradle_lines import make_cradle_lines

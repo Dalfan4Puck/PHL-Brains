@@ -1,0 +1,19 @@
+{
+ "note": "1v1 shifts replayed through the house player, both forwards. Swings and decisions with the puck.",
+ "shifts": {"pocket-two": 12, "inside-touch": 8, "none-touch": 8, "cradle-gather": 12},
+ "decisions with the puck": 1731,
+ "clock from public inputs, 12 shifts of Pocket 2": {"decisions": 289, "met": 289, "extra": 0},
+ "swings and decisions by distance: in front, 45 to 90 degrees, the rest": {
+  "4 to 8 m": [[7, 10], [3, 4], [2, 44]],
+  "8 to 12 m": [[3, 6], [2, 3], [1, 68]],
+  "12 to 16 m": [[3, 10], [7, 10], [2, 56]],
+  "16 to 20 m": [[5, 29], [7, 19], [1, 54]],
+  "20 to 26 m": [[2, 40], [9, 59], [2, 53]],
+  "26 to 40 m": [[8, 130], [3, 52], [3, 136]]
+ },
+ "clock inside the file lend": {
+  "within 20 m, net in front": {"decisions": 41, "met": 36, "swings": 9, "swings seen": 9, "false alarms": 1},
+  "whole rink": {"decisions": 289, "met": 181, "false alarms": 28}
+ },
+ "faster than 9 degrees in one command, commands 1 to 4, within 20 m": {"swings": [23, 23], "other decisions, %": 16}
+}
