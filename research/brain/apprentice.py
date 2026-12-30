@@ -1647,7 +1647,7 @@ def main(argv=None):
                    "Then neither the teacher nor the shooter takes a seat of ours")
     p.add_argument("--read", type=int, default=100, help="so often is every whole swing read on average, then only one lesson in four of these goes on")
     p.add_argument("--swings", type=int, default=6, help="every so many lessons one with a whole shot or pass in each window, see swing.py. 0: none")
-    p.add_argument("--catches", type=int, default=6, help="every so many lessons one about the whole way to a loose puck that Link or Pickup won in LEVEL's matches, and the half second after it, see catches.py. 0: none")
+    p.add_argument("--catches", type=int, default=0, help="6: every sixth lesson is about the whole way to a loose puck that Link or Pickup won in LEVEL's matches, and the half second after it, see catches.py. Not yet shown to help, so it is off")
     p.add_argument("--more", default="", help="the folder with LEVEL's matches, in which the learner finds more whole shots and passes (matches.py), local/matches without it. none: without them, as in the pond")
     p.add_argument("--ways", type=int, default=24, help="every so many lessons one about people's ways to the net on a free road, half of them from a slow start, see free_road.py. 0: none")
     p.add_argument("--warm", type=float, default=5, help="minutes of learning before a brain plays that has to do without that feeling for the first time")
