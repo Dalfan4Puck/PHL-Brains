@@ -1,5 +1,7 @@
 # Can the skater read a deflection and still turn with the puck?
 
+[Did the commands actually change?](EVIDENCE.md) compares both colours, checks the tapes and groups openings by source game.
+
 [Carry through a turn](CARRY.md) tests whether a turn learned from human players helps once the puck is under control.
 
 [Did the blade win the puck?](CONTACT.md) compares the same controller with and without a learned possession estimate in traffic.
