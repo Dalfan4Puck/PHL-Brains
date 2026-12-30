@@ -118,4 +118,6 @@ The rink of the last table is on its own branch, so its script is not here.
 
 ## Limits, and the next question
 
-"Arrives" and "worth" hold for a puck that leaves as it should. People's games and the rink are five a side. In the 24 attacks from 2v1 to 5v5 that I played first, the part passed 7 times and 3 passes arrived: too few to say anything. Next: passes with more men than they have, where a mate is free, for the team that keeps the puck best.
+"Arrives" and "worth" hold for a puck that leaves as it should. People's games and the rink are five a side. In the 24 attacks from 2v1 to 5v5 that I played first, the part passed 7 times and 3 passes arrived: too few to say anything.
+
+**Before passes are worth another look, three things have to change.** The man who gets the puck must finish: even the 65 passes that came to the mate were worth only 1.6 goals per hundred. A mate must be really free, with more men than they have. And half of the begun passes must come to him, not one in four. The first test is then a perfect pass that nobody can stop against no pass, from the same moments. If that brings no more danger, no passer can.
