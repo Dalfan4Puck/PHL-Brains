@@ -44,7 +44,7 @@ def extra():
     return [by_id[name] for name in ids]
 
 
-def play(folder, weights, opening, seat, seconds, seed, style, variant):
+def play(folder, weights, opening, seat, seconds, seed, style, variant, *, actor=None):
     import torch
 
     from research.teamplay.play import leg
@@ -53,7 +53,7 @@ def play(folder, weights, opening, seat, seconds, seed, style, variant):
     s = opening.focus if seat == "focus" else (5 if seat == "blue" else 0)
     if s not in (0, 5) or not opening.roles[s]:
         raise ValueError("The requested seat has no skater")
-    p = skater(weights, style, seed, variant)
+    p = skater(weights, style, seed, variant) if actor is None else actor
     pair = (None, p) if s else (p, None)
     start = perf_counter()
     result = leg(folder, opening, seconds, *pair)

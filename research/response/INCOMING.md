@@ -113,6 +113,8 @@ Moving possession improved in nine starts, fell in four and tied in two. Three s
 
 For nine longer rushes repeat with `--rushes` and fresh output folders. In development Incoming moved with the puck for 40.03 s, up from 33.11 s for Read, but shots on target fell from 5 to 3. Neither scored. This is a tradeoff to work on.
 
+For a matched test with Night 2, see [both sides of every loose 1v1](PAIRED.md).
+
 ## What to change
 
 - [meet.py](meet.py) projects candidate skating lines and stick paths over the coming 0.30 s. Four learned predictors estimate impacts and remaining control from the free motion and inputs.
