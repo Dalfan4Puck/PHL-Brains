@@ -316,7 +316,7 @@ class TheApprentice(unittest.TestCase):
         self.assertGreater(first["best"]["people"], .1)
         wait = [float(x) for x in re.findall(r"It learns (\d+) min before it plays", told)]
         self.assertEqual(wait, [3, 3], told)
-        self.assertEqual(first["blind"], now["spent"])
+        self.assertGreaterEqual(first["blind"], now["spent"])
 
     @unittest.skipUnless(torch and weights(), "The house weights are not installed")
     def paper(self):

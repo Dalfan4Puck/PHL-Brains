@@ -780,16 +780,17 @@ def teacher(a):
     s.now = dict(lessons={}, fresh=[], shelf={}, began=s.now["spent"], goal=a.rate) | s.now
     s.goal, base = s.now["goal"], s.now["spent"]
     new = not (came or weights or s.now.get("named")) and base < 60 * a.first
-    if a.numb:                                  # since when he has to do without the feeling of his stick
-        s.now.setdefault("blind", base)
-    begins = max(60 * a.first * new, s.now["blind"] + 60 * a.warm if a.numb else 0)      # from here on he may play, counted like spent
-    ready = base >= begins
     counted = {k: {f"{a.tonight.name}-{n}" if n.startswith("answers/") else n: d for n, d in v.items()} for k, v in s.now["shelf"].items()}   # the older names
     s.shelf = Shelf(dict(advice=[*(q / n for q in earlier(a) for n in ("answers", "advice")), a.folder / "advice"], comments=[*(q / "comments" for q in earlier(a)), a.folder / "comments"]),
                     s.device, counted, a.seed + s.now["step"], a.pond or a.smoke, home=a.folder)
-    say(f"The brain has learned {s.now['step']} steps. " + ("It can play" if ready else f"It learns {(begins - base) / 60:.0f} min before it plays")
-        + (f". In {a.numb:.0%} of its lessons it does not feel its own stick on the way to the puck, and it plays that way too" if a.numb else ""))
     s.news()
+    here = base + time.time() - begin           # reading all these files was no learning
+    if a.numb:                                  # since when he has to do without the feeling of his stick
+        s.now.setdefault("blind", here)
+    begins = max(60 * a.first * new, s.now["blind"] + 60 * a.warm if a.numb else 0)      # from here on he may play, counted like spent
+    ready = here >= begins
+    say(f"The brain has learned {s.now['step']} steps. " + ("It can play" if ready else f"It learns {(begins - here) / 60:.0f} min before it plays")
+        + (f". In {a.numb:.0%} of its lessons it does not feel its own stick on the way to the puck, and it plays that way too" if a.numb else ""))
     if not new:
         small()
     elif holds:
@@ -934,7 +935,7 @@ def table(part, name):
         far, close = (sum(r["swings"][i] for r in plain if "swings" in r) for i in (0, 1))
         out.append(f"{name} with help, {len(lent)} shifts: the teacher began {begun} shots and passes in our seats, {whole} are whole lessons (without help {close} of {far}). "
                    + (f"That is {whole / begun:.0%}: " + ("enough, 80% was wanted. " if whole >= .8 * begun else "80% was wanted. " if whole >= .5 * begun
-                      else "UNDER 50%. Please stop, and go on with the same line and --no-help. ") if begun else "") +
+                      else "UNDER 50%. Please press Ctrl+C (no file stop, that begins the exam) and type the same line with --no-help. ") if begun else "") +
                    f"He gave {sum(r['given'][0] for r in lent)} orders for them and {sum(r['given'][1] for r in lent)} on a free road to the net")
     new, old = plain, [r for r in part if r.get("old")]
     if new and old:
