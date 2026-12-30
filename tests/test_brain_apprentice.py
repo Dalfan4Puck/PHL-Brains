@@ -182,7 +182,8 @@ class TheApprentice(unittest.TestCase):
     def test_a_night_keeps_to_the_way_that_it_began_with(self):
         from contextlib import redirect_stdout
         from io import StringIO
-        from research.brain import apprentice as a, tonight
+        from unittest import mock
+        from research.brain import apprentice as a, bar, exam, tonight
         with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()):
             old, new = Path(d) / "night", Path(d) / "night-2"
             for k, r in ((1, 1), (27, 2), (60, 3)):
@@ -200,6 +201,10 @@ class TheApprentice(unittest.TestCase):
             third.folder.mkdir()
             a.beginning(third)
             self.assertEqual(third.skip, 3)
+            (old / "bar").mkdir()                               # the yardstick of the last night, when it is complete
+            for many in (len(bar.plan()) - 1, len(bar.plan())):
+                with mock.patch.object(exam, "marks", lambda path: many * [0]):
+                    self.assertEqual(a.yardstick(now).parent, old if many == 48 else new)
             with redirect_stdout(StringIO()) as said:           # a typing error does not begin a brain from nothing
                 self.assertEqual(a.main(["--folder", str(Path(d) / "night-4"), "--tonight", str(Path(d) / "nite"), "--pond", "--limit-minutes", "1"]), 1)
             self.assertIn("NOTHING WAS STARTED. There is no brain in --tonight nite", said.getvalue())
@@ -304,12 +309,13 @@ class TheApprentice(unittest.TestCase):
             torch.save({**state, "now": json.dumps(now)}, old / "brain" / "state.pt")
             code = lambda: {p: sha256(p.read_bytes()).hexdigest() for p in old.rglob("*") if p.is_file()}
             before, said_before = code(), len(said.getvalue())
-            line = ["--folder", str(new), "--tonight", str(old), "--pond", "--lessons", "toy", "--device", "cpu", "--windows", "2", "--length", "16", "--every", "2", "--warm", "3", *part]
+            line = ["--folder", str(new), "--tonight", str(old), "--pond", "--lessons", "toy", "--device", "cpu", "--windows", "2", "--length", "16", "--every", "2", "--warm", "3", "--rest", ".5", *part]
             self.assertEqual(a.main(line), 0)
             first = json.loads(torch.load(new / "brain" / "state.pt", weights_only=True)["now"])
             self.assertEqual(a.main(line), 0)
             told = said.getvalue()[said_before:]
             self.assertEqual(code(), before)
+            self.assertIn("In 50% of these lessons the hidden blade seems to be at rest", told)
             self.assertTrue((new / "newest.npz").exists())
         self.assertEqual(set(first["shelf"]["advice"]), {"x-smoke-advice/0001", "tonight-answers/0001", "advice/0001"})
         self.assertEqual((first["goal"], first.get("back", 0)), (1.5e-4, 0))
@@ -574,18 +580,28 @@ class TheApprentice(unittest.TestCase):
             for k in range(28):
                 name, _, places, way = a.plan(k)
                 tonight.write(Path(d) / "shifts" / f"{k + 1:04d}.json", dict(shift=k + 1, round=k // 26 + 1, lineup=name, ours=places, way=way, step=5, moments=10, keys=.5,
-                              near=3, stick=2., frames=900, old=k // 2 % 8 == 7, helped=a.helped(k), swings=[2, 2 * a.helped(k)], given=[24 * a.helped(k), 0], same=[[5, 10], [1, 5]], held=[{"121": 4, "4": 6}, {"121": 4, "4": 1}], loose=[[2, 1, 1], [3, 3, 0]],
+                              kind="road" if a.road(k) else "rush", near=3, stick=2., frames=900, old=k // 2 % 8 == 7, helped=a.helped(k), swings=[2, 2 * a.helped(k)], given=[24 * a.helped(k), 0], same=[[5, 10], [1, 5]], held=[{"121": 4, "4": 6}, {"121": 4, "4": 1}], loose=[[2, 1, 1], [3, 3, 0]],
                               road=k % 4 == 0 if a.road(k) else None, questions=[dict(go=[1, 3]), dict(go=[2, 2])], teams=[dict(team, gf=1, jam=a.men(dict(lineup=name), i) * (places in (c, "both")), turns=15 * a.men(dict(lineup=name), i))
                                                                                         for i, c in enumerate(("red", "blue"))]) if k != 7 else dict(shift=8, round=1, broken=True))
                 a.rounds(what, said.append)
-                self.assertEqual(len(said), 6 * int(k >= 25))   # each way to play, what he did by himself, his ways to the puck, with help, the way he draws his orders
+                self.assertEqual(len(said), 7 * int(k >= 25))   # each way to play, what he did by himself, his ways to the puck, free roads, with help, the way he draws his orders
             self.assertIn("round 1, step 5, played like the teacher: same keys as the teacher 40.0% (one key held for ever 53.3%), at the puck 20.0% (80.0%), away from it 50.0% (60.0%)", said[0])
             self.assertIn("stuck 2.0 s a minute for each skater (house player 0.0), 0.5 turns of his drive key a second (0.5)", said[0])
             self.assertIn("played in his own good way", said[1])
-            self.assertRegex(said[2], r"BY HIMSELF, 1[12] shifts without help: 1\d shots, 3\d passes in \d minutes. House player in the same shifts: \d shots, 1\d passes")
-            self.assertRegex(said[3], r"he came to a loose puck 2\d times, had it within half a second 1\d times, blade above 15 cm all the while 1\d times. The house player 3\d times, .* by himself in \d of 4, with the teacher in \d of 4\. .* he went in 8 of 24 cases, the house player in 16 of 16")
-            self.assertRegex(said[4], r"with help, 1[12] shifts: the teacher began 2\d shots and passes in our seats, 2\d are whole lessons \(without help 0 of 2\d\)\. That is 100%: enough, 80% was wanted\. He gave")
-            self.assertRegex(said[5], r"against the old way, 1[12] and 2 shifts: same keys 50% against 50%, stuck 2.0 against 2.0 s")
+            self.assertRegex(said[2], r"BY HIMSELF, \d+ shifts without help: \d+ shots, \d+ passes in \d+ minutes. House player in the same shifts: \d+ shots, \d+ passes")
+            self.assertRegex(said[3], r"he came to a loose puck (\d+) times, had it within half a second \d+ times, blade above 15 cm all the while \d+ times. The house player \d+ times, .* he went there in \d+ of \d+ cases, the house player in (\d+) of \2")
+            self.assertRegex(said[4], r"from a free road to the net, 8 shifts of 10 s: he went there by himself in \d of 4, with the teacher in \d of 4\. By himself 4 shots, 8 passes, 4 goals there")
+            self.assertRegex(said[5], r"with help, 1[12] shifts: the teacher began 2\d shots and passes in our seats, 2\d are whole lessons \(without help 0 of 1\d\)\. That is 100%: enough, 80% was wanted\. He gave")
+            self.assertRegex(said[6], r"against the old way, \d+ and 2 shifts: same keys 50% against 50%, stuck 2.0 against 2.0 s")
+            part = [tonight.read(p) for p in sorted((Path(d) / "shifts").glob("*.json"))][:26]
+            part = [r for r in part if not r.get("broken")]
+            before = a.table(part, "x")
+            next(r for r in part if r["kind"] == "road" and not r["helped"])["teams"][0]["shots"] += 3        # nothing that happens after such a start flatters another line
+            next(r for r in part if r["kind"] == "road" and not r["helped"])["teams"][1]["shots"] += 3
+            self.assertEqual([k for k, (x, y) in enumerate(zip(before, a.table(part, "x"))) if x != y], [4])
+            for begun, whole, word in ((9, 0, "too few to say anything"), (10, 4, r"UNDER 50%\. Please press Ctrl\+C"), (10, 6, r"That is 60%: 80% was wanted"), (4, 4, "enough")):
+                one = [dict(next(r for r in part if r["helped"]), swings=[begun, whole])]
+                self.assertRegex(a.table(one, "x")[-1], word)
             self.assertTrue((Path(d) / "rounds" / "round-001.json").exists())
 
 
