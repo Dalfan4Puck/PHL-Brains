@@ -25,14 +25,20 @@ THE SHAPES, float32 if nothing else is said. [2, 4] are red slots 0 to 3 and blu
     who               n, 2, 4 int64   who played: an index into WHO
     weight            n               the chance of this window under fair drawing, divided by its real chance
     game, tick        n int64         where the window starts: lessons.names[game], and the tick in that file
+    cut               n bool          a small line-up, made of a full one: who had no part in the play was taken off the ice
 
-WHAT CAME AFTER, n, T each. Labels to learn from, never something that a skater sees. A slot is 0 to 9, -1 is nobody.
+WHAT CAME AFTER, n, T each. Labels to learn from, never something that a skater sees. A slot is 0 to 9, -1 is nobody, -2 is
+not known: the recording ends before, or it is somebody who was taken off the ice. Its seconds say nothing then.
 
     owner             int64   the skater who controls the puck now, by the rules of phl_brains/ctu/tracking.py
-    held, later       int64   the last one who controlled it, now and 2 s later. -2: the recording ends before
+    held, later       int64   the last one who controlled it, now and 2 s later
     goal, goal_in     1 red or -1 blue scores next, 0 the recording ends without a goal. Seconds until then
     shot, shot_in     int64   who shoots next at a net. Seconds until then, 99 if nobody does before the recording ends
     passer, receiver, pass_in the next pass that arrives, and the seconds until it leaves the stick
+
+SMALL LINE-UPS. People always play four against four and two goalies. So in one window of three everybody who has no part in the
+play is taken off the ice, and people teach 3v2, 2v1 and 1v1 too. Only games="train" does that. Corpus(..., small=0) turns
+it off, small=1 does it in every window where it is possible. All other windows are the same with and without it.
 
 HOW EXACT. A state is stored in whole numbers of 16 bits. A place is at most 1 mm off, a speed 1.25 mm/s. The recordings
 themselves are rounded to 1 mm. Half precision floats would have steps of 3 cm at 40 m.
@@ -53,6 +59,7 @@ from argparse import ArgumentParser
 from dataclasses import dataclass, fields
 from http.client import HTTPException
 from pathlib import Path
+from types import SimpleNamespace
 from zipfile import ZipFile
 
 import numpy as np
@@ -63,6 +70,7 @@ PEOPLE = tuple(f"G{i:03d}" for i in range(1, 113))      # G113 to G120 stay clos
 CHECK = (*(f"G{i:03d}" for i in range(85, 90)), "E08")   # never in "train"
 HELD = "D01", "D02"                                     # no shift from these starts is ever learned from: the exam of the brain begins there
 SMOKE = dict(E01="train", E02="train", E08="dev", T01="tape")    # what lies in the checkout: clips of people, one tape
+SMALL = 1 / 3                                           # so many windows of people's full lines become small line-ups, see Corpus.idle
 ORDER = (9, 8, 7, 10, 11, 6, 4, 1, 2, 5, 3, 12)         # packs: the newest build of the game first, then those with top games
 ENOUGH = 10                                             # games that make the lessons worth training on
 WHO = ("nobody", "elite", "ranked", "house",            # only ever add at the end. A person in a top game, in a ranked game,
@@ -133,8 +141,8 @@ def edition(name):
     return f"{MADE} " + (hashlib.sha256(Path(part.__file__).read_bytes()).hexdigest()[:12] if part else "stand-in")
 
 
-def angles(body, flag, hand, roles):
-    """Pitch and yaw that each player gave at each tick of one stretch, and where they can be trusted. T, 10, 2 and T, 10.
+def angles(body, flag, hand, start):
+    """Pitch and yaw that each player gave at each tick of a recording, and where they can be trusted. T, 10, 2 and T, 10.
 
     wrists.py turns the rule of the stick round. Without it there is a stand-in: the aim that puts the stick where the
     blade is two ticks later. On the tapes of bots, where the aim is known, that is 1.7 degrees off in pitch and 0.8 in
@@ -142,8 +150,8 @@ def angles(body, flag, hand, roles):
     """
     part = wrists()
     if part:
-        return part.infer(body.astype("f4"), flag, hand, np.asarray(roles))[:2]
-    b = body[np.minimum(np.arange(len(body)) + 2, len(body) - 1)]
+        return part.infer(body.astype("f4"), flag, hand, np.array([1, 1, 2, 2, 3] * 2), start)[:2]
+    b = body[np.minimum(np.arange(len(body)) + 2, np.repeat(start[1:], np.diff(start)) - 1)]
     front = b[..., 4:6] / np.maximum(np.linalg.norm(b[..., 4:6], axis=-1, keepdims=True), 1e-4)
     right = np.stack((front[..., 1], -front[..., 0]), -1) * hand[..., None]
     tip = b[..., [7, 9]] - b[..., :2]
@@ -184,34 +192,34 @@ def lesson(name, stretches, **info):
         info=np.array(json.dumps(dict(name=name, format=FORMAT, made=edition(name), **info))))
 
 
-def stretch(puck, body, flag, hand, tick, who, goal=0):
-    """One unbroken piece of a recording. The orders of its last ticks are not known, so they go."""
-    up = body[:, :, 1] * np.where(np.arange(10) < 5, 1, -1)
-    roles = [*positions(up[:, :4]), 3, *positions(up[:, 5:9]), 3]
-    aim, sure = angles(body, flag, np.broadcast_to(hand, body.shape[:2]).astype("f4"), roles)
-    return dict(puck=puck[:-END], body=body[:-END], flag=flag[:-END], order=flag[1:1 - END], aim=aim[:-END], sure=sure[:-END],
-                tick=tick[:-END], hand=hand, who=[WHO.index(who)] * 10, roles=roles, goal=goal)
+def recording(puck, body, flag, hand, start, tick, who, goal):
+    """The unbroken stretches of a recording of people, with their orders. Those of the last ticks are not known, so they go."""
+    aim, sure = angles(body, flag, np.repeat(hand, np.diff(start), 0).astype("f4"), start)
+    out = []
+    for k, (a, z) in enumerate(zip(start, start[1:] - END)):
+        if z - a >= 30:
+            up = body[a:z, :, 1] * np.where(np.arange(10) < 5, 1, -1)
+            out.append(dict(puck=puck[a:z], body=body[a:z], flag=flag[a:z], order=flag[a + 1:z + 1], aim=aim[a:z], sure=sure[a:z], tick=tick[a:z],
+                            hand=hand[k], who=[WHO.index(who)] * 10, roles=[*positions(up[:, :4]), 3, *positions(up[:, 5:9]), 3], goal=goal[k]))
+    return out
 
 
 def person(name, tier, packs):
     """A full game of people."""
     from research.danger.run import scorers
     from research.replays import load
-    g = load(name, packs)
-    goal = scorers(g)                                   # the recording has no goal event: the puck enters a net at the very end
-    pieces = [stretch(g.puck[s], g.body[s], g.flag[s], g.hand[k], g.offset[s], tier, goal[k])
-              for k, s in enumerate(g.stretches()) if s.stop - s.start >= 30 + END]
-    return lesson(name, pieces, source="people", build=g.build, tier=tier)
+    g = load(name, packs)                               # it has no goal event, scorers sees the puck enter a net at the very end
+    return lesson(name, recording(g.puck, g.body, g.flag, g.hand, g.start, g.offset, tier, scorers(g)), source="people", build=g.build, tier=tier)
 
 
 def sample(name, split):
     """The short clips of one bundled game, for a test without a download."""
     from phl_brains.challenge.data import clips
-    pieces = []
-    for c in clips(split, "all", game=name):
-        puck, rows = np.array([f[0] for f in c.packed]) / 1000, np.array([f[1:] for f in c.packed])
-        pieces.append(stretch(puck, rows[..., :13] / 1000, rows[..., 16:23], np.array(c.hands), np.arange(len(puck)), "elite"))
-    return lesson(name, pieces, source="clips", build="1572", tier="elite")
+    parts = list(clips(split, "all", game=name))
+    puck, rows = np.array([f[0] for c in parts for f in c.packed]) / 1000, np.array([f[1:] for c in parts for f in c.packed])
+    size = [len(c.packed) for c in parts]
+    return lesson(name, recording(puck, rows[..., :13] / 1000, rows[..., 16:23], np.array([c.hands for c in parts]), np.cumsum([0, *size]),
+                                  np.concatenate([np.arange(n) for n in size]), "elite", [0] * len(parts)), source="clips", build="1572", tier="elite")
 
 
 def shift(tape, roles, red, blue, goal=0):
@@ -412,6 +420,7 @@ class Batch:
     weight: "torch.Tensor"
     game: "torch.Tensor"
     tick: "torch.Tensor"
+    cut: "torch.Tensor"
     owner: "torch.Tensor"
     held: "torch.Tensor"
     later: "torch.Tensor"
@@ -454,8 +463,11 @@ def choose(folder, word):
 class Corpus:
     """All lessons in the memory of the device, about 340 bytes a tick. Whole games are kept apart."""
 
-    def __init__(self, folder=FOLDER, device="cpu", games="train", seed=0):
+    def __init__(self, folder=FOLDER, device="cpu", games="train", seed=0, small=None):
+        """small: the part of the windows out of people's games that is cut to a small line-up, see idle. Without it one
+        in three for "train" and none for everything else. The windows are the same with and without it."""
         folder, self.device = Path(folder), torch.device(device)
+        self.small = (SMALL if games == "train" else 0) if small is None else small
         names = choose(folder, games) if isinstance(games, str) else list(games)
         if not names:
             raise ValueError(f"No lessons in {folder}. Make them with python -m research.brain.corpus build")
@@ -484,6 +496,7 @@ class Corpus:
         self.hand, self.roles, self.who, self.goal = (put(np.concatenate(rows[k]), torch.long) for k in ("hand", "roles", "who", "goal"))
         self.shots, self.passes = (put(np.concatenate(rows[k]), torch.long).T.contiguous() for k in ("shots", "passes"))
         self.first, self.ticks = put(first), N
+        self.people = put(np.concatenate([np.full(len(s) - 1, i["source"] != "bots") for s, i in zip(starts, self.info)]))
         edges = np.concatenate([s[:-1] + f for s, f in zip(starts, first)] + [[N]])
         self.start, self.stop = put(edges[:-1]), put(edges[1:])
         self.stretch = torch.repeat_interleave(torch.arange(len(edges) - 1, device=self.device), self.stop - self.start)
@@ -497,8 +510,9 @@ class Corpus:
             s[1, list(MIRROR[k])] = -1
             self.signs[k] = put(s)
         self.seats = put(SKATERS)
-        self.random = torch.Generator(self.device).manual_seed(seed)
-        self.heat = self.interest()
+        self.random, self.knife = (torch.Generator(self.device).manual_seed(k) for k in (seed, seed + 1))
+        self.bits = 2 ** torch.arange(8, device=self.device)
+        self.heat, self.play = self.interest()
         self.tables = {}
 
     def holder(self, tick, begin):
@@ -507,7 +521,7 @@ class Corpus:
         return torch.where(last >= begin, self.owner[last.clamp(min=0)].long(), -1)
 
     def moments(self, a, z):
-        """What goes on at the ticks a to z, as yes or no: the names of RARE. And the numbers of an attack, see rush."""
+        """What goes on at the ticks a to z, as yes or no: the names of RARE. And the facts behind it, for the table."""
         t = torch.arange(a, z, device=self.device)
         s = self.stretch[a:z]
         begin, end = self.start[s], self.stop[s]
@@ -534,21 +548,29 @@ class Corpus:
         ours = (torch.arange(8, device=self.device) < 4)[None] == (held < 5)[:, None]
         attackers = (ours & there & (up > deep[:, None] - 6)).sum(1)
         defenders = (~ours & there & (up > deep[:, None] - 1)).sum(1)
-        going = (held >= 0) & (t - self.last[a:z] <= 30) & (deep > -14) & (deep < 34) & (p[:, 5] * side > 2)
+        fresh = (held >= 0) & (t - self.last[a:z] <= 30)
+        going = fresh & (deep > -14) & (deep < 34) & (p[:, 5] * side > 2)
+        # in the play, by the rule of starts.py: near the puck in half a second, up with it, or between it and his own net
+        way = b[..., :2] - p[:, None, [0, 2]]
+        far, soon = way.norm(dim=-1), (way + (b[..., 2:4] - p[:, None, [3, 5]]) / 2).norm(dim=-1) < 14
+        with_it, against = soon | (up > deep[:, None].clamp(min=0)), (up > deep[:, None] - 1) | (soon & (far < 8))
+        play = there & torch.where(fresh[:, None], torch.where(ours, with_it, against), soon)
         return dict(near=torch.minimum(red, blue) < 1.5, fight=torch.maximum(red, blue) < 2.5, shot=due(self.shots, 1),
                     net=torch.hypot(p[:, 0], 40.26 - p[:, 2].abs()) < 14, passing=due(self.passes, .7) | (flying.cumsum(0)[:-1] > 0),
                     lost=(before >= 0) & (after >= 0) & (before // 5 != after // 5), rush=going & (attackers > defenders),
-                    goal=(self.goal[s] != 0) & (end - t <= 120)), (held, attackers, defenders, going)
+                    goal=(self.goal[s] != 0) & (end - t <= 120)), SimpleNamespace(held=held, fresh=fresh, deep=deep, ours=ours, play=play)
 
     def interest(self):
-        """How often a tick should be shown: 1 far from everything, more when something goes on (RARE)."""
-        out = torch.empty(self.ticks, device=self.device)
+        """How often a tick should be shown: 1 far from everything, more when something goes on (RARE). And who is in the play, 8 bits."""
+        heat, play = torch.empty(self.ticks, device=self.device), torch.empty(self.ticks, dtype=torch.uint8, device=self.device)
         for a in range(0, self.ticks, 200_000):
             z = min(a + 200_000, self.ticks)
-            out[a:z] = 1 + sum(RARE[k] * v.float() for k, v in self.moments(a, z)[0].items())
-        return out
+            on, facts = self.moments(a, z)
+            heat[a:z] = 1 + sum(RARE[k] * v.float() for k, v in on.items())
+            play[a:z] = (facts.play * self.bits).sum(1)
+        return heat, play
 
-    def table(self, T):
+    def sums(self, T):
         """The running sum of the weights of all ticks that lie in a stretch with room for T ticks."""
         if T not in self.tables:
             room = (self.stop - self.start)[self.stretch] >= T + LAG
@@ -559,7 +581,7 @@ class Corpus:
 
     def draw(self, n, T):
         """The first tick of n windows. An important tick lands anywhere in its window."""
-        total, fair = self.table(T)
+        total, fair = self.sums(T)
         pick = torch.rand(n, generator=self.random, device=self.device, dtype=torch.double) * total[-1]
         tick = torch.searchsorted(total, pick, right=True).clamp(max=self.ticks - 1)
         s = self.stretch[tick]
@@ -568,16 +590,30 @@ class Corpus:
         heat = (total[at + T - 1] - total[at - 1]) / T
         return at, s, (total[-1] / fair / heat).float()
 
-    def batch(self, n, length, mirror=.5):
-        at, s, weight = self.draw(n, length)
-        return self.window(at, s, weight, length, torch.rand(n, generator=self.random, device=self.device) < mirror)
+    def idle(self, at, s, T):
+        """n, 10: who can be left out. Skaters in people's games who have no part in the play (see moments) from the first tick of
+        the window until a second after its last. Nobody goes if nobody would be left. Goalies stay."""
+        ticks = torch.minimum(at[:, None] + torch.arange(T + 30, device=self.device), self.stop[s][:, None] - 1)
+        busy = (self.play[ticks][..., None].long() & self.bits > 0).any(1)
+        out = torch.zeros(len(at), 10, dtype=torch.bool, device=self.device)
+        out[:, self.seats] = ~busy & (self.people[s] & busy.any(1))[:, None]
+        return out
 
-    def window(self, at, s, weight, T, flip):
-        """The windows that start at the ticks `at` of the stretches `s`. flip: n, bool, seen in a mirror."""
+    def batch(self, n, length, mirror=.5, small=None):
+        """n windows of so many ticks. In the part `mirror` left and right change places. In the part `small` everybody who has no
+        part in the play is taken off the ice. That gives line-ups like 3v2 out of full games, and b.cut says which windows."""
+        at, s, weight = self.draw(n, length)
+        flip = torch.rand(n, generator=self.random, device=self.device) < mirror
+        cut = torch.rand(n, generator=self.knife, device=self.device) < (self.small if small is None else small)
+        return self.window(at, s, weight, length, flip, self.idle(at, s, length) & cut[:, None])
+
+    def window(self, at, s, weight, T, flip, gone=None):
+        """The windows that start at the ticks `at` of the stretches `s`. flip: n, seen in a mirror. gone: n, 10, not on the ice."""
         n, f = len(at), flip.long()
         ticks = at[:, None] + torch.arange(-LAG, T, device=self.device)
         sign = {k: v[f] for k, v in self.signs.items()}
-        roles = self.roles[s]
+        gone = torch.zeros(n, 10, dtype=torch.bool, device=self.device) if gone is None else gone
+        roles, who = self.roles[s].masked_fill(gone, 0), self.who[s].masked_fill(gone, 0)
         there = (roles > 0)[:, None, :, None]
         puck = self.puck[ticks[:, LAG:]].float() * self.steps["puck"] * sign["puck"][:, None]
         body = self.body[ticks].float() * self.steps["body"] * sign["body"][:, None, None] * there
@@ -602,13 +638,15 @@ class Corpus:
             here = (k < events.shape[1]) & (due < end)
             return *(torch.where(here, events[c][k.clamp(max=events.shape[1] - 1)], -1) for c in columns), torch.where(here, (due - now) / 30, 99.)
 
+        known = lambda slot: torch.where((slot >= 0) & gone.gather(1, slot.clamp(min=0)), -2, slot)      # not about somebody who is gone
         soon = now + 60
-        later = torch.where(soon < end, self.holder(torch.minimum(soon, end - 1), begin), -2)
-        return Batch(puck, body[:, LAG:], flag[:, LAG:], wide(self.hand[s].float() * (1 - 2 * f[:, None])), wide(roles), body[:, :-LAG], flag[:, :-LAG],
+        later = known(torch.where(soon < end, self.holder(torch.minimum(soon, end - 1), begin), -2))
+        (shot, shot_in), (passer, receiver, pass_in) = upcoming(self.shots, 1), upcoming(self.passes, 1, 3)
+        return Batch(puck, body[:, LAG:], flag[:, LAG:], wide(self.hand[s].masked_fill(gone, 0).float() * (1 - 2 * f[:, None])), wide(roles), body[:, :-LAG], flag[:, :-LAG],
                      clock, SHIFT - clock, controls[:, 1:].reshape(n, T, 2, 4, 8), controls[:, 0].reshape(n, 2, 4, 8),
-                     fit.view(n, T, 2, 4), (fit & (orders[:, 1:] >> 12 & 1 > 0)).view(n, T, 2, 4), self.who[s][:, self.seats].view(n, 2, 4), weight, game, at - self.first[game],
-                     self.owner[now].long(), self.holder(now, begin), later, self.goal[s][:, None].expand(n, T), (end - now) / 30,
-                     *upcoming(self.shots, 1), *upcoming(self.passes, 1, 3))
+                     fit.view(n, T, 2, 4), (fit & (orders[:, 1:] >> 12 & 1 > 0)).view(n, T, 2, 4), who[:, self.seats].view(n, 2, 4), weight, game, at - self.first[game], gone.any(1),
+                     self.owner[now].long(), known(self.holder(now, begin)), later, self.goal[s][:, None].expand(n, T), (end - now) / 30,
+                     known(shot), shot_in, known(passer), known(receiver), pass_in)
 
 
 def main():
