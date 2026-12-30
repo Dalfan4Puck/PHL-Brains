@@ -90,6 +90,28 @@ One of the nine went in, from 12 metres. The rule that was written down before c
 
 So the brain brings the puck to places from which one can shoot. The shooting is still not its own: 19 of the 21 shots are the house player's, one is the brain's, weak and wide ([DUET-1](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8222061490), [counted a second time](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8223543166)).
 
+## With CODEX's hands: the first team of ours that outshoots the house player
+
+[Read](../response/READ.md) comes from CODEX. It looks ahead with small learned networks: where will the puck be, where can my blade be, and what does a swing do? In our team it takes one skater at a time, the one close to the puck. It gets no order from the house player. All other orders are our brain's, and the brain remembers what the skater really did.
+
+The same brain (loop 2) with four kinds of hands, from the same 50 new starts, against the plain house player:
+
+| Our team : house player | Alone | With our first small network for shots | WITH HELP: the house player shoots for us | **With Read** |
+|---|--:|--:|--:|--:|
+| Goals | 2 : 1 | 1 : 1 | 2 : 1 | 2 : 1 |
+| Shots | 0 : 17 | 9 : 13 | 23 : 19 | **28 : 15** |
+| On target | 0 : 7 | 3 : 6 | **13 : 8** | 8 : 4 |
+| Passes | 3 : 36 | 5 : 37 | 13 : 25 | **14 : 14** |
+| With the puck, seconds a minute | 11.4 : 6.5 | 9.3 : 6.2 | 6.9 : 4.9 | **18.5 : 4.1** |
+| Stuck, seconds a minute for each skater | 0.4 : 0.3 | 0.6 : 0.4 | 0.6 : 0.3 | 0.6 : 0.2 |
+
+* **Read was chosen by a rule from before the first match** ([issue 26](https://github.com/Dalfan4Puck/PHL-Brains/issues/26#issuecomment-8223755465)): against the first network it wins by shots on target, against the house player's shots by the puck. Shots on target are a draw there, 2 fewer than his.
+* **Weak spot:** the aim. From under 15 metres it hits the goal with 4 of 18 shots, the house player's swings with 8 of 11 ([CODEX's count](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8228918670)).
+* **It costs time.** A match of 30 seconds takes 47 instead of 39.
+* **What follows:** the official exam of this team ([ticket](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8229286520)), then loop 5. There Read plays the man at the puck in every practice match, and what it does there is the lesson for our brain. The better the network becomes, the better are the moves that Read begins with.
+
+These starts are for choosing between players and never for lessons, so nobody has learned from them.
+
 ## It catches, as long as it sees two goalies
 
 Codex sent 60 pucks to one skater alone on the ice, in the real game. Our brain kept 1 of them for half a second, Link 43 ([the test](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8227078410)). For half an hour we believed that it cannot catch. **It can. It has only never seen ice without goalies.** With the same pucks on the same empty ice, and two goalies in what it sees, it keeps 30:

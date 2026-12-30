@@ -20,7 +20,7 @@
 
 ## Where we stand
 
-**30 December, 16:45 UTC: the new brain has the puck twice as long as its opponent and hardly ever shoots. With a small helper network of its own it does.** Its opponent in all ten line-ups is the house player:
+**30 December, 17:45 UTC: by itself the new brain keeps the puck and hardly ever shoots. With CODEX's Read hands at the puck it outshoots the house player, 28 to 15 in 50 new matches.** First the brain by itself. Its opponent in all ten line-ups is the house player:
 
 | 56 matches of up to 30 seconds, new brain : house player | Run 1, after one hour of learning | Run 2, after 418 practice matches more | Run 3, after 318 more | **Run 4, after 267 more** |
 |---|--:|--:|--:|--:|
@@ -33,7 +33,19 @@
 - **What works:** it plays every line-up, it is hardly ever stuck, and its stick finds the puck. In run 4 it hit 48 of the 79 loose pucks that it came near with no opponent around, the house player 54 of 93. In run 1 it was 25 of 81.
 - **What does not:** it keeps the puck and ends nothing with it. It shot twice in these 224 matches. In other matches we looked at each time that somebody had had the puck for half a second: [within three seconds](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8228420627) our brain shot or passed in 3 of 225 cases, the house player in 199 of 1,326.
 - **Why:** whole shots as lessons taught it in run 4 how a shot goes on, but it does not decide to begin one. **With help** there are shots: when the house player finished the shots and passes that he would have begun in its place, its team shot 21 times, as often as the other one, and still lost 1 to 3. 19 of these shots and the goal were his. [More about both](research/brain/README.md#why-nobody-shoots)
-- **What comes next:** the fifth run is learning right now. A small network beside the brain begins the shots, and at loose pucks Link is the teacher, because [he gets to more of them](research/brain/README.md#it-catches-as-long-as-it-sees-two-goalies). [In 50 new matches](https://github.com/Dalfan4Puck/PHL-Brains/issues/26#issuecomment-8226554168) the brain of run 3 shot 9 times with it, the house player 13 times. Without it that was 0 and 17. It costs 2 seconds with the puck a minute, and it is no proof yet that the team plays better. [All runs](research/brain/README.md#the-runs-so-far)
+- **What comes next:** the fifth run is learning right now, with Link as teacher at loose pucks. In the sixth, tonight, Read plays the man at the puck, and the brain learns from him. [All runs](research/brain/README.md#the-runs-so-far)
+
+**With CODEX's Read hands it is another team.** [Read](research/response/README.md) is a second learned player. It looks a few moves ahead for the one skater who is close to the puck, and our brain does the rest for all four. The same brain, 50 new starts, and a rule that was written down before the first match:
+
+| 50 other matches, our team : house player | The brain of run 3 by itself | **The same brain with Read** |
+|---|--:|--:|
+| Goals | 2 : 1 | 2 : 1 |
+| Shots | 0 : 17 | **28 : 15** |
+| On target | 0 : 7 | **8 : 4** |
+| Passes | 3 : 36 | **14 : 14** |
+| With the puck, seconds a minute | 11.4 : 6.5 | **18.5 : 4.1** |
+
+It leads with more men (7 shots to 2) and with even teams (14 to 5), and it is level with fewer men (7 to 8). Its weak spot is the aim, 8 of 28 on target. [CODEX counted it](https://github.com/Dalfan4Puck/PHL-Brains/issues/26#issuecomment-8228613935), a second count is still to come. The official 56 matches of the table above are next for this team.
 
 **Two older bots show what it must learn.** Short matches again, the seconds are all matches added up:
 
