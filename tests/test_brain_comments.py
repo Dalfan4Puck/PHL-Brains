@@ -9,6 +9,7 @@ from unittest import mock
 try:
     import numpy as np
     import torch
+    from phl_brains.ctu.openings import Opening
     from research.brain import comments, corpus
 except ImportError:
     torch = None
@@ -79,7 +80,8 @@ class CommentsTest(unittest.TestCase):
             self.assertEqual({len(a) for a in t.values()}, {T})
             aim, known = w["controls"].reshape(-1, 8, 8)[:-1, :, 6:], (w["mask"] & w["sure"]).reshape(-1, 8)[:-1]
             np.testing.assert_array_equal(t["extra"][w["first"] + 1:, comments.SKATERS, :2][known], aim[known])
-            with mock.patch("research.brain.house.answers", return_value=(said, np.zeros((T, 10), "i1"))), mock.patch.object(comments, "LEAD", 6):
+            with mock.patch("research.brain.house.answers", return_value=(said, np.zeros((T, 10), "i1"))), \
+                    mock.patch.multiple(comments, LEAD=6, lone=lambda *a: []):
                 s = comments.comment(None, w)
             self.assertEqual([s[k].shape for k in ("puck", "body", "flag", "hand", "roles", "body_past", "flag_past", "controls", "mask", "played")],
                              [(n, 6), (n, 10, 13), (n, 10, 7), (10,), (10,), (3, 10, 13), (3, 10, 7), (n, 2, 4, 8), (n, 2, 4), (n, 2, 4, 8)])
@@ -87,19 +89,30 @@ class CommentsTest(unittest.TestCase):
             np.testing.assert_array_equal(s["played"], w["controls"][w["lead"]:])
             there = (w["roles"].reshape(2, 5)[:, :4] > 0)
             np.testing.assert_array_equal(s["controls"].reshape(n, 8, 8), said[-n:, comments.SKATERS, :8] * there.reshape(8, 1))
-            for k in range(2):                          # Link teaches a man who is alone, not the house player
-                self.assertEqual(bool(s["mask"][:, k].any()), there[k].sum() > 1)
-            self.assertFalse((s["mask"] & ~w["mask"][w["lead"]:]).any())
+            np.testing.assert_array_equal(s["mask"], w["mask"][w["lead"]:])
             with tempfile.TemporaryDirectory() as folder:
                 path = Path(folder) / "c00-000000.npz"
-                comments.write(path, s, dict(comment=True, lineup=comments.lineup(w["roles"]), **comments.share(s)))
+                comments.write(path, s, w)
                 self.assertEqual([p.name for p in Path(folder).iterdir()], [path.name])
                 with np.load(path, allow_pickle=False) as z:
-                    self.assertTrue(json.loads(str(z["facts"]))["comment"])
+                    facts = json.loads(str(z["facts"]))
+                    self.assertTrue(facts["comment"] and facts["game"] == w["game"] and facts["link"] == [])
                     np.testing.assert_array_equal(z["mask"], s["mask"])
                 self.assertEqual(comments.table(folder, lambda text: None)["all"][0], 1)
                 with self.assertRaises(ValueError):
-                    comments.write(path, s | {"controls": s["controls"] * np.nan}, {})
+                    comments.write(path, s | {"controls": s["controls"] * np.nan}, w)
+
+    def test_link_speaks_for_a_man_who_is_alone(self):
+        with mock.patch.object(comments, "LINEUPS", ((1, 3),)):
+            w = next(w for w in self.drawn(1., 6, 20) if (w["roles"][:4] > 0).sum() == 1)
+        t, first = comments.tape(w), comments.PAST - 1
+        orders, busy = np.zeros((len(t["f"]), 10, 12), "f4"), np.zeros((len(t["f"]), 10), "i1")
+        orders[:, :, 6] = 60
+        play = Opening("film", "film", 0, t["f"][:first + 1], t["b"][:first + 1], w["roles"].astype("i4"), t["spin"][0])
+        self.assertEqual(comments.lone(t, play, orders, busy, first, 890), [0])
+        self.assertTrue(np.isin(orders[first:, 0, :2], (-1, 0, 1)).all() and np.isin(orders[first:, 0, 2:5], (0, 1)).all())
+        self.assertTrue(np.isin(busy[first:, 0], (1, 6)).all() and np.isfinite(orders).all())
+        self.assertFalse(orders[:, 1:, :5].any() or busy[:, 1:].any())      # the others keep the house player
 
     def test_no_comment_on_a_game_that_tests_somebody(self):
         shut = {f"G{i:03d}" for i in (*range(85, 90), *range(105, 151))}
@@ -115,7 +128,7 @@ class CommentsTest(unittest.TestCase):
         w = next(w for w in self.drawn(1., 6, 20) if (w["roles"].reshape(2, 5)[:, :4] > 0).sum(1).max() > 1)
         with mock.patch.object(comments, "LEAD", 6):
             s = comments.comment(house.load(), w)
-        self.assertGreater(s["steady"].sum() / s["here"].sum(), .5)
+        self.assertGreater(s["mask"].sum() / s["here"].sum(), .5)
         self.assertTrue(np.isin(s["controls"][..., [2, 3, 4]], (0, 1)).all() and np.isin(s["controls"][..., :2], (-1, 0, 1)).all())
 
 

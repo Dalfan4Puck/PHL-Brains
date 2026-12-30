@@ -19,6 +19,9 @@ And the house player's comments on people's games (comments.py), if somebody wri
 WHO TEACHES: the house player, in every seat of every shift. Only a skater who is alone on his side learns from Link, because the
 house player alone hardly ever has the puck. TEACHERS says it, and it can say more later.
 
+HOW HIGH "SAME KEYS" CAN GO: not to 100%. The house player keeps plans in his memory. When he comes into the same moment with another
+past, he agrees with himself in only 54 to 64% of the decisions (measured by CLAUDE-RIVAL). About 60% is the ceiling for a copy.
+
 TWO WAYS TO PLAY: every opening is played once "as the teacher would" and once "as our brain did when it ended well". All tables
 show both apart, so the same night says which one is better.
 
@@ -57,7 +60,7 @@ SHARES = dict(people=.30, comments=.35, advice=.25, deeds=.10)      # of the les
 GROW = .15                                      # so much of the comments' share goes to the advice within the first four hours
 REUSE = dict(comments=24, advice=100, deeds=50) # so often the learning may read the same shift, every time another window of it. More would be learning by heart
 ROOM = 1_000_000                                # moments of comments in the memory, the newest ones. About 1 GB
-FIRST = 45                                      # minutes of learning before a brain that starts from nothing may play
+FIRST, YOUNG = 45, 6e-4                         # minutes of learning before a brain that starts from nothing may play, and the speed of that learning, as in the first run
 WARN, WORSE = 1.03, 1.06                        # the check on people's games against the best one so far: a warning, and back to the best brain
 STRANGE = 1.3                                   # the same for the advice of the newest shifts, which are few and always other ones
 STATE = "puck", "body", "flag", "hand", "roles", "time", "remaining", "body_past", "flag_past", "controls", "mask", "played"
@@ -238,6 +241,8 @@ def watch(minutes=15):
         while time.time() - last_[0] < 60 * minutes:
             time.sleep(10)
         print(f"SUMMARY NOTHING HAPPENED FOR {minutes} MINUTES, so this process ends itself", flush=True)
+        if os.name == "nt":                     # with the game that it has started
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(os.getpid())], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os._exit(3)
 
     Thread(target=look, daemon=True).start()
@@ -254,7 +259,7 @@ def player(a):
     cli.numerics()
     ways = 2 if a.deeds else 1
     size, start, longest, broken, k = ways * len(CYCLE), deck(a), 0, [], a.turn
-    work, alive = a.folder / f"play-{a.turn}", watch()
+    room, alive = a.folder / f"play-{a.turn}", watch()
     with nullcontext() if a.pond else house.listening():
         if a.pond:
             leg = pond_leg
@@ -279,7 +284,9 @@ def player(a):
                     print(f"SUMMARY {file.name} cannot be read ({type(e).__name__}), I take an older brain", flush=True)
                     file = max(p for p in (a.folder / "rounds").glob("round-*.npz") if p < file)
                     make = factory(file, style=style(way), seed=k // ways)
-                shutil.rmtree(work, ignore_errors=True)
+                shutil.rmtree(room, ignore_errors=True)
+                room.mkdir(exist_ok=True)
+                work = room / f"{k + 1}-{begin:.0f}"            # a name of its own, an old game may still hold the last one
                 result = leg(work, opening, a.seconds, *(make() if places in (c, "both") else None for c in PLACES[:2]))
                 played = time.time() - begin
                 with np.load(work / "tape.npz", allow_pickle=False) as z:
@@ -313,7 +320,7 @@ def player(a):
             print(f"{time.strftime('%H:%M')} shift {k + 1} {name} {opening.id}, brain {places}, {way}, {result['frames'] / 30:.0f} s in {played:.0f} s, advice in {row['asked']:.0f} s. "
                   f"Goals {t[0]['gf']}-{t[1]['gf']}, puck {t[0]['controlTicks'] / 100:.0f}-{t[1]['controlTicks'] / 100:.0f} s, passes {t[0]['transfers']}-{t[1]['transfers']}. "
                   f"As the teacher said: keys {row['keys']}, stick {row['stick']} degrees off at the puck. Brain of step {row['step']}", flush=True)
-    shutil.rmtree(work, ignore_errors=True)
+    shutil.rmtree(room, ignore_errors=True)
     return 0
 
 
@@ -412,6 +419,7 @@ class Shelf:
         import numpy as np
         import torch
         from . import learn, net
+        from .house import SEATS
         w = self.left(kind, length) if only is None else np.where(self.size[kind] >= length, np.isin(np.arange(len(self.size[kind])), only), 0).astype(float)
         if not w.sum():
             return None
@@ -429,6 +437,9 @@ class Shelf:
             for k in ("hand", "roles"):
                 rows[k].append(np.broadcast_to(s[k], (length, 10)))
             rows["controls"].append(s["played" if deeds else "controls"][t:t + length])
+            if kind == "comments":              # CLAUDE-HANDS: with the puck on the blade people lose it two to three times less often than the house player.
+                gap = np.linalg.norm(rows["body"][-1][:, SEATS][..., 7:10] - rows["puck"][-1][:, None, None, :3], axis=-1)      # So there the man teaches the stick
+                rows["controls"][-1] = np.where((gap < .88)[..., None] & (np.arange(8) > 4), rows["played"][-1], rows["controls"][-1])
             rows["mask"].append(np.broadcast_to(s["ours"], (length, 2, 4)) if deeds else s["mask"][t:t + length])
             rows["before"].append(s["played"][t - 1] if t else 0 * s["played"][0]), rows["first"].append(t == 0)
         b = {k: torch.from_numpy(np.stack(v)).to(self.device) for k, v in rows.items()}
@@ -459,27 +470,33 @@ def shares(hours):
 
 def teacher(a):
     """The process that learns. It never waits for a game."""
+    import math
     import torch
     from . import learn, net
 
     class School(learn.School):
         shelf, goal, new_best = None, a.rate, False
 
-        def pace(self, left):
-            """The speed of learning: softly up when it begins, and in the end softly down, so that the last brain is a calm one. left: seconds."""
+        def pace(self, left, young=None):
+            """The speed of learning: softly up when it begins, and in the end softly down, so that the last brain is a calm one. left: seconds.
+            young: how much of its first lessons a brain has behind it that begins from nothing, 0 to 1."""
+            if young is not None:
+                self.rate = YOUNG * (.02 + .49 * (1 + math.cos(math.pi * min(1., young))))
+                return
             up, down = min(1., (time.time() - begin) / 300), min(1., max(left, 0) / max(60., min(2400., .2 * (a.until - begin))))
             self.rate = self.goal * (up if not a.smoke else 1.) * (.05 + .95 * down)
 
         def lesson(self, n):
             """People, comments, advice or our own deeds, by the dice. One lesson in four has windows four times as long, as in learn.py."""
+            if self.shelf is None:              # the card is measured
+                return super().lesson(n)
             long = n >= 8 and self.now["step"] % 4 == 3
             size = (n // 4, 4 * self.length) if long else (n, self.length)
             x, there = None, dict(people=a.people, deeds=a.deeds)
             kinds = {k: w for k, w in shares((self.now["spent"] - self.now["began"]) / 3600).items() if there.get(k, True) and (k == "people" or self.shelf.left(k, size[1]).any())}
             if kinds:
                 kind = str(self.shelf.rng.choice(list(kinds), p=[w / sum(kinds.values()) for w in kinds.values()]))
-                few = 4 if kind in ("advice", "deeds") and size[0] >= 32 else 1      # smaller lessons, so that the same shifts give more of them
-                x = None if kind == "people" else self.shelf.batch(kind, size[0] // few, size[1])
+                x = None if kind == "people" else self.shelf.batch(kind, *size)
                 self.now["lessons"][kind] = self.now["lessons"].get(kind, 0) + 1
             if x is None:
                 x = learn.unpack(self.book.batch(*size))
@@ -487,6 +504,11 @@ def teacher(a):
                 value, parts = learn.loss(self.brain, x)
             self.scaler.scale(value).backward()
             return parts, int(x.mask.sum())
+
+        def full(self):
+            """Nothing new is there to read, and people's games were half of all lessons. Then waiting is better than learning by heart."""
+            n = self.now["lessons"]
+            return n.get("people", 0) > .5 * sum(n.values()) + 2000 and not any(self.shelf.left(k, self.length).any() for k in REUSE)
 
         def surprise(self, which):
             """How far this brain is from the advice of these shifts. Lower is closer."""
@@ -527,9 +549,10 @@ def teacher(a):
             self.now["bad"] = self.now.get("bad", 0) + 1 if over("people") > WORSE or over("advice") > STRANGE else 0
             if not now["people"] < 1e9 or self.now["bad"] >= 2:
                 return self.back(text + (f", at the best brain {best['people']:.3f}" + (f" and {best['advice']:.3f}" if best["advice"] else "") if best else ""))
+            self.now["worse"] = over("people") > WARN or over("advice") > STRANGE
             if not best or best["advice"] is None and now["advice"] is not None or now["people"] + (now["advice"] or 0) < best["people"] + (best["advice"] or 0):
                 self.now["best"], self.new_best = now, True
-            say(text + (f". WORSE THAN AT THE BEST BRAIN by {max(over('people'), over('advice')) - 1:.0%}" if over("people") > WARN or over("advice") > STRANGE else "")
+            say(text + (f". WORSE THAN AT THE BEST BRAIN by {max(over('people'), over('advice')) - 1:.0%}" if self.now["worse"] else "")
                 + f". The best brain so far: step {self.now['best']['step']}")
 
         def back(self, why):
@@ -543,7 +566,7 @@ def teacher(a):
                 getattr(self, k).load_state_dict(s[k])
             old = json.loads(s["now"])
             self.shelf.recall(old["shelf"])     # what he has forgotten now, he may read again
-            self.now.update(step=old["step"], back=self.now.get("back", 0) + 1)
+            self.now.update(step=old["step"], back=self.now.get("back", 0) + 1, worse=False)
             say(f"SUMMARY THE LEARNING WENT THE WRONG WAY ({why}). Back from step {step} to step {self.now['step']}, on with half the speed")
 
         def publish(self):
@@ -560,6 +583,7 @@ def teacher(a):
             if self.new_best:
                 copy(self.state, self.out / "best.pt"), copy(a.folder / "newest.npz", a.folder / "best.npz")
                 self.new_best = False
+            write(a.folder / "verdict.json", dict(last=self.now["step"], best=self.now.get("best", {}).get("step"), worse=self.now.get("worse", False)))
 
     def whole(path, look):
         """What is in a file, or nothing if it is not there or only half there."""
@@ -589,6 +613,14 @@ def teacher(a):
         for q in (s.brain, s.slow):
             q.load_state_dict(weights)
         s.now["spent"] = 60. * a.first
+    holds = s.fit() if s.cuda and not a.windows else 0
+
+    def small():
+        """A quarter of what the card can hold: new shifts are few, so they shall give many small lessons and not some big ones."""
+        if holds:
+            s.now["windows"] = s.now["fit"] = max(16, holds // 4)
+            say(f"The card holds {holds} windows of {a.length} decisions, a lesson has {s.now['windows']} from now on")
+
     if not s.cuda and not a.smoke:              # a card checks more moments than this
         s.quiz = [s.exam.batch(8, a.length) for _ in range(6)]
     s.now = dict(lessons={}, fresh=[], shelf={}, began=s.now["spent"], goal=a.rate) | s.now
@@ -597,13 +629,20 @@ def teacher(a):
     say(f"The brain has learned {s.now['step']} steps. " + ("It can play" if ready else f"It learns {a.first - base / 60:.0f} min before it plays"))
     s.news()
     if ready:
+        small()
         s.publish()
-    kept, mark, alive = time.time(), (time.time(), s.now["read"]), watch()
+    elif holds:
+        s.now["windows"] = s.now["fit"] = holds
+    kept, mark, alive, idle = time.time(), (time.time(), s.now["read"]), watch(), 0
     while True:
         end = time.time() >= a.until or (a.folder / "stop").exists()
         try:
-            if not end:
-                s.pace(a.until - time.time())
+            if not end and s.full():
+                time.sleep(2)
+                idle += 2
+                s.news()
+            elif not end:
+                s.pace(a.until - time.time(), None if ready else s.now["spent"] / (60 * a.first))
                 s.step()
         except FloatingPointError as e:
             s.back(str(e))
@@ -612,6 +651,9 @@ def teacher(a):
         s.now["spent"] = base + now - begin
         first_time = not ready and s.now["spent"] >= 60 * a.first
         if end or first_time or now - kept > a.every:
+            if first_time:                      # from here on he plays, and the shares of the lessons count from here
+                small()
+                s.now.update(began=s.now["spent"], lessons={})
             ready |= first_time or end
             s.line((s.now["read"] - mark[1]) / max(now - mark[0], 1e-3))
             s.judge()
@@ -625,7 +667,7 @@ def teacher(a):
     n = {k: int((v > 0).sum()) for k, v in s.shelf.size.items()}
     say(f"SUMMARY learning: {s.now['step']:,} steps, {s.now['read'] / 1e6:.1f} million decisions, {s.now['spent'] / 60:.0f} min on {s.device}, lessons "
         + ", ".join(f"{k} {v:,}" for k, v in s.now["lessons"].items()) + f". Shifts with advice {n['advice']}, with our own deeds {n['deeds']}, pieces with comments {n['comments']}. "
-        f"Went back {s.now.get('back', 0)} times. Best brain: step {s.now['best']['step']}")
+        f"Went back {s.now.get('back', 0)} times, waited {idle / 60:.0f} min for new shifts. Best brain: step {s.now['best']['step']}")
     return 0
 
 
@@ -692,6 +734,29 @@ def commit():
         return "unknown"
 
 
+def memory():
+    """Free memory of the machine in GB. 16 where nobody tells it."""
+    try:
+        if os.name == "nt":
+            import ctypes
+
+            class Status(ctypes.Structure):
+                _fields_ = [(k, ctypes.c_ulong) for k in ("length", "load")] + [(k, ctypes.c_ulonglong) for k in ("total", "free", "pages", "free_pages", "room", "free_room", "more")]
+
+            s = Status(ctypes.sizeof(Status))
+            return s.free / 1e9 if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(s)) else 16.
+        with open("/proc/meminfo") as f:
+            return int(dict(line.split(":") for line in f)["MemAvailable"].split()[0]) / 1e6
+    except Exception:
+        return 16.
+
+
+def chosen(a):
+    """Which brain goes home and plays the exam, in words."""
+    v = read(a.folder / "verdict.json")
+    return f"the best brain (step {v.get('best')}), because the check says that the last one (step {v.get('last')}) is worse," if v.get("exam") == "best" else f"the last brain (step {v.get('last')})"
+
+
 def summary(a, names):
     """At most 39 lines that can be pasted. Each starts with SUMMARY."""
     from . import exam
@@ -699,7 +764,8 @@ def summary(a, names):
     lost = len(list((a.folder / "shifts").glob("[0-9]*.json"))) - len(all_)
     out = [f"night-1, commit {commit()}" + (". WITHOUT THE GAME" if a.pond else "") + (". SMALL" if a.smoke else ""),
            f"Python {found.get('python')}, PyTorch {found.get('torch')}, {found.get('card', 'NO CARD')}, {found.get('processors')} processors, game {found.get('game', 'not found')}"]
-    log = tonight.tail(a.folder / "logs" / "learn.txt", 100000)
+    logs = sorted((a.folder / "logs").glob("learn.old-*.txt"), key=lambda p: int(p.stem.split("-")[-1])) + [a.folder / "logs" / "learn.txt"]
+    log = [line for p in logs for line in tonight.tail(p, 100000)]
     if all_:
         took = lambda which: [r["took"] * 900 / max(r["frames"], 1) for r in all_ if which(r)]
         middle = lambda x: f"{sorted(x)[len(x) // 2]:.0f} s" if x else "none"
@@ -716,7 +782,7 @@ def summary(a, names):
     out += [x[6:] for x in log if "How far he is" in x][-1:] + [x[6:] for x in log if "The best brain so far" in x][-1:]
     marks = exam.marks(a.folder / "exam") if (a.folder / "exam").exists() else []
     if marks:
-        out += ["exam with the last brain, the house player on the other side. In brackets the house player in our place in the same shifts",
+        out += [f"exam: {chosen(a)} against the house player. In brackets the house player in our place in the same shifts",
                 *exam.lines(marks, json.loads((exam.HERE / "zero.json").read_text(encoding="utf-8")))]
     try:
         from . import bar
@@ -734,7 +800,7 @@ def pack(a):
     texts = [*sorted((a.folder / "rounds").glob("*.json")), *sorted((a.folder / "shifts").glob("*.json")), a.folder / "brain" / "learn.json", a.folder / "found-check.json",
              *(p for p in sorted((a.folder / "logs").glob("*.txt")) if "setup" not in p.name)]
     brains = sorted((a.folder / "rounds").glob("round-*.npz"))
-    big = [*([alone_] if alone_.exists() else []), *brains[::max(1, len(brains) // 6)]]
+    big = [*(p for p in (alone_, a.folder / "best.npz") if p.exists()), *brains[::max(1, len(brains) // 6)]]
     exams = [p for q in ("exam", "bar") for p in sorted((a.folder / q).rglob("*")) if p.is_file()]
     left = 0
     with zipfile.ZipFile(tonight.part(target), "w", zipfile.ZIP_DEFLATED) as z:
@@ -765,6 +831,12 @@ def together(a):
         if a.smoke:                             # a machine without the game has no house player either
             print(f"SUMMARY {error} So nobody can teach or play here, and nothing was tried")
             return 0
+    if not a.smoke and (a.tonight / "lock").exists():
+        try:
+            tonight.lock(a.tonight).close()
+        except SystemExit:
+            print("SUMMARY The first run (research.brain.tonight) still runs. Type this line again when it has ended")
+            return 1
     for name in ("rounds", "shifts", "advice", "comments", "logs"):
         (a.folder / name).mkdir(parents=True, exist_ok=True)
     held, clock, halt = tonight.lock(a.folder), a.folder / "clock.json", a.folder / "stop"
@@ -791,8 +863,9 @@ def together(a):
         what = "no PyTorch" if "torch" not in found else "no card that PyTorch can use" if "card" not in found else "no copy of the game"
         print(f"SUMMARY There is {what} here, so nothing runs. {tonight.clean(wrong, names)[:300]}")
         return 1
-    many = found.get("processors") or 4
-    a.of = a.of or max(1, min(3, many // 4))
+    many, room = found.get("processors") or 4, memory()
+    a.of = a.of or max(1, min(4, many // 4, int((room - 6) // 2.5)))                # a game with its brains needs a good two processors and 2 GB
+    commenting = a.comments if a.comments >= 0 else max(1, min(8, many - 4, int((room - 5 - 2.5 * a.of) // .7)))
     test = 0 if a.no_exam else min(45., .2 * a.limit_minutes)
     left = a.limit_minutes - spent - test - (0 if a.smoke else 5)
     end = time.time() + 60 * left
@@ -800,7 +873,12 @@ def together(a):
               "--seed", a.seed, "--shifts", a.shifts, "--seconds", a.seconds, "--every", a.every, "--first", a.first, "--until", f"{end:.0f}",
               *(f"--{k}" for k in ("pond", "smoke") if getattr(a, k)), *([] if a.deeds else ["--no-deeds"]), *(["--device", a.device] if a.device else []), *(["--size", a.size] if a.size else [])]
     me = lambda part, *more: ["research.brain.apprentice", "--part", part, *more, *([] if "--games" in more else ["--games", a.of]), *common]
-    lessons = lambda: len(list(a.lessons.glob("[GE][0-9]*.npz"))) if a.lessons_shown != "toy" else 0
+
+    def lessons():
+        """How many of people's games are there that this version can read."""
+        from .corpus import choose
+        return len(choose(a.lessons, "people")) if a.lessons_shown != "toy" and a.lessons.exists() else 0
+
     over = lambda: bool(quit_) or halt.exists() or time.time() > end - 1
     ready = []                                  # the lessons are there
 
@@ -830,23 +908,23 @@ def together(a):
     def learn():
         if a.lessons_shown != "toy" and lessons() < tonight.FEW:
             say("There are no lessons from people's games. I make them, that takes 15 to 40 minutes")
-            wrong = tonight.run(a, "lessons", ["research.brain.corpus", "build", "--out", a.lessons_shown, "--limit-minutes", 40], 55)
+            wrong = tonight.run(a, "lessons", ["research.brain.corpus", "build", "--out", a.lessons_shown, "--limit-minutes", 40, *(["--only", *a.only] if a.only else [])], 55)
             if lessons() < tonight.FEW:
                 say(f"SUMMARY NO LESSONS FROM PEOPLE: {wrong[:200]}")
                 if not any((q / n).exists() for q in (a.folder / "brain", a.tonight / "brain") for n in ("state.pt", "brain.npz")):
                     return quit_.append("SUMMARY Neither lessons nor a brain, so nobody can learn")
                 common[common.index("--lessons") + 1] = "toy"           # only the advice then
-        ready.append(True)
+        ready.append(lessons())
         again("learn", lambda: me("learn"), most=2 if a.smoke else 1000)
 
     def helpers():
         """CLAUDE-RIVAL's comments on people's games, on the processors that are left, and CLAUDE-MATCH's yardstick. Without them nothing else changes."""
         while not ready and not over():
             time.sleep(1)
-        n = a.comments if a.comments >= 0 else min(8, max(1, many - 4))
+        n = commenting
         if not HERE.joinpath("comments.py").exists():
             say("comments.py is not there, so nobody comments on people's games")
-        elif n and lessons():
+        elif n and ready and ready[0]:
             say(f"{n} processes comment on people's games")
             for i in range(n):
                 Thread(target=again, daemon=True, args=(f"comments-{i}", lambda i=i: ["research.brain.comments", "--out", f"{a.shown}/comments", "--lessons", a.lessons_shown, "--turn", i, "--of", n,
@@ -861,11 +939,14 @@ def together(a):
     players = [Thread(target=again, args=(f"play-{i}", lambda i=i: me("play", "--turn", i), brain.exists, 2 if a.smoke else 1000), daemon=True) for i in range(a.of)]
     try:
         if left > 0:
-            say(f"Until {time.strftime('%H:%M', time.localtime(end))} the brain plays and learns, {a.of} games side by side, then its exam. {spent:.0f} min are done already")
+            say(f"Until {time.strftime('%H:%M', time.localtime(end))} the brain plays and learns, {a.of} games side by side ({many} processors, {room:.0f} GB of memory free), then its exam. "
+                f"{spent:.0f} min are done already")
             for t in (learner, Thread(target=helpers, daemon=True), *players):
                 t.start()
         while any(t.is_alive() for t in (learner, *players)) and time.time() < end + 400:
-            time.sleep(1 if a.smoke else 5)
+            for _ in range(1 if a.smoke else 20):
+                if any(t.is_alive() for t in (learner, *players)):
+                    time.sleep(1)
             rounds(a, say)
             write(clock, dict(minutes=round(spent + (time.monotonic() - begin) / 60, 2)))
             if not any(t.is_alive() for t in players) and not halt.exists() and all((a.folder / "shifts" / f"{k + 1:04d}.json").exists() for k in range(a.shifts)):
@@ -874,11 +955,14 @@ def together(a):
         for line in quit_:
             print(line, flush=True)
         if brain.exists():
+            seen = read(a.folder / "verdict.json")
             if left > 0 or not alone_.exists():
-                copy(brain, alone_)
+                better = seen.get("worse") and (a.folder / "best.npz").exists()
+                copy(a.folder / "best.npz" if better else brain, alone_)
+                write(a.folder / "verdict.json", {**seen, "exam": "best" if better else "last"})
             if test:
                 from . import exam
-                say("The last brain plays its exam")
+                say(f"{chosen(a)} plays its exam")
                 a.until = time.monotonic() + 60 * (test + 30)
                 one = lambda i, of: trouble.append(f"exam: {x}") if (x := tonight.run(a, f"exam-{i}", me("exam", "--turn", i, "--games", of, "--minutes", test), test + 5)) else None
                 rooms = [Thread(target=one, args=(i, a.of), daemon=True) for i in range(a.of)]
@@ -916,7 +1000,7 @@ def main(argv=None):
     p.add_argument("--folder", "--out", dest="folder", type=Path, default=Path("local/night"))
     p.add_argument("--limit-minutes", type=float, default=480, help="for everything together, also over several starts")
     p.add_argument("--memory-gb", type=float, default=8, help="limit for the memory of the card")
-    p.add_argument("--games", dest="of", type=int, default=0, help="games side by side. Without it one for every four processors, three at most")
+    p.add_argument("--games", dest="of", type=int, default=0, help="games side by side. Without it one for every four processors, four at most")
     p.add_argument("--tonight", type=Path, default=Path("local/tonight"), help="the folder of the first run: a brain to begin with and its answers")
     p.add_argument("--lessons", type=Path, default=Path("local/lessons"), help="the folder of corpus.py, or the word toy")
     p.add_argument("--pond", action="store_true", help="play in the pond, a model of the game")
@@ -934,6 +1018,7 @@ def main(argv=None):
     p.add_argument("--rate", type=float, default=1.5e-4)
     p.add_argument("--device", default="")
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--only", nargs="*", help=SUPPRESS)          # for a test: build only these lessons
     p.add_argument("--part", choices=("play", "learn", "exam", "pack"), help=SUPPRESS)
     p.add_argument("--turn", type=int, default=0, help=SUPPRESS)
     p.add_argument("--until", type=float, default=0, help=SUPPRESS)
