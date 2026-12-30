@@ -46,28 +46,32 @@ def plan(starts):
     return [(pair, number, side) for number in range(1, starts + 1) for side in (0, 1) for pair in PAIRS if side == 0 or pair != "house-house"]
 
 
+def load(path, tag, code):
+    """One file of a release, if it is not there. A wrong file is loaded again and never used."""
+    path, trouble = Path(path), "another fingerprint"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    for k in range(5):
+        if path.is_file() and sha256(path.read_bytes()).hexdigest() == code:
+            return path
+        try:
+            with urlopen(Request(f"{RELEASES}/{tag}/{path.name}", headers={"User-Agent": "phl-brains"}), timeout=60) as r:
+                data = r.read()
+        except OSError as e:
+            trouble = type(e).__name__
+            sleep(3 * k)
+            continue
+        if sha256(data).hexdigest() == code:
+            part = path.with_name(path.name + ".part")
+            part.write_bytes(data)
+            os.replace(part, path)
+            return path
+    raise SystemExit(f"SUMMARY IT DOES NOT WORK HERE: {path.name} of the release {tag} could not be loaded ({trouble})")
+
+
 def fetch(folder):
-    """Read's files, from the releases if they are not there. A wrong file is loaded again and never used."""
-    folder = Path(folder)
-    folder.mkdir(parents=True, exist_ok=True)
+    """Read's files, from the releases if they are not there."""
     for name, (tag, code) in FILES.items():
-        path, trouble = folder / name, "another fingerprint"
-        for k in range(5):
-            if path.is_file() and sha256(path.read_bytes()).hexdigest() == code:
-                break
-            try:
-                with urlopen(Request(f"{RELEASES}/{tag}/{name}", headers={"User-Agent": "phl-brains"}), timeout=60) as r:
-                    data = r.read()
-            except OSError as e:
-                trouble = type(e).__name__
-                sleep(3 * k)
-                continue
-            if sha256(data).hexdigest() == code:
-                part = path.with_name(name + ".part")
-                part.write_bytes(data)
-                os.replace(part, path)
-        else:
-            raise SystemExit(f"SUMMARY IT DOES NOT WORK HERE: {name} of the release {tag} could not be loaded ({trouble})")
+        load(Path(folder) / name, tag, code)
     return response.verify(folder, release=True)
 
 

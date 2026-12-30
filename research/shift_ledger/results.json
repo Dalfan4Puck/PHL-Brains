@@ -1,0 +1,1188 @@
+{
+ "series": 35,
+ "shifts": 554,
+ "different": 478,
+ "spells": 5093,
+ "copies": {
+  "finish": 7,
+  "snap": 4
+ },
+ "chance": {
+  "curve": [
+   1.0959,
+   -1.3637
+  ],
+  "shots": 262,
+  "goals": 27,
+  "places": [
+   {
+    "metres": [
+     0,
+     4
+    ],
+    "shots": 20,
+    "goals": 9
+   },
+   {
+    "metres": [
+     4,
+     7
+    ],
+    "shots": 19,
+    "goals": 4
+   },
+   {
+    "metres": [
+     7,
+     10
+    ],
+    "shots": 23,
+    "goals": 3
+   },
+   {
+    "metres": [
+     10,
+     13
+    ],
+    "shots": 25,
+    "goals": 3
+   },
+   {
+    "metres": [
+     13,
+     16
+    ],
+    "shots": 32,
+    "goals": 3
+   },
+   {
+    "metres": [
+     16,
+     20
+    ],
+    "shots": 45,
+    "goals": 2
+   },
+   {
+    "metres": [
+     20,
+     25
+    ],
+    "shots": 36,
+    "goals": 2
+   },
+   {
+    "metres": [
+     25,
+     90
+    ],
+    "shots": 62,
+    "goals": 1
+   }
+  ],
+  "at": {
+   "2": 0.538,
+   "4": 0.311,
+   "6": 0.206,
+   "8": 0.149,
+   "10": 0.115,
+   "12": 0.092,
+   "15": 0.069,
+   "20": 0.048,
+   "25": 0.036,
+   "30": 0.028
+  }
+ },
+ "match": {
+  "flow": {
+   "us": {
+    "puck": 110.1,
+    "front": 5.95,
+    "behind": 14.23,
+    "to25": 26.45,
+    "to15": 12.55,
+    "to10": 6.55,
+    "in_front": 10.09,
+    "front_shot": 3.27,
+    "alone": 42.27,
+    "taken": 27.0,
+    "shots": 7.64,
+    "target": 3.27,
+    "worth": 1.0,
+    "goals": 0.55,
+    "shifts": 44,
+    "all_goals": 2,
+    "all_worth": 3.68,
+    "all_shots": 28
+   },
+   "them": {
+    "puck": 32.1,
+    "front": 0.03,
+    "behind": 0.75,
+    "to25": 4.36,
+    "to15": 1.36,
+    "to10": 1.09,
+    "in_front": 1.09,
+    "front_shot": 0.27,
+    "alone": 21.27,
+    "taken": 21.0,
+    "shots": 2.73,
+    "target": 1.36,
+    "worth": 0.2,
+    "goals": 0.0,
+    "shifts": 44,
+    "all_goals": 0,
+    "all_worth": 0.72,
+    "all_shots": 10
+   }
+  },
+  "since": {
+   "us": {
+    "puck": 80.03,
+    "front": 1.84,
+    "behind": 5.27,
+    "to25": 17.7,
+    "to15": 5.83,
+    "to10": 3.42,
+    "in_front": 4.16,
+    "front_shot": 1.88,
+    "alone": 40.63,
+    "taken": 20.31,
+    "shots": 5.3,
+    "target": 2.61,
+    "worth": 0.56,
+    "goals": 0.6,
+    "shifts": 179,
+    "all_goals": 9,
+    "all_worth": 8.41,
+    "all_shots": 79
+   },
+   "them": {
+    "puck": 37.54,
+    "front": 0.32,
+    "behind": 2.24,
+    "to25": 9.39,
+    "to15": 3.22,
+    "to10": 1.47,
+    "in_front": 1.34,
+    "front_shot": 0.94,
+    "alone": 24.87,
+    "taken": 16.83,
+    "shots": 5.36,
+    "target": 2.35,
+    "worth": 0.46,
+    "goals": 0.4,
+    "shifts": 179,
+    "all_goals": 6,
+    "all_worth": 6.82,
+    "all_shots": 80
+   }
+  },
+  "early": {
+   "us": {
+    "puck": 49.06,
+    "front": 0.65,
+    "behind": 3.94,
+    "to25": 10.56,
+    "to15": 4.14,
+    "to10": 1.86,
+    "in_front": 2.7,
+    "front_shot": 1.44,
+    "alone": 32.45,
+    "taken": 16.82,
+    "shots": 3.97,
+    "target": 1.52,
+    "worth": 0.36,
+    "goals": 0.34,
+    "shifts": 142,
+    "all_goals": 4,
+    "all_worth": 4.3,
+    "all_shots": 47
+   },
+   "them": {
+    "puck": 42.84,
+    "front": 0.72,
+    "behind": 3.76,
+    "to25": 11.92,
+    "to15": 4.99,
+    "to10": 2.7,
+    "in_front": 2.79,
+    "front_shot": 1.52,
+    "alone": 25.35,
+    "taken": 16.99,
+    "shots": 6.17,
+    "target": 1.94,
+    "worth": 0.5,
+    "goals": 0.59,
+    "shifts": 142,
+    "all_goals": 7,
+    "all_worth": 5.86,
+    "all_shots": 73
+   }
+  },
+  "rush": {
+   "us": {
+    "puck": 40.89,
+    "front": 0.18,
+    "behind": 4.62,
+    "to25": 6.58,
+    "to15": 2.55,
+    "to10": 1.7,
+    "in_front": 0.96,
+    "front_shot": 0.64,
+    "alone": 34.62,
+    "taken": 2.76,
+    "shots": 5.52,
+    "target": 2.12,
+    "worth": 0.45,
+    "goals": 0.64,
+    "shifts": 113,
+    "all_goals": 6,
+    "all_worth": 4.25,
+    "all_shots": 52
+   },
+   "them": {
+    "puck": 20.43,
+    "front": 0.21,
+    "behind": 0.75,
+    "to25": 4.99,
+    "to15": 1.7,
+    "to10": 0.42,
+    "in_front": 1.27,
+    "front_shot": 0.74,
+    "alone": 13.06,
+    "taken": 3.72,
+    "shots": 2.55,
+    "target": 0.74,
+    "worth": 0.14,
+    "goals": 0.21,
+    "shifts": 113,
+    "all_goals": 2,
+    "all_worth": 1.28,
+    "all_shots": 24
+   }
+  }
+ },
+ "arms": {
+  "finish": {
+   "us": {
+    "puck": 73.17,
+    "front": 1.5,
+    "behind": 5.87,
+    "to25": 25.0,
+    "to15": 7.0,
+    "to10": 5.0,
+    "in_front": 5.0,
+    "front_shot": 2.0,
+    "alone": 52.0,
+    "taken": 33.0,
+    "shots": 3.0,
+    "target": 1.0,
+    "worth": 0.29,
+    "goals": 0.0,
+    "shifts": 12,
+    "all_goals": 0,
+    "all_worth": 0.29,
+    "all_shots": 3
+   },
+   "them": {
+    "puck": 37.31,
+    "front": 0.0,
+    "behind": 0.47,
+    "to25": 11.0,
+    "to15": 2.0,
+    "to10": 1.0,
+    "in_front": 0.0,
+    "front_shot": 0.0,
+    "alone": 31.0,
+    "taken": 26.0,
+    "shots": 4.0,
+    "target": 2.0,
+    "worth": 0.21,
+    "goals": 0.0,
+    "shifts": 12,
+    "all_goals": 0,
+    "all_worth": 0.21,
+    "all_shots": 4
+   }
+  },
+  "course": {
+   "us": {
+    "puck": 83.63,
+    "front": 3.2,
+    "behind": 7.34,
+    "to25": 20.0,
+    "to15": 6.0,
+    "to10": 4.0,
+    "in_front": 4.0,
+    "front_shot": 2.0,
+    "alone": 52.0,
+    "taken": 22.0,
+    "shots": 6.0,
+    "target": 3.0,
+    "worth": 0.45,
+    "goals": 0.0,
+    "shifts": 12,
+    "all_goals": 0,
+    "all_worth": 0.45,
+    "all_shots": 6
+   },
+   "them": {
+    "puck": 40.03,
+    "front": 0.0,
+    "behind": 2.96,
+    "to25": 9.0,
+    "to15": 1.0,
+    "to10": 0.0,
+    "in_front": 0.0,
+    "front_shot": 0.0,
+    "alone": 26.0,
+    "taken": 24.0,
+    "shots": 4.0,
+    "target": 2.0,
+    "worth": 0.17,
+    "goals": 0.0,
+    "shifts": 12,
+    "all_goals": 0,
+    "all_worth": 0.17,
+    "all_shots": 4
+   }
+  },
+  "coach": {
+   "us": {
+    "puck": 117.85,
+    "front": 5.16,
+    "behind": 13.14,
+    "to25": 24.0,
+    "to15": 14.0,
+    "to10": 8.0,
+    "in_front": 10.0,
+    "front_shot": 2.0,
+    "alone": 51.0,
+    "taken": 29.0,
+    "shots": 3.0,
+    "target": 0.0,
+    "worth": 0.59,
+    "goals": 0.0,
+    "shifts": 12,
+    "all_goals": 0,
+    "all_worth": 0.59,
+    "all_shots": 3
+   },
+   "them": {
+    "puck": 28.23,
+    "front": 0.03,
+    "behind": 1.39,
+    "to25": 5.0,
+    "to15": 2.0,
+    "to10": 2.0,
+    "in_front": 1.0,
+    "front_shot": 0.0,
+    "alone": 19.0,
+    "taken": 24.0,
+    "shots": 4.0,
+    "target": 1.0,
+    "worth": 0.4,
+    "goals": 0.0,
+    "shifts": 12,
+    "all_goals": 0,
+    "all_worth": 0.4,
+    "all_shots": 4
+   }
+  },
+  "smooth": {
+   "us": {
+    "puck": 112.3,
+    "front": 4.66,
+    "behind": 11.87,
+    "to25": 26.0,
+    "to15": 12.0,
+    "to10": 6.0,
+    "in_front": 9.0,
+    "front_shot": 3.0,
+    "alone": 45.0,
+    "taken": 34.0,
+    "shots": 7.0,
+    "target": 4.0,
+    "worth": 0.97,
+    "goals": 0.0,
+    "shifts": 12,
+    "all_goals": 0,
+    "all_worth": 0.97,
+    "all_shots": 7
+   },
+   "them": {
+    "puck": 35.46,
+    "front": 0.03,
+    "behind": 1.37,
+    "to25": 4.0,
+    "to15": 1.0,
+    "to10": 0.0,
+    "in_front": 1.0,
+    "front_shot": 1.0,
+    "alone": 22.0,
+    "taken": 23.0,
+    "shots": 3.0,
+    "target": 2.0,
+    "worth": 0.19,
+    "goals": 0.0,
+    "shifts": 12,
+    "all_goals": 0,
+    "all_worth": 0.19,
+    "all_shots": 3
+   }
+  },
+  "active": {
+   "us": {
+    "puck": 100.26,
+    "front": 6.5,
+    "behind": 17.66,
+    "to25": 31.0,
+    "to15": 12.0,
+    "to10": 6.0,
+    "in_front": 10.0,
+    "front_shot": 4.0,
+    "alone": 43.0,
+    "taken": 18.0,
+    "shots": 10.0,
+    "target": 4.0,
+    "worth": 0.92,
+    "goals": 1.0,
+    "shifts": 12,
+    "all_goals": 1,
+    "all_worth": 0.92,
+    "all_shots": 10
+   },
+   "them": {
+    "puck": 27.04,
+    "front": 0.06,
+    "behind": 0.0,
+    "to25": 5.0,
+    "to15": 2.0,
+    "to10": 2.0,
+    "in_front": 2.0,
+    "front_shot": 0.0,
+    "alone": 18.0,
+    "taken": 17.0,
+    "shots": 2.0,
+    "target": 2.0,
+    "worth": 0.12,
+    "goals": 0.0,
+    "shifts": 12,
+    "all_goals": 0,
+    "all_worth": 0.12,
+    "all_shots": 2
+   }
+  },
+  "snap": {
+   "us": {
+    "puck": 113.78,
+    "front": 6.89,
+    "behind": 11.51,
+    "to25": 25.0,
+    "to15": 11.0,
+    "to10": 6.0,
+    "in_front": 9.0,
+    "front_shot": 3.0,
+    "alone": 32.0,
+    "taken": 32.0,
+    "shots": 8.0,
+    "target": 4.0,
+    "worth": 1.21,
+    "goals": 1.0,
+    "shifts": 12,
+    "all_goals": 1,
+    "all_worth": 1.21,
+    "all_shots": 8
+   },
+   "them": {
+    "puck": 40.0,
+    "front": 0.03,
+    "behind": 0.8,
+    "to25": 5.0,
+    "to15": 1.0,
+    "to10": 0.0,
+    "in_front": 1.0,
+    "front_shot": 1.0,
+    "alone": 24.0,
+    "taken": 24.0,
+    "shots": 3.0,
+    "target": 1.0,
+    "worth": 0.18,
+    "goals": 0.0,
+    "shifts": 12,
+    "all_goals": 0,
+    "all_worth": 0.18,
+    "all_shots": 3
+   }
+  }
+ },
+ "origins": {
+  "us": {
+   "second shot of the same play": {
+    "shots": 11,
+    "worth": 1.83,
+    "goals": 2
+   },
+   "taken off the other": {
+    "shots": 29,
+    "worth": 3.91,
+    "goals": 3
+   },
+   "the other had shot": {
+    "shots": 2,
+    "worth": 0.11,
+    "goals": 0
+   },
+   "the other lost it alone": {
+    "shots": 23,
+    "worth": 2.99,
+    "goals": 3
+   },
+   "the other lost it in a scramble": {
+    "shots": 14,
+    "worth": 1.34,
+    "goals": 2
+   },
+   "the start gave the puck": {
+    "shots": 28,
+    "worth": 1.91,
+    "goals": 0
+   }
+  },
+  "them": {
+   "second shot of the same play": {
+    "shots": 7,
+    "worth": 1.78,
+    "goals": 2
+   },
+   "taken off the other": {
+    "shots": 17,
+    "worth": 0.89,
+    "goals": 0
+   },
+   "the other had shot": {
+    "shots": 1,
+    "worth": 0.01,
+    "goals": 0
+   },
+   "the other lost it alone": {
+    "shots": 16,
+    "worth": 1.53,
+    "goals": 3
+   },
+   "the other lost it in a scramble": {
+    "shots": 8,
+    "worth": 0.7,
+    "goals": 1
+   },
+   "the start gave the puck": {
+    "shots": 41,
+    "worth": 2.63,
+    "goals": 0
+   }
+  }
+ },
+ "after": {
+  "us": {
+   "alone": {
+    "losses": 761,
+    "puck": 0.493,
+    "shot": 0.026
+   },
+   "near": {
+    "losses": 264,
+    "puck": 0.644,
+    "shot": 0.03
+   },
+   "taken": {
+    "losses": 402,
+    "puck": 0.766,
+    "shot": 0.045
+   },
+   "shots": 90,
+   "soon": 33
+  },
+  "them": {
+   "alone": {
+    "losses": 449,
+    "puck": 0.67,
+    "shot": 0.045
+   },
+   "near": {
+    "losses": 207,
+    "puck": 0.802,
+    "shot": 0.063
+   },
+   "taken": {
+    "losses": 328,
+    "puck": 0.89,
+    "shot": 0.064
+   },
+   "shots": 107,
+   "soon": 34
+  }
+ },
+ "defence": {
+  "plays": {
+   "to 16 m, beaten": {
+    "plays": 10,
+    "shot": 6,
+    "worth": 1.53
+   },
+   "to 16 m, far": {
+    "plays": 1,
+    "shot": 1,
+    "worth": 0.34
+   },
+   "to 16 m, near": {
+    "plays": 9,
+    "shot": 1,
+    "worth": 0.18
+   },
+   "16 to 45 m, beaten": {
+    "plays": 98,
+    "shot": 26,
+    "worth": 1.5
+   },
+   "16 to 45 m, far": {
+    "plays": 45,
+    "shot": 14,
+    "worth": 1.46
+   },
+   "16 to 45 m, near": {
+    "plays": 68,
+    "shot": 14,
+    "worth": 1.27
+   },
+   "beyond 45 m, beaten": {
+    "plays": 237,
+    "shot": 10,
+    "worth": 0.72
+   },
+   "beyond 45 m, far": {
+    "plays": 60,
+    "shot": 8,
+    "worth": 0.32
+   },
+   "beyond 45 m, near": {
+    "plays": 171,
+    "shot": 3,
+    "worth": 0.23
+   }
+  },
+  "shots": 90,
+  "goal_side": 7,
+  "lane": 0,
+  "within2": 17,
+  "changes": 616,
+  "at_once": 291,
+  "never": 61,
+  "median_back": 1.6
+ },
+ "boards": {
+  "shots": 8,
+  "we_were_near": 8
+ },
+ "behind": {
+  "us": {
+   "plays": 64,
+   "with_a_shot": 1,
+   "goals": 0
+  },
+  "them": {
+   "plays": 25,
+   "with_a_shot": 0,
+   "goals": 0
+  }
+ },
+ "wrist": {
+  "drive-duels": 0.94,
+  "setup-duels": 0.95,
+  "pocket-inside": 0.86,
+  "pocket-two-inside": 0.48,
+  "smooth": 0.97,
+  "active": 0.94
+ },
+ "unseen": {
+  "for": 0.67,
+  "against": 0.74
+ },
+ "model": {
+  "flow": {
+   "shifts": 44,
+   "forecast": [
+    6.6,
+    2.73
+   ],
+   "races_won": 0.587,
+   "repairs": {
+    "shoots every time he has the puck in front of the net, inside 15 m": {
+     "more": 8.74,
+     "fewer": 0.07,
+     "net": 8.82,
+     "range": [
+      6.48,
+      10.87
+     ]
+    },
+    "shoots half of those times": {
+     "more": 4.23,
+     "fewer": 0.06,
+     "net": 4.29,
+     "range": [
+      2.99,
+      5.51
+     ]
+    },
+    "every carry inside 10 m ends in a shot": {
+     "more": 7.46,
+     "fewer": 0.07,
+     "net": 7.53,
+     "range": [
+      5.61,
+      9.39
+     ]
+    },
+    "never loses the puck alone": {
+     "more": 3.2,
+     "fewer": 0.45,
+     "net": 3.65,
+     "range": [
+      1.61,
+      5.39
+     ]
+    },
+    "loses it alone half as often": {
+     "more": 1.25,
+     "fewer": 0.17,
+     "net": 1.42,
+     "range": [
+      0.62,
+      2.07
+     ]
+    },
+    "between puck and net and within 4 m whenever they get it": {
+     "more": 1.26,
+     "fewer": 2.27,
+     "net": 3.54,
+     "range": [
+      1.78,
+      5.4
+     ]
+    },
+    "beaten half as often when they get it": {
+     "more": 0.26,
+     "fewer": 1.17,
+     "net": 1.43,
+     "range": [
+      0.57,
+      2.37
+     ]
+    },
+    "his shots are 1.3 times as good": {
+     "more": 1.84,
+     "fewer": 0.01,
+     "net": 1.84,
+     "range": [
+      1.02,
+      2.43
+     ]
+    },
+    "first at every loose puck in front of our net": {
+     "more": 0.05,
+     "fewer": 1.48,
+     "net": 1.52,
+     "range": [
+      0.54,
+      2.7
+     ]
+    },
+    "it is taken off him half as often": {
+     "more": 0.38,
+     "fewer": 0.25,
+     "net": 0.63,
+     "range": [
+      0.27,
+      1.01
+     ]
+    },
+    "wins 60% of the races": {
+     "more": 0.01,
+     "fewer": 0.03,
+     "net": 0.04,
+     "range": [
+      0.02,
+      0.06
+     ]
+    },
+    "no shots from beyond 20 m": {
+     "more": -0.38,
+     "fewer": -0.01,
+     "net": -0.39,
+     "range": [
+      -0.87,
+      -0.05
+     ]
+    },
+    "loses it alone half as often and shoots half of the times in front": {
+     "more": 5.31,
+     "fewer": 0.22,
+     "net": 5.53,
+     "range": [
+      4.06,
+      6.92
+     ]
+    }
+   }
+  },
+  "since": {
+   "shifts": 179,
+   "forecast": [
+    5.17,
+    4.67
+   ],
+   "races_won": 0.546,
+   "repairs": {
+    "shoots every time he has the puck in front of the net, inside 15 m": {
+     "more": 4.23,
+     "fewer": 0.06,
+     "net": 4.29,
+     "range": [
+      2.97,
+      5.35
+     ]
+    },
+    "shoots half of those times": {
+     "more": 2.15,
+     "fewer": 0.05,
+     "net": 2.2,
+     "range": [
+      1.57,
+      2.7
+     ]
+    },
+    "every carry inside 10 m ends in a shot": {
+     "more": 4.22,
+     "fewer": 0.06,
+     "net": 4.28,
+     "range": [
+      3.01,
+      5.3
+     ]
+    },
+    "never loses the puck alone": {
+     "more": 2.86,
+     "fewer": 0.39,
+     "net": 3.25,
+     "range": [
+      2.41,
+      4.34
+     ]
+    },
+    "loses it alone half as often": {
+     "more": 1.08,
+     "fewer": 0.14,
+     "net": 1.23,
+     "range": [
+      0.89,
+      1.55
+     ]
+    },
+    "between puck and net and within 4 m whenever they get it": {
+     "more": 2.31,
+     "fewer": 2.48,
+     "net": 4.79,
+     "range": [
+      2.67,
+      11.64
+     ]
+    },
+    "beaten half as often when they get it": {
+     "more": 0.44,
+     "fewer": 1.02,
+     "net": 1.46,
+     "range": [
+      0.76,
+      3.78
+     ]
+    },
+    "his shots are 1.3 times as good": {
+     "more": 1.31,
+     "fewer": 0.01,
+     "net": 1.32,
+     "range": [
+      1.1,
+      1.58
+     ]
+    },
+    "first at every loose puck in front of our net": {
+     "more": 0.04,
+     "fewer": 2.7,
+     "net": 2.74,
+     "range": [
+      0.92,
+      4.04
+     ]
+    },
+    "it is taken off him half as often": {
+     "more": 0.38,
+     "fewer": 0.41,
+     "net": 0.79,
+     "range": [
+      0.46,
+      1.09
+     ]
+    },
+    "wins 60% of the races": {
+     "more": -0.0,
+     "fewer": 0.25,
+     "net": 0.25,
+     "range": [
+      0.07,
+      0.41
+     ]
+    },
+    "no shots from beyond 20 m": {
+     "more": -0.27,
+     "fewer": -0.02,
+     "net": -0.29,
+     "range": [
+      -0.58,
+      -0.03
+     ]
+    },
+    "loses it alone half as often and shoots half of the times in front": {
+     "more": 2.96,
+     "fewer": 0.19,
+     "net": 3.15,
+     "range": [
+      2.44,
+      3.77
+     ]
+    }
+   }
+  },
+  "rush": {
+   "shifts": 113,
+   "forecast": [
+    4.76,
+    2.51
+   ],
+   "races_won": 0.71,
+   "repairs": {
+    "shoots every time he has the puck in front of the net, inside 15 m": {
+     "more": 0.43,
+     "fewer": 0.0,
+     "net": 0.43,
+     "range": [
+      0.02,
+      0.92
+     ]
+    },
+    "shoots half of those times": {
+     "more": 0.26,
+     "fewer": 0.0,
+     "net": 0.26,
+     "range": [
+      0.01,
+      0.58
+     ]
+    },
+    "every carry inside 10 m ends in a shot": {
+     "more": 1.19,
+     "fewer": 0.01,
+     "net": 1.2,
+     "range": [
+      0.42,
+      2.24
+     ]
+    },
+    "never loses the puck alone": {
+     "more": 5.39,
+     "fewer": 0.67,
+     "net": 6.06,
+     "range": [
+      2.06,
+      9.54
+     ]
+    },
+    "loses it alone half as often": {
+     "more": 1.57,
+     "fewer": 0.21,
+     "net": 1.79,
+     "range": [
+      0.67,
+      2.48
+     ]
+    },
+    "between puck and net and within 4 m whenever they get it": {
+     "more": 0.63,
+     "fewer": 2.04,
+     "net": 2.67,
+     "range": [
+      0.63,
+      5.59
+     ]
+    },
+    "beaten half as often when they get it": {
+     "more": 0.23,
+     "fewer": 0.79,
+     "net": 1.02,
+     "range": [
+      0.02,
+      2.12
+     ]
+    },
+    "his shots are 1.3 times as good": {
+     "more": 1.08,
+     "fewer": 0.0,
+     "net": 1.09,
+     "range": [
+      0.63,
+      1.68
+     ]
+    },
+    "first at every loose puck in front of our net": {
+     "more": 0.03,
+     "fewer": 1.34,
+     "net": 1.37,
+     "range": [
+      0.23,
+      3.66
+     ]
+    },
+    "it is taken off him half as often": {
+     "more": 0.08,
+     "fewer": 0.09,
+     "net": 0.16,
+     "range": [
+      0.04,
+      0.3
+     ]
+    },
+    "wins 60% of the races": {
+     "more": 0.0,
+     "fewer": -0.0,
+     "net": -0.0,
+     "range": [
+      -0.0,
+      0.0
+     ]
+    },
+    "no shots from beyond 20 m": {
+     "more": -1.78,
+     "fewer": -0.18,
+     "net": -1.96,
+     "range": [
+      -5.16,
+      -0.61
+     ]
+    },
+    "loses it alone half as often and shoots half of the times in front": {
+     "more": 1.69,
+     "fewer": 0.22,
+     "net": 1.91,
+     "range": [
+      0.78,
+      2.57
+     ]
+    }
+   }
+  }
+ },
+ "value": {
+  "behind the goal line": {
+   "our puck, the other is beaten": 4.3,
+   "our puck, the other is near and goal side": 3.6,
+   "their puck, the other is beaten": -1.6,
+   "their puck, the other is near and goal side": -1.8
+  },
+  "0 to 8 m": {
+   "our puck, the other is beaten": 14.1,
+   "our puck, the other is near and goal side": null,
+   "their puck, the other is beaten": -34.3,
+   "their puck, the other is near and goal side": null
+  },
+  "8 to 16 m": {
+   "our puck, the other is beaten": 9.9,
+   "our puck, the other is near and goal side": 4.7,
+   "their puck, the other is beaten": -6.0,
+   "their puck, the other is near and goal side": -1.3
+  },
+  "16 to 28 m": {
+   "our puck, the other is beaten": 5.8,
+   "our puck, the other is near and goal side": 4.1,
+   "their puck, the other is beaten": -4.3,
+   "their puck, the other is near and goal side": -3.8
+  },
+  "28 to 45 m": {
+   "our puck, the other is beaten": 4.3,
+   "our puck, the other is near and goal side": 2.5,
+   "their puck, the other is beaten": -3.2,
+   "their puck, the other is near and goal side": -0.3
+  },
+  "45 to 62 m": {
+   "our puck, the other is beaten": 1.9,
+   "our puck, the other is near and goal side": -0.6,
+   "their puck, the other is beaten": 1.4,
+   "their puck, the other is near and goal side": 3.5
+  },
+  "beyond 62 m": {
+   "our puck, the other is beaten": -0.4,
+   "our puck, the other is near and goal side": -2.4,
+   "their puck, the other is beaten": 3.6,
+   "their puck, the other is near and goal side": 5.2
+  }
+ },
+ "needed": {
+  "goals": {
+   "spread": 0.277,
+   "step": 0.02,
+   "shifts": 1510,
+   "seen": {
+    "12": 22.4,
+    "48": 11.2,
+    "240": 5.0,
+    "480": 3.5,
+    "1600": 1.9
+   }
+  },
+  "worth of the shots": {
+   "spread": 0.147,
+   "step": 0.02,
+   "shifts": 430,
+   "seen": {
+    "12": 11.9,
+    "48": 6.0,
+    "240": 2.7,
+    "480": 1.9,
+    "1600": 1.0
+   }
+  },
+  "shots": {
+   "spread": 1.001,
+   "step": 0.213,
+   "shifts": 170,
+   "seen": {
+    "12": 80.9,
+    "48": 40.5,
+    "240": 18.1,
+    "480": 12.8,
+    "1600": 7.0
+   }
+  },
+  "time with the puck": {
+   "spread": 5.148,
+   "step": 1.0,
+   "shifts": 210,
+   "seen": {
+    "12": 4.2,
+    "48": 2.1,
+    "240": 0.9,
+    "480": 0.7,
+    "1600": 0.4
+   }
+  }
+ }
+}
