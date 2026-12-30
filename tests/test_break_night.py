@@ -405,8 +405,7 @@ class Second(Plugs):
 
 
 if not LONG:
-    del Long
-    Second.test_a_first_night_that_is_broken = Second.test_an_old_brain_on_a_pretended_card = None      # FOR ONE RUN ONLY
+    del Long, Second
 
 
 if __name__ == "__main__":
