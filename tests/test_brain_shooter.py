@@ -44,7 +44,7 @@ class TheShooter(unittest.TestCase):
         from research.brain.player import Player
         from research.brain.shooter import Shooter
         learned = Shooter.forward
-        fixed = lambda shooter, o: (torch.full((len(o),), chance), learned(shooter, o)[1])
+        fixed = lambda shooter, *o: (torch.full((len(o[0]),), chance), learned(shooter, *o)[1])
         with mock.patch.object(Shooter, "forward", learned if chance is None else fixed):
             us = Player(path, hide=True, numb=True, heat=(.3, 0., 0., .5))
             return np.stack([us.step(o, roles) for o in obs]), us
@@ -67,20 +67,21 @@ class TheShooter(unittest.TestCase):
         self.assertEqual(never[1].hands.began, [])
 
     def test_one_whole_swing(self):
-        """Twelve decisions of the stick, mirrored for a left hand. The feet stay the brain's, and the next one begins 19 decisions later."""
+        """Twelve decisions of the stick, mirrored for a left hand, on feet that keep their keys. The next one begins 19 decisions later."""
         obs = self.senses()
         alone, (out, us) = self.play(self.old, obs)[0], self.play(self.new, obs, 1.)
         began, book = us.hands.began, us.brain.shooter.book.numpy()
-        self.assertEqual([(b["t"], b["who"]) for b in began], [(t, i) for t in (0, 19, 38) for i in (0, 1)])     # not the one on the ice, not the one without the puck
-        np.testing.assert_array_equal(out[..., :5], alone[..., :5])
+        # not in the first decision, before he knows where his stick is, not the one on the ice, not the one without the puck
+        self.assertEqual([(b["t"], b["who"]) for b in began], [(t, i) for t in (1, 20, 39) for i in (0, 1)])
         swinging = np.zeros((len(obs), 4), bool)
         for b in began:
-            side = -1 if b["who"] == 0 else 1
-            here = out[b["t"]:b["t"] + 12, b["who"], 5:8]
-            np.testing.assert_allclose(here, book[b["swing"]][:len(here)] * (side, 1, side), atol=1e-5)
-            swinging[b["t"]:b["t"] + 12, b["who"]] = True
+            side, now = -1 if b["who"] == 0 else 1, slice(b["t"], b["t"] + 12)
+            here = out[now, b["who"]]
+            np.testing.assert_allclose(here[:, 5:8], book[b["swing"]][:len(here)] * (side, 1, side), atol=1e-5)
+            np.testing.assert_array_equal(here[:, :5], np.repeat(alone[b["t"], b["who"], :5][None], len(here), 0))
+            swinging[now, b["who"]] = True
         np.testing.assert_array_equal(out[~swinging], alone[~swinging])
-        self.assertEqual([len(b["gap"]) for b in began], [20] * 4 + [7] * 2)
+        self.assertEqual([len(b["gap"]) for b in began], [20] * 4 + [6] * 2)
 
     def test_a_new_shift_forgets(self):
         """A swing ends with its shift, and the same start throws the same coin."""
@@ -97,57 +98,91 @@ class TheShooter(unittest.TestCase):
         """Its own stick is hidden from the begin, both hands see the same shot, and every order of the book is one that a stick can follow."""
         from research.brain import net, shooter
         s = shooter.load()
-        obs = torch.from_numpy(self.senses(30)[:, 1])
-        chance, score = s(obs)
+        obs, orders = torch.from_numpy(self.senses(30)[:, 1]), torch.tensor([[1., 1, 0, 0, 0, -2, 35, 40]]).repeat(30, 1)
+        chance, score = s(obs, orders)
         self.assertTrue(((chance >= 0) & (chance <= .25)).all() and score.isfinite().all())
-        other = net.mirror(obs, torch.zeros(len(obs), 8))[0]
-        torch.testing.assert_close(s.score(other), score)
+        torch.testing.assert_close(s.score(*net.mirror(obs, orders)), score)
         turned = obs.clone()
         turned[:, 24:29] += 1
         with mock.patch.object(shooter.Shooter, "score", lambda *_: score):
-            torch.testing.assert_close(s(turned)[0], chance)
+            torch.testing.assert_close(s(turned, orders)[0], chance)
         roll, pitch, yaw = s.book.unbind(-1)
         self.assertEqual(tuple(s.book.shape), (128, 12, 3))
         self.assertTrue((roll.abs() <= 5).all() and (pitch >= -25).all() and (pitch <= 80).all() and (yaw.abs() <= 92.5).all())
 
-    def test_the_run_in_a_rink_of_paper(self):
-        """The command for the real game with everything but the physics: a file with both, marks, swings and what became of them."""
-        from zipfile import ZipFile
-        from research.brain import exam, shoots, shooter
-        from tests import test_brain_apprentice as other
-        learned = shooter.Shooter.forward
-        eager = lambda s, o: (torch.ones(len(o)), learned(s, o)[1])
-        shifts = [("2v2", "D03", 0), ("4v1", "D01", 1)]
-        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d, other.TheApprentice.paper(self), redirect_stdout(StringIO()) as said, \
-                mock.patch.object(shoots, "plan", lambda: shifts), mock.patch.object(shooter.Shooter, "forward", eager), mock.patch.object(shooter, "REACH", 99):
-            (Path(d) / "a-brain.npz").write_bytes(self.old.read_bytes())
-            out, line = Path(d) / "shoots-1", [str(Path(d) / "shoots-1"), "--night", d, "--seconds", "1"]
-            self.assertEqual(shoots.main(line), 0, said.getvalue())
-            self.assertEqual((out / "a-shoots.npz").read_bytes(), self.new.read_bytes())
-            rows = exam.marks(out / "shifts")
-            self.assertEqual([(r["lineup"], r["side"], r["frames"], r["way"]["name"], r["way"]["numb"], r["brain"]) for r in rows],
-                             [("4v1", 1, 30, "shoots", True, f"shoots {self.code}"), ("2v2", 0, 30, "shoots", True, f"shoots {self.code}")])
-            began = shoots.swings(out, rows)
-            self.assertEqual([(b["shift"], b["t"], b["who"]) for b in began], [("4v1-D01", 0, 0), ("4v1-D01", 19, 0), ("2v2-D03", 0, 0), ("2v2-D03", 0, 1), ("2v2-D03", 19, 0), ("2v2-D03", 19, 1)])
-            self.assertTrue(all(b["end"] in shoots.ENDS for b in began))
-            before = sorted(p.name for p in out.rglob("*"))
-            self.assertEqual(shoots.main(line), 0)                  # the same line once more plays nothing again
-            self.assertEqual(sorted(p.name for p in out.rglob("*")), before)
-            with ZipFile(out / "shoots-1.zip") as z:
-                self.assertEqual(sorted(z.namelist()), sorted(["table.txt", *(f"shifts/{name}{end}" for name in ("2v2-D03-red", "4v1-D01-blue") for end in (".json", "-1.npz"))]))
-                self.assertIn("It began 6 shots in 0 minutes", z.read("table.txt").decode())
+    def test_the_points_are_the_house_players(self):
+        """The formula for the net against his own code, for 40 places with 128 strokes each, left and right hands, red and blue."""
+        from phl_brains.ctu.roster.mechanics import releases
+        from research.brain import see, shooter
+        rng = np.random.default_rng(4)
+        n, k = 40, 128
+        roles = np.array([1, 0, 0, 0, 3, 1, 0, 0, 0, 3])
+        body, flag, puck, hand = np.zeros((n, 10, 13), "f4"), np.zeros((n, 10, 7), "f4"), np.zeros((n, 6), "f4"), np.ones((n, 10), "f4")
+        way = rng.uniform(-np.pi, np.pi, (n, 10))
+        body[..., 0], body[..., 1] = rng.uniform(-11, 11, (n, 10)), rng.uniform(-25, 34, (n, 10))
+        body[:, 4, :2], body[:, 9, :2] = (0, -39), (.4, 39)
+        body[..., 4], body[..., 5] = np.sin(way), np.cos(way)
+        puck[:, :3] = np.stack((body[:, 0, 0] + rng.uniform(-1, 1, n), np.full(n, .05), body[:, 0, 1] + rng.uniform(-1, 1, n)), 1)
+        hand[:, 0] = rng.choice((-1, 1), n)
+        seen = [torch.from_numpy(np.asarray(a)).float() for a in (puck, body, flag, hand)]
+        obs = see.look(*seen, torch.from_numpy(np.tile(roles, (n, 1))), seen[1], seen[2], 1., 20.)[:, 0, 0]
+        s = np.concatenate((rng.uniform(.2, 1, (n, k, 1)), rng.normal(size=(n, k, 3)) * .2, rng.normal(size=(n, k, 2)) * 14, rng.uniform(0, 6, (n, k, 1)), rng.uniform(.5, 4, (n, k, 3)), np.full((n, k, 1), .2)), -1)
+        mine = shooter.points(torch.from_numpy(s).float(), shooter.right_handed(obs, torch.zeros(n, 8))[0]).numpy()
+        his = []
+        for a in range(n):
+            z = np.zeros(76, "f4")
+            z[4:7], z[12], z[13] = puck[a, :3], 1, hand[a, 0]
+            z[12 + 7:12 + 11] = 0, np.sin(way[a, 0] / 2), 0, np.cos(way[a, 0] / 2)                    # a turn about the upright axis
+            keeper = np.zeros(48, "f4")
+            keeper[4], keeper[6] = body[a, 9, :2]
+            sd = np.concatenate((np.zeros((k, 3)), s[a, :, 7:10], np.zeros((k, 1))), 1)
+            his.append(releases.region(z, keeper, np.repeat(s[a, :, :1], 2, 1), np.ones((k, 1)), np.concatenate((s[a, :, 1:7], s[a, :, 10:]), 1)[:, None], sd[:, None])[0])
+        his = np.stack(his)
+        self.assertGreater(np.corrcoef(mine.ravel(), his.ravel())[0, 1], .97)
+        self.assertGreater((mine.argmax(1) == his.argmax(1)).mean(), .7)
 
-    def test_what_a_swing_became(self):
-        """The scorer's word counts first, then who has the puck next."""
-        from types import SimpleNamespace as Some
-        from research.brain import exam, shoots
-        event = lambda actor, at, **more: dict(event="shot", actor=actor, tick=round(at / .3), **{"onTarget": False, "result": "wide", **more})
-        cases = ((event(6, 9), 6, "wide or blocked"), (event(6, 9, onTarget=True, result="keeper"), 6, "on target"), (event(6, 9, onTarget=True, result="goal"), 6, "goal"), (event(6, 40), 6, "he still had it"),
-                 (event(5, 9), 5, "a pass by accident"), (event(0, 9), 0, "lost"), (event(0, 9), None, "loose"))
-        for e, owner, end in cases:
-            runs = [(0, 5, 6)] + ([(30, 50, owner)] if owner is not None else [])
-            with mock.patch.object(exam, "from_tape", lambda *_: Some(puck=0, body=0, flag=0, roles=0)), mock.patch.object(exam, "spells", lambda *_: (runs, None)):
-                self.assertEqual(shoots.became([dict(t=0, who=1)], {}, dict(events=[e]), 1)[0]["end"], end)
+    def test_a_small_run_of_the_learning(self):
+        """From the answers of the launch model to a file that plays: two networks for the strokes, then the begin. A few steps with numbers by chance."""
+        from research.brain import shooter, shooter_learn
+        rng = np.random.default_rng(6)
+
+        def moments(path, number, n=240):
+            obs = rng.normal(size=(n, 152)).astype("f4")
+            obs[:, 9], obs[:, 10], obs[:, 29] = 0, rng.choice((-1, 1), n), .4
+            ask = np.arange(0, n, 3)
+            s = np.concatenate((rng.uniform(.1, 1, (len(ask), 128, 1)), rng.normal(size=(len(ask), 128, 6)), rng.uniform(.5, 3, (len(ask), 128, 3)), rng.uniform(.1, .4, (len(ask), 128, 1))), -1)
+            t_ = torch.from_numpy
+            torch.save(dict(obs=t_(obs), last=t_(rng.normal(size=(n, 3)).astype("f4")), feet=torch.zeros(n, 5), y=t_((np.arange(n) % 40 == 20) * 2 + (np.arange(n) % 40 == 35) * 1), t=torch.arange(n) % 80,
+                            seat=torch.zeros(n, dtype=torch.long), file=t_(number + np.arange(n) // 80), asked=t_(ask), s=t_(s.astype("f4"))), path)
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d, redirect_stdout(StringIO()) as said:
+            for number, part in ((0, "1of2"), (3, "2of2"), (90, "check")):
+                moments(Path(d) / f"states-{part}.pt", number)
+            for seed in (1, 2):
+                shooter_learn.strokes(Path(d), seed, steps=8, wide=16, rank=4)
+            shooter_learn.begin(Path(d), steps=8)
+            s = shooter.load(Path(d) / "shooter.npz")
+        self.assertRegex(said.getvalue(), r"strokes 2: its choice gets \d+% of the best one in held sheets, \d+% in the check games")
+        self.assertRegex(said.getvalue(), r"check games, shots: \d+% of the begins that it draws lie within half a second of a true one, blind luck gives \d+%")
+        self.assertEqual((s.config["wide"], s.config["rank"], s.config["nets"]), (16, 4, 2))
+        chance, score = s(torch.zeros(2, 152), torch.zeros(2, 8))
+        self.assertTrue(chance.isfinite().all() and score.shape == (2, 128))
+
+    def test_the_first_form_is_refused(self):
+        """Alone or in one file with a brain: it says which commit plays it, and nothing plays with half of it."""
+        from research.brain import net, shooter
+        first = dict(swings=128, wide=192, narrow=64)
+        with np.load(self.new, allow_pickle=False) as z:
+            brain = {k: z[k] for k in z.files}
+        told = json.loads(brain["settings"].tobytes())
+        self.assertEqual(told["shooter"]["form"], 2)
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            np.savez(Path(d) / "shooter.npz", settings=np.array(json.dumps(dict(format="phl.brain.shooter.v1", config=first))))
+            with self.assertRaisesRegex(ValueError, "Not a shooter of this form"):
+                shooter.load(Path(d) / "shooter.npz")
+            np.savez(Path(d) / "a-shoots.npz", **brain | dict(settings=np.frombuffer(json.dumps(told | dict(shooter=first)).encode(), "u1")))
+            with self.assertRaisesRegex(ValueError, "The commit 848674e plays it"):
+                net.load(Path(d) / "a-shoots.npz")
 
 
 if __name__ == "__main__":
