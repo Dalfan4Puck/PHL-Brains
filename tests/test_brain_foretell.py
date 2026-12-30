@@ -55,6 +55,32 @@ class Starts(unittest.TestCase):
             self.assertEqual([int((p.roles[a:a + 4] > 0).sum()) for a in (0, 5)], [int(line[0]), int(line[2])])
 
 
+    def test_the_whole_shifts_are_no_exam_and_come_from_both_sides(self):
+        some = foretell.whole_starts()
+        self.assertEqual(len(some), 40)
+        self.assertEqual(len({p.id for _, p, _ in some}), 20)
+        self.assertEqual({(name, side) for name, _, side in some[:20]}, {(name, side) for name in foretell.STOCK for side in (0, 1)})
+        self.assertFalse([p.id for _, p, _ in some if p.id.startswith(("EXAM", "D0"))])
+
+    def test_the_table_beside_the_reference(self):
+        known = json.loads((foretell.HERE / "stick-reference.json").read_text(encoding="utf-8"))
+        for kind, n in (("way", 200), ("whole", 40)):
+            starts = {f"{p.id}-{side}" for _, p, side in (ways.ways() if kind == "way" else foretell.whole_starts())}
+            for name, rows in known[kind].items():
+                self.assertEqual(set(rows), starts, (kind, name))
+                self.assertEqual(len(rows), n)
+        said = []
+        team = dict(first=None, controlTicks=0, shots=0, targets=0, gf=0, transfers=0, chances=0.)
+        with tempfile.TemporaryDirectory() as folder:
+            for k, (_, p, side) in enumerate(ways.ways()):
+                teams = [team | dict(first=20, controlTicks=50) if s == side else team for s in (0, 1)]
+                (Path(folder) / f"way-{k:03d}-1.json").write_text(json.dumps(dict(start=p.id, side=side, frames=150, races=[], teams=teams)), encoding="utf-8")
+            out = foretell.stick_table(Path(folder), says=said.append)
+        self.assertEqual(out["This one"]["first"], [200, 0])
+        self.assertEqual(out["This one"]["puck"], [100, 0])
+        self.assertIn("200 of 200 (100%)", "\n".join(said))
+
+
 @unittest.skipUnless(np and torch, "PyTorch is not installed")
 class ShortShift(unittest.TestCase):
     def test_one_second_for_a_brain_and_for_the_house_player(self):

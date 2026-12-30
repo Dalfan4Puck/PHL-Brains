@@ -1,6 +1,7 @@
 """What will a brain do in the real game? Its exam, played in the slow rink before anybody has seen the game.
 
-    python -m research.brain.foretell stick --brain brain.npz --out local/stick        does he get loose pucks, and does he shoot? About ten minutes on two processors
+    python -m research.brain.foretell stick --brain brain.npz --out local/stick        200 starts before a loose puck: one learned brain against another. Ten minutes on two processors
+    python -m research.brain.foretell shifts --brain brain.npz --out local/shifts      40 whole shifts, no exam: also against the house player. A quarter of an hour on two processors
     python -m research.brain.foretell exam --brain brain.npz --out local/foretell      the 56 shifts of exam.py, one brain on every place of its side
     python -m research.brain.foretell stock --out local/foretell                       the 120 recorded shifts of house teams, for the yardstick
     python -m research.brain.foretell table --out local/foretell                       what is there so far, with the forecast for the game
@@ -171,12 +172,12 @@ def carried(owner, puck, people):
     return out, soft
 
 
-def exam_shifts(brain, seeds, seconds=SECONDS, way="odd"):
+def exam_shifts(brain, seeds, seconds=SECONDS, way="odd", options=None):
     """The 56 shifts of exam.py, in one of its ways to play. Red has the extra men."""
-    from .exam import GAMES, WAYS
+    from .exam import GAMES
     from .player import factory
     from research.teamplay import Shift as Hook
-    make = {h: factory(brain, **({"hide": h} | WAYS[way])) for h in (False, True)}
+    make = {h: factory(brain, **({"hide": h} | chosen(way, options))) for h in (False, True)}
     out = []
     for seed in seeds:
         for name, n in GAMES:
@@ -201,14 +202,22 @@ def chosen(way, options=None):
     return out
 
 
-def way_shifts(brain, seeds, seconds=5, way="calm", options=None):
-    """The 200 starts of ways.py, for `stick`: our side has a man on his way to a loose puck. brain None: the house player keeps all places."""
+def whole_starts():
+    """40 whole shifts for `shifts`: the ten line-ups of the exam, two openings of openings.py each, from both sides. No exam starts there."""
+    from .openings import openings as deck
+    decks = {name: deck(name, 2, seed=1) for name in STOCK}
+    return [(name, decks[name][j], side) for j in (0, 1) for name in STOCK for side in (0, 1)]
+
+
+def way_shifts(brain, seeds, seconds=5, way="calm", options=None, kind="way"):
+    """The 200 starts of ways.py, for `stick`: our side has a man on his way to a loose puck. Or the 40 whole shifts, for `shifts`.
+    brain None: the house player keeps all places."""
     from .player import factory
     from .ways import ways
     from research.teamplay import Shift as Hook
     make, out = brain and factory(brain, **chosen(way, options)), []
     for seed in seeds:
-        for j, (name, play, side) in enumerate(ways()):
+        for j, (name, play, side) in enumerate(ways() if kind == "way" else whole_starts()):
             def hook(play, side=side, seed=seed + 1000 * j):
                 if brain is None:
                     return lambda frame, u, w, t: (u, w)
@@ -216,7 +225,7 @@ def way_shifts(brain, seeds, seconds=5, way="calm", options=None):
                 line.seed = seed
                 h = Hook(play, 30 * seconds, *((None, line) if side else (line, None)))
                 return lambda frame, u, w, t: h.step(frame, u, w)
-            out.append((f"way-{j:03d}-{seed}", name, play, side, seed, hook))
+            out.append((f"{kind}-{j:03d}-{seed}", name, play, side, seed, hook))
     return out
 
 
@@ -310,13 +319,19 @@ def share(k, n):
     return f"{k} of {n} ({k / max(1, n):.0%})"
 
 
-def stick_table(folder, others=None, says=print):
-    """What the 200 starts say about a brain, next to run 1's brain and the house player in the same place (stick-reference.json)."""
-    known = json.loads((HERE / "stick-reference.json").read_text(encoding="utf-8")) if others is None and (HERE / "stick-reference.json").exists() else others or {}
-    rows = {r["start"]: small(r) for r in load(folder, "way")}
-    known = {"This one": rows} | known
+def stick_table(folder, kind="way", others=None, says=print):
+    """What the 200 starts or the 40 whole shifts say about a brain, next to run 1's brain and the house player in the same place (stick-reference.json)."""
+    name_of = lambda r: f"{r['start']}-{r['side']}"
+    if others is None:
+        at = HERE / "stick-reference.json"
+        others = json.loads(at.read_text(encoding="utf-8")).get(kind, {}) if at.exists() else {}
+    rows = {name_of(r): small(r) for r in load(folder, kind)}
+    known = {"This one": rows} | others
     same = sorted(set.intersection(*(set(v) for v in known.values())))
-    says(f"{len(same)} starts, {sum(rows[k]['seconds'] for k in same) / 60:.0f} minutes of play. Ours : theirs where two numbers stand\n\n| | " + " | ".join(known) + " |\n|---|" + "--:|" * len(known))
+    if not same:
+        raise SystemExit(f"No finished shifts in {folder}")
+    minutes = sum(rows[k]["seconds"] for k in same) / 60
+    says(f"{len(same)} starts, {minutes:.0f} minutes of play. Ours : theirs where two numbers stand\n\n| | " + " | ".join(known) + " |\n|---|" + "--:|" * len(known))
     lines, out = {}, {}
     for name, v in known.items():
         some = [v[k] for k in same]
@@ -329,11 +344,15 @@ def stick_table(folder, others=None, says=print):
                              "blade above 15 cm for the whole half second", "nearest that the blade came, in the middle", "Puck, s", "Shots", "On target", "Goals", "Passes"), *lines.values()):
         says(f"| {word} | " + " | ".join(cells) + " |")
     rng = np.random.default_rng(0)
-    for name, v in list(known.items())[1:]:                             # start by start, so that the luck of the starts falls out
-        d = np.array([[(r[k]["first"] == 0) for r in (rows, v)] for k in same], float)
-        gap = d[:, 0] - d[:, 1]
-        draws = gap[rng.integers(len(gap), size=(4000, len(gap)))].mean(1)
-        says(f"\nHas it first, against {name}: {gap.mean():+.1%} of the starts (8 of 10: {np.quantile(draws, .1):+.1%} to {np.quantile(draws, .9):+.1%})")
+    pulls = {"puck of our side, s a minute": lambda r: r["puck"][0] * 60 / r["seconds"], "puck of the other side, s a minute": lambda r: r["puck"][1] * 60 / r["seconds"],
+             "confirmed pickups a minute": lambda r: sum(q["control"] is not None and q["hit"] is not None for q in r["ways"]) * 60 / r["seconds"]}
+    says("\nStart by start, so that the luck of the starts falls out, with the range of 8 in 10:")
+    for name, v in others.items():
+        for word, pull in pulls.items():
+            gap = np.array([pull(rows[k]) - pull(v[k]) for k in same])
+            draws = gap[rng.integers(len(gap), size=(4000, len(gap)))].mean(1)
+            says(f"* {word}: {gap.mean():+.2f} against {name} ({np.quantile(draws, .1):+.2f} to {np.quantile(draws, .9):+.2f})")
+            out[name][word] = [round(float(x), 3) for x in (gap.mean(), np.quantile(draws, .1), np.quantile(draws, .9))]
     return out
 
 
@@ -490,7 +509,8 @@ def forecast(folder, stock=None, first=(), n=4000, says=print):
 
 def main():
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ask.add_argument("what", choices=("stick", "sticktable", "trial", "exam", "stock", "table"))
+    ask.add_argument("what", choices=("stick", "shifts", "sticktable", "trial", "exam", "stock", "table"))
+    ask.add_argument("--print", action="store_true", dest="show", help="stick and shifts: only the table of what is there")
     ask.add_argument("--brain", type=Path)
     ask.add_argument("--out", type=Path, default=Path("local/foretell"))
     ask.add_argument("--seeds", type=int, nargs="+", default=[1])
@@ -501,30 +521,32 @@ def main():
     ask.add_argument("--way", default="calm", help="How the brain plays, a name in exam.WAYS. Run 1 played odd, everything after it plays calm")
     ask.add_argument("--only", nargs="*", help="Only these line-ups")
     ask.add_argument("--rows", type=Path, help="trial: a file with one opening:seconds:colour:style:seed in every line")
-    ask.add_argument("--player", type=json.loads, help="stick and trial: more options of player.Player as JSON, for example '{\"numb\": true}'")
+    ask.add_argument("--player", type=json.loads, help="More options of player.Player as JSON, for example '{\"numb\": true}'")
     ask.add_argument("--starts", nargs="*", help="Only these starts, like D01 D02")
     ask.add_argument("--seconds", type=int, help="Length of a shift: 30, and 5 for stick")
     ask.add_argument("--stock", type=Path, help="Folder with the stock shifts, for the table")
     ask.add_argument("--first", type=Path, nargs="*", default=[], help="Folders with run 1's exam in the rink, for the table")
     a = ask.parse_args()
+    if a.what == "sticktable":
+        a.what, a.show = "stick", True
     if a.what == "table":
         said = forecast(a.out, a.stock, a.first)
         sums = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (a.brain, Path(slow.__file__), Path(__file__)) if p}
         played = hashlib.sha256(b"".join(p.read_bytes() for p in sorted(a.out.glob("exam-*.json")))).hexdigest()
         (a.out / "forecast.json").write_text(json.dumps(said | dict(sha256=sums | {"the shifts in the rink": played}), indent=1) + "\n", encoding="utf-8")
         return
-    seconds = a.seconds or (5 if a.what == "stick" else SECONDS)
-    if a.what == "stick" and not a.part:
-        calls = [[sys.executable, "-m", "research.brain.foretell", *sys.argv[1:], "--part", f"{k + 1}/{a.jobs}"] for k in range(a.jobs)]
-        if any([p.wait() for p in [subprocess.Popen(c) for c in calls]]):
-            raise SystemExit("A part broke off. The same call goes on where it stopped")
-    if a.what == "sticktable" or a.what == "stick" and not a.part:
-        (a.out / "stick.json").write_text(json.dumps(stick_table(a.out), indent=1) + "\n", encoding="utf-8")
+    seconds, kind = a.seconds or (5 if a.what == "stick" else SECONDS), dict(stick="way", shifts="whole").get(a.what)
+    if kind and not a.part:
+        if not a.show:
+            calls = [[sys.executable, "-m", "research.brain.foretell", *sys.argv[1:], "--part", f"{k + 1}/{a.jobs}"] for k in range(a.jobs)]
+            if any([p.wait() for p in [subprocess.Popen(c) for c in calls]]):
+                raise SystemExit("A part broke off. The same call goes on where it stopped")
+        (a.out / f"{a.what}.json").write_text(json.dumps(stick_table(a.out, kind), indent=1) + "\n", encoding="utf-8")
         return
     house = str(a.brain) == "house"
     if a.what == "trial":
         return run(trial_shifts(a.brain, a.rows.read_text(encoding="utf-8").split(), a.seeds, a.seconds or 16, a.player), a.out, a.laws, a.batch, a.seconds or 16)
-    jobs = way_shifts(None if house else a.brain, a.seeds, seconds, a.way, a.player) if a.what == "stick" else exam_shifts(a.brain, a.seeds, seconds, a.way) if a.what == "exam" else stock_shifts(a.seeds, seconds)
+    jobs = way_shifts(None if house else a.brain, a.seeds, seconds, a.way, a.player, kind) if kind else exam_shifts(a.brain, a.seeds, seconds, a.way, a.player) if a.what == "exam" else stock_shifts(a.seeds, seconds)
     if a.only:
         jobs = [j for j in jobs if j[1] in a.only]
     if a.starts:
