@@ -96,14 +96,19 @@ class Eyes:
 
 
 class Dice:
-    """The switch of one team. At every loose puck it draws who plays the nearest man, by the odds or by choose(eyes, seat, busy) -> odds.
+    """The switch of one team. It draws who plays one of its men, by the odds or by choose(eyes, seat, busy) -> odds. There are two kinds of moments:
+
+    loose   nobody has the puck, and this is our nearest man. Over when he has had it for 0.3 s, when somebody else has it, or when it is far away
+    his     he has had the puck for 0.3 s: who plays on? Over when he has lost, passed or shot it. Only with stay, the odds for it. Without them the
+            house player plays on
 
     decide() gives the seat and the name of the player who has it now, or None. The house player has every other seat."""
 
-    def __init__(self, odds=ODDS, seed=0, choose=None, brain=None):
+    def __init__(self, odds=ODDS, seed=0, choose=None, brain=None, stay=None):
         """brain: a net.Brain or its file, for a team in which our own brain may play. Without it nobody thinks along."""
         self.odds, self.choose, self.seed, self.brain = np.asarray(odds, float) / np.sum(odds), choose, seed, brain
-        self.dice, self.notes, self.now, self.wait = np.random.default_rng(seed), [], None, 0
+        self.stay = None if stay is None else np.asarray(stay, float) / np.sum(stay)
+        self.dice, self.notes, self.now, self.wait, self.asked = np.random.default_rng(seed), [], None, 0, False
 
     def begin(self, side, roles, past):
         """past: (puck, body, flag) of the pictures before the start, oldest first."""
@@ -115,40 +120,51 @@ class Dice:
     def over(self, n):
         """Why this moment is over, or nothing."""
         e, d = self.eyes, self.now
-        if e.last == d["seat"] and e.had >= HAS:
+        if d["kind"] == "loose" and e.last == d["seat"] and e.had >= HAS:
             return "his"
         if e.last >= 0 and e.last != d["seat"] and e.had >= GONE:
             return "mate" if e.own[e.last] else "rival"
+        if d["kind"] == "his":
+            lost = e.free >= 10 and (e.gap[d["seat"]] > 1.5 or e.free >= HZ)
+            return "down" if e.down[d["seat"]] else "lost" if lost else "late" if n - d["n"] >= 2 * LATE else ""
         d["far"] = d["far"] + 1 if e.speed > 12 and e.reach[d["seat"]] > 3 else 0
         d["keeper"] = d["keeper"] + 1 if e.kept else 0
         return "gone" if d["far"] >= 3 else "goalie" if d["keeper"] >= 5 else "late" if n - d["n"] >= LATE else ""
+
+    def throw(self, n, kind, i, odds):
+        e, k = self.eyes, int(self.dice.choice(len(odds), p=odds))
+        others = [e.reach[j] for j in np.flatnonzero(e.skater & ~e.own)]
+        self.now = dict(n=n, kind=kind, side=self.side, seat=i, seats=[[n, i]], who=BOX[k], odds=[round(float(p), 4) for p in odds], why="", end=-1, back=-1,
+                        reach=round(float(e.reach[i]), 2), rival=round(float(min(others, default=99.)), 2), speed=round(e.speed, 2),
+                        far=0, keeper=0, swap=0)
+        self.notes.append(self.now)
 
     def decide(self, n, puck, body, flag, body3, flag3, busy=None, bound=lambda seat, name: False):
         """bound: is this player in the middle of a shot, or the house player in the middle of a swing that he did not make? Then nobody changes."""
         e = self.eyes.look(puck, body, flag, body3, flag3)
         d, self.wait = self.now, max(0, self.wait - 1)
+        if e.had < HAS:
+            self.asked = False                  # the next man who has it for so long gets a die of his own
         if d and not d["why"]:
             other = e.nearest()                 # another man of ours is clearly nearer now, so he goes
-            d["swap"] = d["swap"] + 1 if other not in (-1, d["seat"]) and (e.reach[other] < e.reach[d["seat"]] - 2 or e.down[d["seat"]]) else 0
+            d["swap"] = d["swap"] + 1 if d["kind"] == "loose" and other not in (-1, d["seat"]) and (e.reach[other] < e.reach[d["seat"]] - 2 or e.down[d["seat"]]) else 0
             if d["swap"] >= 3 and e.last != d["seat"]:
                 d.update(seat=other, swap=0, seats=d["seats"] + [[n, other]])
             d["why"] = self.over(n)
             if d["why"]:
                 d["end"] = n
-        if d and d["why"] and (n - d["end"] >= 14 or not bound(d["seat"], d["who"])):
+        free = not d or bool(d["why"]) and (n - d["end"] >= 14 or not bound(d["seat"], d["who"]))
+        if d and free:
             d["back"], self.now, self.wait = n, None, 10 if d["why"] in ("late", "gone", "goalie") else 0
-            d = None
-        if not self.now and not self.wait and e.loose():
+        if free and self.stay is not None and e.last >= 0 and e.free == 0 and e.own[e.last] and e.had >= HAS and not self.asked:
+            if busy is None or busy[e.last] not in SWING:       # he finishes what he has begun
+                self.asked = True
+                self.throw(n, "his", e.last, self.stay)
+        elif not self.now and not self.wait and e.loose():
             i = e.nearest()
             own = busy is not None and np.isin(busy[e.men], (2, 3, 6)).any()        # a pass or a shot of ours is on its way
             if i >= 0 and e.reach[i] < NEAR and not own:
-                odds = self.odds if self.choose is None else np.asarray(self.choose(e, i, busy), float)
-                k = int(self.dice.choice(len(odds), p=odds))
-                others = [e.reach[j] for j in np.flatnonzero(e.skater & ~e.own)]
-                self.now = dict(n=n, side=self.side, seat=i, seats=[[n, i]], who=BOX[k], odds=[round(float(p), 4) for p in odds], why="", end=-1, back=-1,
-                                reach=round(float(e.reach[i]), 2), rival=round(float(min(others, default=99.)), 2), speed=round(e.speed, 2),
-                                far=0, keeper=0, swap=0)
-                self.notes.append(self.now)
+                self.throw(n, "loose", i, self.odds if self.choose is None else np.asarray(self.choose(e, i, busy), float))
         return (self.now["seat"], self.now["who"]) if self.now else None
 
 
@@ -514,15 +530,15 @@ def only(name):
     return tuple(float(q == name) for q in BOX)
 
 
-def dice(k, odds=ODDS, brains=(None,)):
+def dice(k, odds=ODDS, brains=(None,), stay=None):
     """The cast of a shift of lessons: both teams throw. brains: which of our own brains sit in the box, in turn."""
-    return (*plan(k), [Dice(odds, [k, side], brain=brains[(k // len(CYCLE) + k + side) % len(brains)]) for side in (0, 1)], None)
+    return (*plan(k), [Dice(odds, [k, side], brain=brains[(k // len(CYCLE) + k + side) % len(brains)], stay=stay) for side in (0, 1)], None)
 
 
-def match(k, choose, brain=None):
+def match(k, choose, brain=None, stay=None):
     """The cast of a shift of the test: every opening twice, the switch in red and then in blue, against the plain house player."""
     ours = k % 2
-    return (*plan(k // 2), [Dice(seed=[k, side], choose=choose, brain=brain) if side == ours else None for side in (0, 1)], ours)
+    return (*plan(k // 2), [Dice(seed=[k, side], choose=choose, brain=brain, stay=stay) if side == ours else None for side in (0, 1)], ours)
 
 
 def keep(folder, k, name, opening, seconds, where, ours, switches, result, one, tape, took):
@@ -649,7 +665,7 @@ def came(facts, s):
         first = lambda w: next((us(i) for a, i in real if t <= a < t + w), 0) if known(w) else None
         last = [us(i) for a, _, i in runs if t <= a < t + 90]
         end = goal and t + 90 > T
-        yield dict(shift=facts["shift"], lineup=facts["lineup"], side=side, who=d["who"], odds=d["odds"], why=d["why"], n=t,
+        yield dict(shift=facts["shift"], kind=d.get("kind", "loose"), depth=float((1 - 2 * side) * s["puck"][t, 2]), lineup=facts["lineup"], side=side, who=d["who"], odds=d["odds"], why=d["why"], n=t,
                    brain=facts.get("brains", (None, None))[side], risk=float((1 - 2 * side) * (risk[min(t + 150, T)] - risk[t])) if known(150) else None,
                    ours=int((roles[5 * side:5 * side + 4] > 0).sum()), theirs=int((roles[5 - 5 * side:9 - 5 * side] > 0).sum()), reach=d["reach"], rival=d["rival"], speed=d["speed"],
                    one=first(30), two=first(60), puck=None if not known(90) else scored if end else last[-1] if last else 0,
@@ -684,6 +700,7 @@ def against(table, who, what, draws=1000, seed=0):
 
 GROUPS = (("all", lambda r: True), ("4 of ours", lambda r: r["ours"] == 4), ("2 or 3 of ours", lambda r: r["ours"] in (2, 3)), ("a lone man", lambda r: r["ours"] == 1),
           ("more men than they", lambda r: r["ours"] > r["theirs"] > 0), ("nearer by a metre", lambda r: r["rival"] - r["reach"] > 1), ("not nearer", lambda r: r["rival"] - r["reach"] <= 1))
+PLAYS_ON = ("has it, all", lambda r: True), ("has it, their end", lambda r: r["depth"] > 7.5), ("has it, elsewhere", lambda r: r["depth"] <= 7.5)
 
 
 def told(folder):
@@ -698,9 +715,10 @@ def told(folder):
     for facts, s in load(folder):
         marks.append(facts)
         table += list(came(facts, s))
+    after, table = [r for r in table if r["kind"] == "his"], [r for r in table if r["kind"] == "loose"]
     if not marks:
         return ["no shift is there yet"]
-    out = [f"{folder.name}, commit {commit()}: {len(marks)} shifts from {len({m['start'] for m in marks})} openings, {sum(m['frames'] for m in marks) / HZ / 60:.0f} minutes, {len(table)} dice"
+    out = [f"{folder.name}, commit {commit()}: {len(marks)} shifts from {len({m['start'] for m in marks})} openings, {sum(m['frames'] for m in marks) / HZ / 60:.0f} minutes, {len(table)} dice" + (f" and {len(after)} for who plays on" if after else "")
            + ("" if all(m["game"] for m in marks) else ", IN OUR SLOW RINK AND NOT IN THE GAME" if all(m.get("rink") for m in marks) else ", IN OUR POND AND NOT IN THE GAME")]
     proof = read(folder / "proof.json")
     if proof:
@@ -708,11 +726,11 @@ def told(folder):
                    + ("Every number of both films is the same" if proof["same"] else f"First difference {proof['first']}"))
     out.append(f"{sum(m['his'] for m in marks):,} decisions of a seat by the house player, every order and stick path exactly his. {sum(m['guest'] for m in marks):,} by a guest")
     out.append("per 100 loose pucks, ours minus theirs. In brackets the 90% range of the difference to the house player, whole shifts drawn again")
-    for label, fits in GROUPS:
-        part = [r for r in table if fits(r)]
+    for label, fits, part in [(*g, table) for g in GROUPS] + [(*g, after) for g in PLAYS_ON]:
+        part = [r for r in part if fits(r)]
         for who in BOX[1:]:
             count = Counter(r["who"] for r in part)
-            cells = {k: against(part, who, k) for k in WHAT}
+            cells = {k: against(part, who, k) for k in WHAT if part is table or k not in ("one", "two")}
             if min(count[who], count["house"]) < 5 or None in cells.values():
                 continue
             out.append(f"{label:18} {who:5} {count[who]:3} : house {count['house']:3} | " + " | ".join(
@@ -822,8 +840,8 @@ def worth(shifts, ahead=300, every=15, stiff=20.):
     return np.linalg.solve(X.T @ X + stiff * np.diag((X ** 2).mean(0)), X.T @ y)
 
 
-def lessons(folder, value=None, ahead=90):
-    """All dice of a folder with what the switch saw, and the payment: the danger for minus against within 3 s, and what the moment after that is worth.
+def lessons(folder, value=None, ahead=90, kind="loose"):
+    """All dice of one kind in a folder with what the switch saw, and the payment: the danger for minus against within 3 s, and what the moment after that is worth.
 
     Chances of shots would be the same in the mean and carry much more luck. Where the answer is known (Link alone against the house player, 287 moments of
     link-duel), chances within 3 s show it with 2.8 standard errors and this payment with 9."""
@@ -835,7 +853,7 @@ def lessons(folder, value=None, ahead=90):
         total, T = np.cumsum(x[:, 2]) * SCALE / HZ / AHEAD, len(s["who"])
         for d, r in zip(f["dice"], came(f, s)):
             n, sign = d["n"], 1 - 2 * d["side"]
-            if n + ahead > T and not f["goal"]:
+            if n + ahead > T and not f["goal"] or r["kind"] != kind:
                 continue
             e, late = Eyes(d["side"], s["roles"]), max(0, n - 3)
             e.look(s["puck"][n], s["body"][n], s["flag"][n], s["body"][late], s["flag"][late])
@@ -924,12 +942,14 @@ def played(folder):
     low, high = np.quantile(draw, [.05, .95], 0)
     sums = [sum(f["teams"][f["ours"] if ours else 1 - f["ours"]][k] for f in facts) for k in ("gf", "shots", "targets", "transfers", "controlTicks") for ours in (True, False)]
     out = [f"the switch against the house player: {len(facts)} shifts from {len(pairs)} openings that no lesson has seen, {sum(f['frames'] for f in facts) / HZ / 60:.0f} minutes, "
-           f"{sum(len(f['dice']) for f in facts)} loose pucks, a guest at {sum(d['who'] != 'house' for f in facts for d in f['dice'])}",
+           f"{sum(d.get('kind', 'loose') == 'loose' for f in facts for d in f['dice'])} loose pucks, a guest at {sum(d['who'] != 'house' for f in facts for d in f['dice'] if d.get('kind', 'loose') == 'loose')}",
            "ours:theirs goals {}:{}, shots {}:{}, on target {}:{}, passes {}:{}, seconds with the puck {:.0f}:{:.0f}".format(*sums[:8], sums[8] / 100, sums[9] / 100)]
     out += [f"more than they in a shift of {facts[0]['seconds']} s, {n}: {m:+.3f} ({a:+.3f} to {b:+.3f})" for n, m, a, b in zip(names, pairs.mean(0), low, high)]
     for k in sorted({m[0] for m in got}):
         part = np.array([np.mean(v, 0) for m, v in got.items() if m[0] == k])
         out.append(f"  {k}: " + ", ".join(f"{n} {m:+.2f}" for n, m in zip(names, part.mean(0))))
+    who = sorted({f"{q} {v}" for f in facts for q, v in f.get("players", {}).items()})
+    out.append("who sat down: " + (", ".join(who) or "nobody") + f". {sum(f.get('guest', 0) for f in facts):,} decisions of a seat by a guest, {sum(f.get('his', 0) for f in facts):,} by the house player, every order and stick path of these exactly his")
     return out
 
 
@@ -964,6 +984,7 @@ def main(argv=None):
     p.add_argument("--seconds", type=int, default=30, help="length of a shift")
     p.add_argument("--shifts", type=int, default=10 ** 6)
     p.add_argument("--odds", type=float, nargs=len(BOX), default=ODDS, metavar=BOX, help="how often each of them")
+    p.add_argument("--stay", type=float, nargs=len(BOX), metavar=BOX, help="a second die, when a man has had the puck for 0.3 s: how often each of them plays on. Without it always the house player")
     p.add_argument("--match", metavar="NET", help="a match against the plain house player from the 108 openings of the test. A network (.json), or the name of a guest who always goes")
     p.add_argument("--brain", nargs="+", default=[], metavar="FILE", help="our own brains for the box, in turn. A match takes the first. FILE@teacher: it plays in the teacher's way")
     p.add_argument("--no-game", action="store_true", help="in our pond, which is a model of the game")
@@ -974,7 +995,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     if a.folder is None and not a.smoke:
         p.error("the following arguments are required: folder")
-    if not a.brain and (a.odds[BOX.index("brain")] > 0 or a.match == "brain"):
+    if not a.brain and (a.odds[BOX.index("brain")] > 0 or a.match == "brain" or a.stay and a.stay[BOX.index("brain")] > 0):
         p.error("--brain FILE is missing")
     part, parts = (int(v) for v in a.part.split("/"))
     if a.smoke:
@@ -1021,10 +1042,10 @@ def main(argv=None):
             write(folder / "proof.json", proof)
             say(f"SUMMARY READY. {'The game' if game else 'The pond'} and all players work. {proof['decisions']} decisions of the plain house player and of the switch on house player: "
                 + ("every number is the same" if proof["same"] else f"first difference {proof['first']}") + f". Guests had {proof['guests']} decisions")
-        cast, start = lambda k: dice(k, a.odds, a.brain or (None,)), None
+        cast, start = lambda k: dice(k, a.odds, a.brain or (None,), a.stay), None
         if a.match:                             # against the plain house player from openings that no lesson has seen
             choose = Chooser.load(a.match) if a.match.endswith(".json") else lambda eyes, seat, busy: only(a.match)
-            cast, start = lambda k: match(k, choose, a.brain[0] if a.brain else None), deck(True)
+            cast, start = lambda k: match(k, choose, a.brain[0] if a.brain else None, a.stay), deck(True)
             a.shifts = min(a.shifts, 2 * TEST * len(CYCLE))
         if a.rink:
             n = rink_play(folder, seconds=a.seconds, minutes=a.limit_minutes, shifts=a.shifts, cast=cast, start=start, turn=part - 1, of=parts, say=say)

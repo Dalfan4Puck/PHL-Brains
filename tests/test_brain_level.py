@@ -119,6 +119,33 @@ class TheDice(unittest.TestCase):
         for name, p in zip(level.BOX, level.ODDS):
             self.assertAlmostEqual(who.count(name) / 400, p, delta=.08)
 
+    def test_a_second_die_says_who_plays_on_with_the_puck(self):
+        d, p, body, flag = self.dice(odds=(1, 0, 0, 0, 0), stay=(0, 1, 0, 0, 0))
+        self.assertEqual(self.go(d, 0, p, body, flag), (0, "house"))
+        holds(body, p, 0)
+        said = [self.go(d, n, p, body, flag, busy=np.zeros(10, int)) for n in range(1, 13)]
+        self.assertEqual(said, [(0, "house")] * 8 + [(0, "link")] * 4)
+        self.assertEqual([(q["kind"], q["n"], q["why"], q["back"]) for q in d.notes], [("loose", 0, "his", 9), ("his", 9, "", -1)])
+        p[2] += 6                                               # he has shot it. Nobody has it, and it is far from his blade
+        p[5] = 20
+        said = [self.go(d, n, p, body, flag) for n in range(13, 25)]
+        self.assertEqual(said, [(0, "link")] * 9 + [None] * 3)
+        self.assertEqual((d.notes[1]["why"], len(d.notes)), ("lost", 2))
+
+    def test_the_second_die_waits_for_the_end_of_a_swing_and_is_thrown_once(self):
+        d, p, body, flag = self.dice(odds=(0, 1, 0, 0, 0), stay=(1, 0, 0, 0, 0))
+        self.go(d, 0, p, body, flag)
+        holds(body, p, 0)
+        said = [self.go(d, n, p, body, flag, bound=lambda seat, name: name == "link" and n < 15) for n in range(1, 18)]
+        self.assertEqual(said, [(0, "link")] * 14 + [(0, "house")] * 3)     # Link is in a shot, so he keeps the seat
+        self.assertEqual([(q["kind"], q["n"]) for q in d.notes], [("loose", 0), ("his", 15)])
+        d, p, body, flag = self.dice(odds=(1, 0, 0, 0, 0), stay=(0, 1, 0, 0, 0))
+        self.go(d, 0, p, body, flag)
+        holds(body, p, 0)
+        busy = np.zeros(10, int)
+        busy[0] = 6                                             # the house player has begun a shot himself
+        self.assertEqual([self.go(d, n, p, body, flag, busy=busy) for n in range(1, 13)], [(0, "house")] * 8 + [None] * 4)
+
     def test_a_network_may_choose_the_odds(self):
         d, p, body, flag = self.dice(choose=lambda eyes, seat, busy: (0, 0, float(seat == 0), float(seat != 0), 0))
         self.assertEqual(self.go(d, 0, p, body, flag), (0, "pickup"))
@@ -418,7 +445,7 @@ class TheLine(unittest.TestCase):
         import json
         import zipfile
         from phl_brains.ctu import install, runner, series
-        from research.brain import level
+        from research.brain import level, net
         from tests.test_pass_across import Paper
 
         class Rink(Paper):
@@ -437,7 +464,7 @@ class TheLine(unittest.TestCase):
 
         small = level.tries
         with tempfile.TemporaryDirectory() as d, mock.patch.object(runner, "Ice", Rink), mock.patch.object(series, "cached_version", lambda build: SimpleNamespace(ctu="x")), \
-                mock.patch.object(install, "installed", lambda version: ("nowhere", None)), mock.patch.object(level, "tries", lambda *a: small(*a[:3], 1)), \
+                mock.patch.object(install, "installed", lambda version: ("nowhere", None)), mock.patch.object(level, "tries", lambda *a: small(*a[:3], 1, *a[4:])), \
                 redirect_stdout(StringIO()) as said:
             line = [str(Path(d) / "level-1"), "--seconds", "1", "--shifts"]
             self.assertEqual(level.main([*line, "1"]), 0, said.getvalue())
@@ -446,10 +473,13 @@ class TheLine(unittest.TestCase):
             with zipfile.ZipFile(Path(d) / "level-1" / "level-1.zip") as z:
                 files, facts = z.namelist(), json.loads(z.read("shifts/0001.json"))
             left = sorted(p.name for p in (Path(d) / "level-1").iterdir())
-            games = [str(Path(d) / "match"), "--seconds", "1", "--shifts", "2", "--match", "link"]
+            net.save(net.Brain(d=32, layers=1, heads=2, wide=2, cells=16), Path(d) / "brain.npz")
+            games = [str(Path(d) / "match"), "--seconds", "1", "--shifts", "2", "--match", "brain", "--brain", str(Path(d) / "brain.npz") + "@teacher", "--stay", *"01000"]
             self.assertEqual(level.main(games), 0, said.getvalue())
             last = said.getvalue()[len(text):]
         self.assertIn("the switch against the house player: 2 shifts from 1 openings that no lesson has seen", last)
+        self.assertRegex(last, "who sat down: brain [0-9a-f]{16}@teacher")
+        self.assertRegex(last, "Guests had {'link': [0-9]+, 'pickup': [0-9]+, 'brain': [0-9]+} decisions")
         self.assertEqual(text.count("SUMMARY READY. The game and all players work. 30 decisions"), 1, text)
         self.assertIn("every number is the same", text)
         self.assertEqual(files, ["SUMMARY.md", "proof.json", "shifts/0001.json", "shifts/0002.json", "log.txt", "shifts/0001.npz", "shifts/0002.npz"])
