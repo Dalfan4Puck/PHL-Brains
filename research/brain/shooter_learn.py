@@ -1,14 +1,17 @@
-"""Makes the shooter: what 128 swings do to the puck, and when the house player begins one. On the processor, about 40 minutes. No game and no card.
+"""Makes the shooter: what 128 swings do to the puck, and when the house player begins one. On the processor, about 25 minutes. No game and no card.
 
     python -m research.brain.shooter_learn states OUT 1/4 --lessons FOLDER ...     every moment near the puck in the sheets of people's games (comments.py), in parts side by side
     python -m research.brain.shooter_learn states OUT check --lessons FOLDER ...   the same from the check games G085 to G089. Nothing learns from them
-    python -m research.brain.shooter_learn strokes OUT 1                           one network, the number is its seed. Two of them, please
+    python -m research.brain.shooter_learn strokes OUT 1                           a network for the strokes, the number is its seed. Of several the mean counts
     python -m research.brain.shooter_learn begin OUT                               the begin, and the finished OUT/shooter.npz
 
 The teacher of the strokes is the house player's launch model. It is asked what each swing of the book would do in every second moment (and at every begin of a shot): 16 ms for
 a moment. The network learns its eleven numbers in the frame of the body, and with a part of the loss the choice that follows from them (shooter.points).
 The teacher of the begin are the house player's comments: he thinks about a shot at every fourth decision, so a begin counts for the three decisions before it too, and the
 decisions in which he waits after a begin are left out.
+
+How good is it? On 4,771 moments of the check games the chosen swing is worth 63% of what the house player's own search finds there. The first form had 36%, the best swing of
+the book has 88%. shooter.npz comes from 19,329 moments. Four times as many with a wider network chose no better (63%), and the mean of two of these hardly (65%).
 """
 from argparse import ArgumentParser
 from pathlib import Path
@@ -127,7 +130,7 @@ def share(score, truth):
     return float(truth.gather(1, score.argmax(1, keepdim=True)).sum() / truth.max(1).values.sum())
 
 
-def strokes(out, seed, steps=10000, wide=320, rank=64):
+def strokes(out, seed, steps=6000, wide=256, rank=48):
     torch.set_num_threads(1)
     obs, orders, s, truth, film = asked(pile(out, "learn"))
     cobs, corders, _, ctruth, _ = asked(pile(out, "check"))

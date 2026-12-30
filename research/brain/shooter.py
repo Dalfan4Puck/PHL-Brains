@@ -16,7 +16,8 @@ It reads only what the brain reads, the 152 numbers of a skater, and it knows it
 Then the stick follows the best swing for twelve decisions, 0.4 s, mirrored for a left hand. The feet keep the keys that they had at the begin, as the house player's do in
 every swing. Nothing new begins in the 19 decisions after a begin.
 
-shooter_learn.py makes shooter.npz and says how good it is.
+In 72 attacking starts of our rink (brain of night 2) 18 of 40 begins became a shot, 6 went on target and 1 lost the puck. With the first form it was 17, 6 and 9 of 61 begins.
+shooter_learn.py makes shooter.npz and says how good its choice is.
 """
 from argparse import ArgumentParser
 from pathlib import Path
@@ -116,7 +117,7 @@ def best(score):
 
 
 class Shooter(nn.Module):
-    def __init__(self, form=1, swings=128, wide=320, rank=64, nets=2, narrow=64):
+    def __init__(self, form=1, swings=128, wide=256, rank=48, nets=1, narrow=64):
         from . import net
         super().__init__()
         if form != 2:
