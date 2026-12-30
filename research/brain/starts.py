@@ -17,11 +17,16 @@ little. Half of the starts are such moments. The others are cut like the opening
 the men nearest to the puck stay, wherever the others were.
 
 Games. Learning: G001 to G084 and G090 to G104. Exams while we build: G085 to G089, only with split="exam". G105 to G112 are
-the attack starts of an older test. They and everything after them are never read here.
+the attack starts of an older test. They and everything after them are never read here. The 240 openings of the banks A and B
+(research/more_starts) are kept for tests: the second before each of them and the 30 seconds after it are left out too.
+
+People hardly ever get stuck with the puck, so the kinds "stuck" and "jammed" also hold moments of our own forwards, from
+stuck.npz (stuck.py). Their "game" is 1001 or more. They only come when you ask for these kinds.
 """
 from argparse import ArgumentParser
 from functools import lru_cache
 from pathlib import Path
+import csv
 
 import numpy as np
 
@@ -30,9 +35,11 @@ LEARN, EXAM = (*range(1, 85), *range(90, 105)), tuple(range(85, 90))
 NET, HZ, AGO = 40.25924, 30, 3                  # AGO: three decisions earlier, when a skater saw the others
 KINDS = ("loose open", "loose boards", "loose corner", "loose behind", "loose front",       # nobody has the puck, by place
          "rush", "breakaway", "breakout", "pressure", "carry",                              # a skater has it
-         "pass", "shot", "rebound", "battle", "stuck", "goalie")
-ORDER = "stuck", "breakaway", "rebound", "shot", "battle", "pass", "rush", "goalie", "pressure", "breakout", "carry"     # the main kind: the first that fits
-ROLES = np.array([1, 1, 2, 2, 3] * 2)
+         "pass", "shot", "rebound", "battle", "stuck", "goalie", "jammed")                 # stuck: at a net, jammed: at the boards
+ORDER = ("stuck", "jammed", "breakaway", "rebound", "shot", "battle", "pass", "rush", "goalie", "pressure", "breakout",      # the main kind:
+         "carry")                                                                           # the first that fits
+RESERVED = Path(__file__).resolve().parents[1] / "more_starts" / "starts.csv"
+OURS = Path(__file__).resolve().parent / "stuck.npz"
 SKATERS = np.array([0, 1, 2, 3, 5, 6, 7, 8])
 SCALE = {"puck": np.full(6, 500.), "body": np.array([500., 500, 500, 500, 30000, 30000, 30000, *[500] * 6])}   # whole numbers of 16 bits: 2 mm
 HAVE, BRIDGE = .88, 15                          # metres from blade to puck, ticks without it between two touches of the same man
@@ -74,7 +81,7 @@ def lately(event, ticks):
 
 
 def situations(puck, body):
-    """For every tick: the kinds that fit (n, 16), the side that has the puck, and who of the eight skaters is in the play."""
+    """For every tick: the kinds that fit (n, 17), the side that has the puck, and who of the eight skaters is in the play."""
     n = len(puck)
     who, gap = holder(puck, body)
     x, z, v = puck[:, 0], puck[:, 2], puck[:, 3:6]
@@ -118,6 +125,7 @@ def situations(puck, body):
     kind["goalie"] = (who >= 0) & ~skater
     slow = (np.hypot(body[..., 2], body[..., 3]) < 2) & (far < 2.5) & (np.arange(10) % 5 != 4)
     kind["stuck"] = (frame(x, z) < 1.5) & (np.linalg.norm(v, axis=1) < 4) & slow.any(1)
+    kind["jammed"] = (boards(x, z) < .6) & (np.linalg.norm(v, axis=1) < 3) & slow.any(1) & ~kind["stuck"]
     free = flying & ~kind["pass"] & ~kind["shot"] & ~kind["rebound"]
     front, behind = (to_net < 8) & (np.abs(z) < NET), (np.abs(z) >= NET) & (np.abs(x) < 9)
     corner = (np.abs(x) >= 9) & (np.abs(z) >= 33) & (boards(x, z) < 6)
@@ -139,6 +147,31 @@ def main_kind(fits):
     return out
 
 
+def jobs(g):
+    """1 for forwards, 2 for defenders and 3 for goalies in every stretch. At the puck drop two skaters of a team stand 3 or 4 m
+    behind the middle line and two 13 m behind it. Where that is not clear, the two who play farther up are the forwards."""
+    from research.more_starts.run import lineup as drop
+    out = np.full((len(g.start) - 1, 10), 2)
+    out[:, [4, 9]] = 3
+    for k, part in enumerate(g.stretches()):
+        front, clear = drop(g.body[part.start].astype(float))
+        if not (clear and g.offset[part.start] == 0):
+            up = g.body[part][:, :, 1].mean(0) * np.where(np.arange(10) < 5, 1, -1)
+            front = np.isin(np.arange(10), [*np.argsort(-up[:4])[:2], *(5 + np.argsort(-up[5:9])[:2])])
+        out[k, front] = 1
+    return out
+
+
+def reserved(g):
+    """The ticks around the openings that are kept for tests."""
+    out = np.zeros(len(g.shift), bool)
+    with RESERVED.open(encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            if r["game"] == g.id:
+                out |= (g.shift == int(r["shift"])) & (g.offset >= int(r["offset"]) - HZ) & (g.offset <= int(r["offset"]) + 30 * HZ)
+    return out
+
+
 # The library
 
 def pack(name, a):
@@ -151,6 +184,7 @@ def build(folder=DEFAULT, games=(*LEARN, *EXAM), quiet=False):
     keep, shares = [], np.zeros((2, len(KINDS)))
     for i in games:
         g = load(f"G{i:03d}")
+        closed, job = reserved(g), jobs(g)
         for k, part in enumerate(g.stretches()):
             n = part.stop - part.start
             if n < 3 * HZ:
@@ -162,16 +196,16 @@ def build(folder=DEFAULT, games=(*LEARN, *EXAM), quiet=False):
             shares[1] += fits.sum(0)
             t = np.arange(HZ + 4, n - HZ // 2)                      # 34 ticks of past, and never the last half second before a goal
             in_net = (np.abs(puck[t, 2]) > NET) & (np.abs(puck[t, 0]) < 1.3) & (puck[t, 1] < 1.3)
-            t = t[~in_net]
+            t = t[~in_net & ~closed[part][t]]
             even = (t + 7 * k) % EVERY == 0
-            rare = (t % RARE == 0) & np.isin(kind[t], [KINDS.index(k) for k in ("stuck", "breakaway", "rebound", "battle", "rush", "loose behind")])
+            rare = (t % RARE == 0) & np.isin(kind[t], [KINDS.index(k) for k in ("stuck", "jammed", "breakaway", "rebound", "battle", "rush", "loose behind")])
             t, even = t[even | rare], even[even | rare]
             if not len(t):
                 continue
             past = np.stack((t, t - AGO), 1)
             keep.append(dict(puck=pack("puck", puck[past]), body=pack("body", body[past]), flag=flag[past].astype("i1"),
-                             hand=np.broadcast_to(g.hand[k].astype("i1"), (len(t), 10)), fits=np.packbits(fits[t], axis=1), kind=kind[t].astype("i1"),
-                             side=side[t].astype("i1"), play=play[t], who=who[t].astype("i1"), even=even, game=np.full(len(t), i, "i2"),
+                             hand=np.broadcast_to(g.hand[k].astype("i1"), (len(t), 10)), jobs=np.broadcast_to(job[k].astype("i1"), (len(t), 10)),
+                             fits=fits[t], kind=kind[t].astype("i1"), side=side[t].astype("i1"), play=play[t], who=who[t].astype("i1"), even=even, game=np.full(len(t), i, "i2"),
                              tick=(g.start[k] + t).astype("i4")))
         if not quiet:
             print(f"\rG{i:03d}, {sum(len(q['kind']) for q in keep)} moments", end="", flush=True)
@@ -190,7 +224,11 @@ def library(folder=DEFAULT):
     if not path.exists():
         raise FileNotFoundError(f"{path} is missing. Build it once: python -m research.brain.starts --build")
     with np.load(path, allow_pickle=False) as f:
-        return {k: f[k] for k in f.files}
+        d = {k: f[k] for k in f.files}
+    if OURS.exists():
+        with np.load(OURS, allow_pickle=False) as f:
+            d.update({k: np.concatenate((d[k], f[k])) for k in f.files})
+    return d
 
 
 # From a moment of full lines to a start for any line-up
@@ -245,8 +283,10 @@ ROLL = -1                                       # the roll of the stick changes 
 
 def cut(s, red, blue, order):
     """Keeps so many skaters of each side, the smallest order first, in the first places of their side. The goalies stay. A team
-    that plays against nobody needs none, as in our matches."""
+    that plays against nobody needs none, as in our matches. In a full line the two forwards come first, as in the game."""
     n = len(s["puck"])
+    if (red, blue) == (4, 4):
+        order = order + 1e4 * (s["roles"] == 2)
     pick = np.zeros((n, 10), int)
     there = np.zeros(10, bool)
     for first, count in ((0, red), (5, blue)):
@@ -277,8 +317,7 @@ def starts(line, n, seed=0, kind=None, split="learn", real=None, mirror=True, de
         raise ValueError("split is learn or exam")
     ok = exam == (split == "exam")
     counts = d["play"][:, :4].sum(1), d["play"][:, 4:].sum(1)       # so many are in the play
-    fits = np.unpackbits(d["fits"], axis=1, count=len(KINDS)).astype(bool)
-    focus = focus_of(d)
+    fits, focus = d["fits"], focus_of(d)
     # 0: as it was, 1: the sides changed
     natural = np.stack((ok & (counts[0] == red) & (counts[1] == blue), ok & (counts[1] == red) & (counts[0] == blue)), 1)
     usable = np.stack((ok, ok), 1)
@@ -333,7 +372,7 @@ def states(d, rows):
     """The moments as the arrays of the contract, still with everybody on the ice."""
     puck, body = (np.divide(d[k][rows], SCALE[k], dtype="f4") for k in ("puck", "body"))
     flag = d["flag"][rows].astype("f4")
-    return dict(puck=puck[:, 0], body=body[:, 0], flag=flag[:, 0], hand=d["hand"][rows].astype("f4"), roles=np.broadcast_to(ROLES, (len(rows), 10)).copy(),
+    return dict(puck=puck[:, 0], body=body[:, 0], flag=flag[:, 0], hand=d["hand"][rows].astype("f4"), roles=d["jobs"][rows].astype(int),
                 puck3=puck[:, 1], body3=body[:, 1], flag3=flag[:, 1])
 
 
@@ -348,11 +387,12 @@ def some(s, change, rows):
 def table(folder=DEFAULT):
     d = library(folder)
     main, any_ = d["shares"]
-    learn = np.isin(d["game"], LEARN)
-    fits = np.unpackbits(d["fits"], axis=1, count=len(KINDS)).astype(bool)
-    print(f"{learn.sum()} moments to learn from, {(~learn).sum()} for exams\n\n| Kind | Share of the time | It fits | Moments |\n|---|--:|--:|--:|")
+    learn, fits = np.isin(d["game"], LEARN), d["fits"]
+    exam, ours = np.isin(d["game"], EXAM), d["game"] > 1000
+    print(f"{learn.sum()} moments to learn from, {exam.sum()} for exams, {ours.sum()} with a man of ours who is stuck\n\n"
+          "| Kind | Share of the time | It fits | Moments |\n|---|--:|--:|--:|")
     for i in np.argsort(-main):
-        print(f"| {KINDS[i]} | {main[i]:.1%} | {any_[i]:.1%} | {(fits[:, i] & learn).sum()} |")
+        print(f"| {KINDS[i]} | {main[i]:.1%} | {any_[i]:.1%} | {(fits[:, i] & ~exam).sum()} |")
     red, blue = d["play"][:, :4].sum(1), d["play"][:, 4:].sum(1)
     print("\nIn the play, one moment a second: how many of one side (rows) and of the other (columns)\n\n| | 0 | 1 | 2 | 3 | 4 |\n|---|--:|--:|--:|--:|--:|")
     for a in range(5):
