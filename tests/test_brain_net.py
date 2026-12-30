@@ -3,6 +3,8 @@
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 try:
     import numpy as np
@@ -182,10 +184,27 @@ class NetTests(unittest.TestCase):
             self.assertEqual([school.step() for _ in range(6)], [False] * 5 + [True])
             self.assertEqual(full, [20, 16, 12, 9, 7, 5])
             full.clear()
-            school.lesson = lambda n: (_ for _ in ()).throw(torch.cuda.OutOfMemoryError("full"))
+            school.lesson = lambda n: (_ for _ in ()).throw(RuntimeError("CUDA error: out of memory"))
             with self.assertRaises(MemoryError):
                 for _ in range(99):
                     school.step()
+
+    def test_the_limit_on_a_graphics_card(self):
+        """The Python code of torch.cuda as it is, only the driver below it is played: one of its calls wants a number and not the word cuda."""
+        gb, got = 2 ** 30, []
+        lowest = {"torch.cuda._lazy_init": lambda: None, "torch.cuda.memory._lazy_init": lambda: None, "torch.cuda.is_available": lambda: True,
+                  "torch.cuda.current_device": lambda: 0, "torch._utils._get_current_device_index": lambda: 0,
+                  "torch.cuda.get_device_properties": lambda device=None: SimpleNamespace(name="a card", total_memory=12 * gb),
+                  "torch.cuda.cudart": lambda: SimpleNamespace(cudaMemGetInfo=lambda index: (11 * gb, 12 * gb)),
+                  "torch.cuda.is_bf16_supported": lambda including_emulation=True: True, "torch.cuda.get_device_name": lambda device=None: "a card",
+                  "torch._C._cuda_setMemoryFraction": lambda part, index: got.append((round(part, 3), index))}
+        for name, call in lowest.items():
+            held = mock.patch(name, call, create=True)
+            held.start()
+            self.addCleanup(held.stop)
+        for word, index in ("cuda", 0), ("cuda:1", 1):
+            self.assertEqual(learn.card(word, 8, lambda *a, **k: None), (torch.bfloat16, 8))
+            self.assertEqual(got[-1], (.667, index))
 
     def test_the_player(self):
         x = self.scenes(n=1, length=5)
@@ -208,6 +227,20 @@ class NetTests(unittest.TestCase):
             for a in runs[0]:
                 checked(a, roles)
             self.assertEqual(play.p.brain.notes["step"], 1)
+            # he remembers the orders that he gave, also where the angle lies between two steps
+            p = Player(brain, seed=3)
+            given = p.step(obs[0], roles)
+            told = net.encode(torch.from_numpy(given))[torch.from_numpy(roles) > 0]
+            self.assertTrue(torch.equal(p.memory[0, torch.from_numpy(roles) > 0][:, -4:].long() - 1, told))
+            # the same moment again and again: with dice that stay he keeps his mind for 5 decisions, then he may change it
+            calm = Player(brain, hide=True, stay=5)
+            calm.memory = still = calm.memory.clone()
+            told = []
+            for _ in range(20):
+                calm.memory = still.clone()
+                told.append(calm.step(obs[0], roles))
+            self.assertTrue(all(np.array_equal(told[k], told[k - k % 5]) for k in range(20)))
+            self.assertFalse(all(np.array_equal(a, told[0]) for a in told))
 
 
 if __name__ == "__main__":

@@ -11,11 +11,13 @@ from argparse import ArgumentParser
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
+from threading import Thread
 from types import SimpleNamespace
 import hashlib
 import io
 import json
 import os
+import subprocess
 import time
 import traceback
 import zipfile
@@ -333,23 +335,62 @@ def read(mark):
     return row if isinstance(row, dict) else {}
 
 
-def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, hide="even", say=print):
+FRESH = "D01", "D02"                            # no lesson begins there, see HELD in corpus.py
+# The ways to play an exam, options of player.Player. "odd" is run 1: dice as the brain has learned them, and half of the starts hide its last
+# order. "calm" never shows it and throws milder dice for the feet, because with free dice a brain that does not see its last order turns the
+# drive key round twice a second (CLAUDE-BREAKER, issue 21). Another way is another exam, so it stands in every mark.
+WAYS = dict(odd={}, calm=dict(hide=True, heat=[.3, .5, .5, .5]))
+
+
+def watch(clock, say=print, *, every=10, old=300, end=None):
+    """Ends this process, and the game that it has started, when the loop that has started it is gone. The loop writes its clock.json all the time.
+    A file that nobody writes while we run says nothing: then somebody has started us by hand, or the loop does not write in this part."""
+    def look():
+        seen, ticks, late = None, 0, 0
+        while late < 4:                         # after a sleep of the computer the loop needs a moment too
+            time.sleep(every)
+            try:
+                now = clock.stat().st_mtime
+            except OSError:
+                continue
+            ticks, seen = ticks + (seen is not None and now != seen), now
+            late = late + 1 if ticks > 1 and time.time() - now > old else 0
+        say("SUMMARY THE LOOP THAT STARTED THIS IS GONE, so this process ends itself", flush=True)
+        if end:
+            return end()
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(os.getpid())], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        os._exit(3)
+
+    Thread(target=look, daemon=True).start()
+
+
+def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, hide="odd", way="odd", say=print, rule=None):
     """Play the shifts that are not there yet. Our brain takes every place of its side, the house player the other side.
 
     One shift is one folder with its tape, and one small file that is written last. So the same call goes on after a stop.
     brain: a file of net.py, or None for a brain that has learned nothing. Returns the number of finished shifts of this brain.
-    hide: may the brain see its own last order? "no" always, "yes" never, "even" not in D02, D04 and D06. A brain that has learned
-    from films can fall in love with its last order and repeat it for ever, so one exam shows both."""
+    hide: may the brain see its own last order? "no" always, "yes" never, "odd" not in D01, D03 and D05. A brain that has learned
+    from films can fall in love with its last order and repeat it for ever, so one exam shows both.
+    way: a name in WAYS or options of player.Player. It stands in every mark, and a folder keeps to one way for each brain.
+    rule: something else than a brain, as (its name, a function that plays one shift), see bar.py."""
     from phl_brains.ctu import openings
-    from research.brain.player import factory
 
-    if game:
-        from research.teamplay.play import leg
-    else:
-        leg = rehearsal
-    out, code, begin, longest, broken, there = Path(out), sha(brain), time.monotonic(), 0, 0, 0
+    way = json.loads(json.dumps(dict(name=way, **WAYS[way]) if isinstance(way, str) else way))
+    if rule is None:
+        from research.brain.player import factory
+        if game:
+            from research.teamplay.play import leg
+        else:
+            leg = rehearsal
+        make = {h: factory(brain, **{"hide": h, **{k: v for k, v in way.items() if k != "name"}}) for h in (False, True)}
+    out, code, begin, longest, broken, there = Path(out), rule[0] if rule else sha(brain), time.monotonic(), 0, 0, 0
     out.mkdir(parents=True, exist_ok=True)
-    make, shifts = {h: factory(brain, hide=h) for h in (False, True)}, shifts or plan()
+    shifts = shifts or plan()
+    if any(r.get("brain") == code and r.get("way", dict(name="odd")) != way for r in marks(out)):
+        raise SystemExit(f"This brain has played its exam in {out.name} in another way. Two ways never mix, so give this one a folder of its own")
+    if (clock := out.resolve().parent / "clock.json").exists():
+        watch(clock, say)
 
     def stuck(shift):
         """Two folders and no result: this shift has stopped an earlier start twice, so it comes last."""
@@ -358,8 +399,8 @@ def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, h
 
     for name, start, side in sorted(shifts, key=stuck):
         mark = out / f"{name}-{start}-{COLOURS[side]}.json"
-        old, hidden = read(mark), hide == "yes" or hide == "even" and int(start[1:]) % 2 == 0
-        if (old.get("brain"), old.get("seconds"), old.get("game"), old.get("hide")) == (code, seconds, game, hidden) and (out / old["folder"] / "tape.npz").exists():
+        old, hidden = read(mark), bool(way.get("hide", hide == "yes" or hide == "odd" and int(start[1:]) % 2 == 1))
+        if [old.get(k) for k in ("brain", "seconds", "game", "hide")] == [code, seconds, game, hidden] and (out / old["folder"] / "tape.npz").exists():
             there += 1
             continue
         if minutes and time.monotonic() - begin + 1.2 * longest > 60 * minutes:
@@ -372,20 +413,27 @@ def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, h
             where = next(p for k in range(1, 1000) if not (p := out / f"{mark.stem}-{k}").exists())
             clock = time.monotonic()
             try:
-                opening, line = openings.schedule([start], mode(name))[0], make[hidden]()
-                result = leg(where, opening, seconds, *((None, line) if side else (line, None)))
+                opening = openings.schedule([start], mode(name))[0]
+                if rule:
+                    result = rule[1](where, opening, side, seconds, game)
+                else:
+                    line = make[hidden]()
+                    result = leg(where, opening, seconds, *((None, line) if side else (line, None)))
                 with np.load(where / "tape.npz", allow_pickle=False) as t:
                     tape = {k: t[k] for k in ("b", "commands")}
             except Exception:
                 say(f"{mark.stem} went wrong\n{traceback.format_exc()}", flush=True)
-                (where / "tape.npz").unlink(missing_ok=True)       # nobody shall count half a shift
+                try:
+                    (where / "tape.npz").unlink(missing_ok=True)   # nobody shall count half a shift
+                except PermissionError:         # Windows holds it. Without a mark it does not count
+                    pass
                 continue
             still, took = jammed(tape, result["roles"]), time.monotonic() - clock
             a, b = ({k: result["teams"][s][k] for k in TOTALS} | dict(jam=still[s]) for s in (side, 1 - side))
-            write(mark, dict(format=FORMAT, lineup=name, start=start, side=side, brain=code, hide=hidden, game=game, seconds=seconds, folder=where.name,
+            write(mark, dict(format=FORMAT, lineup=name, start=start, side=side, brain=code, hide=hidden, way=way, game=game, seconds=seconds, folder=where.name,
                              roles=result["roles"], goal=result["goal"], frames=result["frames"], mine=a, theirs=b,
                              same=same_keys(tape["commands"], [i for i in range(5 * side, 5 * side + 4) if result["roles"][i]]),
-                             ms=result["callMsMedianP95Max"], took=round(took, 1)))
+                             ms=result.get("callMsMedianP95Max"), took=round(took, 1)))
             there, longest, broken = there + 1, max(longest, took), 0
             say(f"{mark.stem:14} goals {a['gf']}-{a['ga']}, shots {a['shots']}-{b['shots']}, puck {a['controlTicks'] / 100:.0f}-{b['controlTicks'] / 100:.0f} s, "
                 f"{result['frames'] / HZ:.0f} s played in {took:.0f} s", flush=True)
@@ -432,6 +480,8 @@ def by_place(rows, base=None):
         old = [z for r in here for z in base or () if (z["lineup"], z["start"], z["side"]) == (r["lineup"], r["start"], r["side"])]
         for label, group in (("mine", here), ("house", old)):
             line[label] = {k: [round(sum(r[who][k] for r in group), 1) for who in ("mine", "theirs")] for k in (*TOTALS, "jam")} if group else None
+            if group:                           # his shifts may have been longer than ours, a goal ends one
+                line[label]["minutes"] = max(sum(r["frames"] for r in group), 1) / HZ / 60
         out.append(line)
     return out
 
@@ -447,9 +497,22 @@ def lines(rows, base=None):
         name = r["lineup"]
         cells = (name if name[0] == name[2] else f"{name} as {r['men']}", str(r["shifts"]), cell(lambda c: f"{c['gf'][0]:.0f}-{c['ga'][0]:.0f}"), both("shots"),
                  cell(lambda c: f"{c['shots'][0] / max(c['controlTicks'][0] / 6000, 1 / 60):.1f}"), both("targets"), both("transfers"), both("controlTicks", 100),
-                 cell(lambda c: f"{c['jam'][0] / r['minutes'] / r['men']:.1f}"), f"{r['same']:.0%}")
+                 cell(lambda c: f"{c['jam'][0] / c['minutes'] / r['men']:.1f}"), f"{r['same']:.0%}")
         out.append("".join(f"{c:{'<' if k == 0 else '>'}{w}}" for k, (c, (_, w)) in enumerate(zip(cells, heads))))
     return out
+
+
+def told(rows):
+    """The table for a summary: what stands in the brackets, the starts that no lesson knows, then the others."""
+    base = json.loads((HERE / "zero.json").read_text(encoding="utf-8"))
+    if len({(r.get("brain"), json.dumps(r.get("way", dict(name="odd")))) for r in rows}) > 1:
+        yield "TWO BRAINS OR TWO WAYS TO PLAY ARE MIXED IN THIS TABLE"
+    yield "In brackets the house player in our place in the same shifts, but against Gather (1v1) or a line with Cradle Lines. We meet the plain house player"
+    new, seen = ([r for r in rows if (r["start"] in FRESH) == fresh] for fresh in (True, False))
+    yield from lines(new, base)
+    if seen:
+        yield "The same from D03 to D06. Lessons of other bots begin there, so these starts are not new to him. No lesson begins at D01 or D02"
+        yield from lines(seen, base)[1:]
 
 
 def main():
@@ -460,6 +523,7 @@ def main():
     p.add_argument("--seconds", type=int, default=30)
     p.add_argument("--minutes", type=float, help="start no shift after this time")
     p.add_argument("--no-game", action="store_true", help="a rehearsal of the wires without the game")
+    p.add_argument("--way", choices=WAYS, default="odd", help="calm: never shows the last order and throws milder dice for the feet. Its own folder, please")
     p.add_argument("--json", type=Path)
     args = p.parse_args()
     if args.what == "zero":
@@ -467,8 +531,8 @@ def main():
         write(args.json or HERE / "zero.json", "[\n" + ",\n".join(json.dumps(r, separators=(",", ":")) for r in rows) + "\n]\n")
         return print(len(rows), "shifts of the house player")
     if args.what == "play":
-        n = play(args.folder, args.brain, seconds=args.seconds, minutes=args.minutes, game=not args.no_game)
-        print("\n".join(lines(marks(args.folder), json.loads((HERE / "zero.json").read_text(encoding="utf-8")))))
+        n = play(args.folder, args.brain, seconds=args.seconds, minutes=args.minutes, game=not args.no_game, way=args.way)
+        print("\n".join(told(marks(args.folder))))
         raise SystemExit(0 if n else 1)
     rows = table(folder(args.folder))
     show(rows)

@@ -125,6 +125,8 @@ def unpack(b, flip=None):
                           last=torch.cat((net.encode(before)[None], tokens[:-1])) + 1, ahead=None, luck=None, sure=None)
     if getattr(b, "goal", None) is not None:
         out.ahead, out.luck = after(b)
+        if getattr(b, "cut", None) is not None:        # somebody was taken off the ice there, so who scores next is no lesson
+            out.ahead[:, b.cut.repeat_interleave(2)] = float("nan")
     if getattr(b, "sure", None) is not None:           # false where the stick angle is only a guess
         out.sure = team(b.sure)
     return out
@@ -162,7 +164,8 @@ def loss(brain, x, g=None):
                  pitch=mean(near(tables[2], true[:, 6], -25), stick), roll=mean(-tables[3].gather(1, tok[:, 3:])[:, 0], stick))
     total = parts["feet"] + .5 * (parts["yaw"] + parts["pitch"] + parts["roll"])
     if x.ahead is not None:
-        parts["good"] = F.mse_loss(brain.value(z[m]), x.ahead[..., None].expand(-1, -1, 4)[m])
+        want = x.ahead[..., None].expand(-1, -1, 4)[m]
+        parts["good"] = mean((brain.value(z[m]) - want.nan_to_num()) ** 2, ~want.isnan())
         total = total + parts["good"]
     return total, {k: v.detach() for k, v in parts.items()}
 
@@ -196,7 +199,8 @@ def check(brain, batches, amp, by=False):
             put("odds", tables[0].gather(1, tok[:, :1]).exp()[:, 0], new)
             if x.ahead is not None:
                 v, a = brain.value(z)[m], x.ahead[..., None].expand(-1, -1, 4)[m]
-                put("blind", a * a, every), put("miss", (v - a) ** 2, every)
+                fair, a = ~a.isnan(), a.nan_to_num()
+                put("blind", a * a, fair), put("miss", (v - a) ** 2, fair)
             if by:
                 for w in x.who[None].expand(len(x.obs), -1, 4)[m].unique().tolist():
                     mine = x.who[None].expand(len(x.obs), -1, 4)[m] == w
@@ -283,7 +287,7 @@ def card(device, limit, say):
     if free < 3:
         raise MemoryError(f"Only {free:.1f} of {whole:.1f} GB on the card are free. Another program needs it, or use --device cpu")
     limit = min(limit, .9 * free)
-    torch.cuda.set_per_process_memory_fraction(min(1., limit / whole), device)
+    torch.cuda.set_per_process_memory_fraction(min(1., limit / whole), torch.device(device).index or 0)       # a number, not a word
     try:
         real = torch.cuda.is_bf16_supported(including_emulation=False)
     except TypeError:
@@ -291,6 +295,11 @@ def card(device, limit, say):
     kind = torch.bfloat16 if real else torch.float16
     say(f"{torch.cuda.get_device_name(device)}, {whole:.1f} GB, {free:.1f} GB free, limit {limit:.1f} GB, {str(kind)[6:]}", flush=True)
     return kind, limit
+
+
+def full(e):
+    """The card is full. Not every part of PyTorch has a word of its own for that."""
+    return isinstance(e, torch.cuda.OutOfMemoryError) or "out of memory" in str(e).lower()
 
 
 class School:
@@ -312,6 +321,8 @@ class School:
         except (torch.cuda.OutOfMemoryError, PermissionError):
             raise                                                              # nothing is wrong with the file
         except Exception as e:                                                 # half a file, or the state of another network
+            if not self.state.exists() or "CUDA" in str(e):
+                raise                                                          # the card is to blame and not the file
             net.swap(self.state, self.out / "state.bad.pt")
             say(f"SUMMARY state.pt cannot be used ({type(e).__name__}: {str(e)[:80]!r}). It is now state.bad.pt, and the training begins anew", flush=True)
             old = self._begin(windows, False)
@@ -366,7 +377,9 @@ class School:
             torch.cuda.reset_peak_memory_stats(self.device)
             try:
                 self.lesson(n)
-            except torch.cuda.OutOfMemoryError:
+            except RuntimeError as e:
+                if not full(e):
+                    raise
                 self.say("the card is nearly full, trying with 4 windows", flush=True)
                 self.opt.zero_grad(set_to_none=True)
                 return 4
@@ -383,7 +396,9 @@ class School:
             group["lr"] = self.rate * warm * (.02 + .98 * .5 * (1 + math.cos(math.pi * done)))
         try:
             parts, count = self.lesson(now["windows"])
-        except torch.cuda.OutOfMemoryError:
+        except RuntimeError as e:
+            if not full(e):
+                raise
             parts = None
         if parts is None:
             self.opt.zero_grad(set_to_none=True)
@@ -437,11 +452,12 @@ class School:
     def run(self, stop=None, pause=None):
         """stop: end after so many steps of this call, as if somebody pulled the plug. pause: the same after so many minutes."""
         now = self.now
-        begin, base, first = time.perf_counter(), now["spent"], now["step"]
-        said, saved, self.heard, self.lots, mark = base, base, {}, 0, (begin, now["read"])
+        clock, base, first = time.perf_counter(), now["spent"], now["step"]
+        said, saved, self.heard, self.lots, mark = base, base, {}, 0, (clock, now["read"])
         while now["spent"] < self.total and (stop is None or now["step"] - first < stop) and (pause is None or now["spent"] - base < 60 * pause):
             self.step()
-            now["spent"] = base + time.perf_counter() - begin
+            old, clock = clock, time.perf_counter()
+            now["spent"] += min(60, clock - old)                # a machine that has slept has not learned
             if now["spent"] - said >= EVERY:
                 self.line((now["read"] - mark[1]) / (time.perf_counter() - mark[0]))
                 self.heard, self.lots, said, mark = {}, 0, now["spent"], (time.perf_counter(), now["read"])

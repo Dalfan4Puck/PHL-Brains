@@ -24,7 +24,7 @@ Exit backs away, then tries the same crowded lane again in rush 1. Lanes gives i
 | Exit | 1–0 | 4 / 13 | 2 | 104.04 s | 84.72 s | 6.64 s | 2.84 s |
 | Lanes | 0–0 | 4 / 11 | 3 | 104.75 s | 86.79 s | 4.34 s | 2.27 s |
 
-Each row covers six starts, played on both sides for up to 30 seconds each with a goal ending the shift. The Active and Exit clocks ran for 349.70 s, Lanes for 360 s. These are totals. The broader stall count adds board contact, proximity to the frame, the opposing skater within 0.95 m or the opposing goalie within 1.2 m. See [events](recovery.py) for the exact masks.
+Each row covers six starts, played on both sides for up to 30 seconds each with a goal ending the shift. The Active and Exit clocks ran for 349.70 s, Lanes for 360 s. These are totals. The broader stall count adds board contact, proximity to the frame, the opposing skater within 0.95 m or the opposing goalie within 1.2 m. See [events](recovery.py) for the exact masks. **Most of the difference comes from the two rushes above.** On the other ten legs Active stalled for 2.69 s, Exit for 1.90 s and Lanes for 1.90 s.
 
 **Why the 0–0 needs context.** On five of the twelve legs, a change in skating came first for both variants. On three other legs per variant the 100 Hz physics diverged before any new command. That includes the Lanes run of the seventh leg, where Active and Exit scored. The other four legs per variant were identical. Keep the scores, report the early differences, and collect fresh starts before generalizing.
 

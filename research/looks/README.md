@@ -147,6 +147,8 @@ python -m examples.craft.shifts all --fetch
 python -m research.looks.run
 ```
 
+G113 to G120 in pack 12 are closed for new work now, so please do not run this to choose anything.
+
 It takes half a minute and writes [results.json](results.json), which also has all 21 looks and packs 1 to 8 and 9 to 12 apart.
 
 **To count another player,** save his decisions like `drive-reads.npz`: `obs` with the sensors, `offset` with the first decision of each shift and the end, and `begins` with a 1 where he starts a swing. This only prints:

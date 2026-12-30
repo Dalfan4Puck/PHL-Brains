@@ -41,8 +41,9 @@ def verified(folder, name, fetch=False, *, assets=ASSETS, base=BASE):
         raise ValueError(f"Size or SHA-256 differs for {path.name}")
     if not local:
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("xb") as out:
-            out.write(body)
+        part = path.with_name(path.name + ".part")      # a stop never leaves half a file under the right name
+        part.write_bytes(body)
+        part.replace(path)
     return body
 
 
