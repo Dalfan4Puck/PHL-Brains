@@ -125,7 +125,7 @@ class Matches(unittest.TestCase):
         q["commands"][60:72, 2, 7] = np.linspace(8, 96, 12)
         q["aim"] = q["aim"].copy()
         q["aim"][61:73, 2] = q["commands"][60:72, 2, 6:8]
-        q["busy"] = np.zeros((100, 10), "i1")
+        q["busy"], q["hit"] = np.zeros((100, 10), "i1"), np.zeros((100, 10), "f4")
         q["busy"][60:72, 2] = 6
         with tempfile.TemporaryDirectory() as d:
             packed = BytesIO()

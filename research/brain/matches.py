@@ -16,6 +16,7 @@ import json
 
 import numpy as np
 
+from . import catches
 from .house import SEATS, cut
 
 FOLDER = Path("local/matches")
@@ -25,10 +26,11 @@ PACKS = {"level-1.zip": (32612160, "c1281f13942ef961c4d50f45bc18c6eba5ee29a76ae7
 FORMAT = "phl.brain.level.v1"
 
 
-def shifts(folder=FOLDER, fetch=True, packs=PACKS):
+def shifts(folder=FOLDER, fetch=True, packs=None):
     """Name, facts and arrays of every shift."""
     from examples.drive.duels import verified
     Path(folder).mkdir(parents=True, exist_ok=True)
+    packs = PACKS if packs is None else packs
     for name in packs:
         with ZipFile(io.BytesIO(verified(Path(folder), name, fetch, assets=packs, base=f"{BASE}{name[:-4]}/"))) as z:
             for n in sorted(n for n in z.namelist() if n.startswith("shifts/") and n.endswith(".npz")):
@@ -54,15 +56,17 @@ def sheet(q):
                 mask=two(there & ~cut(orders, q["busy"], q["aim"][:T])), played=two(q["commands"]))
 
 
-def fill(shelf, folder=FOLDER, fetch=True, packs=PACKS):
-    """Puts every shift with a whole swing of the house player on a Shelf of apprentice.py. Gives how many shifts there were."""
+def fill(shelf, folder=FOLDER, fetch=True, packs=None):
+    """Puts every shift with a whole swing of the house player, or with a whole catch of Link or Pickup, on a Shelf of apprentice.py. Gives how many shifts there were."""
     many = 0
     for name, facts, q in shifts(folder, fetch, packs):
         many += 1
         if allowed(facts.get("start")):
             s = shelf.ready(sheet(q), facts, q["busy"][:, np.concatenate([np.arange(10)[s] for s in SEATS])].reshape(-1, 2, 4))
-            if not isinstance(s, str) and s["swings"]:
-                shelf.add("advice", name, s)
+            if not isinstance(s, str):
+                catches.put(s, catches.whole(q), many % catches.CHECK == 0)
+                if s["swings"] or s["catches"] or s["asks"]:
+                    shelf.add("advice", name, s)
     return many
 
 
@@ -77,7 +81,7 @@ def main(argv=None):
         return 0
     shelf = apprentice.Shelf({}, out=["loose", "roads"])
     many = fill(shelf, a.folder)
-    print(f"SUMMARY {len(shelf.swings)} whole shots and passes of the house player in {len(shelf.parts['advice'])} of {many} shifts")
+    print(f"SUMMARY {many} shifts: {len(shelf.swings)} whole shots and passes of the house player, {len(shelf.catches)} whole catches of Link and Pickup, {len(shelf.asks)} more only to check")
     return 0
 
 

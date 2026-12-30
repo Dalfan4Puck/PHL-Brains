@@ -478,6 +478,7 @@ class Shelf:
         import numpy as np
         self.folders, self.device, self.old, self.pond, self.home = folders, device, read or {}, pond, home
         self.known, self.rng, self.swings = set(), np.random.default_rng(seed), []       # swings: part, release, side, seat of every whole one
+        self.catches, self.asks = [], []        # part, blow, side, seat and first word of every whole catch, see catches.py. He never reads the ones of asks
         self.out, self.words = out, Counter()   # out: which of the house player's words are no lesson any more, see stale.py. words: how many that were
         self.parts, self.names = {k: [] for k in REUSE}, {k: [] for k in REUSE}
         self.size, self.done = {k: np.zeros(0) for k in REUSE}, {k: np.zeros(0) for k in REUSE}
@@ -548,7 +549,8 @@ class Shelf:
     def add(self, kind, name, s):
         import numpy as np
         if kind == "advice":
-            self.swings += [(len(self.parts[kind]), *e) for e in s.get("swings", ())]
+            for name_, table in (("swings", self.swings), ("catches", self.catches), ("asks", self.asks)):
+                table += [(len(self.parts[kind]), *e) for e in s.get(name_, ())]
         self.parts[kind].append(s)
         self.names[kind].append(name)
         self.size[kind] = np.append(self.size[kind], len(s["puck"]))
@@ -590,16 +592,18 @@ class Shelf:
         import numpy as np
         self.old, self.done = read, {k: np.array([float(read.get(k, {}).get(n, 0)) for n in names]) for k, names in self.names.items()}
 
-    def batch(self, kind, n, length, mirror=.5, only=None, swings=False):
+    def batch(self, kind, n, length, mirror=.5, only=None, swings=False, catches=()):
         """n windows as unpack() of learn.py gives them, or nothing if there are none. only: these parts, and nobody counts it. swings: a whole swing in each.
+        catches: self.catches or self.asks, one of them in each.
 
         The last order is always the one that was really given. A teacher's word is learned under two names, half and half: as the
         teacher's, and as our own way when it ends well. Our own deeds are learned only under our name, with the mark of their end."""
         import numpy as np
         import torch
-        from . import learn, net, swing
+        from . import catches as catching, learn, net, swing
         from .house import SEATS
-        w = np.array([self.size[kind][q[0]] >= length for q in self.swings], float) if swings else self.left(kind, length) if only is None else np.where(self.size[kind] >= length, np.isin(np.arange(len(self.size[kind])), only), 0).astype(float)
+        table = self.swings if swings else catches
+        w = np.array([self.size[kind][q[0]] >= length for q in table], float) if swings or table else self.left(kind, length) if only is None else np.where(self.size[kind] >= length, np.isin(np.arange(len(self.size[kind])), only), 0).astype(float)
         if not w.sum():
             return None
         if swings:                              # which swing. Passes come no more often than shots, he makes three times as many
@@ -609,8 +613,8 @@ class Shelf:
         rows = {k: [] for k in ("puck", "body", "flag", "hand", "roles", "body3", "flag3", "time", "remaining", "controls", "mask", "played", "before", "first", *(AFTER if deeds else ()))}
         words = []
         for j in self.rng.choice(len(w), n, p=w / w.sum()):
-            if swings:
-                j, a, side, seat = self.swings[j][:4]
+            if table:
+                j, a, side, seat, *rest = table[j]
             s = self.parts[kind][j]
             most = len(s["puck"]) - length
             t = int(self.rng.integers(most + 1))
@@ -620,6 +624,9 @@ class Shelf:
             if swings:                          # the release stands between the first quarter and the last four words
                 t = int(np.clip(a - self.rng.integers(length // 4, length - 4), 0, most))
                 words.append((a - t, side, seat))
+            elif catches:
+                t = catching.start(a, length, most, self.rng)
+                words.append((max(rest[0] - t, 0), a + catching.AFTER - t, side, seat))
             elif only is None:
                 self.done[kind][j] += length
             for k in ("puck", "time", "remaining", "played", *(AFTER if deeds else ())):
@@ -650,6 +657,8 @@ class Shelf:
             x.who = torch.where(mine, style("good"), style("teacher"))[:, None].expand(-1, 4)
         if swings:
             x.heavy = learn.team(torch.from_numpy(swing.heavy(length, words, n)).to(self.device))
+        elif catches:
+            x.heavy = learn.team(torch.from_numpy(catching.heavy(length, words, n)).to(self.device))
         return x
 
 
@@ -671,7 +680,7 @@ def teacher(a):
     from . import free_road, learn, matches, net, swing
 
     class School(learn.School):
-        shelf, more, ways, goal, new_best = None, None, None, a.rate, False
+        shelf, more, tried, ways, goal, new_best = None, None, None, None, a.rate, False
 
         def pace(self, left, young=None):
             """The speed of learning: softly up when it begins, and in the end softly down, so that the last brain is a calm one. left: seconds.
@@ -692,10 +701,15 @@ def teacher(a):
             books = [q for q in (self.shelf, self.more) if q is not None]
             many = [*(len(q.swings) for q in books), len(self.stored[0]) if self.stored else 0]
             often = a.swings * (1 if self.now.get("swung", 0) < a.read * sum(many) else 4)       # when he has read them all so often, only so many that he does not forget
+            won = [len(q.catches) for q in books] if a.catches and any(q.catches for q in books) else []
             if a.swings and sum(many) and self.now["step"] % often == 0:
                 size, k = (n, self.length), int(self.shelf.rng.choice(len(many), p=[m / sum(many) for m in many]))
                 x = books[k].batch("advice", *size, swings=True) if k < len(books) else swing.lesson(self.book, self.stored, *size, self.shelf.rng)
                 self.now["swung"], self.now["lessons"]["swings"] = self.now.get("swung", 0) + n, self.now["lessons"].get("swings", 0) + 1
+            elif won and self.now["step"] % (hold := a.catches * (1 if self.now.get("caught", 0) < a.read * sum(won) else 4)) == 4 % hold:
+                book = books[int(self.shelf.rng.choice(len(books), p=[c / sum(won) for c in won]))]
+                x = book.batch("advice", n, self.length, catches=book.catches)
+                self.now["caught"], self.now["lessons"]["catches"] = self.now.get("caught", 0) + n, self.now["lessons"].get("catches", 0) + 1
             elif self.ways and self.now["step"] % a.ways == 2 % a.ways:
                 x = free_road.lesson(self.book, self.ways, n, self.length, self.shelf.rng)
                 self.now["lessons"]["ways"] = self.now["lessons"].get("ways", 0) + 1
@@ -719,8 +733,9 @@ def teacher(a):
         def surprise(self, which):
             """How far this brain is from the advice of these shifts. Lower is closer."""
             x = self.shelf.batch("advice", 48 if self.cuda else 8, self.length, only=list(which))
-            if x is None:
-                return None
+            return None if x is None else self.away(x)
+
+        def away(self, x):
             with torch.no_grad(), self.amp():
                 parts = learn.loss(self.slow, x, torch.Generator(self.device).manual_seed(0), numb=float(self.numb > 0))[1]     # as he plays
             return {k: float(v) for k, v in parts.items()}
@@ -844,7 +859,7 @@ def teacher(a):
     if not s.cuda and not a.smoke:              # a card checks more moments than this
         s.quiz = [s.exam.batch(8, a.length) for _ in range(6)]
     if came or read(out / "came.json").get("step", -1) == s.now["step"]:        # another night has taught this brain. Here its lessons, its best state and its speed begin anew
-        for k in ("lessons", "fresh", "shelf", "began", "goal", "best", "bad", "worse", "back", "skipped", "swung"):
+        for k in ("lessons", "fresh", "shelf", "began", "goal", "best", "bad", "worse", "back", "skipped", "swung", "caught"):
             s.now.pop(k, None)
     s.now = dict(lessons={}, fresh=[], shelf={}, began=s.now["spent"], goal=a.rate) | s.now
     s.goal, base = s.now["goal"], s.now["spent"]
@@ -852,14 +867,17 @@ def teacher(a):
     counted = {k: {f"{a.tonight.name}-{n}" if n.startswith("answers/") else n: d for n, d in v.items()} for k, v in s.now["shelf"].items()}   # the older names
     s.shelf = Shelf(dict(advice=[*(q / n for q in earlier(a) for n in ("answers", "advice")), a.folder / "advice"], comments=[*(q / "comments" for q in earlier(a)), a.folder / "comments"]),
                     s.device, counted, a.seed + s.now["step"], a.pond or a.smoke, home=a.folder, out=[*(["loose"] if a.loose == "link" else []), *([] if a.road else ["roads"])])
-    if a.swings and a.more:
+    if (a.swings or a.catches) and a.more:
         s.more = Shelf({}, s.device, {}, a.seed + 1, out=s.shelf.out)
         try:                                    # the first time it fetches two files, 71 MB
-            say(f"{matches.fill(s.more, a.more)} shifts of LEVEL's matches hold {len(s.more.swings)} whole shots and passes of the house player")
+            say(f"{matches.fill(s.more, a.more)} shifts of LEVEL's matches hold {len(s.more.swings)} whole shots and passes of the house player, and {len(s.more.catches)} whole catches of Link and Pickup")
         except Exception as e:
             say(f"SUMMARY LEVEL's matches cannot be read ({type(e).__name__}: {str(e)[:80]}), I learn without them")
     s.stored, s.asked = swing.stored(s.book, never=("stock-",), T=a.length), swing.quiz(s.exam)
     s.ways = free_road.good(s.book, a.length) if a.ways else None
+    if a.catches and s.more and s.more.asks:    # the same windows every time, and only the words of the catch
+        s.tried = s.more.batch("advice", len(s.more.asks), a.length, mirror=0, catches=s.more.asks)
+        s.tried.mask, s.tried.heavy = s.tried.mask & (s.tried.heavy > 1), None
     s.news()
     here, begin = base, time.time()             # reading all these files was no learning, also not after a stop (CLAUDE-BREAKER)
     if a.numb:                                  # since when he has to do without the feeling of his stick
@@ -884,6 +902,9 @@ def teacher(a):
             text = (f"swing: the right yaw in the middle of the teacher's shots {swing.knows(s.slow, s.asked, a.numb > 0):.1%} ({len(s.asked[1]) // 3} shots that he has never read). "
                     f"He learns from {len(s.shelf.swings) + more} whole shots and passes, {len(s.shelf.swings) - here} of the house player against us, {here} in our seats, {match} in LEVEL's matches, {stored} published, "
                     f"each read {s.now.get('swung', 0) / max(1, len(s.shelf.swings) + more):.0f} times. {shots} of the first three kinds are shots")
+        if s.tried is not None:
+            text += (f". catch: {total(s.away(s.tried)):.3f} away from the orders of {len(s.more.asks)} whole catches that he has never read, lower is closer. He learns from {len(s.more.catches)} others, "
+                     f"each read {s.now.get('caught', 0) / max(1, len(s.more.catches)):.0f} times")
         say(text)
         return ". " + text
 
@@ -1393,7 +1414,7 @@ def together(a):
     end = time.time() + 60 * left
     common = ["--folder", a.shown, "--tonight", a.tonight, "--lessons", a.lessons_shown, "--memory-gb", a.memory_gb, "--windows", a.windows, "--length", a.length, "--rate", a.rate,
               "--seed", a.seed, "--shifts", a.shifts, "--seconds", a.seconds, "--every", a.every, "--first", a.first, "--until", f"{end:.0f}",
-              "--numb", a.numb, "--rest", a.rest, "--warm", a.warm, "--skip", a.skip, "--swings", a.swings, "--more", a.more or "none", "--ways", a.ways, "--read", a.read, "--loose", a.loose,
+              "--numb", a.numb, "--rest", a.rest, "--warm", a.warm, "--skip", a.skip, "--swings", a.swings, "--catches", a.catches, "--more", a.more or "none", "--ways", a.ways, "--read", a.read, "--loose", a.loose,
               *(f"--{k}" for k in ("pond", "smoke", "road", "shooter") if getattr(a, k)), *([] if a.deeds else ["--no-deeds"]), *([] if a.help else ["--no-help"]), *(["--device", a.device] if a.device else []), *(["--size", a.size] if a.size else [])]
     me = lambda part, *more: ["research.brain.apprentice", "--part", part, *more, *([] if "--games" in more else ["--games", a.of]), *common]
 
@@ -1598,6 +1619,7 @@ def main(argv=None):
     p.add_argument("--shooter", action="store_true", help="the small part that begins shots by itself (shooter.py) goes into every brain file, so it plays in practice and in the exam")
     p.add_argument("--read", type=int, default=100, help="so often is every whole swing read on average, then only one lesson in four of these goes on")
     p.add_argument("--swings", type=int, default=6, help="every so many lessons one with a whole shot or pass in each window, see swing.py. 0: none")
+    p.add_argument("--catches", type=int, default=6, help="every so many lessons one with a whole catch in each window: a loose puck that Link or Pickup won and kept in LEVEL's matches, see catches.py. 0: none")
     p.add_argument("--more", default="", help="the folder with LEVEL's matches, in which the learner finds more whole shots and passes (matches.py), local/matches without it. none: without them, as in the pond")
     p.add_argument("--ways", type=int, default=24, help="every so many lessons one about people's ways to the net on a free road, half of them from a slow start, see free_road.py. 0: none")
     p.add_argument("--warm", type=float, default=5, help="minutes of learning before a brain plays that has to do without that feeling for the first time")
