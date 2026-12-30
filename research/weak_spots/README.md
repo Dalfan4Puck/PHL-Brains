@@ -57,7 +57,7 @@ s = starts.load("loose", "1v4")          # puck body flag hand roles, puck3 body
 starts.answer("loose", shift, side, 0)   # shift: a research.brain.exam.Shift that begins at such a start
 ```
 
-**84 free roads for the real game.** The first brain's biggest hole is the free road (section 4). So these moments are there as finished openings, cut from the shifts of the zero line that do not begin at D01 or D02: 61 to learn from, 23 for a test. All line-ups, and all roads of one shift are on the same side of that line.
+**84 free roads for the real game.** The first brain's biggest hole is the free road (section 4). So these moments are there as finished openings, cut from the shifts of the zero line that do not begin at D01 or D02: 61 to learn from, 23 kept apart, in all line-ups. **The 23 are not a clean test:** the first lessons of a brain (`research/brain/corpus.py`) contain the same shifts from D03 to D06.
 
 ```python
 from research.weak_spots.roads import roads
@@ -65,7 +65,7 @@ deck = roads("3v1")                       # phl_brains.ctu.openings.Opening obje
 deck = roads("3v1", slow=True)            # only those where the man with the puck hardly moves yet
 ```
 
-**The practice rink cannot judge this.** There the first brain takes 20 of 46 test roads and the house player 11 of 22 of the same ones. The rink keeps the puck on a stick too well. In the game the gap is 7 of 24 to 27 of 41. So count in real shifts, with `run --exam`.
+**In the practice rink we see no clear gap, and we do not know why.** The first brain takes 20 of 46 roads there, the house player 11 of 22 of the same ones: 7 points less, 90% between 28 less and 15 more. In the game it is 37 points less. Perhaps these are too few shifts, perhaps it helps him that the house player made these positions and that they were in his lessons, perhaps the rink is kinder to a stick. None of this is tested. So count in the game, with `run --exam`.
 
 ## 3. The door: does he see the others?
 
@@ -108,7 +108,7 @@ This shows that he sees them, not that he does the right thing. For that there a
 | Free again after standing against something | 14 of 28 | 8 of 13 |
 | From behind the net to the front | 1 of 20 | 4 of 15 |
 
-* **With the puck he has no aim.** The road to the net is free for two seconds and he takes it in 7 of 24 cases, the house player in 27 of 41. That is 37 points less (90% range over whole starts: 19 to 54). He moves to the net with 1.7 metres a second, the house player with 4.7. **When he stands with the puck he stays there: 1 of 12, the house player 7 of 15. At more than 4 m/s he loses the puck: 2 of 8 against 16 of 20.** In between he takes 4 of 4.
+* **With the puck he has no aim.** The road to the net is free for two seconds and he takes it in 7 of 24 cases, the house player in 27 of 41. That is 37 points less (90% range over whole starts: 19 to 54). He moves to the net with 1.7 metres a second, the house player with 4.7. **When he stands with the puck (under 1 m/s to the net) he takes 1 of 12, the house player 7 of 15. At more than 4 m/s it is 2 of 8 against 16 of 20.** In between 4 of 4 against 4 of 6. Standing, the others got the puck in 4 of his 11 misses, at speed in 2 of 6. In the rest he came less than 6 m closer.
 * **Without the puck he does about what his teacher does.** No other line is a clear gap.
 * **The loose puck is no win yet.** "Got it" means that his blade is near it. A real hit had [21 of his 40 pickups, and 51 of 65 of the house player](https://github.com/Dalfan4Puck/PHL-Brains/issues/23#issuecomment-8213454088).
 

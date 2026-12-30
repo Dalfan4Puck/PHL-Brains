@@ -3,7 +3,7 @@
     from research.weak_spots.roads import roads
     deck = roads("3v1")                    finished phl_brains.ctu.openings.Opening objects, ready for the game (research.teamplay.play.leg) or the
                                            practice rink. p.focus is the place of the man with the puck, 0 to 8: our brain belongs on his side
-    deck = roads("3v1", split="test")      a quarter of the shifts of each line-up, kept apart. The ids begin with EXAM, never learn from these
+    deck = roads("3v1", split="test")      a quarter of the shifts of each line-up, kept apart from the loop, ids begin with EXAM
     deck = roads("3v1", slow=True)         only those where he hardly moves to the net yet (under 1 m/s). There the first brain failed most
 
     python -m research.weak_spots.roads brain.npz --minutes 10      the free roads of the test in the practice rink, and the house player from the same ones
@@ -12,8 +12,9 @@
 
 "Taken" is the first question of starts.py: two seconds later the puck is six metres closer to the net, and they did not get it. In the game the
 first brain of 30 December took 7 of 24 (standing 1 of 12, at speed 2 of 8), the house player 27 of 41 in the same shifts (7 of 15, 16 of 20).
-THE RINK DOES NOT SHOW THIS GAP: there the same brain takes 20 of 46 and the house player 11 of 22, because its puck stays on the stick too well.
-So a brain that fails there is bad, and one that passes has shown nothing yet. The judge is the game: python -m research.weak_spots.run --exam.
+NO CLEAN TEST: corpus.py teaches every brain the shifts from D03 to D06, and all 84 roads are cut from these. In the practice rink the first brain
+took 20 of 46 and the house player 11 of 22 of the same ones. That is too few to say that there is no gap, and why it looks smaller than in the game
+is not known. The judge is the game: python -m research.weak_spots.run --exam.
 Needs NumPy, and for the test PyTorch and the house weights.
 """
 from argparse import ArgumentParser
@@ -32,6 +33,7 @@ FILE = HERE / "roads.npz"
 PAST, APART = 34, 90                            # pictures of an opening, decisions between two moments of one shift
 PUCK = slice(4, 10)
 SECONDS = 3                                     # a shift of the test. The answer comes after two
+PACES = {"stands": 1, "moves": 4, "is fast": 99}   # m/s to the net at the start, the upper end
 
 
 def pack(rows):
@@ -111,40 +113,37 @@ def write(folder):
     print(f"{len(rows)} openings, {FILE.stat().st_size / 1e6:.2f} MB")
 
 
-def taken(folder, side):
+def taken(folder, roles, side):
     """The answer of a shift that began at a free road."""
     from research.brain import exam
     with np.load(Path(folder) / "tape.npz", allow_pickle=False) as t:
         tape = {k: t[k] for k in ("f", "b")}
-    shift = exam.from_tape(tape, dict(roles=ROLES[Path(folder).name], start="", goal=0), side)
-    return starts.verdict("go", starts.View(shift, side), 0)
+    return starts.verdict("go", starts.View(exam.from_tape(tape, dict(roles=roles, start="", goal=0), side), side), 0)
 
 
-ROLES = {}
-
-
-def test(brain, minutes=None, dice=2, leg=None, say=print, **way):
+def test(brain, minutes=None, dice=2, deck=None, leg=None, say=print, **way):
     """Our brain on the side of the man with the puck, the house player against it, and the house player in the same places.
-    Returns {"brain": [taken, asked], "house": [taken, asked]}, only from openings that both have played."""
+    Returns {(who, how he moves): [taken, asked]}. The house player knows no dice, so he plays each opening once."""
     from research.brain.apprentice import pond_leg
     from research.brain.player import factory
-    leg, begin, out = leg or pond_leg, time.time(), {"brain": [0, 0], "house": [0, 0]}
-    deck = sorted(roads(split="test"), key=lambda p: sha256(p.id.encode()).hexdigest())        # by lot, so that a short test asks every line-up
+    leg, begin, out = leg or pond_leg, time.time(), {(who, how): [0, 0] for who in ("brain", "house") for how in PACES}
+    deck = sorted(deck or roads(split="test"), key=lambda p: sha256(p.id.encode()).hexdigest())        # by lot, so that a short test asks every line-up
     with tempfile.TemporaryDirectory() as folder:
         for n, (p, k) in enumerate((p, k) for k in range(dice) for p in deck):
             if minutes and time.time() - begin > 60 * minutes:
                 break
-            side, said = p.focus // 5, []
-            for who in ("brain", "house") if k == 0 else ("brain",):                            # the house player knows no dice
-                name = f"{n}-{who}"
-                ROLES[name] = p.roles
-                line = factory(brain, seed=k, **way)() if who == "brain" else None
-                leg(Path(folder) / name, p, SECONDS, *((None, line) if side else (line, None)))
-                said.append((who, taken(Path(folder) / name, side)))
-            for who, yes in said:
+            side, how = p.focus // 5, next(name for name, most in PACES.items() if pace(p) < most)
+            said = {}
+            for who in ("brain", "house") if k == 0 else ("brain",):
+                where, line = Path(folder) / f"{n}-{who}", factory(brain, seed=k, **way)() if who == "brain" else None
+                leg(where, p, SECONDS, *((None, line) if side else (line, None)))
+                yes = said[who] = taken(where, p.roles, side)
                 if yes is not None:
-                    out[who][0], out[who][1] = out[who][0] + int(yes), out[who][1] + 1
-    say(f"SUMMARY free roads in the practice rink: brain {out['brain'][0]} of {out['brain'][1]}, house player {out['house'][0]} of {out['house'][1]} from the same openings")
+                    out[who, how][0], out[who, how][1] = out[who, how][0] + int(yes), out[who, how][1] + 1
+            say(f"{p.id} {how}, dice {k}: " + ", ".join(f"{who} {yes}" for who, yes in said.items()), flush=True)
+    for how in PACES:
+        say(f"SUMMARY free roads in the practice rink, he {how}: brain {out['brain', how][0]} of {out['brain', how][1]}, "
+            f"house player {out['house', how][0]} of {out['house', how][1]} from the same openings")
     return out
 
 
@@ -162,6 +161,7 @@ def main():
     p.add_argument("brain", nargs="?", type=Path)
     p.add_argument("--minutes", type=float, help="start no new shift after this time")
     p.add_argument("--dice", type=int, default=2, help="how often the brain plays each opening")
+    p.add_argument("--all", action="store_true", help="all 84 roads, not only those kept apart")
     p.add_argument("--way", default="calm", help="how it plays, a name in research/brain/exam.py: calm or odd")
     p.add_argument("--write", action="store_true")
     p.add_argument("--data", type=Path, default=Path("local"), help="the folder that holds stock/")
@@ -172,7 +172,7 @@ def main():
         from phl_brains.ctu import cli
         from research.brain.exam import WAYS
         cli.numerics()
-        test(a.brain, a.minutes, a.dice, **WAYS[a.way])
+        test(a.brain, a.minutes, a.dice, roads() + roads(split="test") if a.all else None, **WAYS[a.way])
         return
     table()
 
