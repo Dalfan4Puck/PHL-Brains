@@ -1,0 +1,248 @@
+{
+ "lines": {
+  "goals with four or three against one": {
+   "mean": 0.07,
+   "middle": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "rink": 0.05,
+   "shifts": 12
+  },
+  "shots there": {
+   "mean": 2.09,
+   "middle": 2.0,
+   "low": 0.0,
+   "high": 5.0,
+   "rink": 1.0,
+   "shifts": 12
+  },
+  "puck there, s a minute": {
+   "mean": 9.62,
+   "middle": 9.29,
+   "low": 6.59,
+   "high": 13.04,
+   "rink": 8.38,
+   "shifts": 12
+  },
+  "puck as the one against three or four, s a minute": {
+   "mean": 16.98,
+   "middle": 16.51,
+   "low": 11.86,
+   "high": 22.62,
+   "rink": 13.01,
+   "shifts": 12
+  },
+  "puck in 5v5, s a minute": {
+   "mean": 8.34,
+   "middle": 8.08,
+   "low": 5.04,
+   "high": 11.93,
+   "rink": 7.2,
+   "shifts": 4
+  },
+  "stuck, s a minute for each skater": {
+   "mean": 0.32,
+   "middle": 0.3,
+   "low": 0.16,
+   "high": 0.51,
+   "rink": 0.44,
+   "shifts": 56
+  },
+  "goals for, all shifts": {
+   "mean": 0.1,
+   "middle": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "rink": 0.1,
+   "shifts": 56
+  },
+  "goals against, all shifts": {
+   "mean": 0.8,
+   "middle": 1.0,
+   "low": 0.0,
+   "high": 2.0,
+   "rink": 1.02,
+   "shifts": 56
+  },
+  "goals for, D01 and D02": {
+   "mean": 0.06,
+   "middle": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "rink": 0.04,
+   "shifts": 40
+  },
+  "goals against, D01 and D02": {
+   "mean": 0.68,
+   "middle": 0.0,
+   "low": 0.0,
+   "high": 2.0,
+   "rink": 0.88,
+   "shifts": 40
+  },
+  "shots for, all shifts": {
+   "mean": 3.59,
+   "middle": 3.0,
+   "low": 0.0,
+   "high": 8.0,
+   "rink": 2.0,
+   "shifts": 56
+  },
+  "shots against, all shifts": {
+   "mean": 22.07,
+   "middle": 21.0,
+   "low": 11.0,
+   "high": 35.0,
+   "rink": 15.0,
+   "shifts": 56
+  },
+  "passes for, all shifts": {
+   "mean": 1.82,
+   "middle": 1.0,
+   "low": 0.0,
+   "high": 5.0,
+   "rink": 1.0,
+   "shifts": 56
+  },
+  "passes against, all shifts": {
+   "mean": 30.33,
+   "middle": 29.0,
+   "low": 16.0,
+   "high": 46.0,
+   "rink": 27.0,
+   "shifts": 56
+  },
+  "puck for, all shifts, s a minute": {
+   "mean": 10.8,
+   "middle": 10.48,
+   "low": 7.91,
+   "high": 14.09,
+   "rink": 9.39,
+   "shifts": 56
+  },
+  "puck against, all shifts, s a minute": {
+   "mean": 6.73,
+   "middle": 6.54,
+   "low": 4.93,
+   "high": 8.72,
+   "rink": 5.78,
+   "shifts": 56
+  },
+  "open ways to a loose puck, D01 and D02": {
+   "mean": 89.55,
+   "middle": 89.0,
+   "low": 72.0,
+   "high": 108.0,
+   "rink": 91.0,
+   "shifts": 40
+  },
+  "of them control and a real hit": {
+   "mean": 0.51,
+   "middle": 0.51,
+   "low": 0.4,
+   "high": 0.62,
+   "rink": 0.51,
+   "shifts": 40
+  },
+  "of them any hit": {
+   "mean": 0.56,
+   "middle": 0.56,
+   "low": 0.45,
+   "high": 0.67,
+   "rink": 0.55,
+   "shifts": 40
+  },
+  "of them control": {
+   "mean": 0.64,
+   "middle": 0.65,
+   "low": 0.55,
+   "high": 0.74,
+   "rink": 0.63,
+   "shifts": 40
+  },
+  "blade high for the whole half second, of the easy ones": {
+   "mean": 0.02,
+   "middle": 0.01,
+   "low": 0.0,
+   "high": 0.05,
+   "rink": 0.01,
+   "shifts": 40
+  }
+ },
+ "shifts": 56,
+ "pairs": 288,
+ "ratio": {
+  "controlTicks": {
+   "house": 1.147,
+   "ours": 1.206,
+   "run1": 1.147,
+   "run2": 1.378,
+   "loop2": 1.146,
+   "brains": 1.233,
+   "all": 1.199,
+   "one": 1.393,
+   "many": 1.194
+  },
+  "shots": {
+   "house": 1.413,
+   "ours": 1.362,
+   "run1": 0.0,
+   "run2": 0.0,
+   "loop2": 0.0,
+   "brains": 0.0,
+   "all": 1.321,
+   "one": 0.718,
+   "many": 1.719
+  },
+  "targets": {
+   "house": 1.601,
+   "ours": 1.941,
+   "run1": 0.0,
+   "run2": 0.0,
+   "loop2": 0.0,
+   "brains": 0.0,
+   "all": 1.673,
+   "one": 0.674,
+   "many": 3.049
+  },
+  "transfers": {
+   "house": 1.072,
+   "ours": 1.193,
+   "run1": 0.0,
+   "run2": 3.333,
+   "loop2": 1.429,
+   "brains": 1.667,
+   "all": 1.086,
+   "one": 0.0,
+   "many": 0.972
+  },
+  "gf": {
+   "house": 0.747,
+   "ours": 0.912,
+   "run1": 0.0,
+   "run2": 3.297,
+   "loop2": 0.0,
+   "brains": 2.393,
+   "all": 0.744,
+   "one": 0.371,
+   "many": 1.084
+  },
+  "jam": {
+   "house": 0.741,
+   "ours": 0.581,
+   "run1": 0.377,
+   "run2": 1.229,
+   "loop2": 0.549,
+   "brains": 0.711,
+   "all": 0.594,
+   "one": 0.484,
+   "many": 0.848
+  }
+ },
+ "sha256": {
+  "night-3-brain.npz": "fb1832c3a18d1c218560aa6cde111050a6fa1ce806e726191f0e87ed96550989",
+  "slow.py": "b7b346deebc16e9f2d7285ff7edb41a0c6ad876ab43000ca2c14e2a67cbe3412",
+  "foretell.py": "853962f671e6486138ea87664054f3cc8a3b497e8dd649d39e059aa465b2e484",
+  "the shifts in the rink": "8c270b84217a698802dbfbfc26a07c3ec19beb30a1293ab7904c69407b4e9241"
+ }
+}
