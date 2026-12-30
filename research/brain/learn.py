@@ -437,11 +437,12 @@ class School:
     def run(self, stop=None, pause=None):
         """stop: end after so many steps of this call, as if somebody pulled the plug. pause: the same after so many minutes."""
         now = self.now
-        begin, base, first = time.perf_counter(), now["spent"], now["step"]
-        said, saved, self.heard, self.lots, mark = base, base, {}, 0, (begin, now["read"])
+        clock, base, first = time.perf_counter(), now["spent"], now["step"]
+        said, saved, self.heard, self.lots, mark = base, base, {}, 0, (clock, now["read"])
         while now["spent"] < self.total and (stop is None or now["step"] - first < stop) and (pause is None or now["spent"] - base < 60 * pause):
             self.step()
-            now["spent"] = base + time.perf_counter() - begin
+            old, clock = clock, time.perf_counter()
+            now["spent"] += min(60, clock - old)                # a machine that has slept has not learned
             if now["spent"] - said >= EVERY:
                 self.line((now["read"] - mark[1]) / (time.perf_counter() - mark[0]))
                 self.heard, self.lots, said, mark = {}, 0, now["spent"], (time.perf_counter(), now["read"])
