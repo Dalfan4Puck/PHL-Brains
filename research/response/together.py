@@ -106,6 +106,14 @@ def future(y, o, current, target, facing):
 
 
 class Join(Gather):
+    # Optional human motion proposals. The standard Join and Read skaters
+    # use the same candidates and costs as before.
+    def motion_options(self, o, p, spin):
+        return None
+
+    def motion_scores(self, o, options, y, score, n):
+        raise NotImplementedError
+
     def __init__(self, base, folder, coupled=True):
         super().__init__(base, folder)
         self.long = flight.load(folder / "turn0.npz")
@@ -161,6 +169,10 @@ class Join(Gather):
         direct = u[5:8].copy()
         n = 160
         choices = moves(o, p, spin, n, rng)
+        paths = self.motion_options(o, p, spin)
+        if paths is not None:
+            choices = np.concatenate((paths[0], choices))
+            n = len(choices)
         choices[-1] = direct
         choices[-2] = p
         choices[-3] = p + np.arange(1, 10)[:, None] * np.clip(self.rate, [-1, -6, -8], [1, 6, 8])
@@ -195,6 +207,8 @@ class Join(Gather):
         score[n - 1 :: n] += 0.03
         if self.trace is not None:
             score[n - 4 :: n] += 0.135
+        if paths is not None:
+            self.motion_scores(o, paths, y, score, n)
         best = int(np.argmax(score))
         self.trace = bank[best].copy()
         if best >= n:
