@@ -139,12 +139,14 @@ def near(p, angle, low):
 
 
 def loss(brain, x, g=None, numb=0.):
-    """One lesson. Returns the loss and its parts. numb: in this part of the windows the line does not feel its sticks, see net.numbed."""
+    """One lesson. Returns the loss and its parts. Half of the skaters are not told their last order.
+    numb: in this part of the windows the line does not feel its sticks, see net.numbed. It is not told any last order either, as in play."""
     steps, B = x.obs.shape[:2]
     dev = x.obs.device
     r = lambda *s: torch.rand(*s, device=dev, generator=g)
     hide = (r(1, B, 4) < .5).expand(steps, B, 4)
     dull = (r(1, B) < numb).expand(steps, B) if numb else None
+    hide = hide if dull is None else hide | dull[..., None]
     who = torch.where(r(B, 4) < .15, 0, x.who)
     style = who.expand(steps, B, 4)
     if getattr(x, "luck", None) is not None:
