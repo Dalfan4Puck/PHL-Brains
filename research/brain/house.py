@@ -280,6 +280,22 @@ def listening():
         house.load, stage.leg = load, leg
 
 
+def cut(orders, busy, stick):
+    """The words of passes and shots that did not go on, T,10. orders and busy are what he said, stick T,10,2 where it was before each decision."""
+    # In a pass or a shot his orders of the next twelve decisions are fixed. They only fit if the stick went where he said.
+    T = len(orders)
+    apart = np.zeros((T, 10))
+    apart[1:] = np.abs(stick[1:] - orders[:-1, :, 6:8]).max(-1)
+    goes_on = np.zeros((T, 10), bool)
+    goes_on[1:] = np.isin(busy[1:], (2, 6)) & (busy[1:] == busy[:-1])
+    lost = np.zeros((T, 10), bool)
+    for t in range(1, T):
+        lost[t] = goes_on[t] & (lost[t - 1] | (apart[t] > FOLLOW))
+    for t in range(T - 2, -1, -1):                  # and nobody learns from him how one begins that does not go on (CLAUDE-DOUBTER)
+        lost[t] |= lost[t + 1] & goes_on[t + 1]
+    return lost
+
+
 def sheet(tape, play, orders, busy, first=0, duration=None):
     """One shift as a dict in the shapes at the top of this file. orders and busy are what he said, play is the start of the shift."""
     from research.brain.see import compact
@@ -287,15 +303,7 @@ def sheet(tape, play, orders, busy, first=0, duration=None):
     there, orders = roles != 0, np.array(orders[..., :8])
     near = np.abs(orders - tape["commands"][:T, :, :8]).max(-1) < 1e-3
     his = near[first:].mean(0) > .98                # one seat in a thousand decisions may round to another choice on another machine
-    # In a pass or a shot his orders of the next twelve decisions are fixed. They only fit if the stick went where he said.
-    apart = np.zeros((T, 10))
-    apart[1:] = np.abs(tape["extra"][1:T, :, :2] - orders[:-1, :, 6:8]).max(-1)
-    goes_on = np.zeros((T, 10), bool)
-    goes_on[1:] = np.isin(busy[1:], (2, 6)) & (busy[1:] == busy[:-1])
-    lost = np.zeros((T, 10), bool)
-    for t in range(1, T):
-        lost[t] = goes_on[t] & (lost[t - 1] | (apart[t] > FOLLOW))
-    sure = there & ~lost & (np.arange(T)[:, None] >= first)
+    sure = there & ~cut(orders, busy, tape["extra"][:T, :, :2]) & (np.arange(T)[:, None] >= first)
     body, flag, hand = compact(tape["b"][:T])
     past = compact(play.b[-4:-1]) if not first else [np.repeat(q[:1], 3, 0) for q in (body, flag)]
     t = np.arange(T) / 30

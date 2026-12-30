@@ -29,7 +29,7 @@ from research.teamplay import Shift
 from . import house
 from .see import compact
 
-GAVE = "brain", "swing", "road"                 # who gave an order: 0 our brain or whoever sits there, 1 and 2 the teacher
+GAVE = "brain", "swing", "road", "own swing"    # who gave an order: 0 our brain or whoever sits there, 1 and 2 the teacher, 3 the shooter that belongs to our brain (swing.py)
 SWING, LENGTH, ROAD = (2, 6), 12, 60            # what he is busy with in a pass and in a shot, and how long he may stay, in decisions
 HALF, SPEED = 15, 3.                            # the road is free for so many decisions, and our man came nearer to the net by less than 3 m/s
 
@@ -78,10 +78,10 @@ class Road:
 class Helping(Shift):
     """The hook of a match for one shift in which the teacher helps. gave: a row of ten marks for each decision, see GAVE."""
 
-    def __init__(self, play, ticks, red=None, blue=None, first=None, everybody=False, **more):
+    def __init__(self, play, ticks, red=None, blue=None, first=None, everybody=False, road=True, **more):
         """first: the slot of a man who has a free road from the first moment (research/weak_spots/roads.py). everybody: a man without a mate too (duet.py)."""
         super().__init__(play, ticks, red, blue, **more)
-        self.may, self.gave, self.road = self.mask.copy(), [], Road(play.roles)
+        self.may, self.gave, self.road = self.mask.copy(), [], Road(play.roles) if road else None
         for k in () if everybody else alone(play.roles):
             self.may[5 * k:5 * k + 4] = False
         self.left, self.why, self.busy = np.zeros(10, int), np.zeros(10, int), np.zeros(10, int)
@@ -90,7 +90,7 @@ class Helping(Shift):
 
     def step(self, frame, commands, wrists, record=None):
         out, path = super().step(frame, commands, wrists, record)
-        ear, stands = house.HEARD[-1], self.road.look(frame)
+        ear, stands = house.HEARD[-1], self.road.look(frame) if self.road else -1
         busy = ear.busy[-1]
         for i in np.flatnonzero(self.may):
             swing, sent = busy[i] in SWING, ear.sent[i // 5]
@@ -123,13 +123,15 @@ class Helping(Shift):
 
 
 @contextmanager
-def lent(first=None, everybody=False):
-    """Shifts of research.teamplay.play.leg inside of this are played with help. The list that it gives gets the hook of each of them."""
+def lent(first=None, everybody=False, road=True):
+    """Shifts of research.teamplay.play.leg inside of this are played with help. The list that it gives gets the hook of each of them.
+    road: he also takes the seat of every man who gets a free road to the net in play. The loop does without since DUET-1: those ways ended where they began.
+    first: the man of a shift that begins with a ready free road. There his help brought 12 shots and 3 goals in 29 shifts of 10 s (CLAUDE-REFEREE, loop 2)."""
     from research.teamplay import play as stage
     shift, hooks = stage.Shift, []
 
     def hook(*args, **more):
-        hooks.append(Helping(*args, first=first, everybody=everybody, **more))
+        hooks.append(Helping(*args, first=first, everybody=everybody, road=road, **more))
         return hooks[-1]
 
     stage.Shift = hook

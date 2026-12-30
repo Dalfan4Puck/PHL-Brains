@@ -339,7 +339,8 @@ FRESH = "D01", "D02"                            # no lesson begins there, see HE
 # The ways to play an exam, options of player.Player. "odd" is run 1: dice as the brain has learned them, and half of the starts hide its last
 # order. "calm" never shows it and throws milder dice for the feet, because with free dice a brain that does not see its last order turns the
 # drive key round twice a second (CLAUDE-BREAKER, issue 21). Another way is another exam, so it stands in every mark.
-WAYS = dict(odd={}, calm=dict(hide=True, heat=[.3, .5, .5, .5]))
+WAYS = dict(odd={}, calm=dict(hide=True, heat=[.3, .5, .5, .5]), blind=dict(hide=True, numb=True, heat=[.3, 0., 0., .5]))
+WAYS["read"] = dict(WAYS["blind"], hands="read")
 
 
 def watch(clock, say=print, *, every=10, old=300, end=None):
@@ -524,7 +525,8 @@ def main():
     p.add_argument("--seconds", type=int, default=30)
     p.add_argument("--minutes", type=float, help="start no shift after this time")
     p.add_argument("--no-game", action="store_true", help="a rehearsal of the wires without the game")
-    p.add_argument("--way", choices=WAYS, default="odd", help="calm: never shows the last order and throws milder dice for the feet. Its own folder, please")
+    p.add_argument("--way", choices=WAYS, default="odd", help="calm: never shows the last order and throws milder dice for the feet. blind: as our brain plays "
+                   "since 30 December. read: the same with CODEX's planner at the puck (planner.py). Its own folder, please")
     p.add_argument("--json", type=Path)
     args = p.parse_args()
     if args.what == "zero":

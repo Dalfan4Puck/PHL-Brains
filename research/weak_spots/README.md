@@ -110,7 +110,7 @@ This shows that he sees them, not that he does the right thing. For that there a
 
 * **With the puck he has no aim.** The road to the net is free for two seconds and he takes it in 7 of 24 cases, the house player in 27 of 41. That is 37 points less (90% range over whole starts: 19 to 54). He moves to the net with 1.7 metres a second, the house player with 4.7. **When he stands with the puck he stays there: 1 of 12, the house player 7 of 15. At more than 4 m/s he loses the puck: 2 of 8 against 16 of 20.** In between he takes 4 of 4.
 * **Without the puck he does about what his teacher does.** No other line is a clear gap.
-* **The loose puck is no win yet.** "Got it" means that his blade is near it. A real hit had [21 of his 40 pickups, and 51 of 65 of the house player](https://github.com/Dalfan4Puck/PHL-Brains/issues/23#issuecomment-8213454088).
+* **The loose puck is no win yet.** "Got it" means that his blade is near it. In 81 approaches to a loose puck his blade really hit it 25 times within half a second, the house player's 61 times in 100 ([Codex's study](../loose_puck/README.md), [counted twice](https://github.com/Dalfan4Puck/PHL-Brains/pull/35#issuecomment-8216338200)).
 
 ## 5. Our older players, in short
 
