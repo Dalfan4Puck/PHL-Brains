@@ -427,7 +427,8 @@ def secrets():
         if name and len(name) > 2 and name.lower() not in ("root", "user", "admin", "game", "brain", "puck"):
             out[name] = "SOMEBODY"
     for text in list(out):                      # a program that writes JSON into a log spells letters outside plain English in another way
-        out[json.dumps(text)[1:-1]] = out[text]
+        for t in {text, text.lower(), text.upper()}:
+            out[json.dumps(t)[1:-1]] = out[text]
     return sorted(out.items(), key=lambda x: -len(x[0]))
 
 
