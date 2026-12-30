@@ -76,12 +76,13 @@ class Starts(unittest.TestCase):
         self.assertEqual(game["of them control and a real hit"], round(46 / 78, 3))
 
     def test_a_small_tape_is_enough_for_the_hits(self):
-        ticks, ends = np.random.default_rng(0).normal(size=(10, 623)).astype("f4"), np.array([2, 5, 9])
+        ends = np.cumsum([foretell.timing(t) for t in range(3)]) - 1
+        ticks = np.random.default_rng(0).normal(size=(10, 623)).astype("f4")
         b = np.concatenate([np.zeros((1, 10, 48), "f4"), ticks[ends, 19:619].reshape(3, 10, 60)[:, :, :48]])
         back = foretell.raw_ticks(foretell.small_tape(ticks) | dict(b=b))
         men, was = (x[:, 19:619].reshape(10, 10, 60) for x in (back, ticks))
         self.assertTrue((back[:, :19] == ticks[:, :19]).all() and (men[:, :, 48:] == was[:, :, 48:]).all() and (men[ends] == was[ends]).all())
-        self.assertFalse(men[[0, 1, 3, 4, 6, 7, 8], :, :48].any())
+        self.assertFalse(np.delete(men, ends, 0)[:, :, :48].any())
 
     def test_the_table_beside_the_reference(self):
         known = json.loads((foretell.HERE / "stick-reference.json").read_text(encoding="utf-8"))
