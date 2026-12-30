@@ -1,6 +1,6 @@
 # Can one forward keep the puck while skating and still get a shot away?
 
-**[Try the newer Recovery wrist](RECOVERY.md)** for a backhand exchange, a shot example and 15 loose-puck races.
+**[Try the Joint reception experiment](JOINT.md)** to compare eight changed passes with a skater repeating its original inputs. It gets more moving control on passes but loses shots in 1v1. **[Recovery](RECOVERY.md)** remains the comparison skater.
 
 In nine 16-second 1v1 practice shifts, the same Pupil B skater went from 11.44 to 26.38 seconds of moving control. He took one shot off the post, scored zero goals and allowed the opponent more control. **Winning is still open.** This is a playable experiment with a neural player, learned motion models and hand-written selection rules.
 

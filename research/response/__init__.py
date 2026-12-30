@@ -14,9 +14,14 @@ CHECKSUMS = {
 RECOVERY = {"grip2.npz": "1c2f171b9138097ff42cc81a5658504c3383f3c5a0fa1895b59e3cc30636b8fe"}
 
 
-def verify(folder, recovery=False):
+JOINT = {"turn0.npz": "388e7b2c13f53992b485036672e567e5f2c6b5a20087d1bef46534e539dbc4d7"}
+
+
+def verify(folder, recovery=False, joint=False):
     folder = Path(folder)
-    files = CHECKSUMS | RECOVERY if recovery else CHECKSUMS
+    files = CHECKSUMS | RECOVERY if recovery or joint else CHECKSUMS
+    if joint:
+        files = files | JOINT
     for name, expected in files.items():
         path = folder / name
         if not path.is_file():
@@ -34,9 +39,9 @@ def skater(folder, style="teacher", seed=900, variant="full"):
     from .finish import Finish
     from .hands import Guide
 
-    if variant not in ("full", "carry", "pupil", "recovery"):
-        raise ValueError("Expected full, carry, recovery or pupil")
-    root = verify(folder, variant == "recovery")
+    if variant not in ("full", "carry", "pupil", "recovery", "joint", "wrist"):
+        raise ValueError("Expected full, carry, recovery, joint, wrist or pupil")
+    root = verify(folder, variant == "recovery", variant in ("joint", "wrist"))
     base = player.Player(
         root / "pupil-b-brain.npz",
         seed=seed,
@@ -47,6 +52,10 @@ def skater(folder, style="teacher", seed=900, variant="full"):
     )
     if variant == "pupil":
         return base
+    if variant in ("joint", "wrist"):
+        from .together import Join
+
+        return Finish(Join(Cover(base), root, coupled=variant == "joint"), root)
     if variant == "recovery":
         from .recovery import Gather
 

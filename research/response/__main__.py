@@ -89,7 +89,9 @@ def main():
     arg.add_argument("--seconds", type=int, default=16, choices=range(1, 31), metavar="1..30")
     arg.add_argument("--seed", type=int, default=904)
     arg.add_argument("--style", choices=["good", "teacher"], default="teacher")
-    arg.add_argument("--variant", choices=["pupil", "carry", "full", "recovery"], default="full")
+    arg.add_argument(
+        "--variant", choices=["pupil", "carry", "full", "recovery", "joint", "wrist"], default="full"
+    )
     arg.add_argument("--weights", type=Path, default=Path("local/response"))
     arg.add_argument("--out", type=Path, help="a fresh folder, e.g. local/first")
     a = arg.parse_args()

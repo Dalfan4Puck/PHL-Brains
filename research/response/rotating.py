@@ -88,7 +88,7 @@ def features(o, p, u, bank, omega):
     phase = np.rint(30 * o[:, 0]).astype("i4")
     out = [spin, spin * z, spin * x, vx - z * spin, vz + x * spin]
     t = 0.0
-    for j in range(6):
+    for j in range(bank.shape[1]):
         t = t + np.where((phase + j) % 3 == 1, 0.04, 0.03)
         a = np.clip(spin * t, -0.92, 0.92)
         ca, sa = np.cos(a), np.sin(a)

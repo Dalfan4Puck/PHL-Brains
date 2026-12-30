@@ -11,6 +11,34 @@ import numpy as np
 from phl_brains.ctu import geometry, score
 
 
+def face_change(fore, back, lateral, blade, a, b):
+    """One point per controlled stretch. Require both the puck and the blade to travel."""
+    if b - a < 25:
+        return False
+    for i in np.flatnonzero((fore | back)[a:b]) + a:
+        after = slice(i + 10, min(i + 90, b - 7))
+        cross = (fore[i] & back[after]) | (back[i] & fore[after])
+        if np.any(
+            cross & (abs(lateral[i] - lateral[after]) >= 0.58) & (abs(blade[i] - blade[after]) >= 0.58)
+        ):
+            return True
+    return False
+
+
+def match_key(d, q, ix, ticks):
+    # The game may finish at a goal before the scheduled limit. Compare the
+    # requested duration and seed where the runner saved them.
+    report = d / "response.json"
+    key = (q["initial"], q["roles"], ix)
+    if not report.is_file():
+        return (*key, ticks)
+    meta = json.loads(report.read_bytes())
+    limit = meta["seconds"] * 100
+    if ticks != meta["ticks"] or ticks > limit or (ticks < limit and not q["goal"]):
+        raise ValueError("Unexpected end of scored shift")
+    return (*key, limit, meta["seed"], meta["style"])
+
+
 def metrics(d):
     q = json.loads((d / "score.json").read_bytes())
     with np.load(d / "tape.npz", allow_pickle=False) as tape:
@@ -58,12 +86,16 @@ def metrics(d):
     control["threat"] = int(
         (held & (np.hypot(t[:, 4], t[:, 6] - (1 - 2 * side) * geometry.NET) < 15.0)).sum()
     )
+    fore = hit & (h[:, ix, 5] > 0)
+    back = hit & (h[:, ix, 4] > 0)
+    control["faceChanges"] = 0
     runs = []
     matches = []
     for a, b in np.flatnonzero(np.diff(np.r_[0, held, 0])).reshape(-1, 2):
         start = np.flatnonzero(hit[a:b])
         if not len(start):
             continue
+        control["faceChanges"] += int(face_change(fore, back, lateral, blade, a, b))
         minHit = a + start[0]
         runs.append([int(minHit), int(b - minHit)])
         for i in range(minHit, b - 13):
@@ -83,7 +115,7 @@ def metrics(d):
     control["over2"] = sum(dur >= 200 for _, dur in runs)
     control["sweeps"] = len(matches)
     control["longest"] = max((dur for _, dur in runs), default=0)
-    return q["start"], (q["initial"], q["roles"], ix, len(t)), control
+    return q["start"], match_key(d, q, ix, len(t)), control
 
 
 def series(folder):
@@ -114,7 +146,7 @@ def paired(left, right):
         raise ValueError("Different openings")
     for key in left:
         if left[key][0] != right[key][0]:
-            raise ValueError("Unmatched opening, roles, controlled side or length at " + key)
+            raise ValueError("Unmatched opening, roles, side, duration, seed or style at " + key)
     return {k: right[k][1]["moving"] - v[1]["moving"] for k, v in left.items()}
 
 
