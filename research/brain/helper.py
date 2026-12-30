@@ -78,11 +78,11 @@ class Road:
 class Helping(Shift):
     """The hook of a match for one shift in which the teacher helps. gave: a row of ten marks for each decision, see GAVE."""
 
-    def __init__(self, play, ticks, red=None, blue=None, first=None, **more):
-        """first: the slot of a man who has a free road from the first moment (research/weak_spots/roads.py)."""
+    def __init__(self, play, ticks, red=None, blue=None, first=None, everybody=False, **more):
+        """first: the slot of a man who has a free road from the first moment (research/weak_spots/roads.py). everybody: a man without a mate too (duet.py)."""
         super().__init__(play, ticks, red, blue, **more)
         self.may, self.gave, self.road = self.mask.copy(), [], Road(play.roles)
-        for k in alone(play.roles):
+        for k in () if everybody else alone(play.roles):
             self.may[5 * k:5 * k + 4] = False
         self.left, self.why, self.busy = np.zeros(10, int), np.zeros(10, int), np.zeros(10, int)
         if first is not None and self.may[first]:
@@ -123,13 +123,13 @@ class Helping(Shift):
 
 
 @contextmanager
-def lent(first=None):
+def lent(first=None, everybody=False):
     """Shifts of research.teamplay.play.leg inside of this are played with help. The list that it gives gets the hook of each of them."""
     from research.teamplay import play as stage
     shift, hooks = stage.Shift, []
 
     def hook(*args, **more):
-        hooks.append(Helping(*args, first=first, **more))
+        hooks.append(Helping(*args, first=first, everybody=everybody, **more))
         return hooks[-1]
 
     stage.Shift = hook
