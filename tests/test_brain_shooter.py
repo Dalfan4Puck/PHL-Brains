@@ -4,6 +4,7 @@ from io import StringIO
 import json
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest import mock
 
@@ -169,9 +170,10 @@ class TheShooter(unittest.TestCase):
 
     def test_the_launch_model_gets_what_it_wants_to_see(self):
         """From the senses, the last order and the turning: the numbers of placement.state for 60 skaters by chance, left and right hands, red and blue."""
+        from phl_brains.ctu import assets
         from phl_brains.ctu.protocol import angles
         from phl_brains.ctu.roster.mechanics import aim, placement
-        from research.brain import house, see, shooter
+        from research.brain import house, see, shooter, shooter_learn
         rng = np.random.default_rng(8)
         n = 60
         roles, hand = np.array([1, 1, 1, 1, 3, 1, 1, 1, 1, 3]), rng.choice((-1., 1.), 10)
@@ -195,6 +197,12 @@ class TheShooter(unittest.TestCase):
             orders = t_(np.column_stack((np.zeros((n - 1, 5)), flag[1:, slot, 6], np.zeros((n - 1, 2)))))
             mine = shooter.Imagined.known(*shooter.right_handed(me, orders), before).numpy()
             np.testing.assert_allclose(mine[:, known], his[:, known], atol=2e-3)
+            if assets.CACHE.joinpath(assets.NAME).exists():                # and the teacher of the strokes gives the same answers, for a left hand too
+                phase, book = np.arange(n - 1) % 3, shooter.load().book[:3]
+                told = shooter_learn.told(SimpleNamespace(models=[shooter.launch_model()]), z.astype("f4"), np.zeros((n - 1, 8), "f4"), phase, book.numpy())
+                last = torch.from_numpy(z[:, [47, 60, 61]].astype("f4")) * torch.tensor((hand[slot], 1, hand[slot])).float()
+                stick = shooter.fine(book[None].expand(n - 1, -1, -1, -1), last, torch.from_numpy(phase))
+                np.testing.assert_allclose(told, shooter.Imagined.ask(stick, t_(his), torch.zeros(n - 1, 8)).numpy(), atol=2e-2)
 
     def test_the_swing_as_the_game_makes_it(self):
         """A hundred times a second: the aim in a straight line from the order before, 3, 4 or 3 steps for a decision, and the roll one step at a time (phl_brains/ctu/host/Lineup.cs)."""

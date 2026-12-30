@@ -7,6 +7,7 @@
     a   the brain alone                          b   with our own small shooter (shooter.py), a part of the same file
     c   HELPED: the house player finishes his shots and passes in our seats (helper.py), without the ways to the net
     d   with CODEX's Read hands. They live elsewhere:  hands.play(folder, {"c": hands.ours(brain, helped=True), "d": (name, leg)}, minutes=75)
+    e   Read carries, and our shooter makes him offers (offers.py)
 
 leg(where, opening, side, seconds, game, seed) plays one shift and gives back the result of research.teamplay.play.leg. Our player takes every place of its side
 (0 red, 1 blue), the plain house player the other. seed is the number of the start: a new player for each shift, with this seed, so all arms throw the same dice.
@@ -29,11 +30,11 @@ import numpy as np
 
 from . import exam
 
-ARMS = {"a": "alone", "b": "with our own shooter", "c": "HELPED, the house player's shots", "d": "with the Read hands"}
+ARMS = {"a": "alone", "b": "with our own shooter", "c": "HELPED, the house player's shots", "d": "with the Read hands", "e": "with Read and our offers"}
 LEAST = 40                                      # so many starts at least, played by both
 # Ours minus theirs, summed over n starts: two arms differ from limit * root(n) on. That is 1.3 times what chance does, measured in the 56 pairs of DUET-1
 STEPS = ("shots on target", .8), ("danger", .14), ("puck", 5.5)
-AGAINST = ("b", "a"), ("d", "c"), ("d", "b")   # who is compared with whom
+AGAINST = ("b", "a"), ("d", "c"), ("d", "b"), ("e", "d")   # who is compared with whom
 PRICE = 4.                                      # seconds a minute that our puck may lose when b takes the place of a. The house player's swings cost 3.1
 
 

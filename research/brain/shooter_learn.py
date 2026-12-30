@@ -8,6 +8,8 @@
 
 The teacher of the strokes is the house player's launch model. It is asked what each swing of the book would do in every second moment (and at every begin of a shot): 16 ms for
 a moment. The network learns its eleven numbers in the frame of the body, and with a part of the loss the choice that follows from them (shooter.points).
+The network in shooter.npz learned when a swing was still asked about as if the stick stood at its first aim already. CODEX found that (issue 26). Asked as the game makes it, the
+swing that this network likes most is worth 65% of the best one of the book, and among its twelve best there is one with 95%. So he should imagine, or learn again.
 The teacher of the begin are the house player's comments: he thinks about a shot at every fourth decision, so a begin counts for the three decisions before it too, and the
 decisions in which he waits after a begin are left out.
 
@@ -35,24 +37,18 @@ def launcher():
     return teams(1)[0].skating.benches[0].launcher
 
 
-def told(model, z, keys, book):
-    """The launch model about m moments and K swings: m, K, 11. z: aim.visible, 76 numbers. keys: the orders of that decision, only the feet count."""
-    from phl_brains.ctu.roster.mechanics import launch, measures
-    steps, out = measures.steps(12, 0), np.zeros((len(z), len(book), Z.NUMBERS), "f4")
+def told(model, z, keys, phase, book):
+    """The launch model about m moments and K swings: m, K, 11. z: aim.visible, 76 numbers, with the orders before. keys: the orders of that decision, only the feet count.
+    phase: 0 to 2, how many steps the decision has (shooter.fine)."""
+    from phl_brains.ctu.roster.mechanics import launch
+    out = np.zeros((len(z), len(book), Z.NUMBERS), "f4")
     for a in range(0, len(z), 24):
         w = np.arange(a, min(len(z), a + 24))
-        stick, hand = np.repeat(book[None], len(w), 0).copy(), z[w, 13][:, None, None]
-        stick[..., 0] *= hand
-        stick[..., 2] *= hand
-        stick = stick.reshape(-1, 12, 3)
-        u, old, t = np.zeros((len(stick), 40, 8), "f4"), stick[:, 0], 0    # 100 steps a second, from order to order in a straight line, as the game does it
-        u[:, :, :5] = np.repeat(keys[w, :5], len(book), 0)[:, None]
-        for k in range(12):
-            for j in range(steps[k]):
-                u[:, t, 5:8] = old + (stick[:, k] - old) * (j + 1) / steps[k]
-                u[:, t, 5], t = stick[:, k, 0], t + 1
-            old = stick[:, k]
-        p, weight, mu, sd = (x.numpy() for x in launch.predict(model.models, *launch.prepare(np.repeat(z[w], len(book), 0), u)))
+        u, stick = np.zeros((len(w), len(book), 40, 8), "f4"), np.repeat(book[None], len(w), 0)
+        stick[..., [0, 2]] *= z[w, 13][:, None, None, None]                # the book is written for a right hand
+        u[..., :5] = keys[w, None, None, :5]
+        u[..., 5:] = Z.fine(torch.from_numpy(stick), torch.from_numpy(z[w][:, [47, 60, 61]]), torch.from_numpy(phase[w]))[:, :, :40].numpy()
+        p, weight, mu, sd = (x.numpy() for x in launch.predict(model.models, *launch.prepare(np.repeat(z[w], len(book), 0), u.reshape(-1, 40, 8))))
         mean = (weight[..., None] * mu).sum(1)
         spread = np.sqrt((weight[..., None] * ((mu - mean[:, None]) ** 2 + sd ** 2)).sum(1))
         out[w] = np.concatenate((.12 * p[:, :1] + .88 * p[:, 1:2], mean[:, :6], spread[:, 3:6], mean[:, 6:7]), 1).reshape(len(w), len(book), -1)
@@ -105,7 +101,8 @@ def states(out, part, lessons):
     near = {name: torch.cat([r[0][name] for r in rows]) for name in rows[0][0]}
     ask = np.flatnonzero(np.concatenate([r[3] & ((np.arange(len(r[1])) % 2 == dice.integers(2)) | (r[0]["y"].numpy() == 2)) for r in rows]))
     z = np.concatenate([r[1] for r in rows])[ask]
-    s = told(model, z, np.concatenate([r[2] for r in rows])[ask], book)
+    phase = (near["obs"][ask, 0].float() * 30).round().long().numpy() % 3
+    s = told(model, z, np.concatenate([r[2] for r in rows])[ask], phase, book)
     torch.save(near | dict(asked=torch.from_numpy(ask), s=torch.from_numpy(s).half(), seen=torch.from_numpy(placement.state(z)[0]).half()), out / f"states-{part.replace('/', 'of')}.pt")
     print(f"{part}: {len(mine)} sheets, {len(near['y'])} moments near the puck, {int((near['y'] == 2).sum())} shots begin, {len(ask)} moments asked", flush=True)
 
