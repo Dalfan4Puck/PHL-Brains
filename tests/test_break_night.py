@@ -6,8 +6,8 @@ only when they are asked for:
 
     PLUGS=1 python -m unittest tests.test_break_night            on Windows: set PLUGS=1
 
-and on GitHub on the branch claude/breaker. They need PyTorch and the house weights. On Windows they also end the first process alone.
-Its children live on there and hold files open, and such a file cannot be moved or deleted.
+Run them in a process of their own. They need PyTorch and the house weights. On Windows they also end the first process alone. Its children
+live on there and hold files open, and such a file cannot be moved or deleted.
 """
 import json
 import os
@@ -30,7 +30,7 @@ except ImportError:
 
 ROOT, WINDOWS = Path(__file__).resolve().parents[1], os.name == "nt"
 HOUSE = (assets.CACHE / assets.NAME).exists()
-LONG = bool(os.environ.get("PLUGS")) or os.environ.get("GITHUB_REF_NAME") == "claude/breaker"
+LONG = bool(os.environ.get("PLUGS"))
 
 
 def damaged(folder):
