@@ -125,36 +125,42 @@ class Rink:
 
 
 def starts(line, goalie, rng, near=12., carry=.5):
-    """Made up starts. line: n, 2, the skaters of red and blue. goalie: n, bool. The puck lies 3 m to `near` m from a net,
-    in a share `carry` of them on the blade of a skater."""
-    n, dev = len(line), line.device
+    """Made up starts. line: n, 2, the skaters of red and blue. goalie: n, bool. The puck lies 3 m to `near` m in front of a
+    net. In a share `carry` of them it is on the blade of a skater who comes towards that net, as fast as 6 m/s."""
+    n, dev, rows = len(line), line.device, torch.arange(len(line), device=line.device)
     rand = lambda *shape: torch.rand(n, *shape, generator=rng, device=dev)
-    roles = torch.zeros(n, 10, dtype=torch.long, device=dev)
-    for side in (0, 1):
-        roles[:, side * 5:side * 5 + 4] = (torch.arange(4, device=dev) < line[:, side, None]).long()
-        roles[:, side * 5 + 4] = 3 * (goalie & (line.sum(-1) > 0)).long()
-    end = torch.where(rand() < .5, -1., 1.)
+    seat = torch.arange(10, device=dev)
+    roles = ((seat % 5 < 4) & (seat % 5 < line[:, seat // 5])).long()
+    roles = torch.where(seat % 5 == 4, 3 * (goalie & (line.sum(-1) > 0))[:, None], roles)
+    way = torch.where(seat < 5, 1., -1.)                                # red attacks +z
+    who = torch.where(seat % 5 < 4, rand(10) * (roles > 0), -1.).argmax(-1)
+    has = rand() < carry
+    end = torch.where(has, way[who], torch.where(rand() < .5, -1., 1.))
     puck = torch.zeros(n, 6, device=dev)
-    puck[:, 0], puck[:, 1] = 16 * rand() - 8, .076
-    puck[:, 2] = end * (NET - 3 - (near - 3) * rand())
-    at = puck[:, None, [0, 2]] + 10 * rand(10, 2) - 5
-    turn = 2 * math.pi * rand(10)
+    puck[:, 0], puck[:, 1], puck[:, 2] = 10 * rand() - 5, .076, end * (NET - 3 - (near - 3) * rand())
+    at, turn = puck[:, None, [0, 2]] + 10 * rand(10, 2) - 5, 2 * math.pi * rand(10)
+    net = torch.stack((-puck[:, 0], end * NET - puck[:, 2]), -1)
+    turn[rows, who] = torch.where(has, torch.atan2(net[:, 0], net[:, 1]) + .4 * rand() - .2, turn[rows, who])
     front = torch.stack((turn.sin(), turn.cos()), -1)
     hand = torch.where(rand(10) < .5, -1., 1.)
-    way = at.new_tensor([-1.] * 5 + [1.] * 5)
-    for slot in (4, 9):
-        at[:, slot] = torch.stack((0 * end, way[slot] * (NET - .8) + 0 * end), -1)
-        front[:, slot] = torch.stack((0 * end, -way[slot] + 0 * end), -1)
-    who = (torch.where(torch.arange(10, device=dev) % 5 < 4, rand(10), -1.) * (roles > 0)).argmax(-1)
     tip = right(front) * (-.5 * hand)[..., None] + front * 2.3
-    mine = torch.arange(n, device=dev), who
-    at[mine] = torch.where((rand() < carry)[:, None], puck[:, [0, 2]] - tip[mine], at[mine])
-    tip, zero = at + tip, torch.zeros(n, 10, device=dev)
-    body = torch.cat((at, 0 * at, front, 1 + zero[..., None], torch.stack((tip[..., 0], zero + .076, tip[..., 1]), -1),
-                      torch.zeros(n, 10, 3, device=dev)), -1)
+    at[rows, who] = torch.where(has[:, None], puck[:, [0, 2]] - tip[rows, who], at[rows, who])
+    v = torch.zeros(n, 10, 2, device=dev)
+    v[rows, who] = front[rows, who] * (6 * rand() * has)[:, None]
+    puck[:, [3, 5]] = v[rows, who]
+    keep = seat % 5 == 4
+    at = torch.where(keep[:, None], torch.stack((0 * way, -way * (NET - .8)), -1), at)
+    front = torch.where(keep[:, None], torch.stack((0 * way, way), -1), front)
+    zero = torch.zeros(n, 10, device=dev)
+    tip = at + tip
+    body = torch.cat((at, v, front, 1 + zero[..., None], torch.stack((tip[..., 0], zero + .076, tip[..., 1]), -1),
+                      torch.stack((v[..., 0], zero, v[..., 1]), -1)), -1)
     there = (roles > 0).float()
     body, flag = body * there[..., None], torch.zeros(n, 10, 7, device=dev)
-    return dict(puck=puck, body=body, flag=flag, hand=hand * there, roles=roles, body3=body, flag3=flag)
+    old = body.clone()
+    old[..., :2] -= .1 * body[..., 2:4]
+    old[..., [7, 9]] -= .1 * body[..., 2:4]
+    return dict(puck=puck, body=body, flag=flag, hand=hand * there, roles=roles, body3=old, flag3=flag)
 
 
 def scales():

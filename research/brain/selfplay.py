@@ -45,6 +45,7 @@ class Plan:
     lam: float = .95
     rate: float = 3e-4          # of learning. It moves by itself, so that a lesson changes the play by about `change`
     change: float = .01
+    top_rate: float = 1e-3
     epochs: int = 2
     batches: int = 4
     clip: float = .2
@@ -345,7 +346,7 @@ class Teacher:
         out = dict(zip(self.INFO, info.mean(0).tolist())) | dict(
             trust=float(trust), rate=self.adam.param_groups[0]["lr"], change=float(info[-p.batches:, self.INFO.index("change")].mean()))
         rate = out["rate"] * (1.5 if out["change"] < p.change / 2 else 1 / 1.5 if out["change"] > p.change * 2 else 1)
-        self.adam.param_groups[0]["lr"] = min(max(rate, 1e-5), 1e-3)
+        self.adam.param_groups[0]["lr"] = min(max(rate, 1e-5), p.top_rate)
         return out
 
     def step(self, d, j, price, q):
