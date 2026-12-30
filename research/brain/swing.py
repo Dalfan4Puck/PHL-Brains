@@ -32,17 +32,25 @@ def mend(mask, busy=None):
     return out
 
 
-def taught(s):
-    """The whole swings that the teacher gave in a shift: decision of the release, side, seat. s: a part of the Shelf, without the three states before it.
-    The stick was his at least from five words before the release. In our seats it is ours until he begins, seven words before a shot leaves."""
+def taught(s, busy=None):
+    """The whole swings that the teacher gave in a shift: the tenth of its twelve words, side, seat, and 6 for a shot or 2 for a pass. s: a part of the Shelf, without
+    the three states before it. busy T,2,4 says which words are his swing. The oldest files do not have it, there the shots that left a stick are looked for."""
+    his, yaw, out = np.abs(s["played"] - s["controls"])[..., 5:].max(-1) < 1e-2, s["controls"][..., 7], []
+    if busy is not None:
+        for side, j in np.argwhere(np.isin(busy, (2, 6)).any(0)):
+            x = np.where(np.isin(busy[:, side, j], (2, 6)), busy[:, side, j], 0)
+            cut = np.flatnonzero(np.diff(np.concatenate([[0], x, [0]])))
+            for a, b in ((k, k + BEFORE + AFTER) for u, v in zip(cut, cut[1:]) if x[u] for k in range(u, v - BEFORE - AFTER + 1, BEFORE + AFTER)):
+                if a and s["mask"][a:b, side, j].all() and his[a:b, side, j].all() and np.abs(np.diff(yaw[a - 1:b, side, j])).sum() >= TURN:
+                    out.append((int(a) + BEFORE, int(side), int(j), int(x[a])))
+        return out
     from . import exam
     events = exam.count(exam.Shift("", "", 0, s["puck"], s["body"], s["flag"], s["roles"], 0, ""))[1]
-    his, yaw, out = np.abs(s["played"] - s["controls"])[..., 5:].max(-1) < 1e-2, s["controls"][..., 7], []
     for e in events:
         t, side, j = int(e["sample"]), e["slot"] // 5, e["slot"] % 5
-        if (e["kind"] in ("shot", "pass") and j < 4 and BEFORE + 1 < t < len(yaw) - 4 and s["mask"][t - BEFORE:t + AFTER, side, j].all() and his[t - 5:t + AFTER, side, j].all()
+        if (e["kind"] == "shot" and j < 4 and BEFORE + 1 < t < len(yaw) - 4 and s["mask"][t - BEFORE:t + AFTER, side, j].all() and his[t - 5:t + AFTER, side, j].all()
                 and np.abs(np.diff(yaw[t - BEFORE - 1:t + AFTER, side, j])).sum() >= TURN):
-            out.append((t, side, j))
+            out.append((t, side, j, 6))
     return out
 
 

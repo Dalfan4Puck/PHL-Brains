@@ -68,8 +68,8 @@ class TheSwing(unittest.TestCase):
             b = self.train.window(torch.tensor([at]), torch.tensor([one]), torch.ones(1), int(self.train.stop[one]) - at, torch.zeros(1, dtype=torch.bool))
             s = {k: getattr(b, k)[0].numpy() for k in ("puck", "body", "flag", "roles", "controls", "mask")}
             s["roles"] = s["roles"][0]
-            shot, = (e for e in swing.taught(dict(s, played=s["controls"])) if e[1:] == (slot // 5, slot % 5) and abs(e[0] - tick + at) < 2)          # the two counts differ by one word
-            t, side, j = shot
+            shot, = (e for e in swing.taught(dict(s, played=s["controls"])) if e[1:] == (slot // 5, slot % 5, 6) and abs(e[0] - tick + at) < 2)          # the two counts differ by one word
+            t, side, j, _ = shot
             for changed, found in ((slice(t - 9, t - 6), True), (slice(t - 2, t - 1), False)):
                 played = s["controls"].copy()
                 played[changed, side, j, 7] += 20
@@ -154,7 +154,7 @@ class TheSwing(unittest.TestCase):
             self.assertEqual(a.main(line), 0)
             later = json.loads(torch.load(Path(d) / "night-2" / "brain" / "state.pt", weights_only=True)["now"])
             told = json.loads((Path(d) / "night-2" / "others.json").read_text())["line"]
-        self.assertRegex(told, r"swing: the right yaw in the middle of the teacher's shots \d+\.\d% \(2 shots that he has never read\)\. He learns from 2 whole shots and passes, 0 of the house player against us, 0 in our seats, 2 published, each read \d+ times")
+        self.assertRegex(told, r"swing: the right yaw in the middle of the teacher's shots \d+\.\d% \(2 shots that he has never read\)\. He learns from 2 whole shots and passes, 0 of the house player against us, 0 in our seats, 0 in LEVEL's matches, 2 published, each read \d+ times")
         self.assertEqual(now["swung"], 2 * now["lessons"]["swings"])
         self.assertAlmostEqual(now["lessons"]["swings"], now["step"] / 6, delta=2)
         self.assertGreater(later["step"], now["step"])
