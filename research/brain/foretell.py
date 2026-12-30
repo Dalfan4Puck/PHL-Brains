@@ -200,8 +200,9 @@ def run(jobs, out, laws="new", batch=8, seconds=SECONDS, says=print):
         some = jobs[a:a + batch]
         if all((out / (j[0] + ".json")).exists() for j in some):        # a batch that was broken off is played again as a whole, with the same dice
             continue
-        rink = slow.Rink(len(some), seed=some[0][4] * 1000 + a, laws=laws)
-        random.seed(some[0][4] * 1000 + a), np.random.seed(some[0][4] * 1000 + a)   # the house player throws these. Without it a batch depends on the ones before
+        dice = int(hashlib.sha256(some[0][0].encode()).hexdigest()[:7], 16)     # by the name of its first shift, so a batch does not depend on the others
+        rink = slow.Rink(len(some), seed=dice, laws=laws)
+        random.seed(dice), np.random.seed(dice)                         # the house player throws these
         with torch.inference_mode(), quick_cross():
             shifts = [Shift(code, name, team, hook, rink, k) for k, ((_, name, code, _, _, hook), team) in enumerate(zip(some, teams(len(some))))]
             open_, u, paths = np.ones(len(some), bool), np.zeros((len(some), 10, 12)), [{} for _ in some]
@@ -304,6 +305,8 @@ def forecast(folder, stock=None, n=4000, says=print):
     ask("goals against, all shifts", every, "gf", who=1, scale="shots")
     ask("shots for, all shifts", every, "shots")
     ask("shots against, all shifts", every, "shots", who=1)
+    ask("passes for, all shifts", every, "transfers")
+    ask("passes against, all shifts", every, "transfers", who=1)
     ask("puck for, all shifts, s a minute", every, "controlTicks", per="team")
     ask("puck against, all shifts, s a minute", every, "controlTicks", who=1, per="team")
     if says:
