@@ -106,7 +106,7 @@ class Search:
         for h in range(self.ahead):
             orders[i, side, seat] = torch.cat((self.feet[feet[:, h * self.PARTS // self.ahead]], roll[:, None], stick(r, w, off, lead)), -1)
             r.step(orders)
-            said = (q(r) + r.goal.long()).clamp(-1, 1) * (1 - 2 * side)
+            said = q(r) * (1 - 2 * side)            # goals pay nothing: in this rink they come through the mesh and from far away (CLAUDE-DOUBTER)
             worth += torch.where((said != 0) & ~got, said * (2. - h / self.ahead), 0.)
             got |= said != 0
             b = r.body[i, w]
@@ -123,80 +123,94 @@ class Search:
 # ------------------------------------------------------------------------------------------------ lessons out of his own shifts
 
 @torch.no_grad()
-def gather(brain, make, drills, often, question, rinks=24, seconds=60., seed=0, tries=64, ahead=24, every=5, lead=.5, device="cpu"):
-    """The brain plays short questions against itself. In every moment the search says what the nearest skater of the asked side should do. In a
-    share `lead` of the shifts he follows the search, in the others his own head. brain has cooled scores and does not see his last order.
-    Returns arrays: his thoughts, the tokens of the search, how sure it was, and thoughts of the others, who are to stay as they are."""
+def gather(brain, make, drills, often, question, rinks=24, seconds=60., seed=0, tries=64, ahead=24, every=5, lead=.5, numb=False, device="cpu"):
+    """The brain plays whole shifts against itself. Whenever nobody has the puck, one side is asked the question: the search says what its nearest
+    skater should do now. In a share `lead` of these moments he follows it, in the others his own head. Clock and memory begin together, as in
+    the game, so nothing but the puck tells him that he is asked (CLAUDE-DOUBTER, issue 27). brain has cooled scores and does not see his last
+    order. Returns arrays: his thoughts, the tokens of the search, how sure it was, and thoughts of those who are to stay as they are: everybody
+    but the nearest skaters of both sides while the puck is loose, and everybody while somebody has it."""
     import time
     from . import net
-    from .selfplay import Bench
+    from .selfplay import Bench, free
     rng, rows, n = torch.Generator(device).manual_seed(seed), torch.arange(rinks, device=device), rinks
+    dice = lambda k: torch.rand(k, generator=rng, device=device)
     rink, ask, find = make(n, device, seed), question(n, device), Search(make, n, tries, ahead, every, seed, device)
-    all_ = Bench(brain, torch.arange(2 * n, device=device), hide=True)
+    all_ = Bench(brain, torch.arange(2 * n, device=device), hide=True, numb=numb)
     hook = brain.register_forward_hook(lambda m, given, out: setattr(all_, "thought", out[0]))
     weight = torch.zeros(5, 5, device=device)
     for (a, b), w in often.items():
         weight[a, b] = w
-    clock, side, follow = torch.zeros(n, dtype=torch.long, device=device), rows % 2, rows >= 0
-    out, tally, lines = dict(thought=[], tokens=[], sure=[], shift=[], other=[]), dict(shifts=0, led=0, led_yes=0, own=0, own_yes=0), torch.zeros(n, 2).long()
-    number, top = torch.arange(n, device=device), int(question.seconds * HZ)
+    side, follow, on, ready = rows % 2, rows < 0, rows < 0, rows < 0
+    clock, until, since, number = (torch.zeros(n, dtype=torch.long, device=device) for _ in range(4))
+    out, tally = dict(thought=[], tokens=[], sure=[], shift=[], other=[]), dict(shifts=0, led=0, led_yes=0, own=0, own_yes=0, rival=0, late=0)
 
     def begin(over):
         some = over.nonzero()[:, 0]
         k = len(some)
-        pick = torch.multinomial(weight.flatten(), k, True, generator=rng)
-        side[some], follow[some] = torch.randint(2, (k,), generator=rng, device=device), torch.rand(k, generator=rng, device=device) < lead
+        pick, flip = torch.multinomial(weight.flatten(), k, True, generator=rng), dice(k) < .5
         mine, theirs = pick // 5, pick % 5
-        line = torch.stack((torch.where(side[some] == 0, mine, theirs), torch.where(side[some] == 0, theirs, mine)), -1)
-        left = 3 + 24 * torch.rand(k, generator=rng, device=device)
-        rink.reset(some, dict(drills(line, torch.rand(k, generator=rng, device=device) < .85, rng), remaining=left))
-        rink.time[some] = 30 - left
+        line = torch.stack((torch.where(flip, theirs, mine), torch.where(flip, mine, theirs)), -1)
+        rink.reset(some, dict(drills(line, dice(k) < .85, rng), remaining=torch.full((k,), 30., device=device)))
+        clock[some], until[some] = 0, ((.1 + .9 * dice(k)) * 30 * HZ).long()
+        number[some] = number.max() + 1 + torch.arange(k, device=device)
         ask.reset(some)
-        clock[some], number[some] = 0, number.max() + 1 + torch.arange(k, device=device)
-        find.forget(over)
         all_.cut(over)
 
     begin(rows >= 0)
-    ready, plan, who = torch.zeros(n, dtype=torch.bool, device=device), None, nearest(rink, side)
     stop, t = time.perf_counter() + seconds, 0
     while time.perf_counter() < stop:
+        new = ~on & free(ask, rink)
+        if new.any():                                                   # a question begins, for a side that has skaters
+            men = (rink.roles[:, SKATERS] > 0).view(n, 2, 4).any(-1)
+            side = torch.where(new, torch.where(men.all(1), dice(n) < .5, men[:, 1]).long(), side)
+            follow, on, ready, since = torch.where(new, dice(n) < lead, follow), on | new, ready & ~new, torch.where(new, 0, since)
+            ask.reset(new)
+            find.forget(new)
+            tally["late"] += int((new & (clock >= 3 * HZ)).sum())
         orders = all_.act(rink.look().flatten(0, 1), rink.roles[:, SKATERS].view(-1, 4), clock, rng)[0].view(n, 2, 4, 8)
-        if t % every == 0:
-            new = nearest(rink, side)
-            find.forget(new != who)
-            who = new
-            plan, ready = find(rink, ask, who, orders), rows >= 0
-        best = order(rink, who, plan)
-        z, seat = all_.thought[0].view(n, 2, 4, -1).float(), who % 5
-        out["thought"].append(z[rows, side, seat]), out["tokens"].append(net.encode(best)), out["shift"].append(number.clone())
-        out["sure"].append(torch.where(ready, find.sure, -1.))
-        there = (rink.roles[:, SKATERS] > 0).view(n, 2, 4).clone()
-        there[rows, side, seat] = False
-        out["other"].append(z[there][::3])
-        orders[rows, side, seat] = torch.where((follow & ready)[:, None], best, orders[rows, side, seat])
+        near = nearest(rink, side)
+        if t % every == 0 and on.any():
+            if t:
+                find.forget(near != who)
+            who = near
+            plan, ready = find(rink, ask, who, orders), on.clone()
+        if t % every == 0 or t == 0:
+            who = near if not on.any() else who
+        z, seat, there = all_.thought[0].view(n, 2, 4, -1).float(), who % 5, (rink.roles[:, SKATERS] > 0).view(n, 2, 4).clone()
+        if ready.any():
+            best = order(rink, who, plan)
+            some = ready.nonzero()[:, 0]
+            for name, x in (("thought", z[rows, side, seat]), ("tokens", net.encode(best)), ("sure", find.sure), ("shift", number)):
+                out[name].append(x[some].clone())
+            orders[rows, side, seat] = torch.where((follow & ready)[:, None], best, orders[rows, side, seat])
+        for man, his in ((near, side), (who, side), (nearest(rink, 1 - side), 1 - side)):
+            there[rows, his, man % 5] &= ~on
+        out["other"].append(z[there][::4].half())
         rink.step(orders)
-        clock, t = clock + 1, t + 1
-        said = ask(rink) * (1 - 2 * side)
-        over = (said != 0) | (rink.goal != 0) | (clock >= top)
+        clock, since, t = clock + 1, since + 1, t + 1
+        said = ask(rink) * (1 - 2 * side) * on
+        over = (rink.goal != 0) | (clock >= until)
+        ends = on & ((said != 0) | (since >= int(question.seconds * HZ)) | over)
+        for name, here in (("led", follow), ("own", ~follow)):
+            tally[name] += int((ends & here).sum())
+            tally[name + "_yes"] += int((ends & here & (said > 0)).sum())
+        tally["rival"] += int((said < 0).sum())
+        on, ready = on & ~ends, ready & ~ends
         if over.any():
-            for name, here in (("led", follow), ("own", ~follow)):
-                tally[name] += int((over & here).sum())
-                tally[name + "_yes"] += int((over & here & (said > 0)).sum())
             tally["shifts"] += int(over.sum())
-            ready = ready & ~over
             begin(over)
     hook.remove()
-    return {k: torch.cat(v) for k, v in out.items()}, tally
+    return {k: torch.cat(v).float() if k in ("thought", "other") else torch.cat(v) for k, v in out.items()}, tally
 
 
-def learn(brain, first, lessons, rest, seconds=60., rate=1e-3, stay=1., batch=2048, seed=0, says=print):
-    """The last layers learn what the search said (lessons), and stay as they were for everybody else and in whole shifts (rest: thoughts).
+def learn(brain, first, lessons, rest=None, seconds=60., rate=1e-3, stay=1., batch=2048, seed=0, says=print):
+    """The last layers learn what the search said (lessons), and stay as they were for everybody else (rest: more thoughts of that kind).
     A tenth of the shifts is kept out, and the weights with the best result there win."""
     import copy
     import time
     good = (lessons["sure"] > .9) | (lessons["sure"] >= 0) & (torch.arange(len(lessons["sure"])) % 3 == 0)     # plans without a yes count a third
     z, tokens, out = lessons["thought"][good], lessons["tokens"][good], lessons["shift"][good] % 10 == 0
-    others, rng = torch.cat((lessons["other"], rest)), torch.Generator().manual_seed(seed)
+    others, rng = lessons["other"] if rest is None else torch.cat((lessons["other"], rest)), torch.Generator().manual_seed(seed)
     for name, p in brain.named_parameters():
         p.requires_grad_(name.split(".")[0] in ("pick", "after"))
     weights = [p for p in brain.parameters() if p.requires_grad]

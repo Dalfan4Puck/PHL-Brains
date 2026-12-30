@@ -182,8 +182,10 @@ def cool(brain, heat):
 class Bench:
     """One network and the sides that it plays. Side 2 r is red in rink r, side 2 r + 1 is blue."""
 
-    def __init__(self, net, sides, hold=1, style=None, hide=False):
-        self.net, self.sides, self.hold, self.style, self.more, self.thought = net, sides, hold, style, {"hide": True} if hide else {}, None
+    def __init__(self, net, sides, hold=1, style=None, hide=False, numb=False):
+        """hide: he does not know his last order. numb: he does not feel his own stick either, so he has to decide where it goes (net.py)."""
+        self.net, self.sides, self.hold, self.style, self.thought = net, sides, hold, style, None
+        self.more = {**({"hide": True} if hide else {}), **({"numb": True} if numb else {})}
         self.memory = net.start(len(sides), sides.device)
         self.tokens = torch.zeros(len(sides), 4, TOKENS, dtype=torch.long, device=sides.device)
 
@@ -935,37 +937,64 @@ QUIZ = (1, 0), (1, 1), (2, 1), (1, 2), (2, 2), (3, 3), (4, 1), (1, 4), (4, 4)   
 
 
 @torch.no_grad()
-def quiz(plan, brain, rival, make, drills, shifts=128, lines=QUIZ, device="cpu", seed=88):
-    """The question, so often for every line-up. brain is red and blue in turn, rival plays the other side and learns nothing either.
-    Returns {line-up: [times that brain got a yes, times that rival did, shifts, seconds to the yes of brain]}."""
+def free(ask, r, near=0.):
+    """Where nobody has the puck and it can be asked who gets it: it is slow, low, not in or on a net, and the nearest skater is less than 8 m
+    and at least `near` m away."""
+    puck = r.puck
+    gap = torch.where(r.roles[:, SKATERS] > 0, (r.body[:, SKATERS, :2] - puck[:, None, [0, 2]]).norm(dim=-1), FAR).amin(1)
+    caged = (puck[:, 0].abs() < 1.5) & (puck[:, 2].abs() > NET - .1) & (puck[:, 2].abs() < NET + 1.4)
+    return (ask.run.amax(1) == 0) & (puck[:, 3:].norm(dim=-1) < 8) & (puck[:, 1] < .5) & (gap < 8) & (gap >= near) & ~caged
+
+
+@torch.no_grad()
+def quiz(plan, brain, rival, make, drills, shifts=48, lines=QUIZ, device="cpu", seed=88, seconds=8., numb=(False, False)):
+    """Who gets the loose pucks? The shifts begin with one, so that his clock and his memory begin together as in the game, and they go on: every
+    later loose puck with the nearest skater 1.5 m away or more is a question too. brain is red and blue in turn, rival plays the other side.
+    numb: who of the two does not feel his stick. Returns {line-up: [yes of brain, yes of rival, questions, the same three for the questions
+    after the first 3 s, seconds to the yes of brain, metres of brain's second man to the puck]}."""
     out = {}
     for mine, theirs in lines:
         rng, rows = torch.Generator(device).manual_seed(seed), torch.arange(shifts, device=device)
         rink, ask, side, clock = make(shifts, device, seed), QUESTIONS[plan.question](shifts, device), rows % 2, torch.zeros_like(rows)
         line = torch.stack((torch.where(side == 0, mine, theirs), torch.where(side == 0, theirs, mine)), -1)
-        rink.reset(rows, dict(drills(line, rows >= 0, rng), remaining=torch.full((shifts,), 15., device=device)))
-        rink.time[:] = 15
-        benches = [Bench(brain, 2 * rows + side, plan.hold, hide=plan.calm), *([Bench(rival, 2 * rows + 1 - side, plan.hold, hide=plan.calm)] if theirs else [])]
-        won, when = torch.zeros_like(rows), torch.zeros(shifts, device=device)
-        for k in range(int(ask.seconds * HZ)):
+        rink.reset(rows, dict(drills(line, rows >= 0, rng), remaining=torch.full((shifts,), 30., device=device)))
+        benches = [Bench(brain, 2 * rows + side, plan.hold, None, plan.calm, numb[0])]
+        benches += [Bench(rival, 2 * rows + 1 - side, plan.hold, None, plan.calm, numb[1])] if theirs else []
+        on, since, play, late, sign = rows >= 0, torch.zeros_like(rows), rows >= 0, rows < 0, 1 - 2 * side
+        tally, when, far = torch.zeros(6, device=device), [], []
+        tally[2] += shifts
+        for _ in range(int(seconds * HZ)):
             obs, roles, orders = rink.look().flatten(0, 1), rink.roles[:, SKATERS].view(-1, 4), torch.zeros(2 * shifts, 4, 8, device=device)
             for b in benches:
                 orders[b.sides] = b.act(obs, roles, clock, rng)[0]
             rink.step(orders.view(shifts, 2, 4, 8))
-            clock += 1
-            answer = ask(rink)
-            when = torch.where((won == 0) & (answer != 0), k / HZ, when)
-            won = torch.where(won == 0, answer, won)
-        won = won * (1 - 2 * side)
-        out[f"{mine}v{theirs}"] = [int((won > 0).sum()), int((won < 0).sum()), shifts, round(float(when[won > 0].mean()), 2) if (won > 0).any() else 0.]
+            clock, since, answer = clock + 1, since + 1, ask(rink) * sign
+            play = play & (rink.goal == 0)                              # a goal ends the shift and says nothing about the question
+            for k, won in enumerate((answer > 0, answer < 0)):
+                here = won & on & play
+                tally[k] += here.sum()
+                tally[k + 3] += (here & late).sum()
+                when += (since[here] / HZ).tolist() if k == 0 else []
+            if mine > 1:
+                gap = torch.where(rink.roles[:, SKATERS] > 0, (rink.body[:, SKATERS, :2] - rink.puck[:, None, [0, 2]]).norm(dim=-1), FAR)
+                far.append(gap.view(-1, 2, 4)[rows, side].topk(2, 1, largest=False).values[:, 1][on & play].mean())
+            on = on & (answer == 0) & (since < int(ask.seconds * HZ))
+            new = ~on & play & free(ask, rink, 1.5)
+            if new.any():
+                ask.reset(new)
+                on, since, late = on | new, torch.where(new, 0, since), torch.where(new, clock >= 3 * HZ, late)
+                tally[2] += new.sum()
+                tally[5] += (new & late).sum()
+        out[f"{mine}v{theirs}"] = [*(int(x) for x in tally), round(sum(when) / max(len(when), 1), 2), round(float(torch.stack(far).nanmean()), 1) if far else 0.]
     return out
 
 
 def marks(before, after=None):
-    """The quiz as a table. before: the first version against itself. after: the brain against the first version."""
-    lines = ["line-up   first version : himself" + ("     brain : first version" if after else "")]
-    show = lambda q: f"{q[0] / q[2]:6.0%} : {q[1] / q[2]:4.0%} of {q[2]}, {q[3]:.1f} s"
-    return "\n".join([*lines, *(f"{k:8} {show(q)}" + (f"   {show(after[k])}" if after else "") for k, q in before.items())])
+    """The quiz as a table. before: the first version against itself. after: the brain against the first version. In brackets the questions after 3 s."""
+    show = lambda q: f"{q[0] / max(q[2], 1):6.0%} : {q[1] / max(q[2], 1):4.0%} of {q[2]:3} ({q[3] / max(q[5], 1):4.0%} : {q[4] / max(q[5], 1):4.0%} of {q[5]:3}), {q[6]:.1f} s, second man {q[7]:4.1f} m"
+    lines, tables = ["line-up   " + "   |   ".join(["first version : himself", "brain : first version"][:1 + bool(after)])], [t for t in (before, after) if t]
+    every = [[sum(q[k] for q in t.values()) for k in range(6)] + [0., 0.] for t in tables]
+    return "\n".join([*lines, *(f"{k:8} " + "   |   ".join(show(t[k]) for t in tables) for k in before), "all      " + "   |   ".join(show(q) for q in every)])
 
 
 def finish(t, make, starts, rinks, decisions, name="brain.npz", note="", drills=None, ask=True):
@@ -981,6 +1010,7 @@ def finish(t, make, starts, rinks, decisions, name="brain.npz", note="", drills=
         total = sum(q[0] - q[1] for q in ask[1].values())
         share = [sum(q[0] for q in one.values()) / sum(q[2] for q in one.values()) for one in ask]
         text.append(f"All line-ups together: {share[0]:.1%} yes before, {share[1]:.1%} after")
+        text.append("In brackets the questions later than 3 s after the start of a shift")
         (t.out / "quiz.json").write_text(json.dumps(dict(minutes=t.minutes, before=ask[0], after=ask[1])), encoding="utf-8")
     if ask and starts is not None and not t.plan.question:
         lines, total = table(*exam(replace(t.plan, question=""), t.brain, t.first, make, starts, rinks, decisions, t.device))
