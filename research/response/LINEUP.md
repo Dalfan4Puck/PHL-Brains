@@ -30,4 +30,4 @@ python -m research.response.deflections --brain local/night-3-brain.npz --goalie
 - `one` adds the physical opposing goalie in seat 9. This matches the solo practice roster. `two` adds both goalies in seats 4 and 9. Initial poses come from G064 and G101. Each body and stick moves together to start one metre in front of the goal line, with zero initial velocity. Maximum measured goalie displacement was under a centimetre in these attempts.
 - Each run uses a new directory. It writes `deflections.json`, the two actual deflections, and the delayed pairs. For a quick check use `--count 1`. For the first command without CTU use `--inspect` instead of `--out`.
 
-Next, try learning to retain the same catch when goalies are absent. Preserve the information about a real goalie when planning a shot. Check the unassisted player again against defenders.
+[The follow-up training experiment](MISSING.md) recovered 22 of the lost catches without adding any players. Preserve the information about a real goalie when planning a shot. Check the unassisted player again against defenders.

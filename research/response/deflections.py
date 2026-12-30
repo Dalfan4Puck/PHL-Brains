@@ -180,7 +180,7 @@ def first_decision(actor, seed, body, puck, dv):
     return checked(actor.step(obs, roles), roles)[0].copy()
 
 
-def controller(folder, variant, brain):
+def controller(folder, variant, brain, correction=None):
     if variant in ("house", "link"):
         return Reference(variant, folder)
     if brain is None:
@@ -192,6 +192,10 @@ def controller(folder, variant, brain):
     if variant == "feel":
         settings["numb"] = False
     base = player.Player(brain, seed=0, **settings)
+    if correction is not None:
+        from .missing import attach
+
+        base.correction = attach(base.brain, brain, correction)
     if variant == "assisted":
         from . import verify
         from .course import Cover
@@ -208,13 +212,13 @@ def controller(folder, variant, brain):
     return base
 
 
-def inspect(folder, variant, count, brain=None):
+def inspect(folder, variant, count, brain=None, correction=None):
     """CPU only. Compare immediate commands without generating the result of a touch."""
     import torch
 
     torch.set_num_threads(1)
     b, p, ids = samples(folder)
-    actor = controller(folder, variant, brain)
+    actor = controller(folder, variant, brain, correction)
     hands = feet = 0
     for ix in range(count):
         n, k, i = map(int, ids[ix])
@@ -310,14 +314,14 @@ def sample(ice, history, puck, actor, seed, delta, dest, key, unseen=None):
     return p, m, np.stack(orders)[:, 0, :8]
 
 
-def run(out, folder, variant, count, brain=None):
+def run(out, folder, variant, count, brain=None, correction=None):
     import torch
 
     from research.flight.local import open_ice
 
     torch.set_num_threads(1)
     bodies, pucks, ids = samples(folder)
-    actor = controller(folder, variant, brain)
+    actor = controller(folder, variant, brain, correction)
     out.mkdir(parents=True, exist_ok=False)
     cases = []
     with open_ice(out / "ice") as ice:
@@ -342,6 +346,9 @@ def run(out, folder, variant, count, brain=None):
             name = "night-feel"
         if variant.startswith(("lesson-", "goalies-")):
             name = "night-" + variant
+        if correction is not None:
+            name += "-corrected"
+            report["correction"] = sha256(Path(correction).read_bytes()).hexdigest()
         report.update(variant=name, brain=sha256(Path(brain).read_bytes()).hexdigest())
     for suffix, label in [("", "current"), ("-late", "delayed")]:
         all_runs = [q[side + suffix] for q in cases for side in ("left", "right")]
@@ -366,6 +373,7 @@ def main():
     option.add_argument("--lesson", type=int, help="Use the teacher on arrivals plus up to N close decisions, 0..30")
     option.add_argument("--goalies", choices=["view", "one", "two"],
                         help="view changes observations only, one or two adds actual stationary goalies")
+    option.add_argument("--correction", type=Path, help="Optional neural correction for missing players, see MISSING.md")
     option.add_argument("--feel", action="store_true", help="Let a Night brain feel its own stick on approach")
     option.add_argument("--with-incoming", action="store_true", help="Add Incoming to the specified --brain")
     p.add_argument("--count", type=int, default=30)
@@ -380,6 +388,8 @@ def main():
         if not a.brain:
             p.error("--goalies requires --brain")
         a.variant = "goalies-" + a.goalies
+    if a.correction and not a.brain:
+        p.error("--correction requires --brain")
     if a.feel:
         if a.brain is None:
             p.error("--feel requires --brain")
@@ -389,8 +399,8 @@ def main():
             p.error("--with-incoming requires --brain")
         a.variant = "assisted"
     if a.inspect:
-        return inspect(a.weights, a.variant, a.count, a.brain)
-    run(a.out, a.weights, a.variant, a.count, a.brain)
+        return inspect(a.weights, a.variant, a.count, a.brain, a.correction)
+    run(a.out, a.weights, a.variant, a.count, a.brain, a.correction)
 
 
 if __name__ == "__main__":
