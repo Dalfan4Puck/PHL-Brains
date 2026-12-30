@@ -189,6 +189,19 @@ class NetTests(unittest.TestCase):
                 for _ in range(99):
                     school.step()
 
+    def test_a_slow_machine_measures_only_the_small_size(self):
+        for cuda, took, sizes, lines in (True, 1, ["small", "middle", "big"], 3), (True, 40, ["small"], 2), (False, 40, ["small"], 1):
+            clock, asked, said = [0.], [], []
+
+            def speed(size, school):
+                clock[0] += took
+                asked.append(size)
+                return size
+            with mock.patch.object(learn, "speed", speed), mock.patch.object(learn.time, "perf_counter", lambda: clock[0]):
+                learn.speeds(SimpleNamespace(cuda=cuda, say=lambda text, **k: said.append(text)))
+            self.assertEqual((asked, len(said)), (sizes, lines))
+            self.assertTrue(all(a.startswith("SUMMARY ") for a in said))
+
     def test_the_limit_on_a_graphics_card(self):
         """The Python code of torch.cuda as it is, only the driver below it is played: one of its calls wants a number and not the word cuda."""
         gb, got = 2 ** 30, []

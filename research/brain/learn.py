@@ -542,6 +542,18 @@ def speed(size, school, seconds=4.):
         return f"{size}: too big for the limit of this card"
 
 
+def speeds(school, limit=30.):
+    """The speed of every size, the small one first. A bigger one only if the one before took less than the limit in seconds:
+    the machines of GitHub are sometimes 60 times slower than usual, and a pretended card is slow anyway."""
+    sizes = list(net.SHAPES) if school.cuda else ["small"]
+    for k, size in enumerate(sizes):
+        begin = time.perf_counter()
+        school.say("SUMMARY " + speed(size, school), flush=True)
+        took = time.perf_counter() - begin
+        if took > limit and sizes[k + 1:]:
+            return school.say(f"SUMMARY {size} took {took:.0f} s and not under {limit:.0f}. This machine is slow, so {' and '.join(sizes[k + 1:])} not measured", flush=True)
+
+
 def playable(out):
     """The file on the disk gives legal orders in the hook of the game."""
     import numpy as np
@@ -578,8 +590,7 @@ def main(argv=None):
         school = School("toy", a.out, 60, a.memory_gb, a.device, windows=0 if card else 4, length=T if card else 16, seed=a.seed, size=a.size or "middle")
         school.run(stop=3)
         ok = playable(a.out)
-        for size in net.SHAPES if school.cuda else ("small",):
-            print("SUMMARY " + speed(size, school), flush=True)
+        speeds(school)
         print(f"SUMMARY smoke: {school.now['step']} steps on {school.device}, a brain that knows nothing is in brain.npz, it gives legal orders: {ok}", flush=True)
         return 0 if ok else 1
     school = None
