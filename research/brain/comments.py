@@ -41,7 +41,7 @@ import numpy as np
 
 GAMES = tuple(f"G{i:03d}" for i in (*range(1, 85), *range(90, 105)))     # nobody comments on a game that tests somebody
 COUNT, LEAD, PAST = 150, 30, 34                 # decisions in a file, decisions in which he only gets into the play, pictures of his past
-SMALL = .5                                      # so many windows get a small line-up
+SMALL, TRIES = .5, 60                           # so many windows get a small line-up, and so many windows he looks at to find a fitting one
 LINEUPS = tuple((a, b) for a in (1, 2, 3, 4) for b in (1, 2, 3, 4) if a + b < 8)
 SHIFT = 900                                     # decisions in a shift of the game. Link looks at the clock
 SKATERS = np.array([0, 1, 2, 3, 5, 6, 7, 8])
@@ -86,7 +86,7 @@ def places(kept, roles):
     return old, new
 
 
-def draw(book, rng, small=SMALL):
+def film(book, rng):
     """One window of the lessons as NumPy arrays with the time first, or None if this stretch is too short."""
     import torch
     book.random.manual_seed(int(rng.integers(2 ** 62)))
@@ -100,13 +100,23 @@ def draw(book, rng, small=SMALL):
     w = {k: getattr(b, k)[0].numpy() for k in ("puck", "body", "flag", "time", "remaining", "controls", "mask", "sure", "owner")}
     w.update(hand=b.hand[0, 0].numpy(), roles=b.roles[0, 0].numpy(), first=PAST - 1 - (at - LEAD - first), lead=at - first, cut=False,
              game=book.names[int(b.game[0])], tick=int(b.tick[0]) + at - first)
-    if rng.random() < small:
-        want = LINEUPS[rng.integers(len(LINEUPS))]
-        kept = stay(w["puck"][w["lead"]:], w["body"][w["lead"]:], w["owner"][w["lead"]:], w["roles"], want)
-        w["cut"] = sum(map(len, kept)) < (w["roles"] % 3 > 0).sum()
-        if w["cut"]:
-            seat(w, *places(kept, w["roles"]))
     return w
+
+
+def draw(book, rng, small=SMALL):
+    """One window, in the part `small` cut to a line-up drawn by lot. Then it is a window in which nobody else plays the puck.
+    None if there is no such window among the first ones that the dice give."""
+    want = LINEUPS[rng.integers(len(LINEUPS))] if rng.random() < small else None
+    for _ in range(TRIES):
+        w = film(book, rng)
+        if w is None or want is None:
+            return w
+        kept = stay(*(w[k][w["lead"]:] for k in ("puck", "body", "owner")), w["roles"], want)
+        if tuple(map(len, kept)) == want:
+            w["cut"] = sum(want) < (w["roles"] % 3 > 0).sum()
+            seat(w, *places(kept, w["roles"]))
+            return w
+    return None
 
 
 def seat(w, old, roles):

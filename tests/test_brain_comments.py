@@ -43,17 +43,23 @@ class CommentsTest(unittest.TestCase):
         return [w for w in found if w is not None][:n]
 
     def test_small_line_ups_keep_the_men_who_play(self):
-        full, cut = self.drawn(0.), self.drawn(1.)
-        self.assertTrue(full and any(w["cut"] for w in cut))
-        for a, b in zip(full, cut):                     # the same dice: the same window, once with everybody
-            self.assertEqual((a["game"], a["tick"], a["first"]), (b["game"], b["tick"], b["first"]))
-            np.testing.assert_array_equal(a["puck"], b["puck"])
+        def both(book, rng):                            # remember the window as it was before anybody left
+            w = whole(book, rng)
+            seen.append(w and {k: np.copy(v) for k, v in w.items()})
+            return w
+        whole, seen, found = comments.film, [], []
+        with mock.patch.multiple(comments, COUNT=48, LEAD=6, film=both):
+            for k in range(40):
+                w = comments.draw(self.book, np.random.default_rng([5, k]), 1.)
+                if w is not None:
+                    found.append((seen[-1], w))
+        self.assertGreater(len({comments.lineup(b["roles"]) for _, b in found}), 6)
+        for a, b in found:
             here, was = b["roles"] > 0, a["roles"] > 0
+            np.testing.assert_array_equal(a["puck"], b["puck"])
             self.assertTrue(here[4] == was[4] and here[9] == was[9])
             self.assertFalse(b["body"][:, ~here].any() or b["flag"][:, ~here].any() or b["hand"][~here].any())
             self.assertFalse(b["mask"].reshape(-1, 8)[:, ~here[comments.SKATERS]].any())
-            if not b["cut"]:
-                continue
             for side in (0, 5):
                 men = np.flatnonzero(here[side:side + 4])
                 np.testing.assert_array_equal(men, np.arange(len(men)))      # no holes, as in the starts of the game
