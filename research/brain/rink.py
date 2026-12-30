@@ -6,8 +6,8 @@
     rink.step(controls)             R, 2, 4, 8. One decision, which is 3, 4 or 3 steps of 10 ms
     rink.goal                       R. 1 red has scored, -1 blue has scored, 0 play goes on
 
-The laws are those of slow.py and benchmarks/pond (bodies.py, ice.py), read off 100 Hz recordings of the game, for all rinks and all ten
-places at once. Every law is a fixed list of tensor operations: no loop over rinks or players, and nothing that waits for the card.
+The laws are those of slow.py, read off 100 Hz recordings of the game. They stand in rink.cpp, which fast.py builds for the processor or the
+card. This file holds their numbers, sets the rinks up and hands out what the players see. Without a compiler and a card there is no rink.
 Slots 0 to 3 are the red skaters, 4 the red goalie, 5 to 8 the blue skaters, 9 the blue goalie. Red attacks +z.
 Metres, seconds, radians. Aims of the stick in degrees.
 """
@@ -30,7 +30,8 @@ FAST = 20., 4.215e-4                                                    # above 
 NET, DEEP, POST, BAR, PIPE = 40.259, 39.84, 1.71, 1.675, .045           # goal line, then the posts and the bar: depth, half width, height, and how thick they are
 MESH = (1.71, -.42), (1.885, .22), (1.89, .45), (1.80, .80), (1.73, .95), (1.55, 1.15), (1.29, 1.34), (.95, 1.43), (0, 1.46)
 #                                                                         half of the mesh seen from above, on the ice: x, and how far behind the goal line
-NARROW, ROOF = (.09, .16), (1.45, 1.88)                                 # how much of its width and depth the mesh loses for every metre of height. Half width and depth of the roof
+NARROW, SLOPE = (.09, .16), 5.                                          # how much of its width and depth the mesh loses for every metre of height. How far the roof leans back, in degrees
+PAST, HELD = .05, 6.2                                                   # law J: a blade gets so far behind the boards. A stick that is held back pushes its man, in m/s2 for every metre that the blade misses
 ROUND, FLAT = .1494, .09                                                # radius of the puck, and half of its height when it tumbles a little
 CHEST, NEARER, SHARE = 1.5, .40, .44                                    # players touch boards, net and each other this high, with this radius. The part of a blow that each of two takes
 CAGE = 2.08, 39.55, 41.93                                               # the net for chests: half width, front and back
@@ -69,13 +70,6 @@ def apply(M, v):
     return (M @ v[..., None])[..., 0]
 
 
-def twist(a):
-    """The matrix that does a x b."""
-    x, y, z = a.unbind(-1)
-    o = torch.zeros_like(x)
-    return torch.stack((o, -z, y, z, o, -x, -y, x, o), -1).unflatten(-1, (3, 3))
-
-
 def rot(q, v):
     """Turn v by the quaternion q."""
     t = 2 * cross(q[..., :3], v)
@@ -98,16 +92,6 @@ def lie(shaft, c, s):
     side, up = torch.stack((z / h, 0 * h, -x / h), -1), torch.stack((-x * y / h, h, -y * z / h), -1)
     c, s = c[..., None], s[..., None]
     return c * side + s * up, c * up - s * side
-
-
-def boards(x, z):
-    """Distance to the boards and the direction towards them."""
-    w, h, r = BOARDS
-    a, b = x.abs() - (w - r), z.abs() - (h - r)
-    corner, side, d = (a > 0) & (b > 0), a > b, torch.hypot(a, b).clamp(min=SMALL)
-    nx = torch.where(corner, a / d, side.to(x)) * torch.where(x < 0, -1., 1.)
-    nz = torch.where(corner, b / d, (~side).to(x)) * torch.where(z < 0, -1., 1.)
-    return r - torch.where(corner, d, torch.maximum(a, b)), nx, nz
 
 
 STATE = dict(                                                           # what a rink remembers

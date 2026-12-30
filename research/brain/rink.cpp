@@ -1,6 +1,6 @@
-// The laws of rink.py once more, for one rink at a time. fast.py builds this file on the spot: with the compiler of the machine for a processor,
-// with PyTorch's own CUDA compiler for a graphics card. It puts all numbers (C_ for the contact, K_ for skating, P_ for places) in front of it.
-// tests/test_brain_rink.py compares it with rink.py. Whoever changes a law changes it in both.
+// The laws of the rink, for one rink at a time. fast.py builds this file on the spot: with the compiler of the machine for a processor, with
+// PyTorch's own CUDA compiler for a graphics card. It puts all numbers of rink.py (C_ for the contact, K_ for skating, P_ for places) in front.
+// The laws are those of slow.py. Two go further: nets are closed for pucks and blades, and boards and nets hold a stick back.
 #ifdef __CUDACC__
 #define FN static __device__ __forceinline__
 #else
@@ -422,63 +422,102 @@ FN void saves(const Man *man, int count, V &old, V &x, V &v, real &w) {      // 
     }
 }
 
-// where the puck is inside a pipe, the roof or the mesh of the net: the way out and how far
-FN bool frame(V a, V &N, real &deep) {
-    const real MX[P_PIECES + 1] = P_MESH_X, MZ[P_PIECES + 1] = P_MESH_Z;
-    real sx = sign(a.x), sz = sign(a.z), px = ABS(a.x), d = ABS(a.z) - P_DEEP, up = a.y - P_BAR;
-    if (!(d > R(-.4) && ABS(a.z) < P_NET + R(1.8) && px < R(2.2) && up < R(.3))) return false;
-    real off = px - P_POST, far = hi(hyp(off, d), R(1e-9));
-    if (up < P_PIPE && far < P_ROUND + P_PIPE) {                        // a post
-        N = vec(off / far * sx, 0, d / far * sz); deep = P_ROUND + P_PIPE - far;
-        return true;
-    }
-    if (px < P_POST) {                                                  // the bar
-        real b = hi(0, ABS(d) - R(.8) * P_ROUND), c = hi(0, ABS(up) - P_FLAT), g = hyp(b, c);
-        if (g < P_PIPE) {
-            N = g > R(1e-6) ? vec(0, c * sign(up) / g, b * sign(d) / g * sz) : vec(0, 0, sign(d) * sz); deep = P_PIPE - g;
-            return true;
-        }
-    }
-    real less = 1 - P_NARROW1 * a.y, slim = 1 - P_NARROW0 * a.y;
-    if (up > R(-.1)) {                                                  // the roof
-        if (!(px < P_ROOF0 && d > 0 && d < P_ROOF1 * less && ABS(up) < P_FLAT)) return false;
-        N = vec(0, sign(up), 0); deep = P_FLAT - ABS(up);
-        return true;
-    }
-    real best = R(1e9), gx = 0, gz = 0;
-    for (int k = 0; k < P_PIECES; k++) {                                // the mesh
+// the net seen from above: is this place behind the mesh, how far is the mesh, and the way out through it. px and d: beside the middle and behind the posts. The mesh leans in with the height
+FN bool within(real px, real d, real y, real &gap, real &nx, real &nz) {
+    const real MX[P_PIECES + 1] = P_MESH_X, MZ[P_PIECES + 1] = P_MESH_Z, high = clamp(y, 0, P_BAR), less = 1 - P_NARROW1 * high, slim = 1 - P_NARROW0 * high;
+    bool in = d > 0;
+    real best = R(1e9);
+    for (int k = 0; k < P_PIECES; k++) {
         real x0 = MX[k] * slim, z0 = MZ[k] * less, ex = MX[k + 1] * slim - x0, ez = MZ[k + 1] * less - z0, qx = px - x0, qz = d - z0;
+        in = in && ex * qz > ez * qx;
         real t = clamp((qx * ex + qz * ez) / (ex * ex + ez * ez), 0, 1);
         qx -= t * ex; qz -= t * ez;
         real g = qx * qx + qz * qz;
-        if (g < best) { best = g; gx = qx; gz = qz; }
+        if (g < best) { best = g; nx = qx; nz = qz; }
     }
-    real g = hi(SQRT(best), R(1e-9));
-    if (g >= P_ROUND) return false;
-    N = vec(gx / g * sx, 0, gz / g * sz); deep = P_ROUND - g;
+    gap = SQRT(best);
+    real k = (in ? -1 : 1) / hi(gap, R(1e-9));
+    nx *= k; nz *= k;
+    return in;
+}
+// has it come through the mouth of the net, or was it in there already? Then the mesh holds it inside, otherwise outside
+FN bool caught(V was, V a) {
+    real d0 = ABS(was.z) - P_DEEP, d1 = ABS(a.z) - P_DEEP, g, nx, nz;
+    if (was.y >= P_BAR) return false;
+    if (d0 > 0) return within(ABS(was.x), d0, was.y, g, nx, nz);
+    return ABS(was.x + (a.x - was.x) * (d1 > d0 ? -d0 / (d1 - d0) : R(0))) < P_POST;
+}
+// where the puck is inside a pipe, then where it is inside the roof or the mesh of the net: the way out and how far. was: where it was just before
+FN bool frame(bool pipes, V was, V a, V &N, real &deep) {
+    real sx = sign(a.x), sz = sign(a.z), px = ABS(a.x), d = ABS(a.z) - P_DEEP, up = a.y - P_BAR;
+    if (!(d > R(-.4) && ABS(a.z) < P_NET + R(1.8) && px < R(2.2) && up < R(.3))) return false;
+    real off = px - P_POST, far = hi(hyp(off, d), R(1e-9));
+    if (pipes && up < P_PIPE && far < P_ROUND + P_PIPE) {               // a post
+        N = vec(off / far * sx, 0, d / far * sz); deep = P_ROUND + P_PIPE - far;
+        return true;
+    }
+    if (pipes && px < P_POST) {                                         // the bar
+        real b = hi(0, ABS(d) - R(.8) * P_ROUND), c = hi(0, ABS(up) - P_FLAT), g = hyp(b, c);
+        if (g < P_PIPE) {
+            N = b > 0 ? vec(0, c * sign(up) / g, b * sign(d) / g * sz) : c > 0 ? vec(0, P_SLOPE1 * sign(up), P_SLOPE0 * sign(d) * sz) : vec(0, 0, sign(d) * sz); deep = P_PIPE - g;
+            return true;
+        }
+    }
+    if (pipes || d <= 0 || up >= P_FLAT) return false;
+    real gap, nx, nz;
+    const bool in = within(px, d, a.y, gap, nx, nz), held = caught(was, a);
+    if (in && (held ? up > -P_FLAT : up >= 0 || was.y >= P_BAR)) {      // the roof. It leans back a little, so that no puck lies there for ever
+        N = held ? vec(0, -1, 0) : vec(0, P_SLOPE1, P_SLOPE0 * sz); deep = held ? P_FLAT + up : P_FLAT - up;
+        return true;
+    }
+    if (up >= 0) return false;
+    deep = P_ROUND - (in == held ? gap : -gap);                         // the mesh, from the side on which the puck has been
+    if (deep <= 0) return false;
+    real k = held ? R(-1) : R(1);
+    N = vec(nx * k * sx, 0, nz * k * sz);
     return true;
 }
-
-// boards, posts, bar, roof and mesh at three points of the way. Returns 1 or -1 for a goal
+// boards and nets hold a blade back: its middle gets a little behind the boards and not through the mesh. Says whether it was held
+FN bool holds(V was, V &a) {
+    real nx, nz, deep = boards(a.x, a.z, nx, nz) + P_PAST, d = ABS(a.z) - P_DEEP;
+    bool hit = deep < 0;
+    if (hit) { a.x += nx * deep; a.z += nz * deep; }
+    if (d <= 0 || d > R(2.2) || ABS(a.x) > R(2) || a.y >= P_BAR) return hit;
+    real gap;
+    const bool in = within(ABS(a.x), d, a.y, gap, nx, nz);
+    if (in == caught(was, a)) return hit;
+    if (in && was.y >= P_BAR) { a.y = P_BAR; return true; }
+    real k = (in ? 1 : -1) * (gap + R(.01));
+    a.x += k * nx * sign(a.x); a.z += k * nz * sign(a.z);
+    return true;
+}
+// boards, pipes, roof and mesh at three points of the way. Returns 1 or -1 for a goal
 FN real fixed(V old, V &x, V &v) {
     V go = x - old;
     if (ABS(x.z) < P_LONG - P_CORNER && ABS(x.x) < P_WIDE - P_CORNER && ABS(old.z) < P_LONG - P_CORNER && ABS(old.x) < P_WIDE - P_CORNER) return 0;
     for (int k = 1; k <= 3; k++) {
-        real part = k * R(1. / 3), nx, nz, back = P_BACK;
-        V spot = old + go * part;
-        real deep = P_TURN - boards(spot.x, spot.z, nx, nz), end = sign(spot.z), before = ABS(old.z + (part - R(1. / 3)) * go.z);
-        V N = vec(-nx, 0, -nz);
-        bool net = ABS(spot.z) > P_DEEP - R(.4) && ABS(spot.z) < P_NET + R(1.8) && ABS(spot.x) < R(2.2) && spot.y < P_BAR + R(.3), hit = deep > 0;
-        if (!hit) { hit = frame(spot, N, deep); back = 0; }
-        if (hit) {
-            v = v - N * ((1 + back) * lo(0, dot(v, N)));
-            spot = spot + N * deep;
-        }
-        if (net && before < P_NET && ABS(spot.z) >= P_NET && ABS(spot.x) < P_POST && spot.y < P_BAR) return end;
-        if (hit) {
-            x = spot + v * ((1 - part) * DT);
+        real part = k * R(1. / 3), nx, nz;
+        V was = old + go * (part - R(1. / 3)), spot = old + go * part, N;
+        real deep = P_TURN - boards(spot.x, spot.z, nx, nz);
+        if (deep > 0) {
+            N = vec(-nx, 0, -nz);
+            v = v - N * ((1 + P_BACK) * lo(0, dot(v, N)));
+            x = spot + N * deep + v * ((1 - part) * DT);
             x.y = hi(x.y, C_REST);
             return 0;
+        }
+        if (!(ABS(spot.z) > P_DEEP - R(.4) && ABS(spot.z) < P_NET + R(1.8) && ABS(spot.x) < R(2.2) && spot.y < P_BAR + R(.3))) continue;
+        bool hit = false;
+        for (int j = 0; j < 2; j++) if (frame(j == 0, was, spot, N, deep)) {
+            v = v - N * lo(0, dot(v, N));
+            spot = spot + N * deep;
+            hit = true;
+        }
+        if (ABS(spot.z) >= P_NET && spot.y < P_BAR && caught(was, spot)) return sign(spot.z);
+        if (hit) {                                                      // the rest of the way goes on from here
+            go = v * DT; old = spot - go * part;
+            x = old + go;
+            x.y = hi(x.y, C_REST);
         }
     }
     return 0;
@@ -566,6 +605,10 @@ FN void decide(Rink &s, const real *u, int n, unsigned chance, bool noise, bool 
             }
             m.spot = vec(m.x, s.height[p], m.z);
             m.tip1 = out(m.m, y[0] - rush * gain) + m.spot; m.shaft1 = unit(out(m.m, y[1]));
+            if (holds(m.tip, m.tip1)) {                                 // a stick that is held back pushes its man
+                V want = out(m.m, g[0]) + m.spot - m.tip1;
+                m.vx -= P_HELD * want.x * DT; m.vz -= P_HELD * want.z * DT;
+            }
             V away = m.tip - x, step = m.tip1 - m.tip;
             real reach = moves + size(step);
             if (dot(away, away) > reach * reach) { m.side = 0; continue; }
