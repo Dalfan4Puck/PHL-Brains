@@ -1048,7 +1048,7 @@ def ice():
 
 def main(argv=None):
     a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    a.add_argument("out")
+    a.add_argument("out", nargs="?", help="the folder of this training. Only the smoke run can do without")
     a.add_argument("--start", help="brain.npz of the network that learned from people")
     a.add_argument("--minutes", type=float, default=240, help="of training, all runs of this folder together")
     a.add_argument("--memory", type=float, default=8, help="gigabytes of the graphics card that this may use")
@@ -1060,6 +1060,11 @@ def main(argv=None):
     a.add_argument("--exam", type=int, default=0, help="rinks of the exam at the end, two minutes of play in each. -1: no exam")
     a.add_argument("--set", nargs="*", default=[], metavar="NAME=VALUE", help="any number of Plan")
     a = a.parse_args(argv)
+    if not a.out:                                                       # for the checks on GitHub, where no starts are
+        if not a.smoke:
+            raise SystemExit("Which folder? python -m research.brain.selfplay FOLDER, or only --smoke")
+        import tempfile
+        a.out, a.toy = tempfile.mkdtemp(prefix="selfplay-smoke-"), True
     out, kinds = Path(a.out), {f.name: type(f.default) for f in fields(Plan)}
     given = {k: v if kinds[k] is str else kinds[k](float(v)) for k, v in (x.split("=") for x in a.set)}
     if a.smoke:

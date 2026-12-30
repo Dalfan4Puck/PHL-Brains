@@ -72,6 +72,22 @@ class SearchTests(unittest.TestCase):
                 self.assertTrue(torch.equal(a, b), name)
         self.assertLess(float(said[-1].split("moved by ")[1]), .3)
 
+    def test_only_what_is_better_than_his_own_choice(self):
+        """He comes with 5 m/s, the puck lies five metres ahead. Who likes to brake shall like something else. Who drives at it already shall stay as he is."""
+        n = 6
+        rink, ask, still = Rink(n, "cpu", 3), selfplay.Loose(n, "cpu"), torch.zeros(n, 2, 4, 8)
+        rink.reset(torch.arange(n), dict(start(n, puck=(.6, 5.), speed=5.), remaining=torch.full((n,), 20.)))
+        find, who = search.Search(Rink, n, 64, 24, 5, seed=4), torch.zeros(n).long()
+        code = net.encode(torch.tensor([[0., 0, 0, 0, 1, 0, 0, 0], [0., 1, 1, 0, 0, 0, 0, 0]]))[:, 0]           # brake, drive
+        for key, low, high in ((code[0], 0., .5), (code[1], .8, 1.)):
+            logp = torch.full((n, net.SIZES[0]), .02 / (net.SIZES[0] - 1)).log()
+            logp[:, key] = torch.tensor(.98).log()
+            find.last = None
+            own = torch.cat((key.expand(n, 1), torch.zeros(n, 3).long()), 1)
+            plan, like, stick = find.compare(rink, ask, who, still, logp, own)
+            self.assertTrue(torch.allclose(like.sum(-1), torch.ones(n), atol=1e-4))
+            self.assertTrue(low <= float(like[:, key].mean()) <= high, float(like[:, key].mean()))
+
     def test_the_gate_asks_for_both(self):
         table = lambda yes, late: {"1v1": [yes // 2, 0, 50, late // 2, 0, 20, 0., 0.], "2v2": [yes - yes // 2, 0, 50, late - late // 2, 0, 20, 0., 0.]}
         for after, says in ((table(20, 8), True), (table(20, 7), False), (table(19, 20), False)):

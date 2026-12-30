@@ -22,7 +22,7 @@ import torch
 
 from .selfplay import HZ, SKATERS
 
-EACH = 1024                                         # starts for every line-up
+EACH, LEARN = 1024, 120.                            # starts for every line-up, seconds of learning in a round
 NIGHT = 1., 0., 0., 1.                              # how the loop plays (apprentice.py): the calm way, but always the likeliest angle of the stick
 STEADY = .5, 1., 1., .5                             # half the randomness for the keys and the wrist, on top of that
 
@@ -58,6 +58,7 @@ def order(rink, who, plan):
 class Search:
     FAR = 12.                                       # who is so many metres from the puck stands still in the tries. That halves the work
     PARTS = 3                                       # his feet may do three different things in the time ahead
+    METRE = .1                                      # what a metre nearer to the puck is worth. To have the puck is worth 1 to 2
 
     def __init__(self, make, n, tries=128, ahead=27, every=3, seed=0, device="cpu"):
         self.n, self.tries, self.ahead, self.every, self.device = n, tries, ahead, every, device
@@ -95,11 +96,10 @@ class Search:
                 new[:, :k] = torch.where(use.view(n, 1, *[1] * (new.dim() - 2)), x, new[:, :k])
         return feet, off, lead, roll
 
-    @torch.no_grad()
-    def __call__(self, main, ask, who, others):
+    def worth(self, main, ask, who, others, keys, off, lead, roll):
+        """Plays all tries to their end and says how good each was: n, K. keys: n K, parts of the time ahead, 5. off, lead, roll: n K."""
         n, K, r, dev = self.n, self.tries, self.rink, self.device
-        rows, plan = torch.arange(n, device=dev), self.plans(main, who)
-        feet, off, lead, roll = (x.flatten(0, 1) for x in plan)
+        rows = torch.arange(n, device=dev)
         r.row.copy_(main.row.repeat_interleave(K, 0))
         r.t = main.t                                # the length of a decision follows a clock of its own
         far = (main.body[..., :2] - main.puck[:, None, [0, 2]]).norm(dim=-1) > self.FAR
@@ -113,7 +113,7 @@ class Search:
         got, worth = torch.zeros(n * K, dtype=torch.bool, device=dev), torch.zeros(n * K, device=dev)
         best = torch.full((n * K,), 9., device=dev)
         for h in range(self.ahead):
-            orders[i, side, seat] = torch.cat((self.feet[feet[:, h * self.PARTS // self.ahead]], roll[:, None], stick(r, w, off, lead)), -1)
+            orders[i, side, seat] = torch.cat((keys[:, h * keys.shape[1] // self.ahead], roll[:, None], stick(r, w, off, lead)), -1)
             r.step(orders)
             said = q(r) * (1 - 2 * side)            # goals pay nothing: in this rink they come through the mesh and from far away (CLAUDE-DOUBTER)
             worth += torch.where((said != 0) & ~got, said * (2. - h / self.ahead), 0.)
@@ -122,28 +122,85 @@ class Search:
             miss = (b[:, 7:10] - r.puck[:, :3]).norm(dim=-1) + .04 * (b[:, 2:4] - r.puck[:, [3, 5]]).norm(dim=-1)
             best = torch.minimum(best, miss)
         run = q.run[i, side * 4 + seat].float() / q.held
-        worth = worth + torch.where(got, 0., .3 * torch.exp(-best) + .5 * torch.exp(-miss) + .7 * run)
-        pick = worth.view(n, K).argmax(1)
+        # nobody has it yet: near is good, control that has begun is better, and from far away every metre counts a little
+        return (worth + torch.where(got, 0., .3 * torch.exp(-best) + .5 * torch.exp(-miss) + .7 * run - self.METRE * miss.clamp(max=9.))).view(n, K)
+
+    @torch.no_grad()
+    def __call__(self, main, ask, who, others):
+        n, dev = self.n, self.device
+        rows, plan = torch.arange(n, device=dev), self.plans(main, who)
+        feet, off, lead, roll = (x.flatten(0, 1) for x in plan)
+        worth = self.worth(main, ask, who, others, self.feet[feet], off, lead, roll)
+        pick = worth.argmax(1)
         self.last, self.fresh = [x[rows, pick].clone() for x in plan], torch.zeros(n, dtype=torch.bool, device=dev)
-        self.sure = worth.view(n, K)[rows, pick]
+        self.sure = worth[rows, pick]
         # what the good tries have in common. The best one alone is partly luck, and a pupil who learns luck learns a wide, shaky hand
-        w = (worth.view(n, K) / .1).softmax(1)
+        w = (worth / .1).softmax(1)
         vote = lambda x, size: torch.zeros(n, size, device=dev).scatter_add_(1, x, w).argmax(1)
         feet, off, lead, roll = plan
-        self.common = vote(feet[..., 0], len(FEET))[:, None], (w[..., None] * off).sum(1), (w * lead).sum(1), vote(roll.long() + 1, 3).float() - 1
-        self.common = self.feet[self.common[0][:, 0]], *self.common[1:]
+        common = vote(feet[..., 0], len(FEET)), (w[..., None] * off).sum(1), (w * lead).sum(1), vote(roll.long() + 1, 3).float() - 1
+        self.common = self.feet[common[0]], *common[1:]
         return self.feet[self.last[0][:, 0]], *self.last[1:]
+
+    KEYS, OWN, FLOOR, SHARP, MORE = 8, .1, .1, .1, .3
+
+    @torch.no_grad()
+    def compare(self, main, ask, who, others, logp, own):
+        """Is anything better than what he would do himself? His own keys and seven others begin, each with the same eight ways to go on, so the
+        only difference is the beginning. Half of the ways keep the stick where he believes it best (the puck in OWN s), half try something else.
+        logp: n, 72, how much he likes each choice of keys. own: n, 4, the tokens that he has just drawn.
+        Returns the best plan of all, how he should like the keys now (his own liking, changed only by how much better or worse each one is), and
+        where another stick is better than his by MORE than a little (n), with its orders in self.told."""
+        from . import net
+        n, A, C, g, dev = self.n, self.KEYS, self.tries // self.KEYS, self.rng, self.device
+        rows, dice = torch.arange(n, device=dev), lambda *s: torch.rand(*s, generator=g, device=dev)
+        codes = net.encode(torch.cat((self.feet, 0 * self.feet[:, :3]), -1))[:, 0]
+        b = main.body[rows, who]
+        to = main.puck[:, [0, 2]] + .3 * main.puck[:, [3, 5]] - b[:, :2]
+        turn = torch.atan2(to[:, 0] * b[:, 5] - to[:, 1] * b[:, 4], (to * b[:, 4:6]).sum(-1))
+        there = (torch.where(turn.abs() < .12, 0, turn.sign()).long() + 1) * 5                                     # the keys that turn him to the puck
+        some = lambda k: torch.randint(len(FEET), (n, k), generator=g, device=dev)
+        first = torch.cat((own[:, :1], torch.multinomial((logp / 3).softmax(-1), 2, generator=g), codes[there][:, None], codes[there + 1][:, None], codes[some(A - 5)]), 1)
+        begin = net.decode(torch.cat((first[..., None], torch.zeros(n, A, 3, dtype=torch.long, device=dev)), -1))[..., :5]
+        later = torch.where((dice(n, C, 2) < .5), there[:, None, None] + some(2 * C).view(n, C, 2) % 5, some(2 * C).view(n, C, 2))
+        after = self.feet[later][:, None].expand(n, A, C, 2, 5).clone()
+        after[:, :, 0] = begin[:, :, None]          # the first way: hold the same keys
+        off, lead, roll = .3 * torch.randn(n, C, 2, generator=g, device=dev), .2 * dice(n, C), torch.randint(-1, 2, (n, C), generator=g, device=dev).float()
+        off[:, ::2], lead[:, ::2], roll[:, ::2] = 0., self.OWN, net.decode(own)[:, 5:6]
+        if self.last is not None:                   # the second way: what was best the last time
+            use = ~self.fresh
+            after[:, :, 1] = torch.where(use[:, None, None, None], self.last[0][:, None], after[:, :, 1])
+            for x, y in zip((off, lead, roll), self.last[1:]):
+                x[:, 1] = torch.where(use.view(-1, *[1] * (x.dim() - 2)), y, x[:, 1])
+        keys = torch.cat((begin[:, :, None, None].expand(n, A, C, 1, 5), after), 3)
+        wide = lambda x: x[:, None].expand(n, A, *x.shape[1:]).reshape(n * A * C, *x.shape[2:])
+        worth = self.worth(main, ask, who, others, keys.reshape(n * A * C, 3, 5), wide(off), wide(lead), wide(roll)).view(n, A, C)
+        pick = worth.view(n, -1).argmax(1)
+        a, c = pick // C, pick % C
+        self.last, self.fresh = [keys[rows, a, c, 1:], off[rows, c], lead[rows, c], roll[rows, c]], torch.zeros(n, dtype=torch.bool, device=dev)
+        self.sure, good = worth[rows, a, c], worth.amax(2)
+        self.better = self.sure - good[:, 0]        # so much better than everything that begins with his own keys
+        his = torch.maximum(logp.gather(1, first), logp.new_tensor(self.FLOOR / len(FEET)).log())
+        usual = (his.softmax(-1) * good).sum(-1, keepdim=True)
+        like = logp.scatter(1, first, his + (good - usual) / self.SHARP).softmax(-1)
+        mine, others_ = worth[:, :, ::2].flatten(1).amax(1), worth[:, :, 1::2]
+        k = others_.flatten(1).argmax(1)
+        self.told = begin[rows, k // (C // 2)], off[rows, 2 * (k % (C // 2)) + 1], lead[rows, 2 * (k % (C // 2)) + 1], roll[rows, 2 * (k % (C // 2)) + 1]
+        return (begin[rows, a], *self.last[1:]), like, others_.flatten(1).amax(1) > mine + self.MORE
 
 
 # ------------------------------------------------------------------------------------------------ lessons out of his own shifts
 
 @torch.no_grad()
-def gather(brain, make, drills, often, question, rinks=24, seconds=60., seed=0, tries=64, ahead=24, every=5, lead=.5, numb=False, heat=1., device="cpu"):
+def gather(brain, make, drills, often, question, rinks=24, seconds=60., seed=0, tries=64, ahead=24, every=5, lead=.5, numb=False, heat=1., better=False, device="cpu"):
     """The brain plays whole shifts against itself. Whenever nobody has the puck, one side is asked the question: the search says what its nearest
     skater should do now. In a share `lead` of these moments he follows it, in the others his own head. Clock and memory begin together, as in
     the game, so nothing but the puck tells him that he is asked (CLAUDE-DOUBTER, issue 27). brain has cooled scores and does not see his last
     order. Returns arrays: his thoughts, the tokens of the search, how sure it was, and thoughts of those who are to stay as they are: everybody
-    but the nearest skaters of both sides while the puck is loose, and everybody while somebody has it."""
+    but the nearest skaters of both sides while the puck is loose, and everybody while somebody has it.
+    better: the lesson for a pupil who is good already. The orders of the search are one good way among many, and who copies them loses his own.
+    So he learns only what is better than his own choice (Search.compare), only in the moments when it is worked out: `like` instead of `sure`.
+    Then the search leads in three ways, by turns: all, only his feet, only his stick. That shows which of the two he lacks."""
     import time
     from . import net
     from .selfplay import Bench, free
@@ -158,6 +215,9 @@ def gather(brain, make, drills, often, question, rinks=24, seconds=60., seed=0, 
     side, follow, on, ready = rows % 2, rows < 0, rows < 0, rows < 0
     clock, until, since, number = (torch.zeros(n, dtype=torch.long, device=device) for _ in range(4))
     out, tally = dict(thought=[], tokens=[], sure=[], shift=[], other=[]), dict(shifts=0, led=0, led_yes=0, own=0, own_yes=0, rival=0, late=0)
+    part, more = torch.zeros(n, dtype=torch.long, device=device), dict(better=[], like=[], stick=[])
+    out, names = out | more if better else out, ("all", "feet", "stick")
+    tally |= {f"{x}{y}": 0 for x in names for y in ("", "_yes")} if better else {}
 
     def begin(over):
         some = over.nonzero()[:, 0]
@@ -179,6 +239,7 @@ def gather(brain, make, drills, often, question, rinks=24, seconds=60., seed=0, 
             men = (rink.roles[:, SKATERS] > 0).view(n, 2, 4).any(-1)
             side = torch.where(new, torch.where(men.all(1), dice(n) < .5, men[:, 1]).long(), side)
             follow, on, ready, since = torch.where(new, dice(n) < lead, follow), on | new, ready & ~new, torch.where(new, 0, since)
+            part = torch.where(new, torch.randint(3, (n,), generator=rng, device=device), part) if better else part
             ask.reset(new)
             find.forget(new)
             tally["late"] += int((new & (clock >= 3 * HZ)).sum())
@@ -187,16 +248,27 @@ def gather(brain, make, drills, often, question, rinks=24, seconds=60., seed=0, 
         if t % every == 0 and on.any():
             if t:
                 find.forget(near != who)
-            who = near
-            plan, ready = find(rink, ask, who, orders), on.clone()
+            who, ready = near, on.clone()
+            if better:
+                x, his = all_.thought[0].view(n, 2, 4, -1).float()[rows, side, who % 5], all_.tokens.view(n, 2, 4, -1)[rows, side, who % 5]
+                plan, like, other = find.compare(rink, ask, who, orders, brain.scores(x, his)[0], his)
+                told = torch.where(other[:, None], net.encode(order(rink, who, find.told)), his)
+                for name, y in (("thought", x), ("tokens", told), ("sure", find.sure), ("shift", number), ("better", find.better), ("like", like), ("stick", other)):
+                    out[name].append(y[ready].clone())
+            else:
+                plan = find(rink, ask, who, orders)
         if t % every == 0 or t == 0:
             who = near if not on.any() else who
         z, seat, there = all_.thought[0].view(n, 2, 4, -1).float(), who % 5, (rink.roles[:, SKATERS] > 0).view(n, 2, 4).clone()
         if ready.any():
-            best, told = order(rink, who, plan), order(rink, who, find.common)
-            some = ready.nonzero()[:, 0]
-            for name, x in (("thought", z[rows, side, seat]), ("tokens", net.encode(told)), ("sure", find.sure), ("shift", number)):
-                out[name].append(x[some].clone())
+            best = order(rink, who, plan)
+            if better:                                                  # only his feet are led, or only his stick
+                his = orders[rows, side, seat]
+                best = torch.cat((torch.where(part[:, None] == 2, his, best)[:, :5], torch.where(part[:, None] == 1, his, best)[:, 5:]), -1)
+            else:
+                some = ready.nonzero()[:, 0]
+                for name, x in (("thought", z[rows, side, seat]), ("tokens", net.encode(order(rink, who, find.common))), ("sure", find.sure), ("shift", number)):
+                    out[name].append(x[some].clone())
             orders[rows, side, seat] = torch.where((follow & ready)[:, None], best, orders[rows, side, seat])
         for man, his in ((near, side), (who, side), (nearest(rink, 1 - side), 1 - side)):
             there[rows, his, man % 5] &= ~on
@@ -209,6 +281,9 @@ def gather(brain, make, drills, often, question, rinks=24, seconds=60., seed=0, 
         for name, here in (("led", follow), ("own", ~follow)):
             tally[name] += int((ends & here).sum())
             tally[name + "_yes"] += int((ends & here & (said > 0)).sum())
+        for k, name in enumerate(names if better else ()):
+            tally[name] += int((ends & follow & (part == k)).sum())
+            tally[name + "_yes"] += int((ends & follow & (part == k) & (said > 0)).sum())
         tally["rival"] += int((said < 0).sum())
         on, ready = on & ~ends, ready & ~ends
         if over.any():
@@ -267,6 +342,66 @@ def learn(brain, first, lessons, rest=None, seconds=60., rate=1e-3, stay=1., bat
     return brain
 
 
+def improve(brain, first, lessons, seconds=60., rate=5e-4, stay=1., batch=2048, seed=0, says=print):
+    """The last layers learn the keys that he should like better than his own, and another stick only where it is clearly better. In everything
+    else he stays as he was: his stick in the same moments, his mates, everybody while somebody has the puck. The best weights on kept out shifts win."""
+    import copy
+    import time
+    rng, n = torch.Generator().manual_seed(seed), len(lessons["like"])
+    z, like, stick_, out = lessons["thought"], lessons["like"], lessons["stick"] > 0, lessons["shift"] % 10 == 0
+    pool = lessons["other"][torch.randperm(len(lessons["other"]), generator=rng)[:60000]]
+    for name, p in brain.named_parameters():
+        p.requires_grad_(name.split(".")[0] in ("pick", "after"))
+    weights = [p for p in brain.parameters() if p.requires_grad]
+    adam, train, best = torch.optim.Adam(weights, lr=rate, eps=1e-5), (~out).nonzero()[:, 0], (1e9, None)
+    with torch.no_grad():
+        def drawn(x, told, begin=0):
+            for k in range(begin, 4):
+                told[:, k] = torch.multinomial(first.scores(x, told)[k].exp(), 1, generator=rng)[:, 0]
+            return told, first.scores(x, told)
+        keys = torch.multinomial(like, 1, generator=rng)
+        mine, _ = drawn(z, torch.cat((keys, torch.zeros(n, 3, dtype=torch.long)), 1), 1)
+        told = torch.where(stick_[:, None] & (torch.arange(4) > 0), lessons["tokens"], mine)
+        before = first.scores(z, told)
+        same, old = drawn(pool, torch.zeros(len(pool), 4, dtype=torch.long))
+
+    def miss(rows):
+        """Feet, stick where it is told, stick where it is not."""
+        now = brain.scores(z[rows], told[rows])
+        s = stick_[rows]
+        feet = (like[rows] * (like[rows].clamp(min=1e-9).log() - now[0])).sum(-1).mean()
+        hand = sum((-t.gather(-1, told[rows, k:k + 1])[:, 0] * s).mean() for k, t in enumerate(now) if k)
+        rest = sum(((o[rows].exp() * (o[rows] - t)).sum(-1) * ~s).mean() for k, (o, t) in enumerate(zip(before, now)) if k)
+        return feet, hand, rest
+
+    kept = out.nonzero()[:, 0]
+    with torch.no_grad():
+        says(f"{n:,} moments, {len(kept):,} of them kept out. Something was better by more than .3 in {float((lessons['better'] > .3).float().mean()):.0%}, "
+             f"another stick in {float(stick_.float().mean()):.0%}. Before: keys {miss(kept)[0]:.3f}, stick {miss(kept)[1]:.3f}")
+    begin, k, wait = time.perf_counter(), 0, 0
+    while time.perf_counter() - begin < seconds and wait < 8:
+        for _ in range(25):
+            a, b = train[torch.randint(len(train), (batch,), generator=rng)], torch.randint(len(pool), (batch,), generator=rng)
+            loss = sum(miss(a)) + stay * sum((o[b].exp() * (o[b] - t)).sum(-1).mean() for t, o in zip(brain.scores(pool[b], same[b]), old))
+            adam.zero_grad(set_to_none=True)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(weights, 1.)
+            adam.step()
+            k += 1
+        with torch.no_grad():
+            now = float(sum(miss(kept)))
+        wait = 0 if now < best[0] - .001 else wait + 1
+        if now < best[0]:
+            best = now, copy.deepcopy(brain.state_dict())
+    brain.load_state_dict(best[1])
+    with torch.no_grad():
+        away = float(sum((o.exp() * (o - t)).sum(-1).mean() for t, o in zip(brain.scores(pool, same), old)))
+        wide = [float((-(p.exp() * p).sum(-1)).exp().median()) for p in (first.scores(z, told)[0], brain.scores(z, told)[0])]
+        says(f"{k} steps in {time.perf_counter() - begin:.0f} s. After: keys {miss(kept)[0]:.3f}, stick {miss(kept)[1]:.3f}. Everywhere else he moved by {away:.4f}. "
+             f"His choice of keys is worth {wide[0]:.1f} different ones before, {wide[1]:.1f} after")
+    return brain
+
+
 # ------------------------------------------------------------------------------------------------ all of it with one command
 
 def gate(before, after, points=10.):
@@ -278,6 +413,7 @@ def gate(before, after, points=10.):
 
 def main(args=None):
     import argparse
+    import copy
     import json
     import time
     from pathlib import Path
@@ -292,6 +428,7 @@ def main(args=None):
     p.add_argument("--rounds", type=int, default=2)
     p.add_argument("--seconds", type=float, default=360., help="of play in a round")
     p.add_argument("--shifts", type=int, default=64, help="of the quiz for each line-up")
+    p.add_argument("--copy", action="store_true", help="copy the orders of the search. That helped a brain that got 10%% of the loose pucks and spoiled one that got 35%%")
     p.add_argument("--minutes", type=float, default=1e9, help="begin no step that would end later than that. The same command goes on")
     a = p.parse_args(args)
     a.out.mkdir(parents=True, exist_ok=True)
@@ -328,17 +465,22 @@ def main(args=None):
             if late(a.seconds + 30):
                 return None
             drills = pool(a.out / "starts.npz", "cpu", EACH, 0, a.starts, "loose", False, Rink)
-            found, tally = gather(brain, Rink, drills, Loose.often, Loose, 24, a.seconds, 10 * k + 11, lead=.5 if k == 1 else .35, numb=True, heat=NIGHT)
+            found, tally = gather(brain, Rink, drills, Loose.often, Loose, 24, a.seconds, 10 * k + 11, lead=.5 if k == 1 else .35, numb=True, heat=NIGHT, better=not a.copy)
             write(notes, found)
             say(f"round {k}: led by the search {tally['led_yes']} of {tally['led']} loose pucks, his own head {tally['own_yes']} of {tally['own']}")
+            if not a.copy:
+                say("  led in everything {all_yes} of {all}, only his feet {feet_yes} of {feet}, only his stick {stick_yes} of {stick}".format(**tally))
         parts.append(read(notes, "cpu"))
         parts[-1]["shift"] = parts[-1]["shift"] + 100000 * k
         if not file.exists():
             if late(150):
                 return None
-            keep(learn(load(a.brain), pupil, {n: torch.cat([x[n] for x in parts]) for n in parts[0]}, seconds=120., says=lambda x: print(" ", x, flush=True)), file)
+            old, new = load(a.brain), {n: torch.cat([x[n] for x in parts]) for n in parts[0]}
+            if not a.copy:                          # his liking was worked out for the brain that played, so each round goes on from there
+                old, new = copy.deepcopy(brain), parts[-1]
+            keep((learn if a.copy else improve)(old, copy.deepcopy(old), new, seconds=LEARN, says=lambda x: print(" ", x, flush=True)), file)
         brain = load(file)
-    brain = cool(brain, STEADY)
+    brain = cool(brain, STEADY) if a.copy else brain
     keep(brain, a.out / "loose.npz")
     for name, who, other, feels in (("after the lessons against the pupil", brain, pupil, False), ("pupil with a steady hand against himself", cool(load(a.brain), STEADY), pupil, False),
                                     *([("after the lessons against rival", brain, rival, True)] if rival else [])):
