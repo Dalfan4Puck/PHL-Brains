@@ -62,10 +62,10 @@ starts.answer("loose", shift, side, 0)   # shift: a research.brain.exam.Shift th
 ```python
 from research.weak_spots.roads import roads
 deck = roads("3v1")                       # phl_brains.ctu.openings.Opening objects. Our brain belongs on the side of p.focus
+deck = roads("3v1", slow=True)            # only those where the man with the puck hardly moves yet
 ```
-```sh
-python -m research.weak_spots.roads brain.npz      # how often does he take the 23 roads of the test in the practice rink? The house player from the same ones
-```
+
+**The practice rink cannot judge this.** There the first brain takes 20 of 46 test roads and the house player 11 of 22 of the same ones. The rink keeps the puck on a stick too well. In the game the gap is 7 of 24 to 27 of 41. So count in real shifts, with `run --exam`.
 
 ## 3. The door: does he see the others?
 
@@ -108,7 +108,7 @@ This shows that he sees them, not that he does the right thing. For that there a
 | Free again after standing against something | 14 of 28 | 8 of 13 |
 | From behind the net to the front | 1 of 20 | 4 of 15 |
 
-* **With the puck he has no aim.** The road to the net is free for two seconds and he takes it in 7 of 24 cases, the house player in 27 of 41. That is 37 points less (90% range over whole starts: 19 to 54). He moves to the net with 1.7 metres a second, the house player with 4.7.
+* **With the puck he has no aim.** The road to the net is free for two seconds and he takes it in 7 of 24 cases, the house player in 27 of 41. That is 37 points less (90% range over whole starts: 19 to 54). He moves to the net with 1.7 metres a second, the house player with 4.7. **When he stands with the puck he stays there: 1 of 12, the house player 7 of 15. At more than 4 m/s he loses the puck: 2 of 8 against 16 of 20.** In between he takes 4 of 4.
 * **Without the puck he does about what his teacher does.** No other line is a clear gap.
 * **The loose puck is no win yet.** "Got it" means that his blade is near it. A real hit had [21 of his 40 pickups, and 51 of 65 of the house player](https://github.com/Dalfan4Puck/PHL-Brains/issues/23#issuecomment-8213454088).
 

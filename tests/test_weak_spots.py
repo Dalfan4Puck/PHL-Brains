@@ -82,6 +82,7 @@ class WeakSpotsTest(unittest.TestCase):
         learn, test = roads.roads(), roads.roads(split="test")
         self.assertEqual((len(learn), len(test)), (61, 23))
         self.assertTrue(all(p.id.startswith("EXAM-") for p in test) and not any(p.id.startswith("EXAM") for p in learn))    # the loop learns from no start called EXAM
+        self.assertEqual(len(roads.roads(slow=True)), 19)
         shift = lambda p: tuple(p.id.removeprefix("EXAM-").split("-")[1:3])
         self.assertFalse({shift(p) for p in learn} & {shift(p) for p in test})
         self.assertTrue(all(int(shift(p)[1]) > 4 for p in learn + test))        # shifts 1 to 4 of each line-up begin at D01 and D02

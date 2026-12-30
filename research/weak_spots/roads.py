@@ -4,14 +4,17 @@
     deck = roads("3v1")                    finished phl_brains.ctu.openings.Opening objects, ready for the game (research.teamplay.play.leg) or the
                                            practice rink. p.focus is the place of the man with the puck, 0 to 8: our brain belongs on his side
     deck = roads("3v1", split="test")      a quarter of the shifts of each line-up, kept apart. The ids begin with EXAM, never learn from these
+    deck = roads("3v1", slow=True)         only those where he hardly moves to the net yet (under 1 m/s). There the first brain failed most
 
-    python -m research.weak_spots.roads brain.npz --minutes 10      how often does this brain take the free roads of the test, and the house player from the same ones?
+    python -m research.weak_spots.roads brain.npz --minutes 10      the free roads of the test in the practice rink, and the house player from the same ones
     python -m research.weak_spots.roads                             how many openings there are
     python -m research.weak_spots.roads --write --data local        cuts them again out of the 80 shifts of the zero line that do not begin at D01 or D02
 
-"Taken" is the first question of starts.py: two seconds later the puck is six metres closer to the net, and they did not get it. The first brain of
-30 December took 7 of 24 in its exam, the house player 27 of 41 in the same shifts. In the practice rink the sticks and the puck are a model of
-the game, so compare its numbers only with its numbers. Needs NumPy, and for the test PyTorch and the house weights.
+"Taken" is the first question of starts.py: two seconds later the puck is six metres closer to the net, and they did not get it. In the game the
+first brain of 30 December took 7 of 24 (standing 1 of 12, at speed 2 of 8), the house player 27 of 41 in the same shifts (7 of 15, 16 of 20).
+THE RINK DOES NOT SHOW THIS GAP: there the same brain takes 20 of 46 and the house player 11 of 22, because its puck stays on the stick too well.
+So a brain that fails there is bad, and one that passes has shown nothing yet. The judge is the game: python -m research.weak_spots.run --exam.
+Needs NumPy, and for the test PyTorch and the house weights.
 """
 from argparse import ArgumentParser
 from collections import Counter
@@ -42,7 +45,14 @@ def unpack(steps, unit):
     return (np.cumsum(steps, axis=1, dtype="i2") * unit).astype("f4")
 
 
-def roads(lineup=None, side=None, split="learn"):
+def pace(p):
+    """How fast the man with the puck of an opening moves to the net, in m/s."""
+    here = p.b[[-4, -1], p.focus][:, [4, 6]]
+    way = np.array([0, starts.NET * (1 - 2 * (p.focus // 5))]) - here[1]
+    return float((here[1] - here[0]) @ way / np.linalg.norm(way) * 10)
+
+
+def roads(lineup=None, side=None, split="learn", slow=False):
     """The openings of a line-up ("3v1": red has the extra men, "5v5" full lines), always in the same order. side: 0 or 1, who has the puck."""
     from phl_brains.ctu.openings import Opening
     lineup = "5v5" if lineup == "4v4" else lineup
@@ -57,7 +67,7 @@ def roads(lineup=None, side=None, split="learn"):
         b[j, -1], f[-1, PUCK] = d["last"][j], d["puck"][j]          # the picture from which the game goes on is exact
         name = f"{'EXAM-' * (split == 'test')}ROAD-{line}-{d['film'][j]}-{d['sample'][j]}"
         out.append(Opening(name, "road", int(d["focus"][j]), f, b[j].copy(), d["roles"][j].astype("i4"), d["spin"][j].copy(), "5v5" if line == "5v5" else f"{line}-g"))
-    return out
+    return [p for p in out if pace(p) < 1] if slow else out
 
 
 def cut(folder):
