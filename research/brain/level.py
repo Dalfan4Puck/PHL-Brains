@@ -105,6 +105,8 @@ class Dice:
 
     decide() gives the seat and the name of the player who has it now, or None. The house player has every other seat."""
 
+    has = HAS                               # better() and stale.loose() may ask for another number
+
     def __init__(self, odds=ODDS, seed=0, choose=None, brain=None, stay=None):
         """brain: a net.Brain or its file, for a team in which our own brain may play. Without it nobody thinks along."""
         self.odds, self.choose, self.seed, self.brain = np.asarray(odds, float) / np.sum(odds), choose, seed, brain
@@ -121,7 +123,7 @@ class Dice:
     def over(self, n):
         """Why this moment is over, or nothing."""
         e, d = self.eyes, self.now
-        if d["kind"] == "loose" and e.last == d["seat"] and e.had >= HAS:
+        if d["kind"] == "loose" and e.last == d["seat"] and e.had >= self.has:
             return "his"
         if e.last >= 0 and e.last != d["seat"] and e.had >= GONE:
             return "mate" if e.own[e.last] else "rival"
@@ -372,7 +374,7 @@ class Line(hook.Shift):
         return out, path
 
 
-def better(tape, play, orders, busy, ticks, sides=None, who="link"):
+def better(tape, play, orders, busy, ticks, sides=None, who="link", has=HAS):
     """A better teacher for team play than the house player alone: at every loose puck Link's word for our nearest man. One line behind apprentice.teach:
 
         orders, busy, links = teach(tape, opening, orders, busy, ticks)
@@ -385,7 +387,7 @@ def better(tape, play, orders, busy, ticks, sides=None, who="link"):
     WHEN. The rule that was measured in the real game (LEVEL-1: the puck after 3 s in 23 of 100 cases more), by the same code, Eyes and Dice:
     begin   nobody has had the puck for 5 decisions, it is slower than 9 m/s, lower than 1 m and not at a goalie, no pass and no shot of ours is on its way.
             Then our man on his feet who is nearest to where it will be in 0.3 s, if that is less than 12 m. When a mate is 2 m nearer for 3 decisions, he goes
-    end     he has had it for 9 decisions (0.3 s), a mate or a rival for 5, it is gone (faster than 12 m/s and 3 m away) or at a goalie, or 5 s are over.
+    end     he has had it for `has` decisions (9 are 0.3 s), a mate or a rival for 5, it is gone (faster than 12 m/s and 3 m away) or at a goalie, or 5 s are over.
             Not in the middle of a shot of Link, nor in a swing of the house player that this stick has not followed, but 14 decisions later at the latest
 
     MEMORY. The house player has thought along since the first decision of the shift. Link begins anew at each moment, with the stick where it really is, as in
@@ -398,6 +400,7 @@ def better(tape, play, orders, busy, ticks, sides=None, who="link"):
     body, flag, _ = compact(b)
     for side in [k for k in (0, 1) if k not in alone(roles) and np.isin(roles[5 * k:5 * k + 4], (1, 2)).any()] if sides is None else sides:
         switch, guest, sat = Dice(only(who)), Guest(who), -1
+        switch.has = has
         switch.begin(side, roles, (play.f[:-1, 4:10], first[0][:-1], first[1][:-1]))
         for t in range(T):
             puck, stick = tape["f"][t, 4:10], tape["extra"][t, :, :2]

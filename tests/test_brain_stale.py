@@ -38,6 +38,18 @@ class OldWords(unittest.TestCase):
         self.assertGreater(new.sum(), 100)
         self.assertGreater((old & new).sum() / (old | new).sum(), .9)
 
+    def test_how_long_links_word_lasts(self):
+        """Nobody has the puck until our nearest man has it from decision 30 on. Link speaks until he has had it for so many decisions."""
+        from research.brain import stale
+        T, roles = 90, np.array([1, 1, 0, 0, 3, 1, 1, 0, 0, 3])
+        puck, body, flag = np.zeros((T, 6)), np.zeros((T + 3, 10, 13)), np.zeros((T + 3, 10, 7))
+        body[..., 0] = body[..., 7] = 3 * np.arange(10) + 8
+        body[..., 0, 0] = 1
+        body[33:, 0, 7:10] = [0, 0, .1]
+        for has in (9, 30):
+            out = stale.loose(puck, body, flag, roles, None, has)
+            self.assertEqual((np.flatnonzero(out[:, 0, 0])[[0, -1]].tolist(), out[:, 0, 1:].any()), ([0, 30 + has - 2], False))
+
     def test_a_whole_shift_at_once_sees_what_the_eyes_see(self):
         from research.brain import level, stale
         puck, body, flag, roles = (np.asarray(q, float) for q in self.seen)
@@ -71,17 +83,25 @@ class OldWords(unittest.TestCase):
         gave[100:160, 0, 1] = 2                                     # the house player went a way to the net in our seat
         ours = np.array([[True] * 4, [False] * 4])
         with tempfile.TemporaryDirectory() as d:
-            def shelf(out, **facts):
+            def shelf(out, lasts=9, **facts):
                 a.save(Path(d) / "0001.npz", {**{k: self.sheet[k] for k in (*a.STATE, "busy")}, **after, "gave": gave, "ours": ours, "facts": np.array(json.dumps(dict(start="5v5-G060-1", link=[], **facts)))})
-                shelf = a.Shelf(dict(advice=[Path(d)]), out=out)
+                shelf = a.Shelf(dict(advice=[Path(d)]), out=out, lasts=lasts)
                 shelf.look()
                 return shelf
             plain, both = shelf(()), shelf(("loose", "roads"))
             new = shelf(("loose",), loose_word="link")
+            until = lambda *seen: np.arange(len(seen[0]))[:, None, None] < seen[5] * np.ones((1, 2, 4), int)
+            with mock.patch.object(stale, "loose", until):
+                longer, same, shorter = (shelf(("loose",), today, loose_word="link", link_lasts=then) for today, then in ((30, 9), (30, 30), (9, 30)))
         first, second, third = (q.parts["advice"][0]["mask"] for q in (plain, both, new))
         gone = stale.loose(*self.seen, self.sheet["busy"]) | stale.roads(*self.seen) | (gave == 2)
         np.testing.assert_array_equal(second, first & ~gone)
         np.testing.assert_array_equal(third, first)                 # Link's words stand there already
+        for q in (same, shorter):
+            np.testing.assert_array_equal(q.parts["advice"][0]["mask"], first)
+        self.assertTrue(first[9:30].any())
+        first[9:30] = False                                         # today his word lasts longer than in this file: 30 decisions, not 9
+        np.testing.assert_array_equal(longer.parts["advice"][0]["mask"], first)
         self.assertGreater(both.words["loose"], 100)
         self.assertEqual(sum(plain.words[k] for k in ("loose", "roads")), 0)
         T = len(first)

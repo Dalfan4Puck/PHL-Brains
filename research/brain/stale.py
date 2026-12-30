@@ -55,8 +55,8 @@ class Film(level.Eyes):
         return int(self.close[self.t])
 
 
-def loose(puck, body, flag, roles, busy=None):
-    """busy T,2,4: what the house player was busy with. The oldest files do not say it."""
+def loose(puck, body, flag, roles, busy=None, has=level.HAS):
+    """busy T,2,4: what the house player was busy with. The oldest files do not say it. has: so many decisions with the puck, and it is his."""
     roles, T = np.asarray(roles), len(puck)
     out, his = np.zeros((T, 10), bool), None if busy is None else np.zeros((T, 10), int)
     if busy is not None:
@@ -65,7 +65,7 @@ def loose(puck, body, flag, roles, busy=None):
         if np.isin(roles[5 * side:5 * side + 4], (1, 2)).sum() < 2:             # a man alone has had Link all the time
             continue
         switch = level.Dice(level.only("link"))
-        switch.side, switch.eyes = side, Film(side, roles, np.asarray(puck, float), np.asarray(body, float), np.asarray(flag, float))
+        switch.has, switch.side, switch.eyes = has, side, Film(side, roles, np.asarray(puck, float), np.asarray(body, float), np.asarray(flag, float))
         for t in range(T):
             now = switch.decide(t, None, None, None, None, None, None if his is None else his[t])
             if now:

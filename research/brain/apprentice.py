@@ -414,7 +414,7 @@ def player(a):
                 orders, busy, links = teach(tape, opening, orders, busy, result["duration"])
                 where = np.zeros((len(orders), 10), bool)
                 if a.loose == "link":           # at a loose puck the nearest man of a team has Link's word
-                    orders, busy, where = level.better(tape, opening, orders, busy, result["duration"])
+                    orders, busy, where = level.better(tape, opening, orders, busy, result["duration"], has=round(30 * a.link_lasts))
                 s = house.sheet(tape, opening, orders, busy, 0, result["duration"])
                 s["gave"] = swing.mine(agents, np.stack([(np.stack(hooks[-1].gave) if help_ else np.zeros((len(orders), 10), "i1"))[:, q] for q in house.SEATS], 1))
                 after, worth = ending(s, result["goal"])
@@ -424,7 +424,7 @@ def player(a):
                 row = dict(shift=k + 1, round=r, lineup=name, ours=places, way=way, old=old, helped=help_, blind=how.get("numb", False), start=opening.id, kind=opening.kind, step=steps(file), frames=result["frames"], goal=result["goal"],
                            teams=[{q: t[q] for q in ("gf", "shots", "targets", "transfers", "controlTicks", "keptMoves")} | dict(chance=round(worth[i], 3), jam=jam[i], turns=turned[i])
                                   for i, t in enumerate(result["teams"])],
-                           loose_word=a.loose, link_words=int(where.sum()), own=[[(q[0], q[1], q[2]), e and e["kind"], bool(e and e.get("target"))] for q, e in swing.became(s, s["gave"])],
+                           loose_word=a.loose, link_lasts=round(30 * a.link_lasts), link_words=int(where.sum()), own=[[(q[0], q[1], q[2]), e and e["kind"], bool(e and e.get("target"))] for q, e in swing.became(s, s["gave"])],
                            swings=helper.swings(s, mates), big=[swing.begins(s, q) for q in (ours, ~ours & (s["roles"][house.SEATS] > 0))], loose=[helper.arrivals(s, q) for q in (ours, ~ours & (s["roles"][house.SEATS] > 0))],
                            road=went(tape, opening) if free else None, questions=questions(tape, opening, places), given=[int((s["gave"] == q).sum()) for q in (1, 2)], link=links, took=round(played, 1), asked=round(time.time() - begin - played, 1), games=a.of, at=round(time.time()), pond=a.pond, smoke=a.smoke, **compare(s, ours))
                 save(a.folder / "advice" / f"{k + 1:04d}.npz", {**{q: s[q] for q in (*STATE, "busy", "gave")}, **after, "ours": ours, "facts": np.array(json.dumps(row))})
@@ -472,7 +472,7 @@ class Shelf:
     deeds      the same shifts once more: what our brain did itself in its seats, always with the mark of how it ended
     comments   what the house player says about a piece of a people's game"""
 
-    def __init__(self, folders, device="cpu", read=None, seed=0, pond=False, home=None, out=()):
+    def __init__(self, folders, device="cpu", read=None, seed=0, pond=False, home=None, out=(), lasts=9):
         """folders: kind -> list. read: how much was read before a stop, kind -> name -> decisions. pond: shifts of a test may teach.
         home: the folder of this night. Files of other nights carry its name in front, so nobody takes them for our own new shifts."""
         import numpy as np
@@ -480,6 +480,7 @@ class Shelf:
         self.known, self.rng, self.swings = set(), np.random.default_rng(seed), []       # swings: part, release, side, seat of every whole one
         self.catches, self.asks = [], []        # part, blow, side, seat, first word and end of every whole way to a loose puck, see catches.py. He never reads those of asks
         self.out, self.words = out, Counter()   # out: which of the house player's words are no lesson any more, see stale.py. words: how many that were
+        self.lasts = lasts                      # for so many decisions Link's word lasts today when the man has the puck
         self.parts, self.names = {k: [] for k in REUSE}, {k: [] for k in REUSE}
         self.size, self.done = {k: np.zeros(0) for k in REUSE}, {k: np.zeros(0) for k in REUSE}
 
@@ -524,8 +525,10 @@ class Shelf:
                 keep[t - swing.BEFORE:t + swing.AFTER, side, j] = True
             seen = [s["puck"], *(np.concatenate([s[f"{k}_past"], s[k]]) for k in ("body", "flag")), s["roles"]]
             self.words["all"] += int(s["mask"].sum())
-            for name, find in (("loose", lambda: stale.loose(*seen, busy)), ("roads", lambda: stale.roads(*seen) | (gave == 2 if gave is not None else False))):
-                if name in self.out and not (name == "loose" and facts.get("loose_word") == "link"):
+            was = facts.get("link_lasts", 9) if facts.get("loose_word") == "link" else 0        # so long Link's word lasts in this file already
+            loose = lambda: stale.loose(*seen, busy, self.lasts) & (~stale.loose(*seen, busy, was) if was else True)
+            for name, find in (("loose", loose), ("roads", lambda: stale.roads(*seen) | (gave == 2 if gave is not None else False))):
+                if name in self.out and not (name == "loose" and was >= self.lasts):
                     old = find() & s["mask"] & ~keep
                     s["mask"], self.words[name] = s["mask"] & ~old, self.words[name] + int(old.sum())
             if gave is not None and "roads" in self.out and (gave == 2).any():
@@ -866,9 +869,10 @@ def teacher(a):
     new = not (came or weights or s.now.get("named")) and base < 60 * a.first
     counted = {k: {f"{a.tonight.name}-{n}" if n.startswith("answers/") else n: d for n, d in v.items()} for k, v in s.now["shelf"].items()}   # the older names
     s.shelf = Shelf(dict(advice=[*(q / n for q in earlier(a) for n in ("answers", "advice")), a.folder / "advice"], comments=[*(q / "comments" for q in earlier(a)), a.folder / "comments"]),
-                    s.device, counted, a.seed + s.now["step"], a.pond or a.smoke, home=a.folder, out=[*(["loose"] if a.loose == "link" else []), *([] if a.road else ["roads"])])
+                    s.device, counted, a.seed + s.now["step"], a.pond or a.smoke, home=a.folder, out=[*(["loose"] if a.loose == "link" else []), *([] if a.road else ["roads"])],
+                    lasts=round(30 * a.link_lasts))
     if (a.swings or a.catches) and a.more:
-        s.more = Shelf({}, s.device, {}, a.seed + 1, out=s.shelf.out)
+        s.more = Shelf({}, s.device, {}, a.seed + 1, out=s.shelf.out, lasts=s.shelf.lasts)
         try:                                    # the first time it fetches two files, 71 MB
             say(f"{matches.fill(s.more, a.more)} shifts of LEVEL's matches hold {len(s.more.swings)} whole shots and passes of the house player, and {len(s.more.catches)} whole ways of Link and Pickup to a loose puck")
         except Exception as e:
@@ -1415,6 +1419,7 @@ def together(a):
     common = ["--folder", a.shown, "--tonight", a.tonight, "--lessons", a.lessons_shown, "--memory-gb", a.memory_gb, "--windows", a.windows, "--length", a.length, "--rate", a.rate,
               "--seed", a.seed, "--shifts", a.shifts, "--seconds", a.seconds, "--every", a.every, "--first", a.first, "--until", f"{end:.0f}",
               "--numb", a.numb, "--rest", a.rest, "--warm", a.warm, "--skip", a.skip, "--swings", a.swings, "--catches", a.catches, "--more", a.more or "none", "--ways", a.ways, "--read", a.read, "--loose", a.loose,
+              "--link-lasts", a.link_lasts,
               *(f"--{k}" for k in ("pond", "smoke", "road", "shooter") if getattr(a, k)), *([] if a.deeds else ["--no-deeds"]), *([] if a.help else ["--no-help"]), *(["--device", a.device] if a.device else []), *(["--size", a.size] if a.size else [])]
     me = lambda part, *more: ["research.brain.apprentice", "--part", part, *more, *([] if "--games" in more else ["--games", a.of]), *common]
 
@@ -1481,7 +1486,7 @@ def together(a):
             say(f"{n} processes comment on people's games")
             for i in range(n):
                 Thread(target=again, daemon=True, args=(f"comments-{i}", lambda i=i: ["research.brain.comments", "--out", f"{a.shown}/comments", "--lessons", a.lessons_shown, "--turn", i, "--of", n, "--seed", crc32(label(a).encode()) % 9973 if label(a) != "night-1" else 0,
-                                                                                     "--until", f"{end:.0f}", "--loose", a.loose]), kwargs=dict(most=3)).start()
+                                                                                     "--until", f"{end:.0f}", "--loose", a.loose, "--link-lasts", a.link_lasts]), kwargs=dict(most=3)).start()
         if not HERE.joinpath("bar.py").exists():
             say("bar.py is not there, so there is no yardstick")
         elif single:
@@ -1615,6 +1620,7 @@ def main(argv=None):
     p.add_argument("--numb", type=float, default=.9, help="the part of the lessons in which he does not feel his own stick on the way to the puck. He then plays that way too. 0: as in run 2")
     p.add_argument("--rest", type=float, default=.5, help="the part of those lessons in which his hidden blade seems to be at rest. 0: always where it ought to be, as in play")
     p.add_argument("--loose", choices=("link", "house"), default="link", help="whose word counts for the nearest man at a loose puck. link: 23 of 100 more pucks in the real game (LEVEL-1)")
+    p.add_argument("--link-lasts", type=float, default=.3, help="for how many seconds Link's word lasts when the man has the puck. In LEVEL-1 it was 0.3 s")
     p.add_argument("--road", action="store_true", help="the house player takes the seat of our man at every free road to the net, and his words there are lessons. Without it he has the way only in the shifts that begin with such a road, and people are the teacher (free_road.py)")
     p.add_argument("--shooter", action="store_true", help="the small part that begins shots by itself (shooter.py) goes into every brain file, so it plays in practice and in the exam")
     p.add_argument("--read", type=int, default=100, help="so often is every whole swing read on average, then only one lesson in four of these goes on")
