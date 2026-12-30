@@ -4,7 +4,7 @@
     python -m research.brain.shooter_learn states OUT check --lessons FOLDER ...   the same from the check games G085 to G089. Nothing learns from them
     python -m research.brain.shooter_learn strokes OUT                             the network for the strokes, 20 minutes
     python -m research.brain.shooter_learn begin OUT                               the begin, and the finished OUT/shooter.npz
-    python -m research.brain.shooter_learn imagine OUT --own FOLDER                for the switch --imagine: when to begin, from shifts of our own brain
+    python -m research.brain.shooter_learn imagine OUT                             what the switch --imagine needs beside that, in a few seconds
 
 The teacher of the strokes is the house player's launch model. It is asked what each swing of the book would do in every second moment (and at every begin of a shot): 16 ms for
 a moment. The network learns its eleven numbers in the frame of the body, and with a part of the loss the choice that follows from them (shooter.points).
@@ -235,90 +235,18 @@ def begin(out, steps=3000):
     print(out / "shooter.npz", flush=True)
 
 
-def carries(own, shooter):
-    """The shifts of our own brain, npz with obs T, 4, 152 and orders T, 4, 8 as Player.step reads and gives them. For every decision in which somebody could begin: what he could have
-    now in goals, what Z.few sees, whether the next such decision belongs to the same possession, and whether the end of the shift cut it off."""
-    now, eyes, more, cut, film = [], [], [], [], []
-    for j, path in enumerate(sorted(own.glob("*.npz"))):
-        with np.load(path, allow_pickle=False) as f:
-            o, g = f["obs"].astype("f4"), f["orders" if "orders" in f.files else "gave"].astype("f4")
-        way, here = np.arctan2(-o[..., 13], o[..., 14]), np.abs(o[..., 10]) == 1
-        turn = np.concatenate((0 * way[:1], (np.diff(way, axis=0) + np.pi) % (2 * np.pi) - np.pi)) * 30
-        ok = here & (o[..., 29] < Z.REACH) & (o[..., 9] == 0)
-        ok[0] = False
-        t, i = np.nonzero(ok)
-        if not len(t):
-            continue
-        ours, his = np.where(here, np.minimum(o[..., 29], o[..., 43]), 99).min(1), np.where(here, o[..., 42], 99).min(1)
-        lost = np.cumsum((his < .88) & (his < ours))                       # a rival has it: that possession is over
-        obs, orders, before = map(torch.from_numpy, (o[t, i], np.concatenate((g[t, i, :5], g[t - 1, i, 5:8]), 1), np.column_stack((g[t - 1, i, :2], turn[t, i])).astype("f4")))
-        score = torch.cat([shooter.imagined(*q) for q in zip(obs.split(24), orders.split(24), before.split(24))])
-        best = Z.goals(score, obs) * (score.max(1).values >= Z.POOR)
-        pick = [int(w[best[w].argmax()]) for w in (np.flatnonzero(t == k) for k in np.unique(t))]      # the better one of two men
-        when, mark = t[pick], lost[t[pick]]
-        same = np.append((mark[1:] == mark[:-1]) & (np.diff(when) <= 45), False)
-        late = np.zeros(len(pick), bool)
-        late[-1] = when[-1] >= len(o) - 2
-        for k in range(len(pick) - 2, -1, -1):
-            late[k] = same[k] and late[k + 1]
-        now, eyes, more, cut, film = now + [best[pick]], eyes + [Z.few(Z.right_handed(obs, orders)[0], Z.goals(score, obs))[pick]], more + [same], cut + [late], film + [np.full(len(pick), j)]
-    return torch.cat(now).double().numpy(), torch.cat(eyes), np.concatenate(more), np.concatenate(cut), np.concatenate(film)
-
-
-def comes(now, more, wait):
-    """What comes in from every decision on when he begins as soon as now is at least as good as waiting."""
-    got = np.zeros(len(now) + 1)
-    for k in range(len(now) - 1, -1, -1):
-        got[k] = now[k] if now[k] > 0 and now[k] >= wait[k] else got[k + 1] if more[k] else 0
-    return got[:-1]
-
-
-def patience(now, eyes, more, cut, rows, turns=3, steps=300):
-    """Backwards: what waiting brings when he then follows the same rule. A possession that the end of the shift cut off counts only when a begin came first."""
-    wait = np.full(len(now), .01)
-    for turn in range(turns):
-        y = np.where(more, np.append(comes(now, more, wait)[1:], 0), 0)
-        x, y, use = eyes[rows], torch.from_numpy(y * 50).float()[rows], torch.from_numpy((~cut | (y > 0)).astype("f4"))[rows]
-        torch.manual_seed(turn)
-        f, g = nn.Sequential(nn.Dropout(.1), nn.Linear(eyes.shape[1], 64), nn.GELU(), nn.Dropout(.2), nn.Linear(64, 1)), torch.Generator().manual_seed(turn)
-        nn.init.zeros_(f[4].weight)
-        f[4].bias.data.fill_(float(y.mean()))
-        opt = torch.optim.AdamW(f.parameters(), 2e-3, weight_decay=.05)
-        for step in range(steps):
-            for q in opt.param_groups:
-                q["lr"] = 2e-3 * min(1, (step + 1) / 50) * (1 - step / steps)
-            i = torch.multinomial(use, 256, replacement=True, generator=g)
-            opt.zero_grad()
-            F.mse_loss(f(x[i])[:, 0], y[i]).backward()
-            opt.step()
-        with torch.no_grad():
-            wait = f.eval()(eyes)[:, 0].double().numpy() / 50
-    return nn.Sequential(f[1], f[2], f[4]), wait
-
-
-def imagine(out, own, steps=300):
-    """What a shooter needs who asks the launch model while he plays: the guess of the numbers that no sense tells, and when to begin. Both go into OUT/shooter.npz beside the rest."""
-    torch.set_num_threads(1)
-    s, old = Z.Shooter(form=3, wide=Z.load(out / "shooter.npz").config["wide"], imagine=12), Z.load(out / "shooter.npz")
+def imagine(out):
+    """What a shooter needs who asks the launch model while he plays: the guess of the numbers that no sense tells. It goes into OUT/shooter.npz beside the rest."""
+    old, n = Z.load(out / "shooter.npz"), pile(out, "learn")
+    s = Z.Shooter(form=3, wide=old.config["wide"], imagine=12)
     s.load_state_dict(old.state_dict(), strict=False)
-    n = pile(out, "learn")
     obs, orders, _, _, _ = asked(n)
     seen = n["seen"].float()
     known = Z.Imagined.known(obs, orders, torch.stack((seen[:, 39], seen[:, 40], seen[:, 18] * 3), 1))
-    x = Z.Imagined.pairs(known).double()
-    s.picture.guess.data = torch.linalg.solve(x.T @ x + 3 * torch.eye(x.shape[1]), x.T @ seen[:, Z.Imagined.BLIND].double()).float()
-    now, eyes, more, cut, film = carries(own, s)
-    head, wait, best = np.append(True, ~more[:-1]), np.zeros(len(now)), np.zeros(len(now) + 1)
-    for k in range(5):                                                     # every start is judged by a rule that has not seen it
-        wait[film % 5 == k] = patience(now, eyes, more, cut, np.flatnonzero(film % 5 != k), steps=steps)[1][film % 5 == k]
-    for k in range(len(now) - 1, -1, -1):
-        best[k] = max(now[k], best[k + 1] if more[k] else 0)
-    got = comes(now, more, wait)[head]
-    f, _ = patience(now, eyes, more, cut, np.arange(len(now)), steps=steps)
-    s.later.load_state_dict(f.state_dict())
+    x, y = Z.Imagined.pairs(known).double(), seen[:, Z.Imagined.BLIND].double()
+    s.picture.guess.data = torch.linalg.solve(x.T @ x + 3 * torch.eye(x.shape[1]), x.T @ y).float()
     Z.save(s.eval(), out / "shooter.npz", **old.notes)
-    print(f"now or later: {len(set(film))} starts, {len(now)} decisions, {head.sum()} possessions. He begins in {(got > 0).mean():.0%} of them and gets {got.sum() / best[:-1][head].sum():.0%} "
-          f"of what the best moment of each has", flush=True)
+    print(f"the guess of {y.shape[1]} numbers from {len(x)} moments", flush=True)
 
 
 def main():
@@ -327,7 +255,6 @@ def main():
     p.add_argument("out", type=Path)
     p.add_argument("part", nargs="?", help="states: 1/4 or check")
     p.add_argument("--lessons", nargs="+", type=Path, default=[], help="folders with the sheets of house.py")
-    p.add_argument("--own", type=Path, help="imagine: a folder with shifts of our own brain")
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     if a.what == "states":
@@ -335,7 +262,7 @@ def main():
     elif a.what == "strokes":
         strokes(a.out)
     elif a.what == "imagine":
-        imagine(a.out, a.own)
+        imagine(a.out)
     else:
         begin(a.out)
 

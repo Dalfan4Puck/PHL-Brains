@@ -168,8 +168,7 @@ class TheShooter(unittest.TestCase):
         self.assertTrue(chance.isfinite().all() and score.shape == (2, 128))
 
     def test_the_launch_model_gets_what_it_wants_to_see(self):
-        """From the senses, the last order and the turning: the numbers of placement.state for 60 skaters by chance, left and right hands, red and blue. And the swings a hundred
-        times a second."""
+        """From the senses, the last order and the turning: the numbers of placement.state for 60 skaters by chance, left and right hands, red and blue."""
         from phl_brains.ctu.protocol import angles
         from phl_brains.ctu.roster.mechanics import aim, placement
         from research.brain import house, see, shooter
@@ -196,47 +195,70 @@ class TheShooter(unittest.TestCase):
             orders = t_(np.column_stack((np.zeros((n - 1, 5)), flag[1:, slot, 6], np.zeros((n - 1, 2)))))
             mine = shooter.Imagined.known(*shooter.right_handed(me, orders), before).numpy()
             np.testing.assert_allclose(mine[:, known], his[:, known], atol=2e-3)
-        line, book = shooter.fine(shooter.load().book), shooter.load().book
-        self.assertEqual(tuple(line.shape), (128, 42, 3))
-        torch.testing.assert_close(line[:, [2, 6, 9, 39]], book[:, [0, 1, 2, 11]])
+
+    def test_the_swing_as_the_game_makes_it(self):
+        """A hundred times a second: the aim in a straight line from the order before, 3, 4 or 3 steps for a decision, and the roll one step at a time (phl_brains/ctu/host/Lineup.cs)."""
+        from phl_brains.ctu.protocol import timing
+        from research.brain import shooter
+        book, rng = shooter.load().book.numpy(), np.random.default_rng(3)
+        some, last, phase = book[rng.integers(0, 128, (9, 2))], np.column_stack((rng.integers(-4, 5, 9), rng.uniform(0, 60, 9), rng.uniform(-60, 60, 9))).astype("f4"), np.arange(9) % 3
+        got = shooter.fine(*map(torch.from_numpy, (some, last, phase))).numpy()
+        self.assertEqual(got.shape, (9, 2, 42, 3))
+        for n in range(9):
+            for m in range(2):
+                roll, aim, line = last[n, 0], last[n, 1:], []
+                for k in range(12):
+                    start, steps = aim, timing(phase[n] + k)
+                    for j in range(steps):
+                        roll, aim = roll + np.sign(some[n, m, k, 0] - roll), start + (some[n, m, k, 1:] - start) * (j + 1) / steps
+                        line.append((roll, *aim))
+                np.testing.assert_allclose(got[n, m, :40], line, atol=1e-4)
+                np.testing.assert_array_equal(got[n, m, 40:], got[n, m, [39, 39]])
 
     def test_he_imagines_before_he_begins(self):
-        """With the switch the launch model chooses among the best swings of the network, and he begins when now is as good as what still comes. Without it nothing of that is in the
-        file. The launch model is only asked, and here another one answers."""
+        """With the switch the launch model chooses among the best swings of the network, and he begins as soon as one is good. Without it nothing of that is in the file. Here
+        another one answers for the launch model."""
         from research.brain import net, shooter
         from research.brain.player import Player
-        path = Path(self.box.name) / "a-imagines.npz"
+        path, asked = Path(self.box.name) / "a-imagines.npz", []
         shooter.join(self.old, path, imagine=True)
         brain, plain = net.load(path), net.load(self.new)
         self.assertEqual((brain.shooter.asked, plain.shooter.asked, "imagine" in plain.shooter.config), (12, 0, False))
-        self.assertFalse(any("picture" in k or "later" in k for k in plain.shooter.state_dict()))
-        obs, asked = self.senses(), []
+        self.assertFalse(any("picture" in k for k in plain.shooter.state_dict()))
+        obs = self.senses()
+        for k, v in ((0, 0), (11, 0), (12, 28), (13, 0), (14, 1), (15, 0), (16, .8), (32, 12), (130, 200), (3, 0), (4, 0), (19, 0), (20, 0)):
+            obs[..., k] = v                                                # twelve metres in front of an empty net
 
-        def picture(book, seen, orders, some, goes=.9):
-            """Every puck flies straight to the net, the third swing that he is asked about fastest."""
-            asked.append((seen, orders, some))
-            s = torch.zeros(*some.shape, 11)
-            s[..., 0], s[..., 5], s[..., 7:10], s[..., 10] = goes, 20, .5, .2
-            s[:, 2, 5] = 32
-            return s
+        def picture(goes=.9, pace=32.):
+            def answer(stick, seen, orders):
+                """With the third swing that he is asked about the puck flies straight ahead, with all others back."""
+                asked.append(stick)
+                s = torch.zeros(*stick.shape[:2], 11)
+                s[..., 0], s[..., 5], s[..., 7:10], s[..., 10] = goes, -8, .5, .2
+                s[:, 2, 5] = pace
+                return s
+            return mock.patch.object(shooter.Imagined, "ask", staticmethod(answer))
 
-        obs[..., 11], obs[..., 12], obs[..., 13], obs[..., 14], obs[..., 15], obs[..., 16], obs[..., 32], obs[..., 130] = 0, 28, 0, 1, 0, .8, 12, 200
-        obs[..., 3:5] = obs[..., 19:21] = 0
-        with mock.patch.object(shooter.Imagined, "ask", staticmethod(picture)):
-            us = Player(path, hide=True, numb=True, heat=(.3, 0., 0., .5))
-            us.brain.shooter.later[2].bias.data.fill_(-99.)                # nothing better comes
-            [us.step(o, (1, 1, 1, 1)) for o in obs]
-            self.assertEqual([(b["t"], b["who"]) for b in us.hands.began], [(t, i) for t in (1, 20, 39) for i in (0, 1)])
-            for b, (seen, orders, some) in zip(us.hands.began[::2], (a for a in asked if len(a[2]) == 2)):
-                self.assertEqual(b["swing"], int(some[0, 2]))
-                self.assertEqual(some.shape, (2, 12))
-            us.brain.shooter.later[2].bias.data.fill_(99.)                 # much better comes
+        us = Player(path, hide=True, numb=True, heat=(.3, 0., 0., .5))
+        with picture():
+            out = np.stack([us.step(o, (1, 1, 1, 1)) for o in obs])
+        self.assertEqual([(b["t"], b["who"]) for b in us.hands.began], [(t, i) for t in (1, 20, 39) for i in (0, 1)])
+        first, book = us.hands.began[1], us.brain.shooter.book
+        self.assertEqual(tuple(asked[0].shape), (2, 12, 42, 3))
+        torch.testing.assert_close(asked[0][1, 2, 39], book[first["swing"], 11])     # the third one of the twelve is the one that he plays, here a right hand
+        np.testing.assert_allclose(out[1:13, 1, 5:8], book[first["swing"]], atol=1e-5)
+        for bad in (dict(goes=.5), dict(pace=-8.)):                         # the puck hardly goes, or no swing is good: he does not begin, and he does not wait either
             us.reset()
-            [us.step(o, (1, 1, 1, 1)) for o in obs]
+            with picture(**bad):
+                [us.step(o, (1, 1, 1, 1)) for o in obs]
+            self.assertEqual((us.hands.began, us.hands.wait.tolist()), ([], [0] * 4))
+        for k, v in ((32, 50.), (20, 11.)):                                # from fifty metres, or while the puck flies past him
+            away = obs.copy()
+            away[..., k] = v
+            us.reset()
+            with picture():
+                [us.step(o, (1, 1, 1, 1)) for o in away]
             self.assertEqual(us.hands.began, [])
-        with mock.patch.object(shooter.Imagined, "ask", staticmethod(lambda *a: picture(*a, goes=.5))):
-            chance, score = brain.shooter(torch.from_numpy(obs[3]), torch.zeros(4, 8), torch.zeros(4, 3))
-            self.assertEqual((chance.sum(), score.sum()), (0, 0))          # the puck hardly goes: he does not begin
 
     def test_the_launch_model_alone(self):
         """Out of the house player's public file, the same numbers as inside his team."""
@@ -259,16 +281,22 @@ class TheShooter(unittest.TestCase):
         book, every = offers.shooter.book.numpy(), lambda self, o, *_: (torch.ones(len(o)), torch.eye(128)[[7]])
         with mock.patch.object(shooter.Shooter, "forward", every):
             self.assertIsNone(offers(obs[0], 0, last))
-            left, right = offers(obs[1], 0, last), (offers(obs[0], 1, last), offers(obs[1], 1, last))[1]
-            for plan, side in ((left, -1), (right, 1)):
+            self.assertIsNone(offers(obs[0], 1, last))
+            for seat, side in ((0, -1), (1, 1)):
+                plan = offers(obs[1], seat, last)
                 self.assertEqual(plan.shape, (12, 8))
                 np.testing.assert_array_equal(plan[:, :5], np.repeat(last[None, :5], 12, 0))
                 np.testing.assert_allclose(plan[:, 5:], book[7] * (side, 1, side))
+                np.testing.assert_array_equal(plan[:, :6], plan[:, :6].round())
+            self.assertEqual([(b["t"], b["who"], b["swing"]) for b in offers.began], [(1, 0, 7), (1, 1, 7)])
             self.assertIsNone(offers(obs[5], 0, last))                     # he was not asked in the decision before
-            self.assertEqual([offers(obs[k], 2, last) for k in (6, 7)], [None, None])       # on the ice
-            self.assertEqual([offers(obs[k], 3, last) for k in (6, 7)], [None, None])       # without the puck
+            for k in (6, 7):                                               # on the ice, and without the puck
+                self.assertEqual([offers(obs[k], 2, last), offers(obs[k], 3, last)], [None, None])
+            self.assertEqual([offers(obs[k], 0, last) is None for k in (8, 9)], [True, False])
             offers.reset()
-            self.assertEqual((offers(obs[8], 1, last), offers.began), (None, []))
+            self.assertIsNone(offers(obs[10], 0, last))
+            self.assertEqual(len(offers.began), 3)                         # a gap forgets where he looked, a new shift also what he did
+            self.assertEqual((offers(obs[2], 0, last), offers.began), (None, []))
 
     def test_the_brains_of_loop_4_play_as_they_did(self):
         """They carry form 2. The numbers are those of the commit f2db82b."""

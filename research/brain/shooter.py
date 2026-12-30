@@ -20,9 +20,10 @@ every swing. Nothing new begins in the 19 decisions after a begin.
 With --imagine the network only proposes, and there is no die. THIS SHOOTER ASKS THE HOUSE PLAYER'S LAUNCH MODEL WHILE IT PLAYS: what would its twelve best swings do to the puck?
 That is a picture of the world, the same that the strokes learned from, and no command of the house player.
     picture  the launch model in our hands. How fast a man turns is no sense of the brain, but the choice needs it, so it comes from where he looked one decision earlier
-    goals    the points of the best swing times how often a counted shot from this distance goes in
-    later    what still comes in this possession when he waits, learned backwards from shifts of our own brain. He begins when now is as good as that, and never when the launch model
-             says that the puck hardly goes
+    goals    when he begins: as soon as the best swing has .4 points and is worth a hundredth of a goal. In 247 begins in our rink .4 points and more gave 44 shots in 55 begins,
+             22 of them on target, less gave 37 in 192, 7 on target. Of the house player's own swings in 50 real shifts 18 had .4 points and more: 15 shots, 10 on target.
+             To wait for a better moment brings nothing: in 199 shifts of our own brain a learned rule for what still comes got 68% of what the best moments have, and to
+             begin at once 67%
 Without the switch it asks the house player nothing.
 
 shooter_learn.py makes shooter.npz and says how good its choice is.
@@ -44,8 +45,8 @@ LAG = 2.71828 ** (-1 / 30 / .093)         # so much of the way to where an order
 CLOSE = (3, 8), (4, 8), (5, 4), (6, 1), (7, 1), (8, 1), (15, 1.5), (16, 1.5), (18, .3), (19, 8), (20, 8), (21, 3), (24, 1.5), (25, 1.5), (26, .5), (27, 6), (28, 6), (29, 1)
 MORE = (9, 1), (22, 10), (32, 30)         # on the ice, speed of the puck, metres to the net
 APART = (15, 24, .4), (16, 25, .4), (18, 26, .2), (19, 27, 6), (20, 28, 6)      # the puck minus the blade, in place and in speed
-GOES, POOR, FAST, LEAST = .6, .1, 10., .003     # who imagines does not begin when the puck goes with a smaller chance, with fewer points, while it flies past him (m/s), or
-                                          # for less than so much of a goal: a shot from 45 m and more
+GOES, POOR, FAST, LEAST = .6, .4, 10., .01     # who imagines does not begin when the puck goes with a smaller chance, with fewer points, while it flies past him (m/s), or for
+                                          # less than so much of a goal: a usual shot from 45 m and more
 OFTEN = 2.051, -1.742                     # how often a counted shot goes in, by the metres to the net (exam.chance)
 NUMBERS = 11                              # of every swing: quality, start 3, velocity 3, spread of the velocity 3, delay. Right (of a right-handed skater), ahead, height
 
@@ -212,34 +213,43 @@ class Imagined(nn.Module):
         """All 42."""
         s = self.known(obs, orders, before)
         s[:, self.BLIND] = self.pairs(s) @ self.guess
+        s[:, 23:25] = orders[:, 6:8] / obs.new_tensor((45, 55))            # his aim is what he ordered last
         gap, drift = obs[:, [15, 16, 18]] - obs[:, 24:27], torch.cat((obs[:, 27:29] - obs[:, 19:21], s[:, 14:15] * 12 - obs[:, 21:22]), 1)
         s[:, 35], s[:, 36], s[:, 38] = (gap * s[:, 29:32]).sum(1) * 3, (drift * s[:, 29:32]).sum(1) / 10, (gap * drift).sum(1) / 4
         return s.clamp(-5, 5)
 
     def forward(self, book, obs, orders, before, some):
         """N, M, NUMBERS as Strokes.numbers gives them. some: N, M, which swings of the book."""
-        return self.ask(book, self.seen(obs, orders, before), orders, some)
+        return self.ask(fine(book[some], orders[:, 5:8], (obs[:, 0] * 30).round().long() % 3), self.seen(obs, orders, before), orders)
 
     @staticmethod
-    def ask(book, seen, orders, some):
+    def ask(stick, seen, orders):
+        """stick: N, M, 42, 3, what the stick gets in the next 0.42 s. The feet keep the keys that they have now."""
         from phl_brains.ctu.roster.mechanics import launch, placement
-        n, m = some.shape
-        keys, s = torch.cat((orders[:, None, None, :5].expand(n, m, 42, 5), fine(book)[some]), -1).flatten(0, 1), seen.repeat_interleave(m, 0)
+        n, m = stick.shape[:2]
+        keys, s = torch.cat((orders[:, None, None, :5].expand(n, m, 42, 5), stick), -1).flatten(0, 1), seen.repeat_interleave(m, 0)
         p, weight, mu, sd = launch.predict([launch_model()], s, *placement.features(s, keys))
         mean = (weight[..., None] * mu).sum(1)
         spread = (weight[..., None] * ((mu - mean[:, None]) ** 2 + sd ** 2)).sum(1).sqrt()
         return torch.cat((.12 * p[:, :1] + .88 * p[:, 1:2], mean[:, :6], spread[:, 3:6], mean[:, 6:7]), 1).view(n, m, -1)
 
 
-def fine(book):
-    """The swings a hundred times a second, from order to order in a straight line as the game does it: K, 42, 3."""
+def fine(swings, last, phase):
+    """What the stick gets a hundred times a second, as the game makes it out of the orders: the aim goes in a straight line from the last order to the next one, and the roll one
+    step at a time. swings: N, M, 12, 3. last: N, 3, the roll, pitch and yaw before. phase: N. A decision has 3, 4 or 3 steps, and 0 to 2 says which of them comes first."""
     from phl_brains.ctu.roster.mechanics import measures
-    line, old = [], book[:, 0]
-    for k, n in enumerate(measures.steps(SWING)):
-        for j in range(n):
-            line.append(torch.cat((book[:, k, :1], (old + (book[:, k] - old) * (j + 1) / n)[:, 1:]), 1))
-        old = book[:, k]
-    return torch.stack(line + line[-1:] * 2, 1)
+    n, m = swings.shape[:2]
+    steps = [measures.steps(SWING, p).tolist() for p in range(3)]
+    which = torch.tensor([[k for k, a in enumerate(q) for _ in range(a)] for q in steps])[phase]                          # N, 40: the decision of every step
+    share = torch.tensor([[(j + 1) / a for a in q for j in range(a)] for q in steps])[phase][:, None, :, None]
+    line, row = torch.cat((last[:, None, None].expand(n, m, 1, 3), swings), 2), torch.arange(n)[:, None]
+    old, new = (line[row, :, which + k].transpose(1, 2) for k in (0, 1))   # N, M, 40, 3
+    roll, turned = line[:, :, 0, 0].round(), []
+    for k in range(new.shape[2]):
+        roll = roll + (new[:, :, k, 0].round() - roll).sign()
+        turned.append(roll)
+    way = torch.cat((torch.stack(turned, 2)[..., None], old[..., 1:] + (new[..., 1:] - old[..., 1:]) * share), -1)
+    return torch.cat((way, way[:, :, -1:].expand(-1, -1, 2, -1)), 2)
 
 
 @lru_cache(None)
@@ -253,19 +263,11 @@ def launch_model():
 
 
 def goals(score, obs):
-    """What the best swing is worth, in goals: his points, .5 of them are a usual shot, times how often a counted shot from this distance goes in. The points alone like a shot over
-    the whole rink nearly as much as one from ten metres."""
-    often = torch.sigmoid(OFTEN[0] + OFTEN[1] * obs[:, 32].clamp(min=.5).log())
-    fast = (obs[:, 19:21] - obs[:, 3:5]).norm(dim=1) >= FAST
-    return 2 * score.max(1).values * often * ~fast
-
-
-def few(obs, now):
-    """What tells how much can still come: N, 17. The net, his speed, the puck, the next stick of a rival and of a mate, the goalie, and what he could have now. obs: of a
-    right-handed skater."""
-    a = [obs[:, k].clamp(low, high) / w for k, low, high, w in ((32, 0, 40, 15), (30, -15, 15, 8), (31, -15, 30, 15), (11, -15, 15, 8), (3, -12, 12, 8), (4, -12, 12, 8), (15, -4, 4, 1),
-         (16, -4, 4, 1), (29, 0, 4, 1), (41, 0, 8, 4), (42, 0, 6, 3), (43, 0, 8, 4), (128, -20, 20, 10), (129, -20, 20, 10), (40, 0, 1, 1))]
-    return torch.stack((*a, now * 20, (now > 0).float()), 1).clamp(-4, 4)
+    """What it is worth in goals to begin the best swing now: N. How often such a swing becomes a counted shot (1.3 times his points, in 73 begins with .4 and more), times how often
+    a counted shot from this distance goes in. The points alone like a shot over the whole rink nearly as much as one from ten metres. 0 when he should not begin at all."""
+    top, often = score.max(1).values, torch.sigmoid(OFTEN[0] + OFTEN[1] * obs[:, 32].clamp(min=.5).log())
+    now, fast = (1.3 * top).clamp(max=1) * often, (obs[:, 19:21] - obs[:, 3:5]).norm(dim=1) >= FAST
+    return now * ((top >= POOR) & (now >= LEAST) & ~fast)
 
 
 def best(score):
@@ -288,7 +290,6 @@ class Shooter(nn.Module):
         self.asked = imagine
         if imagine:
             self.picture = Imagined()
-            self.later = nn.Sequential(nn.Linear(17, narrow), nn.GELU(), nn.Linear(narrow, 1))           # what still comes if he waits, in fiftieths of a goal
         self.register_buffer("book", torch.zeros(swings, SWING, 3))        # roll, pitch and yaw of a right-handed skater
         self.register_buffer("far", torch.tensor((*net._ME, *net._ONE * 9), dtype=torch.float32), persistent=False)
         self.requires_grad_(False)
@@ -316,11 +317,9 @@ class Shooter(nn.Module):
 
     def forward(self, obs, orders, before=None):
         """The chance that he begins a shot in this decision: N, and the points of all swings. before: strafe and drive of his last order, and how fast he turns: N, 3."""
-        if self.asked:                                                     # now or later? No die: he begins when now is as good as what still comes
+        if self.asked:                                                     # no die: he begins as soon as there is a good swing
             score = self.imagined(obs, orders, before)
-            now = goals(score, obs)
-            wait = self.later(few(right_handed(obs, orders)[0], now))[:, 0] / 50
-            return ((now > 0) & (score.max(1).values >= POOR) & (now >= wait.clamp(min=LEAST))).float(), score
+            return (goals(score, obs) > 0).float(), score
         score = self.score(obs, orders)
         return self.begin(self.eyes(obs, score)).softmax(-1)[:, 2] / 4, score
 
@@ -363,37 +362,40 @@ class Hands:
 
 
 class Offers:
-    """The imagining shooter for somebody else's player: he asks in every decision, for every man who may begin, and gets None or a whole swing.
+    """The imagining shooter for somebody else's player, for example Read (research/response/PRACTICE.md, shooter_factory=Offers). He asks in every decision, for every man who may
+    begin, and gets None or a whole swing.
 
-        offers = Offers()                                       offers.reset() at every new shift
+        offers = Offers()                                       offers.reset() at every new shift, and after every gap
         plan = offers(obs, seat, last)                          obs 4, 152 (see.look), seat 0 to 3, last: the 8 real orders of this man in the decision before
 
     plan is 12 x 8 in real orders like Player.step: the five keys of the feet as in last, then roll, pitch and yaw. Its first row is for this very decision. Play all twelve and ask
     again 19 decisions after a begin. How fast a man turns is in no sense: without a call for him in the decision before the answer is None."""
 
     def __init__(self, path=FILE):
-        self.shooter = load(path, imagine=True)
+        self.shooter, self.began, self.clock = load(path, imagine=True), [], 0.
         self.reset()
 
     def reset(self):
-        self.way, self.began, self.points = [None] * 4, [], 0.             # where each of them looked, and the picture of that moment
+        self.way, self.points = [None] * 4, 0.                             # when and where each of them looked, and what the best swing was worth in the last picture
 
     def __call__(self, obs, seat, last):
-        obs, last = torch.as_tensor(np.asarray(obs, "f4")), np.asarray(last, "f4")
-        me, old = obs[seat:seat + 1], self.way[seat]
-        way, clock = float(np.arctan2(-me[0, 13], me[0, 14])), float(me[0, 0])
-        self.way[seat] = way, clock
-        if old is None or not 0 < clock - old[1] < .05 or not abs(float(me[0, 10])) == 1 or me[0, 29] >= REACH or me[0, 9] != 0:
+        obs, last = np.asarray(obs, "f4"), np.asarray(last, "f4")
+        me, old, self.points = obs[seat], self.way[seat], 0.
+        clock, way = float(me[0]), float(np.arctan2(-me[13], me[14]))
+        if clock < self.clock:
+            self.began = []                                                # another shift
+        self.clock, self.way[seat] = clock, (clock, way)
+        if old is None or not 0 < clock - old[0] < .05 or abs(me[10]) != 1 or me[29] >= REACH or me[9]:
             return None
-        before = torch.tensor([[last[0], last[1], ((way - old[0] + np.pi) % (2 * np.pi) - np.pi) * 30]], dtype=torch.float32)
+        before = torch.tensor([[last[0], last[1], ((way - old[1] + np.pi) % (2 * np.pi) - np.pi) * 30]], dtype=torch.float32)
         with torch.inference_mode():
-            chance, score = self.shooter(me, torch.from_numpy(last)[None], before)
-        self.points = float(score.max())
+            chance, score = self.shooter(torch.from_numpy(me[None]), torch.from_numpy(last[None]), before)
+        self.points, swing = float(score.max()), int(score.argmax())
         if not chance[0] > 0:
             return None
-        plan = np.repeat(last[None], SWING, 0)
-        plan[:, 5:] = self.shooter.book[int(score[0].argmax())].numpy() * (-1 if me[0, 10] < 0 else 1, 1, -1 if me[0, 10] < 0 else 1)
-        self.began.append(dict(clock=round(clock, 2), who=seat, score=round(self.points, 3), swing=int(score[0].argmax())))
+        side, plan = 1 if me[10] > 0 else -1, np.repeat(last[None], SWING, 0)
+        plan[:, 5:] = self.shooter.book[swing].numpy() * np.array((side, 1, side), "f4")
+        self.began.append(dict(t=round(clock * 30), who=seat, score=round(self.points, 3), swing=swing))
         return plan
 
 
