@@ -157,7 +157,7 @@ class ExamTest(unittest.TestCase):
 
     def test_the_line_of_run_1_takes_a_way_and_goes_on_in_a_folder_that_has_begun_without_one(self):
         from research.brain import exam, tonight
-        self.assertEqual(set(exam.WAYS), {"odd", "calm"})
+        self.assertEqual(set(exam.WAYS), {"odd", "calm", "blind", "read"})
         asked = []
 
         def factory(brain, **options):

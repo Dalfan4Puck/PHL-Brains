@@ -63,8 +63,11 @@ class Player:
         return np.where(np.asarray(roles)[:, None] > 0, out, 0).astype("f4")
 
 
-def factory(path=None, **options):
-    """For play(): a fresh object for each shift. The file is read once."""
+def factory(path=None, hands=None, **options):
+    """For play(): a fresh object for each shift. The file is read once. hands: "read" gives the man of ours at the puck to CODEX's planner, see planner.py."""
+    if hands:
+        from . import planner
+        return planner.factory(path, **options)
     brain = Player(path).brain
     return lambda: Player(brain, **options)
 

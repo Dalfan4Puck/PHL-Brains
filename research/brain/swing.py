@@ -55,7 +55,10 @@ def taught(s, busy=None):
     return out
 
 
-OWN = 3                                         # the mark of an order that the shooter beside our brain gave (shooter.py), as in GAVE of helper.py
+# marks of the orders in our seats that were not our brain's, as in GAVE of helper.py: of the shooter beside it (shooter.py), of the planner at the puck (planner.py), and of
+# the planner in the middle of a shot
+OWN, READ, AIMS = 3, 4, 5
+CLOSE = 15.                                     # metres to the goal line. From nearer than that the house player is the better teacher for the shot itself
 
 
 def mine(agents, gave):
@@ -77,14 +80,22 @@ def pieces(gave, mark=OWN):
         yield from ((int(side), int(j), int(a), int(b)) for a, b in zip(cut[::2], cut[1::2]))
 
 
+def sent(s):
+    """The shots and passes of a shift, as exam.count finds them. left: the first decision in which the puck had left his blade. A pass counts only when it arrives."""
+    from . import exam
+    events = exam.count(exam.Shift("", "", 0, s["puck"], s["body"], s["flag"], s["roles"], 0, ""))[1]
+    ends = [(e["end"], e["slot"]) for e in events if e["kind"] == "carry"]
+    return [{**e, "left": int(e["sample"] if e["kind"] == "shot" else max((t for t, slot in ends if slot == e["slot"] and t <= e["sample"]), default=e["sample"]))}
+            for e in events if e["kind"] in ("shot", "pass")]
+
+
 def became(s, gave):
     """What came of the swings of our own shooter: his pieces, and for each one the shot or the pass that left his stick, or nothing."""
     own = list(pieces(gave))
     if not own:
         return []
-    from . import exam
-    events = [e for e in exam.count(exam.Shift("", "", 0, s["puck"], s["body"], s["flag"], s["roles"], 0, ""))[1] if e["kind"] in ("shot", "pass")]
-    return [(p, next((e for e in events if e["slot"] == 5 * p[0] + p[1] and p[2] <= e["sample"] <= p[3] + 2), None)) for p in own]
+    events = sent(s)
+    return [(p, next((e for e in events if e["slot"] == 5 * p[0] + p[1] and p[2] <= e["left"] <= p[3] + 2), None)) for p in own]
 
 
 def own(s, gave, busy=None):
@@ -105,6 +116,34 @@ def own(s, gave, busy=None):
                 busy[a:b, side, j] = 16 if e["kind"] == "shot" else 12
         else:
             s["mask"][a:b, side, j] = False
+    learned(s, gave, busy)
+
+
+def learned(s, gave, busy=None):
+    """Where the planner played one of our men (planner.py), his orders are the words to learn, whatever the teacher said: he catches, turns and carries better than anybody.
+    A shot of his is a word too when it came from CLOSE or farther. busy gets the marks of these whole swings, from nine orders before the moment in which the puck left his
+    blade to three after it, like the teacher's. From nearer he hit the goal with 4 of 18 shots in DUET-2, the house player with 8 of 11. Nobody learns from those twelve
+    orders, nor from a swing of his that sent nothing away. A whole swing of the house player is never lost here: it is whole only where the stick did what he said."""
+    his = gave >= READ
+    if not his.any():
+        return
+    from .stale import NET
+    s["controls"][his], s["mask"][his] = s["played"][his], gave[his] == READ
+    if busy is not None:
+        busy[his] = 1
+    for e in sent(s):
+        side, j = divmod(e["slot"], 5)
+        t = min(e["left"], len(his) - 1)
+        if e["kind"] != "shot" or j > 3 or not his[t, side, j]:
+            continue
+        a, b, stroke = max(0, t - BEFORE), t + AFTER, np.zeros(len(his), bool)
+        stroke[a:b] = his[a:b, side, j]
+        for x, y, u, v in pieces(gave, AIMS):
+            stroke[u:v] |= (x, y) == (side, j) and u <= t <= v + 2
+        far = NET - (1 - 2 * side) * s["puck"][t, 2] >= CLOSE
+        s["mask"][stroke, side, j] = far
+        if far and busy is not None and his[a:b, side, j].sum() == BEFORE + AFTER:
+            busy[a:b, side, j] = 16
 
 
 def begins(s, seats):
