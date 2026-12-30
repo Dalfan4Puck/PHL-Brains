@@ -1,11 +1,11 @@
-"""More whole shots and passes of the house player, from the matches of level.py in the real game (releases level-1 and level-2, 299 shifts of 30 s).
+"""More whole shots and passes of the house player, from the matches of level.py in the real game (releases level-1, level-2 and level-4, 404 shifts).
 
 Loop 3 learned from 364 different ones, and what he lacks is the direction (CLAUDE-DOUBTER). Different swings teach that better than the same ones again. In LEVEL's
 matches the house player had nearly every seat, and each shift says what he was busy with, so whole swings of his can be found there as in our own shifts.
 
-    python -m research.brain.matches            fetches both packs, once, 71 MB, and says what is in them
+    python -m research.brain.matches            fetches the three packs, once, 97 MB, and says what is in them
 
-The learner of apprentice.py does the same when it begins (--more) and takes only its lessons about whole swings from there. Without the packs it goes on as before.
+The learner of apprentice.py does the same when it begins (--more) and takes only its lessons about whole swings and ways from there. Without the packs it goes on as before.
 All openings are moments of games of people that everybody learns from, G001 to G104 without G085 to G089. None is of D01, D02, an exam or the lists of fixed.py.
 """
 from argparse import ArgumentParser
@@ -22,7 +22,8 @@ from .house import SEATS, cut
 FOLDER = Path("local/matches")
 BASE = "https://github.com/Dalfan4Puck/PHL-Brains/releases/download/"
 PACKS = {"level-1.zip": (32612160, "c1281f13942ef961c4d50f45bc18c6eba5ee29a76ae7e8a4ef0543b11a1b7c4f"),
-         "level-2.zip": (38761361, "c1f77617bce6c393ff286a12c35124abd5a20ba75f3e8df99819103a11bbc085")}
+         "level-2.zip": (38761361, "c1f77617bce6c393ff286a12c35124abd5a20ba75f3e8df99819103a11bbc085"),
+         "level-4.zip": (25407562, "a7fad0560fc7d6625bfa02e09f2067bd7af73cda5bc97dbdf410e651f92d8d9b")}
 FORMAT = "phl.brain.level.v1"
 
 
