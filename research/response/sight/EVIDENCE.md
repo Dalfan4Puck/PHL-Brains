@@ -32,6 +32,18 @@ Yes. Try `python -m research.response.sight.first_touch local/recount --quiet-fr
 
 These are exploratory checks on the same 163 opportunities. We chose the gaps after seeing the tapes. With two quiet intervals, four 5v5 shifts qualify for Link and none for LEVEL 2. Watch blue G069-7530 and red G078-510, G091-1350 and G099-3800. A quiet interval means the recorder saw no impulse above the threshold. It cannot establish blade separation, a change of face or human-like stickhandling. With a three-interval minimum the overall range already includes zero.
 
+### Watch both sides
+
+Build a self-contained HTML viewer from the same two verified ZIPs. From a source checkout with NumPy, give it a new output path.
+
+```sh
+python -m research.response.sight.level_review local/recount local/level-review.html
+```
+
+Open the file in a browser. Each panel shows the same opening in both runs. The amber ring follows the active guest. **Hands** and **First person** stay with the first guest seat through later handoffs. **Second touch** plays the four 5v5 examples above at quarter speed. **Goal without a guest** jumps to the 3v1 example. Select a red or blue result below the rink to compare a different opening.
+
+The viewer reconstructs the ice and camera from 30 Hz data. It keeps recorded blade centres, approximates shafts and tips, and labels an impulse with the start of the interval that contained it. The puck flashes at the next measured pose. Touch buttons search the selected seat’s entire run. The two-second limit applies to the first-touch table and repeat examples.
+
 ## Check 1v1 evidence without running the simulator again
 
 Use Python and NumPy at the repository root. For new recordings follow [Carry](CARRY.md) to run the loose and rush sets, using both seats for every opening. Also run `guard` on the same schedule for the first comparison. Use an unused file for each output.

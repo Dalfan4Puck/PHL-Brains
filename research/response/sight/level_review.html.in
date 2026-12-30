@@ -1,0 +1,267 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>PHL • Calibrated Ghosts review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#192d42;background:#f2f5f9;font:15px/1.48 system-ui,-apple-system,"Segoe UI",sans-serif}header{background:#0e243c;color:white}
+main,.top{width:min(1380px,94vw);margin:auto}.top,.row,.btn,.numbers,.tools,.tags,.keys,.controls,.scrub,.cameras{display:flex;align-items:center}.top,.row,.tools{justify-content:space-between;gap:15px}
+.top{min-height:60px;letter-spacing:.095em;font-size:12px;font-weight:750}.id{display:flex;align-items:center;gap:14px}.mark{font-size:22px;letter-spacing:-.05em;font-weight:900;font-style:italic;color:#fff}.line{width:1px;height:23px;background:#6c8096}.rec{font-size:11px;letter-spacing:.1em;color:#b3cadf}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,2.1vw,35px);line-height:1.16;letter-spacing:-.035em}main{padding:25px 0 24px}.lead{margin:7px 0 17px;color:#50667d;font-size:15px;max-width:990px}.tools{margin:0 0 14px;flex-wrap:wrap}
+button,select,.btn{font:inherit;font-weight:625;color:#1b3b57;cursor:pointer;border-radius:7px;background:#fff;border:1px solid #c8d4df;padding:9px 14px;line-height:1.3}button:hover,select:hover{border-color:#356384;color:#1e4c8f}
+select{padding:9px 28px 9px 12px;max-width:90vw}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #dd9422;outline-offset:2px}
+button.active{color:white;background:#1953a1;border-color:#1953a1}.cameras{gap:5px}.cameras button{padding:9px 12px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.sheet,.player{border:1px solid #ced9e5;box-shadow:0px 2px 6px #28406009;background:#fff;border-radius:10px;overflow:hidden}.sheet .row{padding:11px 16px 12px}
+h2{font-size:18px;letter-spacing:-.015em}.sub,.hint{font-size:13px;color:#5c7286}.tag{padding:5px 10px;background:#f0f4f9;letter-spacing:.02em;border-radius:6px;font-size:12px;font-weight:680;white-space:nowrap}.tag.good{background:#d6f6e8;color:#06533f}.tag.touch{background:#fff1cf;color:#854300}
+canvas{display:block;max-width:100%;width:100%;height:auto;background:#edf6fa;border-block:1px solid #d4e0e8}.numbers{padding:11px 16px 12px;gap:8px}.n{flex:1;min-width:0;color:#576c82;font-size:12px}.n strong{display:block;font-size:18px;letter-spacing:-.015em;color:#122e48;font-weight:680;font-variant-numeric:tabular-nums}.player{margin-top:16px;padding:15px 18px}.controls{gap:12px}.controls button{font-size:14px;padding:9px 13px}.controls .primary{background:#184e95;color:white;border-color:#184e95;min-width:82px}.controls select{font-size:14px;padding-right:12px}
+.time{width:81px;font:600 15px ui-monospace,Consolas,monospace;color:#20466d;text-align:right;white-space:nowrap}.scrub{flex:1;position:relative;height:35px}.scrub .tick{position:absolute;height:24px;width:2px;background:#e1831e;pointer-events:none}.scrub input{margin:0;width:100%;accent-color:#174d90;cursor:ew-resize;z-index:1}.scrub:before{position:absolute;top:0;bottom:0;left:0;right:0}
+.remark{font-size:14px;color:#34516a;margin:11px 0 0;min-height:21px;line-height:1.5}.legend{display:flex;align-items:center;gap:17px;flex-wrap:wrap;margin-top:15px;color:#426178;font-size:13px}.legend span{display:flex;gap:7px;align-items:center}.ball{display:inline-block;border-radius:50%;width:10px;height:10px;background:#111b26}.writing{max-width:1080px;font-size:12px;color:#62788e;margin-top:10px}
+@media(max-width:780px){.grid{grid-template-columns:1fr;gap:10px}.rec{display:none}.tools,.controls{gap:7px}.player{position:sticky;bottom:0}.scrub{order:-1;flex-basis:100%}.controls{flex-wrap:wrap}.n strong{font-size:15px}.numbers,.sheet .row{padding:7px 10px}h2{font-size:16px}.tools select{width:100%}.sub{font-size:12px}.hint{display:none}main{padding:17px 0}.controls button{padding-inline:9px}.time{margin-left:auto}.cameras button{font-size:13px}}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:4px 0 16px;background:white;border:1px solid #d4deeb;border-radius:9px;overflow:hidden}
+.kpis div{border-left:1px solid #e1e7f0;padding:10px 17px;font-size:13px;line-height:1.35;color:#405b76}.kpis b{font-size:21px;font-weight:720;display:block;font-variant-numeric:tabular-nums;color:#18344a}.kpis div:first-child{border:0}
+.pills{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 12px}.pills button{font-size:13px;min-height:29px;padding:4px 9px;font-weight:570}.pills span{margin-left:auto;font-size:13px;color:#315370}
+#chooseScenario{margin:16px 0 12px;display:grid;grid-template-columns:repeat(9,1fr);gap:6px}.match{display:flex;gap:5px;flex-direction:column}.match button{font-size:13px;padding:4px 6px;font-variant-numeric:tabular-nums;color:#205994;font-weight:650}.match button:not(.active):nth-of-type(1){color:#b32a40}.match button.active{background:#143855;color:white;border-color:#143855}.match b{font-size:12px;text-align:center}.kpis b.plus{color:#007563}.hint{font-size:13px}
+.summary{font-size:14px;color:#41586d;margin:10px 0}.summary a{color:#105388}.summary strong{color:#163454}.tools select{max-width:100%}
+@media(max-width:990px){#chooseScenario{grid-template-columns:repeat(3,1fr)}.kpis{grid-template-columns:1fr 1fr}.kpis div{padding:7px 10px}.pills span{margin-left:0;width:100%}.kpis b{font-size:18px}}</style></head><body>
+<header><div class="top"><div class="id"><span class="mark">PHL</span><span class="line"></span><span>GAME REVIEW</span></div><span class="rec">MATCHED STARTS  /  5v5</span></div></header>
+<main>
+<h1 id="title"></h1><p class="lead" id="deck"></p>
+<div class="kpis"><div><b class="plus">+2.62 s</b>Net control · 82 openings</div><div><b class="plus">+4.41 s</b>Net control · 9 five-on-fives</div><div><b>7 of 9</b>Better 5v5 margins</div><div><b>+0.037</b>Net goals · uncertain overall</div></div><div class="tools"><label><select id="moment" aria-label="Play to review"></select></label>
+<div class="cameras"><button data-view="hands" class="active">Hands</button><button data-view="eyes">First person</button><button data-view="ice">Overhead</button></div></div>
+<div class="pills"><button id="first">First different input</button><button id="next">Next guest shift</button><button id="near2">Neural touch</button><button id="near3">Link touch</button><button id="second">Second touch</button><button id="end">Finish</button><button id="none">Goal without a guest</button><span id="active"></span></div><div class="grid" id="grid"></div>
+<div class="player"><div class="controls">
+<button id="toggle" class="primary">Play</button><button id="zero">Restart</button>
+<div class="scrub"><div class="tick" id="tick"></div><input type="range" id="seek" min="0" step=".001" aria-label="Playback position"></div>
+<div class="time" id="time"></div>
+<select id="speed" aria-label="Playback speed"><option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+</div><div class="remark" id="note"></div></div>
+<div class="legend"><span><i class="ball"></i>Puck</span><span><i class="ball" style="background:#008874"></i>Blade</span><span><i class="ball" style="background:transparent;border:2px solid #008874"></i>Blade above 18 cm</span><span><i class="ball" style="background:#ef8d19"></i>Active guest</span><span class="hint">Space to play or pause · ← → step one frame</span></div>
+<p class="writing" id="desc"></p><div class="summary"><strong>First contact</strong> &nbsp; The touch buttons find the first recorded impulse by the selected seat while the guest is active. They use the whole shift. On the first red play, Link reaches the puck at 0.97 s and the original player at 3.93 s. In the separate two-second check across all 163 first guest assignments, first touches rose from 62 to 72. Follow-ups rose from 41 to 44, including continuous contact.</div><div class="summary"><strong>Second touch</strong> &nbsp; Play the four 5v5 recoveries where Link touched first and again after at least two quiet intervals. A blue tag marks the repeat. Across all lineups the <a href="https://github.com/Dalfan4Puck/PHL-Brains/blob/5d388f0da62b038de6431b5018f364f01d7b242c/research/response/sight/EVIDENCE.md#can-a-long-push-count-twice">stricter count</a> rose from 10 to 20. These pauses in force alone cannot establish a change of blade face.</div><div class="summary"><strong>5v5 changes in net possession</strong> &nbsp; Each column is one opening. Pick a red or blue run. The number measures the change in our control time minus the opponent’s, in seconds.</div><div id="chooseScenario"></div>
+<div class="summary">The nine 5v5 starts cover nine different source games. Seven improved when both sides were averaged. The remaining two regressed. All 5v5 goal differences came from G078. The full 82-opening comparison includes other lineups and both colours. An episode ends at a goal or 30 s. Times are totals, with no adjustment for early finishes.</div>
+<p class="summary"><a href="https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8237400441">Uriel’s recount</a> &nbsp; / &nbsp; <a href="https://gist.github.com/CalibratedGhosts/e0260d747094db5fad981ed06d1e1f7f">Reader and results</a> &nbsp; / &nbsp; <a href="https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/level-2">LEVEL 2</a> &nbsp; / &nbsp; <a href="https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/level-3">LEVEL 3</a></p></main>
+<script type="application/json" id="payload">__PAYLOAD__</script>
+<script>
+"use strict";
+const $=x=>document.getElementById(x);
+const D=JSON.parse($('payload').textContent);
+document.title=D.headline+" · PHL";
+$('title').textContent=D.headline;
+$('deck').textContent=D.title;
+$('desc').textContent=D.description;
+D.panels.forEach((p,i)=>$('moment').add(new Option((i+1)+"   "+p.title,i)));
+const cards=[0,1].map(i=>{
+ const el=document.createElement("div");el.className="sheet";
+ el.innerHTML='<div class="row"><div><h2></h2><p class="sub"></p></div><span class="tag"></span></div><canvas width="1024" height="570"></canvas><div class="numbers">'+["Skater speed","Puck speed","Blade height","Blade gap"].map(l=>'<div class="n">'+l+'<strong></strong></div>').join("")+'</div>';
+ $('grid').appendChild(el);return {el,c:el.querySelector('canvas').getContext('2d'),nums:el.querySelectorAll('strong'),tag:el.querySelector('.tag')};
+});
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+let index=0,at=0,view="hands",playing=false,previous=0,wait=0,from=-1,to=1;
+const W=1024,H=570;
+function camera(q,clip){
+ const x=q[7],z=q[9],fx=q[10],fz=q[11],sgn=clip.slots[0]<5?1:-1;
+ const n=Math.hypot(fx,fz)||1;
+ const a=fx/n,b=fz/n;
+ if(view==="ice"){
+    const scale=H/44;const centerX=clamp(q[0],-4,4),centerZ=clamp(q[2],-27,27);
+    return (X,Y,Z)=>[W*.5+(X-centerX)*sgn*scale,H*.5-((Z-centerZ)*sgn+Y*.45)*scale,scale];
+ }
+ if(view==="hands"){
+    const scale=H/6.95;
+    return (X,Y,Z)=>[W*.5+((X-x)*b-(Z-z)*a)*scale,H*.765-((X-x)*a+(Z-z)*b+Y*.23)*scale,scale];
+ }
+ const v=.428, l=Math.sqrt(1-v*v),h=1.64;
+ return (X,Y,Z)=>{
+    const u=(X-x)*b-(Z-z)*a, d=(X-x)*a+(Z-z)*b+.17;
+    const depth=l*d+v*(h-Y), y=v*d-l*(h-Y);
+    if(depth<.11)return null;
+    const scale=401/depth;
+    return [W/2+u*scale,H*.475-y*scale,scale]
+ };
+}
+function draw(card,clip){
+ const i=clamp(Math.round(clip.offset+at*clip.rate),0,clip.track.length-1),q=clip.track[i].map(x=>x/1000),c=card.c,P=camera(q,clip);
+ const pulse=clip.hits.slice(Math.max(i-Math.round(clip.rate*.065),0),i+1).find(Boolean);
+ const caption=pulse?('Contact'+(pulse===2?' · backhand':pulse===3?' · forehand':'')):clip.hold[i]?'Control':'Loose';
+ const guest=clip.active[i],done=i===clip.track.length-1;
+ const retouch=clip.again>=0&&i>=clip.again&&i<clip.again+4;
+ card.tag.style.background=retouch?'#146caf':'';
+ card.tag.style.color=retouch?'white':'';
+ card.tag.textContent=done?clip.outcome:retouch?'Repeat · '+clip.quiet+' quiet frames':clip.touch>=0 && i>=clip.touch && i<clip.touch+4?clip.guest+' touch':guest>=0?clip.guest+' · '+(guest%5+1):'House';
+ card.tag.className="tag "+(guest>=0?'touch':done?'good':'');
+ const sky=c.createLinearGradient(0,0,0,H);
+ sky.addColorStop(0,view==='eyes'?'#d7e5f0':'#edf5fa');sky.addColorStop(.62,'#f7fcff');sky.addColorStop(1,'#e6f1f8');
+ c.fillStyle=sky;c.fillRect(0,0,W,H);c.lineCap='round';c.lineJoin='round';
+ function disk(p,r,color,edge,width=2,ratio=1) {
+   if(!p||!isFinite(r)||r<=0)return;
+   c.beginPath();c.ellipse(p[0],p[1],r,r*ratio,0,0,2*Math.PI);c.fillStyle=color;c.fill();
+   if(edge){c.lineWidth=width;c.strokeStyle=edge;c.stroke()}
+ }
+ function path(points,color,width=1,fill=null) {
+   c.beginPath();let start=true;
+   for(const p of points){if(!p){start=true;continue}if(start)c.moveTo(...p.slice(0,2));else c.lineTo(...p.slice(0,2));start=false}
+   if(fill){c.fillStyle=fill;c.fill()}c.lineWidth=width;c.strokeStyle=color;c.stroke();
+ }
+ const seq=(n,f)=>Array.from({length:n+1},(_,j)=>f(j/n));
+ const arc=(x,z,r,a=0,b=2*Math.PI,y=0)=>seq(48,u=>P(x+r*Math.cos(a+(b-a)*u),y,z+r*Math.sin(a+(b-a)*u)));
+ const cross=(z,color,width)=>path(seq(80,u=>P(45*u-22.5,0,z)),color,width);
+ for(let t=-22;t<23;t+=2) path(seq(64,u=>P(t,0,u*93-46.5)),'#dce9f1',1.4);
+ for(let z=-46;z<47;z+=2)cross(z,'#dce9f1',1.25);
+ cross(0,"#e4a4b3",4);
+ const boundary=y=>[...seq(56,u=>P(-22.5,y,u*66-33)),...arc(-9,33,13.5,Math.PI,Math.PI/2,y),...seq(16,u=>P(u*18-9,y,46.5)),...arc(9,33,13.5,Math.PI/2,0,y),...seq(56,u=>P(22.5,y,33-u*66)),...arc(9,-33,13.5,0,-Math.PI/2,y),...seq(16,u=>P(9-u*18,y,-46.5)),...arc(-9,-33,13.5,-Math.PI/2,-Math.PI,y)];
+ path(boundary(0),'#637e94',6);path(boundary(1),'#839cb1',4);
+ for(const s of [-1,1]){
+   const z=D.net*s,h=D.height,m=D.half;
+   cross(z,'#eeaabb',3);cross(s*15,'#91beda',5);
+   for(const x of [-10,10])path(arc(x,31*s,6),'#efbac0',2);
+   path(arc(0,z,2.9,0,-s*Math.PI),'#e0a2ac',3,'#addcf580');
+   const back=z+s*1.58;
+   path([P(-m,0,z),P(-m*.85,0,back),P(m*.85,0,back),P(m,0,z)],'#a6b8c5',3,'#e8eef4cc');
+   for(let l=-9;l<=9;l++)path([P(l*m/9,h,z),P(l*m*.85/9,h*.78,back),P(l*m*.85/9,0,back)],'#bbc9d4',1.3);
+   for(let l=1;l<=6;l++)path([P(-m*.85,h*l/8,back),P(m*.85,h*l/8,back)],'#bbc9d4',1.3);
+   path([P(-m,0,z),P(-m,h,z),P(m,h,z),P(m,0,z)],'#cf3450',view==='eyes'?5:4);
+ }
+ const J=(j,r=0)=>7+j*14+r,pt=(a,j)=>P(a[j],a[j+1],a[j+2]);
+ const trail=(k,color)=>path(clip.track.slice(Math.max(0,i-Math.round(clip.rate*.245)),i+1).map(row=>P(row[k]/1000,row[k+1]/1000,row[k+2]/1000)),color,view==='ice'?4:6);
+ trail(0,'#64748b80');trail(J(0,8),'#36a79780');
+ function man(j){
+   const k=J(j), [x,,z,fx,fz]=q.slice(k,k+5), keeper=clip.role[j]===3;
+   const same=(clip.slots[j]<5)===(clip.slots[0]<5);
+   const color=clip.slots[j]<5?(j===0?'#b91c34':'#cf3f57'):(j===0?'#155baf':'#4888c4');
+   const foot=P(x,0,z),stick=pt(q,k+5),blade=pt(q,k+8);
+   if(foot && !(j===0&&view==='eyes')){
+     if(guest===clip.slots[j])disk(foot,Math.max(20,.68*foot[2]),'#fbad2526','#ec9200',5);
+     let r=foot[2];const radius=Math.max(10,.37*r);
+     if(view==='eyes'){
+       const a=(u,y,v=0)=>P(x+u*fz+v*fx,y,z-u*fx+v*fz);
+       disk(foot,r*.5,'#21456320',null,0,.24);
+       const end=keeper ? .75:.98;
+       for(const side of [-1,1]){
+          path([a(.1*side,end),a(.23*side,.5,.2),a(side*(keeper ? .54:.30),.09,-.12)],'#21374e',.2*r);
+          path([a(.23*side,.5,.2),a(side*(keeper ? .54:.30),.09,-.12)],keeper?'#fafafa':color,(keeper ? .32:.17)*r);
+          path([a(.24*side,end+.35),a(.43*side,end,.13)],color,.2*r);
+       }
+       path([a(0,end-.09),a(0,end+.29,.07)],color,r*(keeper ? .73:.56));
+       path([a(-.23,end+.16,.05),a(.23,end+.16,.05)],'#eef7ff',r*.04);
+       disk(a(0,end+.69,.15),.18*r,'#27384a','#e3ecf7',Math.max(1,r*.023));
+     }else{
+       if(j===0)disk(foot,radius+7,color+'23',color,2);
+       if(keeper)path([P(x-.65*fz,0,z+.65*fx),P(x+.65*fz,0,z-.65*fx)],color,radius*1.2);
+       disk(foot,radius,color,'#fff',2.5);
+       path([foot,P(x+.42*fx,0,z+.42*fz)],'white',Math.max(3,radius*.12));
+     }
+   }
+   if(blade){
+      const thick=clamp(.057*blade[2],3,14);
+      const ink=j===0?'#007968':'#34495a';
+      path([stick||[W*.5,H+30],blade],ink,thick);
+      const toe=P(q[k+8]+q[k+11],q[k+9]+q[k+12],q[k+10]+q[k+13]);
+      path([blade,toe],ink,thick*1.8);
+      disk(blade,clamp(.09*blade[2],4,18),q[k+9]>.18?'#fff':ink,ink,Math.max(2,thick*.47));
+   }
+ }
+ clip.slots.map((n,j)=>j).sort((a,b)=>Math.hypot(q[J(b)]-q[7],q[J(b,2)]-q[9])-Math.hypot(q[J(a)]-q[7],q[J(a,2)]-q[9])).forEach(man);
+ const puck=pt(q,0);
+ if(puck){
+   const size=clamp(puck[2]*.103,6,26);
+   disk(P(q[0],0,q[2]),size*1.2,'#2135483b',null,0,.6);
+   if(pulse && view!=='ice')disk(puck,size+9,'#f29a2440','#ef8d19',4);
+   disk(puck,size,'#101b27','white',2);
+ }
+ function badge(x,y,txt,w=null,fill='#15324cec'){
+   c.font='600 20px system-ui';const width=w||c.measureText(txt).width+26;
+   c.fillStyle=fill;c.beginPath();c.roundRect(x,y,width,35,6);c.fill();
+   c.fillStyle='#fff';c.textAlign='center';c.fillText(txt,x+width/2,y+24)
+ }
+ badge(19,18,clip.rate+' Hz   ·   '+clip.source+'   ·   '+(i+clip.frame-clip.offset));
+ if(at<(-clip.offset)/clip.rate-.001||at>(clip.track.length-1-clip.offset)/clip.rate+.001)badge(W-183,18,clip.outcome,163);
+ if(clip.ctrl){
+   const [u,v,s,p,b,r]=clip.ctrl[i];let x=19;
+   for(const [label,enabled,w] of [['W',v>0,42],['A',u<0,42],['S',v<0,42],['D',u>0,42],['Sprint',s,88],['Pivot',p,78],['Brake',b,78],['Roll '+r,r,95]]){
+     badge(x,H-52,label,w,enabled?'#164e90':'#6b829995');x+=w+6
+   }
+ }
+ const gap=Math.hypot(q[0]-q[J(0,8)],q[1]-q[J(0,9)],q[2]-q[J(0,10)]);
+ const values=[q[6].toFixed(1)+' m/s',Math.hypot(q[3],q[5]).toFixed(1)+' m/s',Math.round(q[J(0,9)]*100)+' cm',gap.toFixed(2)+' m'];
+ values.forEach((v,j)=>card.nums[j].textContent=v)
+}
+function move(time){
+ at=clamp(time,from,to);
+ $('seek').value=at.toString();$('time').textContent=(at>0?'+':'')+at.toFixed(2)+' s';
+ D.panels[index].clips.forEach((clip,i)=>draw(cards[i],clip));
+}
+function start(v){
+ playing=v;$('toggle').textContent=v?'Pause':'Play';previous=0;wait=0;
+ if(v&&at>=to-.001)move(from);
+}
+function choose(n){
+ index=n;
+ delete $('second').dataset.replayed;
+ const panel=D.panels[index];$('note').textContent=panel.note;
+ panel.clips.forEach((c,i)=>{
+  cards[i].el.querySelector('h2').textContent=c.name;
+  cards[i].el.querySelector('.sub').textContent=c.sub;
+ });
+ from=Math.min(...panel.clips.map(c=>-c.offset/c.rate));
+ to=Math.max(...panel.clips.map(c=>(c.track.length-1-c.offset)/c.rate));
+ $('seek').min=String(from);$('seek').max=String(to);
+ $('tick').style.left=(-100*from/(to-from))+'%';
+ $('moment').value=String(index);
+ start(false);move(0);
+ panel.clips.forEach((c,i)=>{const b=$(i?'near3':'near2');let word=i?'Link':'Neural';b.disabled=c.touch<0;b.textContent=c.touch<0?word+' · No touch':word+' touch · '+(c.touch/30).toFixed(2)+' s'});
+ $('second').textContent=panel.clips[1].again>=0?'Second touch · '+(panel.clips[1].again/30).toFixed(2)+' s':'Find a second touch';
+ $('tick').hidden=panel.change<0;$('first').disabled=$('next').disabled=panel.change<0;
+ $('active').textContent=panel.change<0?'All 11 arrays identical':panel.side+' trial · First change at '+(panel.change/30).toFixed(2)+' s';
+ $('tick').style.left=(Math.max(0,panel.change)/30*100/to)+'%';
+ document.querySelectorAll('[data-pick]').forEach(b=>b.classList.toggle('active',+b.dataset.pick===index));
+}
+function update(t){
+ if(playing&&!document.hidden){
+    const dt=previous?Math.min(150,t-previous):0;previous=t;
+    if(at>=to){wait+=dt;if(wait>=1500){wait=0;move(from)}}
+    else move(at+dt*.001*Number($('speed').value));
+ }
+ requestAnimationFrame(update)
+}
+function setView(mode){
+ view=mode;
+ document.querySelectorAll('[data-view]').forEach(b=>{
+    const active=b.dataset.view===view;b.classList.toggle('active',active);
+    b.setAttribute('aria-pressed',active?'true':'false');
+ });
+ move(at)
+}
+$('seek').oninput=e=>{start(false);move(Number(e.target.value))};
+$('toggle').onclick=()=>start(!playing);
+$('zero').onclick=()=>{start(false);move(0)};
+$('moment').onchange=e=>choose(Number(e.target.value));
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
+document.addEventListener("keydown",e=>{
+ if(e.target.matches("select,input")||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.code==="Space"&&!e.target.matches("button")){start(!playing);e.preventDefault()}
+ if(e.code==="ArrowLeft"||e.code==="ArrowRight"){start(false);move(at+(e.code==="ArrowLeft"?-1:1)*(e.shiftKey ? .1:1/30));e.preventDefault()}
+});
+const board=$('chooseScenario');
+for(let k=0;k<18;k+=2){
+ const cell=document.createElement('div');cell.className='match';const t=document.createElement('b');t.textContent=D.panels[k].opening.slice(4);cell.append(t);
+ for(const n of [k,k+1]){
+  const p=D.panels[n];const b=document.createElement('button');b.type='button';b.dataset.pick=n;b.textContent=p.side[0]+' '+(p.margin>0?'+':'')+p.margin.toFixed(2);b.onclick=()=>{choose(n);start(true);$('moment').scrollIntoView({block:'start'})};cell.append(b)}
+ board.append(cell)}
+$('first').onclick=()=>{start(false);move(Math.max(0,D.panels[index].change/30))};
+for(const [j,id] of ['near2','near3'].entries())$(id).onclick=()=>{ const t=D.panels[index].clips[j].touch;start(false);move(Math.max(0,t/30-.38));$('speed').value='.5';start(true)};
+const recoveries=D.panels.map((p,j)=>p.clips[1].again>=0?j:-1).filter(j=>j>=0);
+
+$('second').onclick=()=>{
+ let n=recoveries.find(i=>i>index || (i===index && !$('second').dataset.replayed))??recoveries[0];
+ choose(n);setView('hands');const c=D.panels[n].clips[1];
+ $('second').textContent='Next second touch';$('second').dataset.replayed='1';
+ $('active').textContent='Link · '+(c.touch/30).toFixed(2)+' s → '+(c.again/30).toFixed(2)+' s · '+c.quiet+' quiet frames';
+ move(Math.max(0,c.touch/30-.32));$('speed').value='.25';start(true)
+};
+$('none').onclick=()=>{choose(18);start(true)};
+$('end').onclick=()=>{start(false);const t=D.panels[index].clips.map(c=>(c.track.length-1)/30).filter(d=>d>at+2.2);move(Math.max(0,(t.length?Math.min(...t):to)-2));start(true)};
+$('next').onclick=()=>{const starts=D.panels[index].clips.map(c=>c.active.findIndex((v,j)=>j>Math.round(30*at)+2&&v>=0&&c.active[j-1]<0)).filter(v=>v>=0);start(false);move(starts.length?Math.min(...starts)/30:0);start(true)};
+const u=new URL(location.href);
+choose(clamp(parseInt(u.searchParams.get('play')||'1',10)-1||0,0,D.panels.length-1));
+setView(['eyes','hands','ice'].includes(u.searchParams.get('view'))?u.searchParams.get('view'):'ice');
+requestAnimationFrame(update);
+</script></body></html>
