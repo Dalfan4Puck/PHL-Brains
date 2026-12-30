@@ -21,6 +21,7 @@ What we tried, what we found and how far it has been checked. **Read the answers
 
 | Study | Answer | [Checked](../CONTRIBUTING.md#what-a-result-can-claim) |
 |---|---|---|
+| [Does the first shared brain pick up loose pucks?](loose_puck/README.md) | On 81 open approaches, 40 tracked pickups and 25 blade hits. Only 21 had both. In 11 of 24 easier misses after the opening second the blade stayed high throughout | Self-reported |
 | [One brain for every situation](brain/README.md) | One network that plays every line-up from 1v1 to full lines. It learns from people's games, then against itself in a fast rink. Nothing has been played yet | Running |
 | [Can a strong solo skater help a full line?](teamplay/link/README.md) | Link won control time on all ten paired duel starts. Its 5v5 team completed 9 transfers to Outlet’s 26. Recheck 96 shifts or train the network | Local run |
 | [How good was the original house team?](teamplay/STOCK.md) | Outlet completed 12 transfers in 5v5. It lost the control comparison to Gather on all six paired 1v1 starts. Watch both or check any of ten lineups | Local run |
