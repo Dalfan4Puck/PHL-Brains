@@ -12,6 +12,14 @@ except ImportError:
     torch = None
 
 
+def weights():
+    from phl_brains.ctu import assets
+    try:
+        return assets.weights(None)
+    except ValueError:
+        return None
+
+
 @unittest.skipUnless(torch, "needs PyTorch")
 class TheApprentice(unittest.TestCase):
     """A shift that lies in the checkout. Somebody else skates in slot 0, and the house player says what he would do there."""
@@ -187,6 +195,48 @@ class TheApprentice(unittest.TestCase):
         self.assertGreater(first["last"], 0)
         self.assertIn(f"has learned {first['last']} steps", said.getvalue())
         self.assertIn("deeds", said.getvalue())
+
+    @unittest.skipUnless(torch and weights(), "The house weights are not installed")
+    def test_a_shift_of_the_night_with_a_rink_of_paper(self):
+        """The process of the night as it is, with research.teamplay.play and the real house player. Only the game itself is missing."""
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from types import SimpleNamespace as Some
+        from unittest import mock
+        from phl_brains.ctu import install, runner, series
+        from research.brain import apprentice as a, net, tonight
+        from tests.test_pass_across import Paper
+
+        class Rink(Paper):
+            pack = runner.Ice.pack
+
+            def __init__(self, runtime, version, out):
+                super().__init__()
+                self.out = Path(out)
+
+            def __enter__(self):
+                self.out.mkdir(parents=True, exist_ok=False)        # as the real one: the folder must be new
+                return self
+
+            def __exit__(self, *error):
+                self.proof = dict(ticks=self.total - 55)
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(runner, "Ice", Rink), mock.patch.object(series, "cached_version", lambda build: Some(ctu="x")), \
+                mock.patch.object(install, "installed", lambda version: ("nowhere", None)), redirect_stdout(StringIO()) as said:
+            place = Path(d) / "night"
+            for name in ("rounds", "shifts", "advice"):
+                (place / name).mkdir(parents=True)
+            net.save(net.Brain(d=32, layers=1, heads=2, wide=2, cells=16), place / "newest.npz")
+            line = ["--folder", str(place), "--part", "play", "--seconds", "1", "--shifts", "4", "--turn", "0", "--games", "1"]
+            self.assertEqual(a.main(line), 0, said.getvalue())
+            rows = [tonight.read(place / "shifts" / f"{k:04d}.json") for k in range(1, 5)]
+            shelf = self.shelf(place / "advice")
+        self.assertEqual([(r["way"], r["frames"], r["pond"]) for r in rows], [("teacher", 30, False), ("good", 30, False)] * 2)
+        self.assertEqual(rows[0]["start"], rows[1]["start"])
+        self.assertNotIn("EXAM", "".join(r["start"] for r in rows))
+        self.assertTrue(all(0 <= r["keys"] <= 1 and r["took"] > 0 for r in rows))
+        self.assertEqual(len(shelf.names["advice"]), 4, said.getvalue())
+
 
     def test_what_came_of_a_moment(self):
         from research.brain import apprentice as a

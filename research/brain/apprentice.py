@@ -896,7 +896,10 @@ def together(a):
     a.of = a.of or max(1, min(4, many // 4, int((room - 6) // 2.5)))                # a game with its brains needs a good two processors and 2 GB
     commenting = a.comments if a.comments >= 0 else max(1, min(8, many - 4, int((room - 5 - 2.5 * a.of) // .7)))
     test = 0 if a.no_exam else min(45., .2 * a.limit_minutes)
+    brain, alone_ = a.folder / "newest.npz", a.folder / "night-1-brain.npz"
     left = a.limit_minutes - spent - test - (0 if a.smoke else 5)
+    if alone_.exists() and left < 5:            # the exam had begun already. The same line with more minutes goes on playing and learning
+        left = 0
     end = time.time() + 60 * left
     common = ["--folder", a.shown, "--tonight", a.tonight, "--lessons", a.lessons_shown, "--memory-gb", a.memory_gb, "--windows", a.windows, "--length", a.length, "--rate", a.rate,
               "--seed", a.seed, "--shifts", a.shifts, "--seconds", a.seconds, "--every", a.every, "--first", a.first, "--until", f"{end:.0f}",
@@ -966,10 +969,14 @@ def together(a):
             say("bar.py is not there, so there is no yardstick")
         elif not a.smoke:
             for _ in range(2):                  # it ends without an error only when all of its 48 shifts are there
-                if not over() and tonight.run(a, "bar", ["research.brain.bar", f"{a.shown}/bar", "--minutes", 60, *(["--no-game", "--seconds", a.seconds] if a.pond else [])], 75):
-                    say("The yardstick is not complete. " + tonight.clean(" ".join(tonight.tail(a.folder / "logs" / "bar.txt")), names)[:200])
+                try:
+                    wrong = not over() and tonight.run(a, "bar", ["research.brain.bar", f"{a.shown}/bar", "--minutes", 60, *(["--no-game", "--seconds", a.seconds] if a.pond else [])], 75)
+                except tonight.Halt as e:
+                    wrong = str(e)
+                if wrong:
+                    say(f"The yardstick is not complete. {tonight.clean(wrong, names)[:200]}")
 
-    brain, alone_ = a.folder / "newest.npz", a.folder / "night-1-brain.npz"
+    count = lambda: write(clock, dict(minutes=round(spent + (time.monotonic() - begin) / 60, 2)))
     learner = Thread(target=learn, daemon=True)
     players = [Thread(target=again, args=(f"play-{i}", lambda i=i: me("play", "--turn", i), brain.exists, 2 if a.smoke else 1000), daemon=True) for i in range(a.of)]
     try:
@@ -984,7 +991,7 @@ def together(a):
                 if any(t.is_alive() for t in (learner, *players)):
                     time.sleep(1)
             try:
-                write(clock, dict(minutes=round(spent + (time.monotonic() - begin) / 60, 2)))
+                count()
                 rounds(a, say)
                 if time.monotonic() - told > (300 if time.monotonic() - begin < 1500 else 900):
                     told = time.monotonic()
@@ -1016,6 +1023,7 @@ def together(a):
                     t.start()
                 while any(t.is_alive() for t in rooms):
                     time.sleep(1)
+                count()
                 if len(exam.marks(a.folder / "exam")) < (2 if a.smoke else len(exam.plan())):
                     one(a.of, 1)                # what is missing, one after the other
         wrong = tonight.run(a, "8-pack", me("pack"), 20)
@@ -1074,7 +1082,7 @@ def main(argv=None):
     p.add_argument("--minutes", type=float, default=0, help=SUPPRESS)
     a = p.parse_args(argv)
     if a.smoke:
-        a.pond, a.seconds, a.shifts, a.windows, a.length, a.every, a.first, a.size, a.of = True, 2, 4, 2, 16, 3, 0, "small", 1
+        a.pond, a.seconds, a.shifts, a.windows, a.length, a.every, a.first, a.size, a.of = True, 2, 4, 2, 16, 3, 0, "small", 2
         a.lessons, a.device, a.limit_minutes = Path("toy"), "cpu", min(a.limit_minutes, 12)
         if not a.folder.name.endswith("-smoke"):       # what a test leaves behind never lies in the folder of a night
             a.folder = a.folder.with_name(a.folder.name + "-smoke")

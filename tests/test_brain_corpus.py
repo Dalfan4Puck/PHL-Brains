@@ -398,6 +398,15 @@ class CorpusTests(unittest.TestCase):
         self.assertLess(np.abs(w.controls[:, 0].flatten(1, 2).numpy() - real).max(), .0051)
         self.assertEqual({corpus.WHO[k] for k in w.who.flatten().tolist()}, {"house"})
 
+    def test_table(self):
+        """The table for the page: every kind of line-up has its row, and the shares of the drawn windows add up."""
+        rows = [[c.strip() for c in r.split("|")[1:-1]] for r in corpus.table(self.box.name, 8).splitlines()[2:16]]
+        self.assertEqual([len(r) for r in rows], [7] * 14)
+        self.assertEqual(rows[0][0], "4v4")
+        for column in (5, 6):
+            self.assertAlmostEqual(sum(float(r[column]) for r in rows), 100, delta=.7)
+        self.assertGreater(sum(float(r[5]) for r in rows[1:]), sum(float(r[6]) for r in rows[1:]), "the cut brings small line-ups")
+
     def test_one_broken_game_does_not_cost_the_others(self):
         from phl_brains.challenge import archive
         facts = corpus.sample("E01", "train")
@@ -443,15 +452,6 @@ class CorpusTests(unittest.TestCase):
                     self.assertEqual(corpus.stubborn("x", lambda: corpus.published("x", Path(box), get)), body)
                     self.assertEqual(sorted((p.name, p.read_bytes()) for p in file.parent.iterdir()), [("x.zip", body), ("x.zip.bad", body[:5])])
                     self.assertEqual(get(Path(box), False), body)
-
-    def test_table(self):
-        """The table for the page: every kind of line-up has its row, and the shares of the drawn windows add up."""
-        rows = [[c.strip() for c in r.split("|")[1:-1]] for r in corpus.table(self.box.name, 8).splitlines()[2:16]]
-        self.assertEqual([len(r) for r in rows], [7] * 14)
-        self.assertEqual(rows[0][0], "4v4")
-        for column in (5, 6):
-            self.assertAlmostEqual(sum(float(r[column]) for r in rows), 100, delta=.7)
-        self.assertGreater(sum(float(r[5]) for r in rows[1:]), sum(float(r[6]) for r in rows[1:]), "the cut brings small line-ups")
 
     def test_smoke(self):
         """The command alone: lessons from the clips in the checkout, in their own folder, in the same shapes, with a part for checks."""
