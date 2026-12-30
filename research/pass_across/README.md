@@ -27,7 +27,7 @@
 
 - **From the same places a pass across brings no more goals:** −6 points per shot [−12, +1]. Shots on net: −16 points [−25, −7]. Two of three shooters hit the puck within a tenth of a second.
 - **A goalie who stands wrong does concede.** Within 10 m, 13% of the shots on net go in when he is less than 0.25 m off, and 71% when he is 1.2 to 2 m off.
-- **What to do with an open mate on the other side?** 703 such moments. Who shot himself: a goal within three seconds in 23% [18, 27]. Who passed to him: 16% [8, 25], and 57% of these passes arrived. Who kept the puck: 5% [2, 8]. People choose, so this does not prove that shooting is better. Waiting is the worst.
+- **What to do with an open mate on the other side?** 703 such moments. Who shot himself: a goal within three seconds in 23% [18, 27]. Who passed to him: 16% [8, 25], and 57% of these passes arrived. Who did neither for a whole second: 5% [2, 8]. That last number says little by itself: many of them had no shot, and they have a second less. So compare from the same places (distance, angle, rivals, goalie and mate alike) and count the goals of ten seconds: kept 6% [3, 10], shot 20% [15, 24], passed 17% [9, 26]. Which way he faced and how the puck lay are not in this comparison. It says that such a moment does not last, not that a forced shot is good.
 
 ## The house goalie, without the game
 
