@@ -39,7 +39,7 @@ def holds(body, puck, i):
 
 @unittest.skipUnless(np, "needs NumPy")
 class TheDice(unittest.TestCase):
-    def dice(self, *moments, odds=(0, 1, 0, 0), side=0, **more):
+    def dice(self, *moments, odds=(0, 1, 0, 0, 0), side=0, **more):
         from research.brain import level
         d, (p, body, flag, roles) = level.Dice(odds, 1, **more), rink()
         d.begin(side, roles, (np.repeat(p[None], 15, 0), np.repeat(body[None], 15, 0), np.repeat(flag[None], 15, 0)))
@@ -115,14 +115,14 @@ class TheDice(unittest.TestCase):
             d.dice = np.random.default_rng([seed, 0])
             who.append(self.go(d, 0, p, body, flag)[1])
         again = level.Dice(level.ODDS, [7, 0])
-        self.assertEqual(level.BOX[again.dice.choice(4, p=again.odds)], who[7])
+        self.assertEqual(level.BOX[again.dice.choice(5, p=again.odds)], who[7])
         for name, p in zip(level.BOX, level.ODDS):
             self.assertAlmostEqual(who.count(name) / 400, p, delta=.08)
 
     def test_a_network_may_choose_the_odds(self):
-        d, p, body, flag = self.dice(choose=lambda eyes, seat, busy: (0, 0, float(seat == 0), float(seat != 0)))
+        d, p, body, flag = self.dice(choose=lambda eyes, seat, busy: (0, 0, float(seat == 0), float(seat != 0), 0))
         self.assertEqual(self.go(d, 0, p, body, flag), (0, "pickup"))
-        self.assertEqual(d.notes[0]["odds"], [0, 0, 1, 0])
+        self.assertEqual(d.notes[0]["odds"], [0, 0, 1, 0, 0])
 
 
 @unittest.skipUnless(np, "needs NumPy")
@@ -354,6 +354,62 @@ class TheLine(unittest.TestCase):
         aim = np.abs(tape["commands"][first, 0, 6:8] - tape["extra"][first, 0, :2])
         self.assertTrue((aim <= (14.1, 27.1)).all(), aim)
         self.assertEqual({k: len(v) for k, v in s.items() if k in ("puck", "body", "who", "commands")}, dict(puck=31, body=31, who=30, commands=30))
+
+    def test_our_brain_thinks_along_and_hears_what_its_seats_really_did(self):
+        from research.brain import level, net
+        brain, heard, hear = net.Brain(d=32, layers=1, heads=2, wide=2, cells=16).eval(), [], level.Ours.hear
+
+        def listen(ours, orders):
+            hear(ours, orders)
+            heard.append((ours.side, np.array(orders), ours.said.copy(), ours.player.memory[0, :, 16:20].numpy().copy()))
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(level.Ours, "hear", listen):
+            for name in ("brain", "house"):
+                switches = [level.Dice(level.only(name), k, brain=brain) for k in (0, 1)]
+                _, one, tape = level.leg(Path(d) / name, level.deck()("2v2", 7), 1, *switches, False)
+                if name == "brain":
+                    mine = one.who == level.BOX.index("brain")
+                    for (side, orders, said, memory), n in zip(heard, np.repeat(np.arange(30), 2)):
+                        self.assertTrue((orders == tape["commands"][n, 5 * side:5 * side + 4, :8]).all())
+                        for j in range(2):
+                            self.assertEqual((memory[j] - 1).tolist(), net.encode(torch.tensor(orders[j]))[:].tolist())
+                            if mine[n, 5 * side + j]:
+                                self.assertTrue((orders[j] == said[j]).all())
+                        self.assertFalse(memory[2:].any())
+                    self.assertGreater(mine.sum(), 20)
+                    self.assertFalse((np.abs(tape["orders"][:30, :, :8] - tape["commands"][..., :8]).max(-1) > 0)[~mine].any())
+                else:                           # he thinks along and gets no seat: the film of the plain house player
+                    self.assertFalse(one.who.any())
+                    self.assertTrue((tape["orders"][:30, :, :8] == tape["commands"][..., :8]).all())
+
+    def test_the_slow_rink_plays_several_shifts_side_by_side_and_equal_brains_think_together(self):
+        from research.brain import level, net
+        brain, start = net.Brain(d=32, layers=1, heads=2, wide=2, cells=16).eval(), level.deck()
+        teams, together = [], level.Ours.together
+
+        def count(some, n, ticks):
+            teams.append(len(some))
+            if n == 0:                          # one team alone says the same as in the game
+                for ours, frame, late in some:
+                    alone = level.Ours(brain, ours.side, ours.roles, 5)
+                    alone.think(frame, late, 0, ticks)
+                    again = level.Ours(brain, ours.side, ours.roles, 5)
+                    together([(again, frame, late)], 0, ticks)
+                    self.assertTrue((alone.said == again.said).all() and torch.equal(alone.player.memory, again.player.memory))
+            together(some, n, ticks)
+
+        jobs = [(start("2v2", 7), [level.Dice(level.only("brain"), 1, brain=brain), level.Dice(level.only("house"), 2, brain=brain)]),
+                (start("2v1", 3), [level.Dice(level.only("link"), 3), None])]
+        with mock.patch.object(level.Ours, "together", staticmethod(count)):
+            out = level.rinks(jobs, 1, 3)
+        self.assertEqual(teams, [2] * 30)
+        for (result, one, tape), (opening, _) in zip(out, jobs):
+            self.assertEqual((result["frames"], result["start"], tape["ticks"].shape), (30, opening.id, (100, 623)))
+            s = level.sheet(result, one, tape)
+            self.assertEqual(s["hit"].shape, (30, 10))
+            self.assertFalse(s["other"][s["who"] == 0].any())       # the house player's seats get his orders
+        self.assertTrue((out[0][1].who[:, :5] > 0).any())
+        self.assertFalse(out[0][1].who[:, 5:].any())
 
     def test_the_whole_command_with_a_rink_of_paper(self):
         """As CODEX types it, with research.teamplay.play and the real house player. Only the game itself is missing."""

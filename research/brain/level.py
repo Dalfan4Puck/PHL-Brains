@@ -10,6 +10,8 @@ A puck is loose. Each team throws a die for its nearest man: who plays him until
     link    Link as he plays alone. With mates he leaves a loose puck to the house player (research/teamplay/link), here he goes himself
     pickup  the loose-puck skater of research/carrier, who looks ahead with his feet and his blade
     lines   Gather Lines, a pickup network that knows about mates (research/line_pickup). Not in the first run, he has played his matches already
+    brain   our own brain (--brain FILE), as it plays in the nights of apprentice.py. It thinks along for its whole team from the first decision and
+            hears which orders its seats really got, and its own orders count only where and as long as the die says so
 
 When the man has had the puck for 0.3 s, or somebody else has it, the house player is back. Then we look what came of it: a real pickup (control
 and a hit of the blade), whose puck it is after 3 s, and the chances for minus against within 5 s. One die is one lesson, and both teams throw.
@@ -37,8 +39,8 @@ import research.teamplay as hook
 
 ROOT = Path(__file__).resolve().parents[2]
 HZ = 30
-BOX = "house", "link", "pickup", "lines"
-ODDS = .4, .3, .3, 0.
+BOX = "house", "link", "pickup", "lines", "brain"
+ODDS = .4, .3, .3, 0., 0.
 CYCLE = "2v2", "4v1", "3v3", "5v5", "2v1", "4v2", "3v2", "3v1", "4v3"             # a round of shifts. In 1v1 the answer is known: a man alone is Link
 TEST = 12                                       # so many of the 40 openings of a line-up are for the test and in no lesson
 FORMAT = "phl.brain.level.v1"
@@ -98,8 +100,9 @@ class Dice:
 
     decide() gives the seat and the name of the player who has it now, or None. The house player has every other seat."""
 
-    def __init__(self, odds=ODDS, seed=0, choose=None):
-        self.odds, self.choose = np.asarray(odds, float) / np.sum(odds), choose
+    def __init__(self, odds=ODDS, seed=0, choose=None, brain=None):
+        """brain: a net.Brain or its file, for a team in which our own brain may play. Without it nobody thinks along."""
+        self.odds, self.choose, self.seed, self.brain = np.asarray(odds, float) / np.sum(odds), choose, seed, brain
         self.dice, self.notes, self.now, self.wait = np.random.default_rng(seed), [], None, 0
 
     def begin(self, side, roles, past):
@@ -197,6 +200,53 @@ class Guest:
         return self.name != "lines" and self.memory is not None and self.memory[31] > 0
 
 
+class Ours:
+    """Our own brain for a whole team. It thinks along all the time, and it remembers the orders that its seats really got (as in helper.py)."""
+
+    read = {}                                   # the files that were read, so that all teams with the same brain can think together
+
+    def __init__(self, brain, side, roles, seed=0):
+        """brain: a net.Brain, or a file. FILE@teacher and FILE@good say in whose way it plays, else it is the way that stands in the file."""
+        from research.brain import net
+        from research.brain.apprentice import NIGHT, style
+        from research.brain.player import Player
+        self.digest, way = "made up", ""
+        if not isinstance(brain, net.Brain):
+            file, _, way = str(brain).partition("@")
+            path = Path(file).resolve()
+            if path not in self.read:
+                self.read[path] = net.load(path), sha256(path.read_bytes()).hexdigest()
+            brain, self.digest = self.read[path]
+        self.player, self.side, self.roles, self.n = Player(brain, seed=int(np.random.default_rng(seed).integers(1 << 30)), **NIGHT), side, roles, -1
+        self.player.style, self.digest = style(way) if way else self.player.style, self.digest[:16] + (f"@{way}" if way else "")
+
+    def think(self, frame, late, n, ticks):
+        obs, four = hook.observe(frame.b, late, frame.f[4:10], self.roles, self.side, n, ticks)
+        self.said, self.n = hook.checked(self.player.step(obs.copy(), four.copy()), four), n
+
+    @staticmethod
+    def together(some, n, ticks):
+        """The same for several teams with the same brain in one go, which costs little more than one. some: (ours, frame, late). They share the dice of the first."""
+        import torch
+        obs, four = (np.stack(v) for v in zip(*(hook.observe(f.b, late, f.f[4:10], o.roles, o.side, n, ticks) for o, f, late in some)))
+        p = some[0][0].player
+        with torch.inference_mode():
+            memory = torch.cat([o.player.memory for o, _, _ in some])
+            c, _, _, _, memory = p.brain.act(torch.from_numpy(obs.astype("f4")), torch.from_numpy(four.astype("i8")), memory, p.style, p.heat, p.dice, hide=p.hide, fine=p.fine, numb=p.numb)
+        out = np.where(four[..., None] > 0, np.nan_to_num(c.numpy(), nan=0., posinf=0., neginf=0.), 0).astype("f4")
+        for k, (o, _, _) in enumerate(some):
+            o.player.memory, o.said, o.n = memory[k:k + 1].clone(), hook.checked(out[k], four[k]), n
+
+    def hear(self, orders):
+        """orders: 4, 8, what the four seats really did."""
+        import torch
+        from research.brain import net
+        cells = self.player.brain.cells
+        with torch.inference_mode():
+            given = net.encode(torch.from_numpy(np.array(orders, "f4"))) + 1
+            self.player.memory[0, :, cells:cells + 4] = given.to(self.player.memory) * (self.player.memory[0, :, cells:cells + 4] > 0)
+
+
 def seen(b, lag, puck, roles, seat, order, t, ticks):
     """The 160 numbers of a league entry for any seat. The frozen code only knows the first seat of a team, so he stands there for this call."""
     from phl_brains.ctu import skater
@@ -222,6 +272,8 @@ class Line(hook.Shift):
         for side, switch in enumerate(self.switches):
             if switch:
                 switch.begin(side, self.roles, (opening.f[:-1, 4:10], body[:-1], flag[:-1]))
+                if switch.brain is not None:
+                    self.guests[side, "brain"] = Ours(switch.brain, side, self.roles, switch.seed)
 
     def step(self, frame, commands, wrists, record=None):
         n = self.n
@@ -236,16 +288,25 @@ class Line(hook.Shift):
             """He is in a shot of his own, or the house player is in a swing that this stick has not followed (FOLLOW in house.py)."""
             if name == "house":
                 return False
-            stuck = self.guests[seat // 5, name].shooting() if self.sat.get(seat // 5) == (seat, name) else False
+            stuck = name != "brain" and self.sat.get(seat // 5) == (seat, name) and self.guests[seat // 5, name].shooting()
             swing = ear is not None and busy[seat] in SWING and before[seat] == busy[seat]
             return stuck or bool(swing and np.abs(frame.extra[seat, :2] - ear.orders[-2][seat, 6:8]).max() > 5)
 
         for side, switch in enumerate(self.switches):
+            ours = self.guests.get((side, "brain"))
+            if ours and ours.n != n:
+                ours.think(frame, self.lag[0], n, self.ticks)
             now = switch and switch.decide(n, frame.f[4:10], body, flag, *self.past[0], busy, bound)
             if not now or now[1] == "house":
                 self.sat[side] = None
                 continue
             seat, name = now
+            self.who[n, seat], self.mask[seat] = BOX.index(name), True
+            if name == "brain":                 # his stick glides from order to order, as in the nights. There are no 10 ms paths of his
+                out[seat, :8], out[seat, 8:] = ours.said[seat % 5], 0
+                path.pop(seat, None)
+                self.sat[side] = now
+                continue
             if (side, name) not in self.guests:
                 self.guests[side, name] = Guest(name)
             guest = self.guests[side, name]
@@ -261,7 +322,9 @@ class Line(hook.Shift):
                     out[seat, k] = said[key]
                     if k >= 5 and seat in path:
                         path[seat][:, k - 5] = said[key]
-            self.who[n, seat], self.mask[seat] = BOX.index(name), True
+        for side in (0, 1):
+            if (side, "brain") in self.guests:
+                self.guests[side, "brain"].hear(out[5 * side:5 * side + 4, :8])
         for seat in np.flatnonzero(self.roles != 0):        # the proof goes with every shift
             if not self.who[n, seat]:
                 if not np.array_equal(out[seat], commands[seat]) or (seat in path) != (seat in wrists) or seat in path and not np.array_equal(path[seat], wrists[seat]):
@@ -320,6 +383,59 @@ def leg(where, opening, seconds, red=None, blue=None, game=True):
     return result, lines[-1], tape
 
 
+def rinks(jobs, seconds, seed=0):
+    """Several shifts side by side in the slow rink (slow.py), the most exact model of the game that we have. jobs: (opening, switches) of each.
+    Gives for each what leg() gives."""
+    import random
+
+    import torch
+    from benchmarks.pond.pond import quick_cross, teams
+    from phl_brains.ctu import score
+    from research.brain import foretell, house, slow
+    from research.teamplay.play import totals
+    ticks, rink, lines = HZ * seconds, slow.Rink(len(jobs), seed=seed), []
+    torch.set_num_threads(1)
+    ears = [house.Ear(team) for team in teams(len(jobs))]
+
+    def seated(ear, switches):
+        def ready(opening):
+            one = Line(opening, ticks, *switches)
+            one.ears = [ear]
+            lines.append(one)
+            return lambda frame, u, w, t: one.step(frame, u, w)
+        return ready
+
+    random.seed(seed), np.random.seed(seed % (1 << 32))         # the house player throws these
+    with torch.inference_mode(), quick_cross():
+        shifts = [foretell.Shift(opening, None, ear, seated(ear, switches), rink, k) for k, ((opening, switches), ear) in enumerate(zip(jobs, ears))]
+        open_, u, paths = np.ones(len(jobs), bool), np.zeros((len(jobs), 10, 12)), [{} for _ in jobs]
+        for t in range(ticks):
+            teams_ = {}                          # those with the same brain and the same way to play think in one go
+            for k in np.flatnonzero(open_):
+                for ours in lines[k].guests.values():
+                    if isinstance(ours, Ours):
+                        teams_.setdefault((id(ours.player.brain), ours.player.style), []).append((ours, shifts[k].frames[-1], lines[k].lag[0]))
+            for some in teams_.values():
+                Ours.together(some, t, ticks)
+            for k in np.flatnonzero(open_):
+                u[k], paths[k] = shifts[k].ask(t)
+            rink.step(u[:, slow.SEATS, :8].reshape(len(jobs), 2, 4, 8), goalies=u[:, slow.GOALIES], paths=paths)
+            for k in np.flatnonzero(open_):
+                shifts[k].write(rink, u[k], t)
+            open_ &= rink.goal == 0
+            if not open_.any():
+                break
+    out = []
+    for s, one, ear in zip(shifts, lines, ears):
+        ticks_ = np.concatenate(s.raw)
+        metrics, events = score.measure(s.frames, ticks_)
+        result = dict(start=s.play.id, roles=s.play.roles.tolist(), frames=len(s.commands), goal=int(s.frames[-1].f[11]), metrics=metrics, events=events)
+        result["teams"] = [totals(result, side) for side in (0, 1)]
+        out.append((result, one, dict(commands=np.stack(s.commands), ticks=ticks_, orders=np.array(ear.orders), busy=np.array(ear.busy),
+                                      **{q: np.stack([getattr(f, q) for f in s.frames]) for q in ("f", "b", "extra")})))
+    return out
+
+
 def hits(tape):
     """The hardest hit of every blade on the puck in every decision, T, 10. Nothing in the pond, which keeps no 100 Hz film."""
     from phl_brains.ctu.protocol import timing
@@ -363,11 +479,11 @@ def plan(k):
     return CYCLE[k % len(CYCLE)], k // len(CYCLE)
 
 
-def tries(folder, start, game, seconds=4):
+def tries(folder, start, game, seconds=4, brain=None):
     """The dangerous things first and small, from a loose puck. Two shifts are the proof: the plain hook against a line with both switches on the
-    house player, every number of both films. In a third one Link and the pickup player take their seats."""
+    house player, every number of both films. In a third one Link and the pickup player take their seats, in a fourth one our own brain."""
     opening, films, guests = next(o for o in (start("2v2", j) for j in range(40)) if o.kind.startswith("loose")), [], {}
-    for name in ("plain", "house", "guests"):
+    for name in ("plain", "house", "guests", *(("brain",) if brain else ())):
         where = folder / "tries" / f"{name}-{int(time.time())}"
         where.parent.mkdir(parents=True, exist_ok=True)
         if name == "plain":
@@ -383,8 +499,9 @@ def tries(folder, start, game, seconds=4):
             _, one, tape = leg(where, opening, seconds, Dice(only("house")), Dice(only("house")), game)
             films.append(tape)
         else:
-            _, other, tape = leg(where, opening, seconds, Dice(only("link")), Dice(only("pickup")), game)
-            guests = {q: int((other.who == k).sum()) for k, q in enumerate(BOX) if k and (other.who == k).any()}
+            red, blue = ("link", "pickup") if name == "guests" else ("brain", "brain")
+            _, other, tape = leg(where, opening, seconds, Dice(only(red), brain=brain if red == "brain" else None), Dice(only(blue), brain=brain if red == "brain" else None), game)
+            guests |= {q: int((other.who == k).sum()) for k, q in enumerate(BOX) if k and (other.who == k).any()}
             sheet(dict(roles=opening.roles), other, tape)
     shutil.rmtree(folder / "tries", ignore_errors=True)
     a, b = films
@@ -397,21 +514,66 @@ def only(name):
     return tuple(float(q == name) for q in BOX)
 
 
-def dice(k, odds=ODDS):
-    """The cast of a shift of lessons: both teams throw."""
-    return (*plan(k), [Dice(odds, [k, side]) for side in (0, 1)], None)
+def dice(k, odds=ODDS, brains=(None,)):
+    """The cast of a shift of lessons: both teams throw. brains: which of our own brains sit in the box, in turn."""
+    return (*plan(k), [Dice(odds, [k, side], brain=brains[(k // len(CYCLE) + k + side) % len(brains)]) for side in (0, 1)], None)
 
 
-def match(k, choose):
+def match(k, choose, brain=None):
     """The cast of a shift of the test: every opening twice, the switch in red and then in blue, against the plain house player."""
     ours = k % 2
-    return (*plan(k // 2), [Dice(seed=[k, side], choose=choose) if side == ours else None for side in (0, 1)], ours)
+    return (*plan(k // 2), [Dice(seed=[k, side], choose=choose, brain=brain) if side == ours else None for side in (0, 1)], ours)
+
+
+def keep(folder, k, name, opening, seconds, where, ours, switches, result, one, tape, took):
+    """Write shift number k down: its arrays first, then its facts, which say that it is done."""
+    from research.brain.exam import write
+    mark, file = folder / "shifts" / f"{k + 1:04d}.json", folder / "shifts" / f"{k + 1:04d}.npz"
+    notes = [{q: v for q, v in d.items() if q not in ("far", "keeper", "swap")} for s in switches if s for d in s.notes]
+    facts = dict(format=FORMAT, shift=k + 1, lineup=name, start=opening.id, kind=opening.kind, seconds=seconds, game=where == "game", rink=where == "rink", ours=ours, frames=result["frames"], goal=result["goal"],
+                 his=one.his, guest=int((one.who > 0).sum()), players={g: v.digest for (_, g), v in one.guests.items()},
+                 brains=[one.guests[side, "brain"].digest if (side, "brain") in one.guests else None for side in (0, 1)], ms=result.get("callMsMedianP95Max"),
+                 teams=[{q: t[q] for q in ("gf", "shots", "targets", "transfers", "controlTicks")} for t in result["teams"]], dice=sorted(notes, key=lambda d: d["n"]), took=round(took, 1))
+    part = file.with_suffix(".part")
+    file.parent.mkdir(parents=True, exist_ok=True)
+    with part.open("wb") as f:
+        np.savez_compressed(f, **sheet(result, one, tape))
+    os.replace(part, file)
+    write(mark, facts)
+    return facts
+
+
+def line_of(facts):
+    """What the window says about a finished shift."""
+    told, t = Counter(d["who"] for d in facts["dice"]), facts["teams"]
+    return (f"{time.strftime('%H:%M')} shift {facts['shift']} {facts['lineup']} {facts['start']}: {len(facts['dice'])} dice ({', '.join(f'{q} {told[q]}' for q in BOX if told[q])}), goals {t[0]['gf']}-{t[1]['gf']}, "
+            f"shots {t[0]['shots']}-{t[1]['shots']}, puck {t[0]['controlTicks'] / 100:.0f}-{t[1]['controlTicks'] / 100:.0f} s, {facts['frames'] / HZ:.0f} s in {facts['took']:.0f} s")
+
+
+def rink_play(folder, *, seconds=30, minutes=None, shifts=10 ** 6, cast=dice, batch=6, turn=0, of=1, start=None, say=print):
+    """play() in the slow rink, batch shifts at a time. Several processes may share the batches: turn is the number of this one, of how many there are."""
+    from research.brain.exam import read
+    start, begin, longest, there = start or deck(), time.monotonic(), 0, 0
+    for a in range(turn * batch, shifts, of * batch):
+        some = range(a, min(a + batch, shifts))
+        if all(read(folder / "shifts" / f"{k + 1:04d}.json").get("format") == FORMAT for k in some):
+            there += len(some)                  # a batch that was broken off is played again as a whole
+            continue
+        if minutes is not None and time.monotonic() - begin + 1.2 * longest >= 60 * minutes:
+            break
+        clock, casts = time.monotonic(), [cast(k) for k in some]
+        done = rinks([(start(name, j), switches) for name, j, switches, _ in casts], seconds, 1000003 * (a + 1))
+        took = (time.monotonic() - clock) / len(some)
+        for k, (name, j, switches, ours), (result, one, tape) in zip(some, casts, done):
+            say(line_of(keep(folder, k, name, start(name, j), seconds, "rink", ours, switches, result, one, tape, took)), flush=True)
+        there, longest = there + len(some), max(longest, time.monotonic() - clock)
+    return there
 
 
 def play(folder, *, game=True, seconds=30, minutes=None, shifts=10 ** 6, cast=dice, turn=0, of=1, start=None, say=print):
     """Play the shifts that are not there yet. cast(number) gives the line-up, which of its openings, the switch of each team, and our team if it is a match.
     Returns how many shifts there are."""
-    from research.brain.exam import read, write
+    from research.brain.exam import read
     start, begin, longest, wrong = start or deck(), time.monotonic(), 0, 0
     there, room = 0, folder / f"room-{turn}"
     for k in range(turn, shifts, of):
@@ -429,25 +591,12 @@ def play(folder, *, game=True, seconds=30, minutes=None, shifts=10 ** 6, cast=di
             try:
                 switches = cast(k)[2]
                 result, one, tape = leg(room / f"{k + 1}-{turn_}-{int(time.time())}", opening, seconds, *switches, game)
-                notes = [{q: v for q, v in d.items() if q not in ("far", "keeper", "swap")} for s in switches if s for d in s.notes]
-                facts = dict(format=FORMAT, shift=k + 1, lineup=name, start=opening.id, kind=opening.kind, seconds=seconds, game=game, ours=ours, frames=result["frames"], goal=result["goal"],
-                             his=one.his, guest=int((one.who > 0).sum()), players={g: v.digest for (_, g), v in one.guests.items()}, ms=result.get("callMsMedianP95Max"),
-                             teams=[{q: t[q] for q in ("gf", "shots", "targets", "transfers", "controlTicks")} for t in result["teams"]], dice=sorted(notes, key=lambda d: d["n"]),
-                             took=round(time.monotonic() - clock, 1))
-                part = file.with_suffix(".part")
-                file.parent.mkdir(parents=True, exist_ok=True)
-                with part.open("wb") as f:
-                    np.savez_compressed(f, **sheet(result, one, tape))
-                os.replace(part, file)
-                write(mark, facts)
+                facts = keep(folder, k, name, opening, seconds, "game" if game else "pond", ours, switches, result, one, tape, time.monotonic() - clock)
             except Exception:
                 say(f"shift {k + 1} in {name} from {opening.id} went wrong\n{traceback.format_exc()}", flush=True)
                 continue
             there, longest, wrong = there + 1, max(longest, time.monotonic() - clock), 0
-            told = Counter(d["who"] for d in facts["dice"])
-            t = facts["teams"]
-            say(f"{time.strftime('%H:%M')} shift {k + 1} {name} {opening.id}: {len(facts['dice'])} dice ({', '.join(f'{q} {told[q]}' for q in BOX)}), goals {t[0]['gf']}-{t[1]['gf']}, "
-                f"shots {t[0]['shots']}-{t[1]['shots']}, puck {t[0]['controlTicks'] / 100:.0f}-{t[1]['controlTicks'] / 100:.0f} s, {result['frames'] / HZ:.0f} s in {facts['took']:.0f} s", flush=True)
+            say(line_of(facts), flush=True)
             break
         else:
             wrong += 1
@@ -460,7 +609,7 @@ def play(folder, *, game=True, seconds=30, minutes=None, shifts=10 ** 6, cast=di
 
 # ---- what came of it -----------------------------------------------------------------------------------------------
 
-WHAT = dict(one="pickup 1 s", two="pickup 2 s", puck="puck 3 s", chance="chances 5 s")      # a real pickup, whose puck it is then, chances until then
+WHAT = dict(one="pickup 1 s", two="pickup 2 s", puck="puck 3 s", chance="chances 5 s", risk="danger 5 s")      # a real pickup, whose puck it is then, chances and danger until then
 
 
 def load(folder):
@@ -487,10 +636,12 @@ def came(facts, s):
     real = []
     for a, b, i in runs:
         begin = max(0, a - 15)
-        touched = begin + np.flatnonzero(s["hit"][begin:b, i] > .001) if facts["game"] else [a]
+        touched = begin + np.flatnonzero(s["hit"][begin:b, i] > .001) if facts["game"] or facts.get("rink") else [a]
         if len(touched):
             real.append((max(a, int(touched[0])), i))
     real.sort()
+    from research.danger.danger import AHEAD, SCALE
+    risk = np.r_[0, np.cumsum(danger(puck, body, roles, 0) - danger(puck, body, roles, 1))] * SCALE / HZ / AHEAD
     for d in facts["dice"]:
         t, side, us = d["n"], d["side"], lambda i: 1 if i // 5 == d["side"] else -1
         scored = 0 if not goal else 1 if (goal > 0) == (side == 0) else -1
@@ -499,6 +650,7 @@ def came(facts, s):
         last = [us(i) for a, _, i in runs if t <= a < t + 90]
         end = goal and t + 90 > T
         yield dict(shift=facts["shift"], lineup=facts["lineup"], side=side, who=d["who"], odds=d["odds"], why=d["why"], n=t,
+                   brain=facts.get("brains", (None, None))[side], risk=float((1 - 2 * side) * (risk[min(t + 150, T)] - risk[t])) if known(150) else None,
                    ours=int((roles[5 * side:5 * side + 4] > 0).sum()), theirs=int((roles[5 - 5 * side:9 - 5 * side] > 0).sum()), reach=d["reach"], rival=d["rival"], speed=d["speed"],
                    one=first(30), two=first(60), puck=None if not known(90) else scored if end else last[-1] if last else 0,
                    chance=sum(us(i) * c for a, i, c in shots if t <= a < t + 150) if known(150) else None, goal=(scored if t + 150 > T else 0) if known(150) else None,
@@ -549,7 +701,7 @@ def told(folder):
     if not marks:
         return ["no shift is there yet"]
     out = [f"{folder.name}, commit {commit()}: {len(marks)} shifts from {len({m['start'] for m in marks})} openings, {sum(m['frames'] for m in marks) / HZ / 60:.0f} minutes, {len(table)} dice"
-           + ("" if all(m["game"] for m in marks) else ", IN OUR POND AND NOT IN THE GAME")]
+           + ("" if all(m["game"] for m in marks) else ", IN OUR SLOW RINK AND NOT IN THE GAME" if all(m.get("rink") for m in marks) else ", IN OUR POND AND NOT IN THE GAME")]
     proof = read(folder / "proof.json")
     if proof:
         out.append(f"proof: two shifts of {proof['decisions']} decisions, the plain house player and the switch on house player. "
@@ -571,6 +723,8 @@ def told(folder):
         if not mine:
             continue
         ends = Counter(r["why"] or "end of the shift" for r in mine)
+        two = Counter(r["two"] for r in mine if r["two"] is not None)
+        out.append(f"{who:5} picked up within 2 s, of 100: ours {100 * two[1] / max(sum(two.values()), 1):.0f}, theirs {100 * two[-1] / max(sum(two.values()), 1):.0f}, nobody {100 * two[0] / max(sum(two.values()), 1):.0f}")
         out.append(f"{who:5} so it ended: " + ", ".join(f"{k} {v}" for k, v in ends.most_common()) + f". Goals within 5 s {sum((r['goal'] or 0) > 0 for r in mine)}:{sum((r['goal'] or 0) < 0 for r in mine)}")
     t = [sum(m["teams"][s][k] for m in marks for s in (0, 1)) for k in ("gf", "shots", "targets", "transfers", "controlTicks")]
     out.append(f"both teams together: goals {t[0]}, shots {t[1]}, on target {t[2]}, passes {t[3]}, puck {t[4] / 100:.0f} s")
@@ -811,12 +965,18 @@ def main(argv=None):
     p.add_argument("--shifts", type=int, default=10 ** 6)
     p.add_argument("--odds", type=float, nargs=len(BOX), default=ODDS, metavar=BOX, help="how often each of them")
     p.add_argument("--match", metavar="NET", help="a match against the plain house player from the 108 openings of the test. A network (.json), or the name of a guest who always goes")
+    p.add_argument("--brain", nargs="+", default=[], metavar="FILE", help="our own brains for the box, in turn. A match takes the first. FILE@teacher: it plays in the teacher's way")
     p.add_argument("--no-game", action="store_true", help="in our pond, which is a model of the game")
+    p.add_argument("--rink", action="store_true", help="in the slow rink of slow.py, the most exact model of the game that we have")
+    p.add_argument("--part", default="1/1", help="with --rink: 2/3 plays the second third, so that three processes can share the work and the folder")
     p.add_argument("--smoke", action="store_true", help="three shifts of three seconds without the game")
     p.add_argument("--table", action="store_true", help="play nothing")
     a = p.parse_args(argv)
     if a.folder is None and not a.smoke:
         p.error("the following arguments are required: folder")
+    if not a.brain and (a.odds[BOX.index("brain")] > 0 or a.match == "brain"):
+        p.error("--brain FILE is missing")
+    part, parts = (int(v) for v in a.part.split("/"))
     if a.smoke:
         a.no_game, a.seconds, a.shifts, a.folder = True, 3, min(a.shifts, 3), a.folder or Path("local/level-smoke")
     folder = (ROOT / a.folder).resolve()
@@ -836,7 +996,9 @@ def main(argv=None):
     from research.brain import tonight
     from research.brain.exam import read, write
     folder.mkdir(parents=True, exist_ok=True)
-    held, names = tonight.lock(folder), tonight.secrets()
+    room = folder / f"part-{part}" if a.rink else folder
+    room.mkdir(exist_ok=True)
+    held, names = tonight.lock(room), tonight.secrets()
     shown = folder.relative_to(ROOT).as_posix() if folder.is_relative_to(ROOT) else folder.name
     if os.name == "nt":                         # ask Windows to stay awake as long as this process lives. It changes no setting
         try:
@@ -848,22 +1010,26 @@ def main(argv=None):
     def say(text, **_):
         text = tonight.clean(str(text), names)
         print(text, flush=True)
-        with (folder / "log.txt").open("a", encoding="utf-8") as f:
+        with (room / "log.txt").open("a", encoding="utf-8") as f:
             f.write(text + "\n")
 
     try:
         cli.numerics()
-        game, spent = not a.no_game, sum(read(m).get("took", 0) for m in (folder / "shifts").glob("[0-9]*.json")) / 60
-        if not (folder / "proof.json").exists():
-            proof = tries(folder, deck(), game, 1 if a.smoke else 4)
+        game, spent = not (a.no_game or a.rink), 0 if a.rink else sum(read(m).get("took", 0) for m in (folder / "shifts").glob("[0-9]*.json")) / 60
+        if not a.rink and not (folder / "proof.json").exists():
+            proof = tries(folder, deck(), game, 1 if a.smoke else 4, a.brain[0] if a.brain else None)
             write(folder / "proof.json", proof)
             say(f"SUMMARY READY. {'The game' if game else 'The pond'} and all players work. {proof['decisions']} decisions of the plain house player and of the switch on house player: "
                 + ("every number is the same" if proof["same"] else f"first difference {proof['first']}") + f". Guests had {proof['guests']} decisions")
-        cast, start = lambda k: dice(k, a.odds), None
+        cast, start = lambda k: dice(k, a.odds, a.brain or (None,)), None
         if a.match:                             # against the plain house player from openings that no lesson has seen
             choose = Chooser.load(a.match) if a.match.endswith(".json") else lambda eyes, seat, busy: only(a.match)
-            cast, start = lambda k: match(k, choose), deck(True)
+            cast, start = lambda k: match(k, choose, a.brain[0] if a.brain else None), deck(True)
             a.shifts = min(a.shifts, 2 * TEST * len(CYCLE))
+        if a.rink:
+            n = rink_play(folder, seconds=a.seconds, minutes=a.limit_minutes, shifts=a.shifts, cast=cast, start=start, turn=part - 1, of=parts, say=say)
+            say("\n".join(f"SUMMARY {x}" for x in told(folder)))
+            return 0 if n else 1
         n = play(folder, game=game, seconds=a.seconds, minutes=max(0., a.limit_minutes - spent), shifts=a.shifts, cast=cast, start=start, say=say)
     except KeyboardInterrupt:
         say("Stopped. The same line goes on from here")
