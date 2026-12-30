@@ -21,6 +21,7 @@ the net when it is free. These shifts are lessons only. Every number about how o
 ON THE WAY TO THE PUCK HE DOES NOT FEEL HIS OWN STICK (--numb, CLAUDE-BRAIN), in nine of ten lessons and in play. The first brain gave back 96%
 of the pose in which it saw its stick. It repeated and did not decide. One opening in eight is played with the feeling, to compare. A brain that
 meets this for the first time learns five minutes before it plays. A night keeps to the way that it began with (start.json).
+In play he believes that his blade is where it ought to be. --rest .5 shows it at rest in half of those lessons (learn.loss).
 
 FOUR KINDS OF LESSONS (SHARES): what people did in their games (corpus.py). What the teacher says about our own shifts. What our
 brain did itself in them, with a mark for how it ended, because a teacher who never scored with four against one cannot show it.
@@ -647,7 +648,7 @@ def teacher(a):
             if x is None:
                 x = learn.unpack(self.book.batch(*size))
             with self.amp():
-                value, parts = learn.loss(self.brain, x, numb=self.numb)
+                value, parts = learn.loss(self.brain, x, numb=self.numb, rest=self.rest)
             self.scaler.scale(value).backward()
             return parts, int(x.mask.sum())
 
@@ -758,7 +759,7 @@ def teacher(a):
     size = whole(out / "brain.npz", settings) or whole(a.folder / "newest.npz", settings)
     weights = None if (out / "state.pt").exists() or not size else next(q for q in (whole(out / "brain.npz", net.load), whole(a.folder / "newest.npz", net.load)) if q).state_dict()
     s = School(a.lessons_shown, out, 1e9, a.memory_gb, a.device or None, windows=a.windows, length=a.length, rate=a.rate, seed=a.seed, size=size or a.size or None,
-               say=lambda text, flush=True: say(text), numb=a.numb)
+               say=lambda text, flush=True: say(text), numb=a.numb, rest=a.rest)
     if weights:                                 # a brain without its state: the learning begins anew from there
         say("There is a brain and no state to go on from, so I begin with its weights")
         for q in (s.brain, s.slow):
@@ -790,7 +791,8 @@ def teacher(a):
     begins = max(60 * a.first * new, s.now["blind"] + 60 * a.warm if a.numb else 0)      # from here on he may play, counted like spent
     ready = here >= begins
     say(f"The brain has learned {s.now['step']} steps. " + ("It can play" if ready else f"It learns {(begins - here) / 60:.0f} min before it plays")
-        + (f". In {a.numb:.0%} of its lessons it does not feel its own stick on the way to the puck, and it plays that way too" if a.numb else ""))
+        + (f". In {a.numb:.0%} of its lessons it does not feel its own stick on the way to the puck, and it plays that way too" if a.numb else "")
+        + (f". In {a.rest:.0%} of these lessons the hidden blade seems to be at rest" if a.numb and a.rest else ""))
     if not new:
         small()
     elif holds:
@@ -1279,7 +1281,7 @@ def together(a):
     end = time.time() + 60 * left
     common = ["--folder", a.shown, "--tonight", a.tonight, "--lessons", a.lessons_shown, "--memory-gb", a.memory_gb, "--windows", a.windows, "--length", a.length, "--rate", a.rate,
               "--seed", a.seed, "--shifts", a.shifts, "--seconds", a.seconds, "--every", a.every, "--first", a.first, "--until", f"{end:.0f}",
-              "--numb", a.numb, "--warm", a.warm, "--skip", a.skip,
+              "--numb", a.numb, "--rest", a.rest, "--warm", a.warm, "--skip", a.skip,
               *(f"--{k}" for k in ("pond", "smoke") if getattr(a, k)), *([] if a.deeds else ["--no-deeds"]), *([] if a.help else ["--no-help"]), *(["--device", a.device] if a.device else []), *(["--size", a.size] if a.size else [])]
     me = lambda part, *more: ["research.brain.apprentice", "--part", part, *more, *([] if "--games" in more else ["--games", a.of]), *common]
 
@@ -1478,6 +1480,7 @@ def main(argv=None):
     p.add_argument("--no-exam", action="store_true")
     p.add_argument("--no-help", dest="help", action="store_false", help="the teacher never takes a seat of our brain (helper.py)")
     p.add_argument("--numb", type=float, default=.9, help="the part of the lessons in which he does not feel his own stick on the way to the puck. He then plays that way too. 0: as in run 2")
+    p.add_argument("--rest", type=float, default=0., help="the part of those lessons in which his hidden blade seems to be at rest. 0: always where it ought to be, as in play")
     p.add_argument("--warm", type=float, default=5, help="minutes of learning before a brain plays that has to do without that feeling for the first time")
     p.add_argument("--no-deeds", dest="deeds", action="store_false", help="learn only from others, not from our brain's own deeds, and play only as the teacher would")
     p.add_argument("--comments", type=int, default=-1, help="processes that comment on people's games. Without it all processors but four, eight at most")

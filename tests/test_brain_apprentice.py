@@ -304,12 +304,13 @@ class TheApprentice(unittest.TestCase):
             torch.save({**state, "now": json.dumps(now)}, old / "brain" / "state.pt")
             code = lambda: {p: sha256(p.read_bytes()).hexdigest() for p in old.rglob("*") if p.is_file()}
             before, said_before = code(), len(said.getvalue())
-            line = ["--folder", str(new), "--tonight", str(old), "--pond", "--lessons", "toy", "--device", "cpu", "--windows", "2", "--length", "16", "--every", "2", "--warm", "3", *part]
+            line = ["--folder", str(new), "--tonight", str(old), "--pond", "--lessons", "toy", "--device", "cpu", "--windows", "2", "--length", "16", "--every", "2", "--warm", "3", "--rest", ".5", *part]
             self.assertEqual(a.main(line), 0)
             first = json.loads(torch.load(new / "brain" / "state.pt", weights_only=True)["now"])
             self.assertEqual(a.main(line), 0)
             told = said.getvalue()[said_before:]
             self.assertEqual(code(), before)
+            self.assertIn("In 50% of these lessons the hidden blade seems to be at rest", told)
             self.assertTrue((new / "newest.npz").exists())
         self.assertEqual(set(first["shelf"]["advice"]), {"x-smoke-advice/0001", "tonight-answers/0001", "advice/0001"})
         self.assertEqual((first["goal"], first.get("back", 0)), (1.5e-4, 0))
