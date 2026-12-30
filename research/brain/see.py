@@ -32,7 +32,7 @@ def board(p):
 
 def look(puck, body=None, flag=None, hand=None, roles=None, body3=None, flag3=None, time=None, remaining=None):
     if body is None:
-        return look(*(getattr(puck, k) for k in "puck body flag hand roles body3 flag3 time remaining".split()))
+        return puck.look() if hasattr(puck, "look") else look(*(getattr(puck, k) for k in "puck body flag hand roles body3 flag3 time remaining".split()))
     R, seats = len(puck), list(SEATS)
     side = puck.new_tensor((1., 1., 1., 1., -1., -1., -1., -1.))
     me, sign, there = body[:, seats], flag[:, seats].to(puck), roles[:, seats] > 0
