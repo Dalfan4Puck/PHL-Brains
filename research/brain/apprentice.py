@@ -807,7 +807,7 @@ def teacher(a):
     counted = {k: {f"{a.tonight.name}-{n}" if n.startswith("answers/") else n: d for n, d in v.items()} for k, v in s.now["shelf"].items()}   # the older names
     s.shelf = Shelf(dict(advice=[*(q / n for q in earlier(a) for n in ("answers", "advice")), a.folder / "advice"], comments=[*(q / "comments" for q in earlier(a)), a.folder / "comments"]),
                     s.device, counted, a.seed + s.now["step"], a.pond or a.smoke, home=a.folder)
-    s.stored, s.asked = swing.stored(s.book, never=("stock-",)), swing.quiz(s.exam)
+    s.stored, s.asked = swing.stored(s.book, never=("stock-",), T=a.length), swing.quiz(s.exam)
     s.news()
     here = base + time.time() - begin           # reading all these files was no learning
     if a.numb:                                  # since when he has to do without the feeling of his stick

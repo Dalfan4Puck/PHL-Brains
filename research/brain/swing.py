@@ -62,8 +62,8 @@ def begins(s, seats):
     return out
 
 
-def stored(book, kinds=("shots", "passes"), never=()):
-    """Ticks, stretches and slots of the house player's whole swings in a Corpus. never: names of series that stay out."""
+def stored(book, kinds=("shots", "passes"), never=(), T=48):
+    """Ticks, stretches and slots of the house player's whole swings in a Corpus. never: names of series that stay out. T: so long is a window."""
     import torch
     from . import corpus, net
     if not hasattr(book, "aim"):
@@ -73,6 +73,7 @@ def stored(book, kinds=("shots", "passes"), never=()):
     s, k = book.stretch[tick], slot - (slot > 4).long()
     named = torch.tensor([not n.startswith(tuple(never)) if never else True for n in book.names], device=tick.device)[torch.searchsorted(book.first, tick, right=True) - 1]
     fine = named & (book.who[s, slot] == net.WHO.index("house")) & (tick - 12 >= book.start[s] + corpus.LAG) & (tick + 4 <= book.stop[s])
+    fine &= book.stop[s] - book.start[s] >= T + corpus.LAG
     tick, slot, s, k = (q[fine] for q in (tick, slot, s, k))
     yaw = book.aim[tick[:, None] + torch.arange(-BEFORE - 1, AFTER, device=tick.device), k[:, None], 1].float() * corpus.ANGLE
     wide = yaw.diff(dim=1).abs().sum(1) >= TURN
@@ -113,7 +114,7 @@ def quiz(book, T=48):
     """The house player's shots in the shifts that only check (from D01 and D02), and the words 3, 2 and 1 before each release. The same moments every time."""
     import torch
     from . import learn, net
-    which = stored(book, ("shots",))
+    which = stored(book, ("shots",), T=T)
     if which is None or not len(which[0]):
         return None
     n = len(which[0])
