@@ -1,4 +1,4 @@
-// One man tries out plans (imagine.py). fast.py builds this text behind rink.cpp. Every rink plays one try to its end, and nobody asks in between.
+// One man tries out plans (imagine.py). fast.py builds this text behind rink.cpp and link.cpp. Every rink plays one try to its end, and nobody asks in between.
 #ifdef DOUBLE
 #define EXP exp
 #else
@@ -224,30 +224,41 @@ FN real danger(const Rink &s, real side) {
     return 1 / (1 + EXP(-f));
 }
 
-// Plays one try to its end. all: the orders of everybody now. cast: who plays him from then on: 0 he keeps these orders, 1 Link's network, 2 the house player's.
-// every: how many decisions he keeps one word of his network. Our man begins with his plan, and Link's network goes on for him.
+// Link's orders for this decision. What is his own word comes from link.cpp, number by number. Where one of his big networks would speak, or the house player, his copy does
+FN void link_plays(const real *w, const Rink &s, const Held &q, int p, Mind &m, real heat, unsigned &h, real *c) {
+    real word[13];
+    const int own = link(s, p, m, 0, word);
+    if ((own & 255) != 255) copy(w, s, q, p, heat, h, c);
+    for (int k = 0; k < 8; k++) if (own >> k & 1) c[k] = word[k];
+    c[12] = 1;                                                          // his wrist is at once where he wants it, as in level.py
+    told(m, c);
+}
+
+// Plays one try to its end. all: the orders of everybody now. cast: who plays him from then on: 0 he keeps these orders, 1 Link, 2 the house player's network.
+// every: how many decisions he keeps one word. Our man begins with his plan, and Link goes on for him.
 // fate, for his team: seconds with the puck minus theirs, expected goals minus theirs, who has it at the end, how much nearer his team is then, the goal, when he hits it first, when his team has it first, when they have
 FN void follow(Rink &s, const real *all, const real *plan, const real *ask, const real *minds, const int *cast, const int *every, int man, int ahead, int t, int seed, int r, real heat, bool noise, bool bump, real *fate) {
     real u[13 * MEN], *c = u + 13 * man;
     const real side = man < 5 ? R(1) : R(-1), *own = plan + 15;
     unsigned h = first(seed + 77, t, r);
     Held q = fresh(ask);
+    Mind mind[MEN];
+    for (int p = 0; p < MEN; p++) if (p % 5 != 4 && s.here[p] > 0 && (p == man || cast[p] == 1)) sit(s, p, mind[p]);
     int net = 0, hit = 999, got = 999, lost = 999, n = 0;
     real risk = 0;
     for (int i = 0; i < 13 * MEN; i++) u[i] = all[i];
     for (; n < ahead && s.score == 0; n++) {
         for (int p = 0; p < MEN; p++) if (p != man && p % 5 != 4 && cast[p] && s.here[p] > 0 && n >= every[p] - 1 && (n + p) % every[p] == 0) {
-            copy(minds + (cast[p] - 1) * WEIGHTS, s, q, p, heat, h, u + 13 * p);
-            u[13 * p + 12] = cast[p] == 1;
+            if (cast[p] == 1) link_plays(minds, s, q, p, mind[p], heat, h, u + 13 * p); else copy(minds + WEIGHTS, s, q, p, heat, h, u + 13 * p);
         }
         const bool feet = n < own[2], stick = plan[18] > 0 && n < plan[19];
-        if (!feet || !stick) copy(minds, s, q, man, r % 16 ? heat : R(0), h, c);
+        link_plays(minds, s, q, man, mind[man], r % 16 ? heat : R(0), h, c);                 // also where the plan speaks, so that he remembers what he would have done
         if (feet) { const int part = n < own[0] ? 0 : n < own[1] ? 1 : 2; for (int i = 0; i < 5; i++) c[i] = plan[5 * part + i]; }
         if (stick) {
             c[5] = plan[23];
             if (plan[18] > R(1.5)) { c[6] = plan[20]; c[7] = plan[21]; } else point(s, man, plan + 20, plan[22], c + 6);
         }
-        c[12] = 1;                                                      // his wrist is at once where he wants it, as in level.py
+        told(mind[man], c);
         decide(s, u, (t + n) % 3 == 1 ? 4 : 3, first(seed, t + n, r), noise, bump);
         whose(s, q);
         if (q.held >= 3) {

@@ -27,6 +27,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from . import link
 from .fast import Unavailable, engine
 from .rink import AHEAD, LENGTH, NET, OFF, TOP, Rink
 
@@ -91,11 +92,16 @@ def place():
     raise Unavailable("The man who imagines needs a C++ compiler (g++ or clang++) or a graphics card with PyTorch for CUDA. " + ". ".join(why))
 
 
+def texts():
+    """What stands behind rink.cpp: Link as a player inside the rink (link.py), and the tries."""
+    return [link.text(), Path(__file__).with_name("imagine.cpp")]
+
+
 @cache
 def rinks(tries, device):
     """One rink for the moment and `tries` rinks for the tries. To build them takes some seconds, so all planners of a program share them."""
     main, many = Rink(1, device), Rink(tries, device)
-    many.engine = engine(many, Path(__file__).with_name("imagine.cpp"), ("imagine", "follows"))
+    many.engine = engine(many, texts(), ("imagine", "follows"))
     return main, many
 
 
@@ -107,7 +113,7 @@ class Planner:
         self.tries, self.ahead, self.every, self.seed, self.device = tries, ahead, every, seed, device or place()
         self.main, self.rink = rinks(tries, self.device)
         self.rng, self.feet, self.last = torch.Generator(self.device).manual_seed(seed), torch.tensor(FEET, dtype=torch.float32, device=self.device), None
-        files = "imagine.py", "imagine.cpp", "rink.py", "rink.cpp"
+        files = "imagine.py", "imagine.cpp", "rink.py", "rink.cpp", "link.py", "link.cpp"
         self.digest = sha256(b"".join(Path(__file__).with_name(f).read_bytes() for f in files) + str((tries, ahead, every)).encode()).hexdigest()
 
     def shooting(self):
@@ -140,6 +146,7 @@ class Planner:
         b, f, roles = t(b), t(np.r_[np.zeros(4), puck[:6], 0, 0]), t(roles)
         guess = self.main.tape(b, f, roles=roles)["aim"]
         self.main.put([0], self.main.tape(b, f, torch.where(torch.as_tensor(own, device=self.device)[None, :, None], t(aim), guess), roles))
+        link.remember(self.main, late[None], [0])               # Link sees everybody else three decisions late, in the tries too
         self.main.t = int(n)                    # a decision is three or four steps long, by its number
 
     def plans(self, seat):

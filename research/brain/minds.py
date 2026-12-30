@@ -14,7 +14,7 @@ import time
 import numpy as np
 import torch
 
-from .imagine import SKATERS, Loose, place
+from .imagine import SKATERS, texts
 from .rink import Rink
 
 FEEL, MIND, SAYS = 86, 96, 12
@@ -56,7 +56,7 @@ def lessons(folders, player, share=1., seed=0, say=print):
     """What this player (a number of level.BOX) felt and did in these shifts: X n, 86. Y n, 8 as the network says it. shift n. weight n."""
     from .fast import engine
     from .level import load
-    eng, rng, out, number = engine(Rink(1, "cpu"), Path(__file__).with_name("imagine.cpp")), np.random.default_rng(seed), [], 0
+    eng, rng, out, number = engine(Rink(1, "cpu"), texts()), np.random.default_rng(seed), [], 0
     for folder in folders:
         for facts, s in load(folder):
             number += 1
