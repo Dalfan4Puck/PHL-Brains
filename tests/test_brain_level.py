@@ -33,6 +33,16 @@ def rink(puck=(0, 0), speed=(0, 0), roles=(1, 2, 0, 0, 3, 1, 2, 0, 0, 3)):
     return p, body, flag, np.array(roles)
 
 
+def ice():
+    """Is there a fast rink here? It needs a C++ compiler or a graphics card."""
+    from research.brain.rink import Rink
+    try:
+        Rink(1)
+    except RuntimeError:
+        return False
+    return True
+
+
 def holds(body, puck, i):
     body[i, 7:10] = puck[0], 0, puck[2]
 
@@ -207,6 +217,15 @@ class WhatCameOfIt(unittest.TestCase):
         r = self.shift(hit=False)
         self.assertEqual((r["one"], r["puck"]), (0, 1))
 
+    def test_who_has_the_puck_half_a_second_after_his_first_hit(self):
+        for holder, kept in ((((40, 80, 0),), 1), (((40, 50, 0),), 0), (((40, 50, 0), (52, 90, 6)), -1), (((40, 50, 1),), None), (((10, 80, 0),), None)):
+            self.assertEqual(self.shift(holder=holder)["kept"], kept, holder)
+        self.assertEqual(self.shift(holder=((40, 80, 1),), seats=[[30, 0], [35, 1]])["kept"], 1)       # his mate has taken over
+        self.assertIsNone(self.shift(holder=((40, 80, 0),), seats=[[30, 0], [35, 1]])["kept"])
+        self.assertIsNone(self.shift(end=39)["kept"])                       # the moment was over before
+        self.assertIsNone(self.shift(T=50)["kept"])
+        self.assertEqual(self.shift(T=50, goal=1)["kept"], 1)
+
     def test_a_goal_counts_for_those_who_scored_and_a_cut_moment_for_nobody(self):
         r = self.shift(T=100, goal=-1)
         self.assertEqual((r["puck"], r["goal"]), (-1, -1))
@@ -222,6 +241,7 @@ class WhatCameOfIt(unittest.TestCase):
         self.assertLess(r["low"], .5)
         self.assertGreater(r["high"], .5)
         self.assertIsNone(level.against(table, "pickup", "one"))
+        self.assertAlmostEqual(level.against(table, "house", "one", base="link")["more"], -.5)
 
 
 @unittest.skipUnless(np, "needs NumPy")
@@ -355,8 +375,14 @@ class TheRun(unittest.TestCase):
         table = [dict(row, shift=k, who=who) for k in range(6) for who in ("link", "house")]
         with tempfile.TemporaryDirectory() as d, mock.patch.object(level, "load", lambda _: [(facts, None)]), mock.patch.object(level, "came", lambda *_: table):
             out = [x for x in level.told(Path(d)) if " : house " in x]
+            two = [dict(r, odds=[0, .5, 0, 0, 0, .5], who="search" if r["who"] == "house" else "link", kept=1) for r in table]
+            with mock.patch.object(level, "came", lambda *_: two):          # the house player never played, so Link is the measure
+                other = level.told(Path(d))
         self.assertTrue(out[0].startswith("all ") and all(name in out[0] for name in level.WHAT.values()), out[0])
         self.assertFalse([x for x in out[1:] if "pickup 1 s" in x])
+        self.assertTrue([x for x in other if "range of the difference to Link, whole shifts" in x], other)
+        self.assertTrue([x for x in other if x.startswith("all ") and " search   6 : link   6 " in x], other)
+        self.assertTrue([x for x in other if x.startswith("search hit it himself 6 times. Half a second later it is, of 100, on our blade 100")], other)
 
     def test_a_folder_keeps_to_what_it_was_begun_with(self):
         from research.brain import level
@@ -645,6 +671,10 @@ class TheLine(unittest.TestCase):
             games = [str(Path(d) / "match"), "--seconds", "1", "--shifts", "2", "--match", "brain", "--brain", str(Path(d) / "brain.npz") + "@teacher", "--stay", *"01000"]
             self.assertEqual(level.main(games), 0, said.getvalue())
             last = said.getvalue()[len(text):]
+            with_search = [str(Path(d) / "level-5"), "--seconds", "1", "--shifts", "1", "--odds", *"010001"]
+            if ice():
+                self.assertEqual(level.main(with_search), 0, said.getvalue())
+                self.assertRegex(said.getvalue()[len(text) + len(last):], "Guests had {'link': [0-9]+, 'pickup': [0-9]+, 'search': [0-9]+} decisions")
         self.assertIn("the switch against the house player: 2 shifts from 1 openings where no die of ours has fallen", last)
         self.assertRegex(last, "who sat down: brain [0-9a-f]{16}@teacher")
         self.assertRegex(last, "Guests had {'link': [0-9]+, 'pickup': [0-9]+, 'brain': [0-9]+} decisions")

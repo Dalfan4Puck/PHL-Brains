@@ -13,6 +13,7 @@ A puck is loose. Each team throws a die for its nearest man: who plays him until
     lines   Gather Lines, a pickup network that knows about mates (research/line_pickup). Not in the first run, he has played his matches already
     brain   our own brain (--brain FILE), as it plays in the nights of apprentice.py. It thinks along for its whole team from the first decision and
             hears which orders its seats really got, and its own orders count only where and as long as the die says so
+    search  no network: he imagines 128 ways to play the next 0.9 s in our fast rink and does the best one (imagine.py). He has the sixth place of --odds
 
 When the man has had the puck for 0.3 s, or somebody else has it, the house player is back. Then we look what came of it: a real pickup (control
 and a hit of the blade), who was the last to get the puck within 3 s (he may have lost it again), who has it on his blade exactly 3 s after the die,
@@ -42,7 +43,7 @@ import research.teamplay as hook
 
 ROOT = Path(__file__).resolve().parents[2]
 HZ = 30
-BOX = "house", "link", "pickup", "lines", "brain"
+BOX = "house", "link", "pickup", "lines", "brain", "search"
 ODDS = .4, .3, .3, 0., 0.
 CYCLE = "2v2", "4v1", "3v3", "5v5", "2v1", "4v2", "3v2", "3v1", "4v3"             # a round of shifts. In 1v1 the answer is known: a man alone is Link
 TEST = 12                                       # so many of the 40 openings of a line-up are for the test and in no lesson
@@ -234,6 +235,12 @@ class Guest:
                 self.player.player.mem = self.memory
 
 
+def planner(seed):
+    """The man who imagines (imagine.py). Without a C++ compiler or a graphics card there is no fast rink, and he says so."""
+    from research.brain.imagine import Planner
+    return Planner(seed=int(np.random.default_rng(seed).integers(1 << 30)))
+
+
 class Ours:
     """Our own brain for a whole team. It thinks along all the time, and it remembers the orders that its seats really got (as in helper.py)."""
 
@@ -346,8 +353,14 @@ class Line(hook.Shift):
                 self.sat[side] = now
                 continue
             if (side, name) not in self.guests:
-                self.guests[side, name] = Guest(name)
+                self.guests[side, name] = planner(switch.seed) if name == "search" else Guest(name)
             guest = self.guests[side, name]
+            if name == "search":                # he needs the whole ice and not the 160 numbers of a league entry. His wrist is at once where he wants it
+                out[seat, :8] = guest.step(n, frame.b, self.lag[0], frame.f[4:10], frame.extra[:, :2], frame.extra[:, 3], self.roles, seat, commands, self.sat.get(side) != now)
+                if seat in path:
+                    path[seat][:] = out[seat, 5:8]
+                self.sat[side] = now
+                continue
             x = seen(frame.b, self.lag[0], frame.f[4:10], self.roles, seat, commands[seat], n, self.ticks)
             if self.sat.get(side) != now:
                 guest.sit(x, (*frame.extra[seat, :2], frame.b[seat, 35]))
@@ -564,11 +577,11 @@ def plan(k):
     return CYCLE[k % len(CYCLE)], k // len(CYCLE)
 
 
-def tries(folder, start, game, seconds=4, brain=None):
+def tries(folder, start, game, seconds=4, brain=None, search=False):
     """The dangerous things first and small, from a loose puck. Two shifts are the proof: the plain hook against a line with both switches on the
-    house player, every number of both films. In a third one Link and the pickup player take their seats, in a fourth one our own brain."""
+    house player, every number of both films. In a third one Link and the pickup player take their seats, then our own brain and the man who imagines."""
     opening, films, guests = next(o for o in (start("2v2", j) for j in range(40)) if o.kind.startswith("loose")), [], {}
-    for name in ("plain", "house", "guests", *(("brain",) if brain else ())):
+    for name in ("plain", "house", "guests", *(("brain",) if brain else ()), *(("search",) if search else ())):
         where = folder / "tries" / f"{name}-{int(time.time())}"
         where.parent.mkdir(parents=True, exist_ok=True)
         if name == "plain":
@@ -584,7 +597,7 @@ def tries(folder, start, game, seconds=4, brain=None):
             _, one, tape = leg(where, opening, seconds, Dice(only("house")), Dice(only("house")), game)
             films.append(tape)
         else:
-            red, blue = ("link", "pickup") if name == "guests" else ("brain", "brain")
+            red, blue = ("link", "pickup") if name == "guests" else (name, name)
             _, other, tape = leg(where, opening, seconds, Dice(only(red), brain=brain if red == "brain" else None), Dice(only(blue), brain=brain if red == "brain" else None), game)
             guests |= {q: int((other.who == k).sum()) for k, q in enumerate(BOX) if k and (other.who == k).any()}
             sheet(dict(roles=opening.roles), other, tape)
@@ -762,6 +775,9 @@ def came(facts, s):
         # after it is an answer: one that is going on is a rival's, whom this team sees 0.1 s late. The published numbers count like this.
         last = [us(i) for a, b, i in runs if a < t + 90 and (a >= t or d.get("kind") == "his" and b >= t)]
         end = goal and t + 90 > T
+        # his first hit in this moment, and who has the puck on his blade half a second later
+        stop, seats = d["end"] if d.get("end", -1) >= 0 else T, d.get("seats") or [[t, d["seat"]]]
+        blow = next((k for (a, i), (b, _) in zip(seats, [*seats[1:], [stop, -1]]) for k in range(a, min(b, T)) if s["hit"][k, i] > .001), None)
         held = sum(us(i) * max(0, min(b, t + 90) - max(a, t)) for a, b, i in runs) + (scored * (t + 90 - T) if end else 0)
         yield dict(shift=facts["shift"], kind=d.get("kind", "loose"), depth=float((1 - 2 * side) * s["puck"][t, 2]), lineup=facts["lineup"], side=side, who=d["who"], odds=d["odds"], why=d["why"], n=t,
                    brain=facts.get("brains", (None, None))[side], risk=float((1 - 2 * side) * (risk[min(t + 150, T)] - risk[t])) if known(150) else None,
@@ -769,6 +785,7 @@ def came(facts, s):
                    one=first(30), two=first(60), puck=None if not known(90) else scored if end else last[-1] if last else 0,
                    blade=None if not known(90) else scored if end else next((us(i) for a, b, i in runs if a <= t + 89 < b), 0), held=held / HZ if known(90) else None,
                    chance=sum(us(i) * c for a, i, c in shots if t <= a < t + 150) if known(150) else None, goal=(scored if t + 150 > T else 0) if known(150) else None,
+                   kept=None if blow is None or not (blow + 15 < T or goal) else scored if blow + 15 >= T else next((us(i) for a, b, i in runs if a <= blow + 15 < b), 0),
                    way=float((puck[t + 89, 2] - puck[max(t - 1, 0), 2]) * (1 - 2 * side)) if t + 90 <= T else None)
 
 
@@ -776,11 +793,11 @@ def rows(folder):
     return [r for facts, s in load(folder) for r in came(facts, s)]
 
 
-def against(table, who, what, draws=1000, seed=0):
-    """The mean of a player, of the house player, and the difference with its 90% range from redrawing whole shifts. Every die counts by 1 / its odds."""
+def against(table, who, what, draws=1000, seed=0, base="house"):
+    """The mean of a player, of the house player (or another base), and the difference with its 90% range from redrawing whole shifts. Every die counts by 1 / its odds."""
     of = {}
     for r in table:
-        if r[what] is not None and r["who"] in (who, "house"):
+        if r[what] is not None and r["who"] in (who, base):
             q = of.setdefault(r["shift"], np.zeros(4))
             k, w = 0 if r["who"] == who else 2, 1 / r["odds"][BOX.index(r["who"])]
             q[k], q[k + 1] = q[k] + w * r[what], q[k + 1] + w
@@ -798,7 +815,8 @@ def against(table, who, what, draws=1000, seed=0):
 
 
 GROUPS = (("all", lambda r: True), ("4 of ours", lambda r: r["ours"] == 4), ("2 or 3 of ours", lambda r: r["ours"] in (2, 3)), ("a lone man", lambda r: r["ours"] == 1),
-          ("more men than they", lambda r: r["ours"] > r["theirs"] > 0), ("nearer by a metre", lambda r: r["rival"] - r["reach"] > 1), ("not nearer", lambda r: r["rival"] - r["reach"] <= 1))
+          ("more men than they", lambda r: r["ours"] > r["theirs"] > 0), ("nearer by a metre", lambda r: r["rival"] - r["reach"] > 1), ("not nearer", lambda r: r["rival"] - r["reach"] <= 1),
+          ("a rival within 5 m", lambda r: r["rival"] < 5), ("no rival there", lambda r: r["rival"] >= 5), ("his way under 4 m", lambda r: r["reach"] < 4), ("his way is longer", lambda r: r["reach"] >= 4))
 PLAYS_ON = ("has it, all", lambda r: True), ("has it, their end", lambda r: r["depth"] > 7.5), ("has it, elsewhere", lambda r: r["depth"] <= 7.5)
 
 
@@ -824,15 +842,17 @@ def told(folder):
         out.append(f"proof: two shifts of {proof['decisions']} decisions, the plain house player and the switch on house player. "
                    + ("Every number of both films is the same" if proof["same"] else f"First difference {proof['first']}"))
     out.append(f"{sum(m['his'] for m in marks):,} decisions of a seat by the house player, every order and stick path exactly his. {sum(m['guest'] for m in marks):,} by a guest")
-    out.append("per 100 dice, ours minus theirs. In brackets the 90% range of the difference to the house player, whole shifts drawn again")
+    base = {id(some): next((q for q in BOX if any(r["who"] == q for r in some)), "house") for some in (table, after)}       # the first one in the box who has played
+    names = " and ".join(dict.fromkeys({"house": "the house player", "link": "Link"}.get(base[id(some)], base[id(some)]) for some in (table, after) if some)) or "nobody"
+    out.append(f"per 100 dice, ours minus theirs. In brackets the 90% range of the difference to {names}, whole shifts drawn again")
     for label, fits, whole in [(*g, table) for g in GROUPS] + [(*g, after) for g in PLAYS_ON]:
-        part = [r for r in whole if fits(r)]
-        for who in BOX[1:]:
+        part, first_ = [r for r in whole if fits(r)], base[id(whole)]
+        for who in BOX[BOX.index(first_) + 1:]:
             count = Counter(r["who"] for r in part)
-            cells = {k: against(part, who, k) for k in WHAT if label == "all" or k not in ("one", "two")}
-            if min(count[who], count["house"]) < 5 or None in cells.values():
+            cells = {k: against(part, who, k, base=first_) for k in WHAT if label == "all" or k not in ("one", "two")}
+            if min(count[who], count[first_]) < 5 or None in cells.values():
                 continue
-            out.append(f"{label:18} {who:5} {count[who]:3} : house {count['house']:3} | " + " | ".join(
+            out.append(f"{label:18} {who:5} {count[who]:3} : {first_} {count[first_]:3} | " + " | ".join(
                 f"{WHAT[k]} {100 * c['his']:+.1f} : {100 * c['house']:+.1f} ({100 * c['low']:+.1f} to {100 * c['high']:+.1f})"
                 for k, c in cells.items()))
     for who in BOX:
@@ -842,6 +862,11 @@ def told(folder):
         ends = Counter(r["why"] or "end of the shift" for r in mine)
         two = Counter(r["two"] for r in mine if r["two"] is not None)
         out.append(f"{who:5} picked up within 2 s, of 100: ours {100 * two[1] / max(sum(two.values()), 1):.0f}, theirs {100 * two[-1] / max(sum(two.values()), 1):.0f}, nobody {100 * two[0] / max(sum(two.values()), 1):.0f}")
+        kept = Counter(r["kept"] for r in mine if r.get("kept") is not None)
+        if kept:
+            gain = against(table, who, "kept", base=base[id(table)]) if who != base[id(table)] else None
+            out.append(f"{who:5} hit it himself {sum(kept.values())} times. Half a second later it is, of 100, on our blade {100 * kept[1] / sum(kept.values()):.0f}, on theirs {100 * kept[-1] / sum(kept.values()):.0f}"
+                       + (f". Ours minus theirs against {base[id(table)]} {100 * gain['more']:+.0f} ({100 * gain['low']:+.0f} to {100 * gain['high']:+.0f})" if gain else ""))
         out.append(f"{who:5} so it ended: " + ", ".join(f"{k} {v}" for k, v in ends.most_common()) + f". Goals within 5 s {sum((r['goal'] or 0) > 0 for r in mine)}:{sum((r['goal'] or 0) < 0 for r in mine)}")
     t = [sum(m["teams"][s][k] for m in marks for s in (0, 1)) for k in ("gf", "shots", "targets", "transfers", "controlTicks")]
     out.append(f"both teams together: goals {t[0]}, shots {t[1]}, on target {t[2]}, passes {t[3]}, puck {t[4] / 100:.0f} s")
@@ -1089,8 +1114,8 @@ def main(argv=None):
     p.add_argument("--seconds", type=int, default=30, help="length of a shift")
     p.add_argument("--shifts", type=int, default=10 ** 6)
     p.add_argument("--first", type=int, default=0, metavar="K", help="begin at number K of the openings and of the dice, for a second run that shall not repeat the first. Not for a match")
-    p.add_argument("--odds", type=float, nargs=len(BOX), default=ODDS, metavar=BOX, help="how often each of them")
-    p.add_argument("--stay", type=float, nargs=len(BOX), metavar=BOX, help="a second die, when a man has had the puck for 0.3 s: how often each of them plays on. Without it always the house player")
+    p.add_argument("--odds", type=float, nargs="+", default=ODDS, metavar="SHARE", help=f"how often each of them: {', '.join(BOX)}. Who is not named never plays")
+    p.add_argument("--stay", type=float, nargs="+", metavar="SHARE", help="a second die, when a man has had the puck for 0.3 s: how often each of them plays on. Without it always the house player")
     p.add_argument("--match", metavar="NET", help="a match against the plain house player from the 108 openings of the test. A network (.json), or the name of a guest who always goes")
     p.add_argument("--brain", nargs="+", default=[], metavar="FILE", help="our own brains for the box, in turn. A match takes the first. FILE@teacher: it plays in the teacher's way")
     p.add_argument("--no-game", action="store_true", help="in our pond, which is a model of the game")
@@ -1103,6 +1128,9 @@ def main(argv=None):
         p.error("the following arguments are required: folder")
     if a.first and (a.match or a.first < 0):
         p.error("--first is for the dice, a match has its own openings, and it counts from 0")
+    if any(v is not None and (len(v) > len(BOX) or min(v) < 0 or sum(v) <= 0) for v in (a.odds, a.stay)):
+        p.error(f"--odds and --stay need a share for each of {', '.join(BOX)}")
+    a.odds, a.stay = (v and (*v, *(0.,) * (len(ODDS) - len(v))) for v in (a.odds, a.stay))      # five places at least, as in every folder that was begun before
     if not a.brain and (a.odds[BOX.index("brain")] > 0 or a.match == "brain" or a.stay and a.stay[BOX.index("brain")] > 0):
         p.error("--brain FILE is missing")
     part, parts = (int(v) for v in a.part.split("/"))
@@ -1154,7 +1182,7 @@ def main(argv=None):
         files = [str(b).partition("@") for b in a.brain]
         name_of = lambda file: sha256(Path(file).read_bytes()).hexdigest()
         other = begun(folder, dict(match=name_of(a.match) if a.match and a.match.endswith(".json") else a.match,
-                                   brains=[name_of(file) + at + way for file, at, way in files], odds=list(a.odds), stay=a.stay, seconds=a.seconds, game=game, rink=a.rink, first=a.first))
+                                   brains=[name_of(file) + at + way for file, at, way in files], odds=list(a.odds), stay=a.stay and list(a.stay), seconds=a.seconds, game=game, rink=a.rink, first=a.first))
         if other is None:
             say("This folder was begun before level.py wrote down who plays. It goes on, but nobody checks that these are the same players")
         elif other:
@@ -1164,7 +1192,7 @@ def main(argv=None):
             return 1
         spent = 0 if a.rink else sum(read(m).get("took", 0) for m in (folder / "shifts").glob("[0-9]*.json")) / 60
         if not a.rink and not (folder / "proof.json").exists():
-            proof = tries(folder, deck(), game, 1 if a.smoke else 4, a.brain[0] if a.brain else None)
+            proof = tries(folder, deck(), game, 1 if a.smoke else 4, a.brain[0] if a.brain else None, a.match == "search" or any(v and len(v) > 5 and v[5] > 0 for v in (a.odds, a.stay)))
             write(folder / "proof.json", proof)
             say(f"SUMMARY READY. {'The game' if game else 'The pond'} and all players work. {proof['decisions']} decisions of the plain house player and of the switch on house player: "
                 + ("every number is the same" if proof["same"] else f"first difference {proof['first']}") + f". Guests had {proof['guests']} decisions")
