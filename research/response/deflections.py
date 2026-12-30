@@ -36,10 +36,57 @@ def samples(folder):
     return b, p, m
 
 
-def restore(body, puck, dv):
+class Goalies:
+    """Diagnostic home poses. View changes only sensors. One and two change the physics too."""
+
+    def __init__(self, mode):
+        from .__main__ import situations
+
+        if mode not in ("view", "one", "two"):
+            raise ValueError("Choose view, one or two")
+        self.mode = mode
+        self.seats = [9] if mode == "one" else [4, 9]
+        lineup = {q.id: q for q in situations("1v1")}
+        home = []
+        for seat in self.seats:
+            if mode == "view":
+                home.append(lineup["1v1-G079-9583"].b[-1, seat].copy())
+                continue
+            source = "1v1-G064-7571" if seat == 4 else "1v1-G101-25499"
+            row = lineup[source].b[-1, seat].copy()
+            # Move body and stick together to one metre in front of the goal line.
+            move = np.array([0, (1 if seat == 9 else -1)*(geometry.NET-1)]) - row[[4, 6]]
+            row[[4, 6]] += move
+            row[[22, 24]] += move
+            row[11:17] = row[29:35] = 0
+            row[18] = 0
+            home.append(row)
+        self.home = np.stack(home)
+        self.roles = list(ROLES)
+        for seat in self.seats:
+            self.roles[seat] = 3
+
+    def place(self, body):
+        current = body.copy()
+        current[..., self.seats, :] = self.home
+        return current
+
+
+def sight(actor, body, previous, disk, j):
+    lineup = getattr(actor, "goalies", None)
+    if lineup is None:
+        return observe(body, previous, disk, ROLES, 0, j, 210)
+    if lineup.mode == "view":
+        body, previous = lineup.place(body), lineup.place(previous)
+    return observe(body, previous, disk, lineup.roles, 0, j, 210)
+
+
+def restore(body, puck, dv, lineup=None):
     # Four measured poses including the opening, one skater, no opponent.
     b = np.zeros((4, 10, 48), "f")
     b[:, 0] = body
+    if lineup is not None and lineup.mode != "view":
+        b = lineup.place(b)
     protocol.validate(b[-1])
     f = np.zeros(12, "f")
     f[4:10] = puck
@@ -124,12 +171,12 @@ def reset(actor, seed):
 
 def first_decision(actor, seed, body, puck, dv):
     reset(actor, seed)
-    b, f, spin, extra, _ = restore(body, puck, dv)
+    b, f, spin, extra, _ = restore(body, puck, dv, getattr(actor, "goalies", None))
     if isinstance(actor, Reference):
         actor.begin(b, f[4:10], spin)
         pose = protocol.Frame(f, spin, b[-1], np.pad(extra, ((0, 0), (0, 10))))
         return actor.decision(pose, f[4:10], b[-1], 0)[0][0, :8].copy()
-    obs, roles = observe(b[-1], b[0], f[4:10], ROLES, 0, 0, 210)
+    obs, roles = sight(actor, b[-1], b[0], f[4:10], 0)
     return checked(actor.step(obs, roles), roles)[0].copy()
 
 
@@ -156,6 +203,8 @@ def controller(folder, variant, brain):
         from .teacher import Incoming
 
         base.teacher = Incoming(seat=0, weights=folder, settle=int(variant[7:]))
+    if variant.startswith("goalies-"):
+        base.goalies = Goalies(variant[8:])
     return base
 
 
@@ -189,7 +238,8 @@ def lesson(teacher, history, current, disk, aim, j):
 
 def sample(ice, history, puck, actor, seed, delta, dest, key, unseen=None):
     reset(actor, seed)
-    b, f, spin, extra, right = restore(history, puck, delta)
+    lineup = getattr(actor, "goalies", None)
+    b, f, spin, extra, right = restore(history, puck, delta, lineup)
     pose = ice.begin(f, b[-1], spin, extra)
     if np.linalg.norm(pose.f[4:10] - f[4:10]) > 0.022 or np.max(abs(pose.b[0, 4:7] - history[-1, 4:7])) > 0.001:
         raise ValueError("Failed to restore the opening")
@@ -212,7 +262,7 @@ def sample(ice, history, puck, actor, seed, delta, dest, key, unseen=None):
                 actor.begin(b, disk, spin)
             cmd, wrist = actor.decision(pose, disk, current, j)
         else:
-            obs, roles = observe(current, prev, disk, ROLES, 0, j, 210)
+            obs, roles = sight(actor, current, prev, disk, j)
             order = checked(actor.step(obs, roles), roles)
             cmd[0, :8] = order[0]
             if hasattr(actor, "teacher"):
@@ -247,7 +297,8 @@ def sample(ice, history, puck, actor, seed, delta, dest, key, unseen=None):
                     "start": key,
                     "goal": 0,
                     "controlled": [0],
-                    "roles": ROLES,
+                    "roles": ROLES if lineup is None or lineup.mode == "view" else lineup.roles,
+                    "goalies": lineup.mode if lineup else "none",
                     "case": m,
                     "teams": [{"shots": 0, "targets": 0, "gf": 0}] * 2,
                     "events": [],
@@ -289,7 +340,7 @@ def run(out, folder, variant, count, brain=None):
         name = "night-incoming" if variant == "assisted" else "night"
         if variant == "feel":
             name = "night-feel"
-        if variant.startswith("lesson-"):
+        if variant.startswith(("lesson-", "goalies-")):
             name = "night-" + variant
         report.update(variant=name, brain=sha256(Path(brain).read_bytes()).hexdigest())
     for suffix, label in [("", "current"), ("-late", "delayed")]:
@@ -313,6 +364,8 @@ def main():
     who.add_argument("--brain", type=Path, help="Standalone brain NPZ using the Night settings and its stored style")
     option = p.add_mutually_exclusive_group()
     option.add_argument("--lesson", type=int, help="Use the teacher on arrivals plus up to N close decisions, 0..30")
+    option.add_argument("--goalies", choices=["view", "one", "two"],
+                        help="view changes observations only, one or two adds actual stationary goalies")
     option.add_argument("--feel", action="store_true", help="Let a Night brain feel its own stick on approach")
     option.add_argument("--with-incoming", action="store_true", help="Add Incoming to the specified --brain")
     p.add_argument("--count", type=int, default=30)
@@ -323,6 +376,10 @@ def main():
         if not a.brain or a.inspect or not 0 <= a.lesson <= 30:
             p.error("--lesson 0..30 requires --brain and --out")
         a.variant = f"lesson-{a.lesson}"
+    if a.goalies:
+        if not a.brain:
+            p.error("--goalies requires --brain")
+        a.variant = "goalies-" + a.goalies
     if a.feel:
         if a.brain is None:
             p.error("--feel requires --brain")

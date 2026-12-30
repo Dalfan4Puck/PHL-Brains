@@ -1,5 +1,7 @@
 # Does the blade follow the puck?
 
+**For normal solo pickups use a physical goalie.** [The lineup check](LINEUP.md) found that empty ice changes the neural skater’s behavior. The empty-rink numbers below measure sensitivity to missing players.
+
 Try **Incoming**, a 1v1 research skater. Its reception model sees the current blade and puck, predicts how a collision will change their paths, and chooses a skating line and wrist motion together. After control, [Read](READ.md) carries and shoots. The underlying Pupil B neural policy, opponents and goalies are unchanged.
 
 To label receptions for a neural skater, see [the teacher API and the follow-through experiment](TEACHER.md).

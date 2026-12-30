@@ -55,6 +55,18 @@ def race(owner, contacts, ix, window=200):
     }
 
 
+def reception(owner, contacts, ix, window=200):
+    """Measure our first controlled hit whether we win or lose the race."""
+    contact = contacts[:window, ix, 0] > 0.5
+    hit = contact & (contacts[:window, ix, 1] > 0.003) & (owner[:window] == ix)
+    start = int(np.argmax(hit)) if hit.any() else len(owner)
+    return {
+        "anyContact": int(contact.any()),
+        "controlledHit": int(hit.any()),
+        "heldFromHit": int(start + 50 <= len(owner) and np.all(owner[start:start+50] == ix)),
+    }
+
+
 def metrics(d):
     q = json.loads((d / "score.json").read_bytes())
     with np.load(d / "tape.npz", allow_pickle=False) as tape:
@@ -82,6 +94,8 @@ def metrics(d):
     control["first"] = int(hit[:80].any())
     if all(q["roles"][j] for j in (0, 5)) and not any(q["roles"][j] for j in (1, 2, 3, 6, 7, 8)):
         control.update(race(owner, h, ix))
+        for suffix, end in [("2s", 200), ("Shift", len(owner))]:
+            control.update({k + suffix: v for k, v in reception(owner, h, ix, end).items()})
     control["moving"] = ours["movingTicks"]
     control["control"] = ours["controlTicks"]
     control["their"] = opp["controlTicks"]

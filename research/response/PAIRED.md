@@ -18,6 +18,9 @@ The main measure was time moving with the puck. We expected a gain based on the 
 
 | 30 shifts per player | Night 2 | With assistance |
 |---|---:|---:|
+| Any blade contact by 2 s | 17 | 17 |
+| Controlled hit by 2 s, regardless of who was first | 15 | 17 |
+| Held 0.50 s from our first such hit | 9/15 | 14/17 |
 | Won the first controlled touch within 2 s | 13 | 16 |
 | Won it and kept it uninterrupted for 0.50 s | 8 | 14 |
 | Moving in possession | 46.91 s | 66.91 s |
