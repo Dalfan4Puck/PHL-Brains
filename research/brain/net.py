@@ -136,6 +136,31 @@ def numbed(obs, own=None, rest=None):
     return o
 
 
+def blade_gap(obs):
+    """Sixteen extra inputs about the actual blade, even during the approach.
+
+    The regular approach word can still show an ideal reach. This second
+    path measures the error, how quickly it closes and whether the two paths
+    miss each other. All projections use only this decision's measurements.
+    There is no absolute wrist target or command to copy.
+    """
+    p = obs[:, 15:17] - obs[:, 24:26]
+    v = obs[:, 19:21] - obs[:, 27:29]
+    dot = (p * v).sum(-1, keepdim=True)
+    time = (-dot / (.25 + v.square().sum(-1, keepdim=True))).clamp(0., .20)
+    closest = p + time * v
+    vertical = obs[:, 18:19] - obs[:, 26:27]
+    gap = obs[:, 29:30]
+    near = ((6. - gap) / 3.).clamp(0., 1.)
+    speed = dot / p.norm(dim=-1, keepdim=True).clamp(min=.08)
+    return near * torch.cat((
+        torch.tanh(p / .22), torch.tanh(p / .80), torch.tanh(v / 5.),
+        torch.tanh((p + .06 * v) / .31), torch.tanh((p + .14 * v) / .50),
+        torch.tanh(closest / .19), torch.tanh(vertical / .16), time * 5.,
+        torch.tanh(speed / 6.), torch.exp(-gap / .4),
+    ), -1)
+
+
 def words(obs, clock):
     """The sensors of N skaters as numbers near one: about me (N, A), the others (N, 9, B), and who is there (N, 9)."""
     me, them = obs[:, :SELF], obs[:, SELF:].reshape(-1, OTHERS, EACH)
@@ -194,12 +219,15 @@ class Block(nn.Module):
 
 
 class Brain(nn.Module):
-    def __init__(self, d=128, layers=3, heads=4, wide=2, cells=160, clock=False, style=2 * LUCK + 1):
+    def __init__(self, d=128, layers=3, heads=4, wide=2, cells=160, clock=False, style=2 * LUCK + 1, feedback=False):
         super().__init__()
         self.config = dict(d=d, layers=layers, heads=heads, wide=wide, cells=cells, clock=clock, style=style)
+        self.feedback = feedback
+        if feedback:
+            self.config["feedback"] = True
         self.cells, self.M, self.clock = cells, cells + 5, clock         # what he remembers: his thoughts, his last order, and how long he still feels his stick
         self.style = style                                               # what act and evaluate use when nobody asks for another one
-        self.me, self.one = nn.Linear(ABOUT + 2, d), nn.Linear(ONE, d)          # and two words: my last order is hidden, my stick is hidden
+        self.me, self.one = nn.Linear(ABOUT + 2 + 16 * int(feedback), d), nn.Linear(ONE, d)          # and two words: my last order is hidden, my stick is hidden
         self.role, self.kind = nn.Embedding(4, d), nn.Embedding(4, d)
         self.whose, self.luck = nn.Embedding(LUCK, d), nn.Embedding(4, d)
         self.eyes = nn.ModuleList(Block(d, heads, wide) for _ in range(layers))
@@ -241,12 +269,16 @@ class Brain(nn.Module):
         seen, secret = obs[there], last[there]
         shut = torch.zeros(len(seen), 1, device=obs.device) if hide is None else hide.expand(T, B, 4)[there][:, None].float()
         dull = torch.zeros_like(shut) if numb is None else numb.expand(T, B, 4)[there][:, None].float()
+        if self.feedback:
+            measured = blade_gap(seen)
         if numb is not None:
             line = (numb.expand(T, B, 4) & there).any(-1, keepdim=True).expand(T, B, 4)[there]          # his mates may not tell him either
             still = None if rest is None else rest[:, None].expand(T, B, 4)[there]
             seen = torch.where(line[:, None], numbed(seen, dull[:, 0] > 0, still), seen)
         a, b, here = words(seen, self.clock)
         a = torch.cat((a[:, :FLAGS.start], a[:, FLAGS] * (1 - shut), a[:, FLAGS.stop:], shut, dull), -1)
+        if self.feedback:
+            a = torch.cat((a, measured), -1)
         known = (secret[:, 0] > 0) & (shut[:, 0] == 0)
         told = spell((secret - 1).clamp(min=0), known.float())
         order = self.last(torch.cat((told[:, :STICK.start], told[:, STICK] * (1 - dull), told[:, STICK.stop:]), -1))

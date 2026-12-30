@@ -869,12 +869,15 @@ def teacher(a):
     weights = None if (out / "state.pt").exists() or not size else next(q for q in (whole(out / "brain.npz", net.load), whole(a.folder / "newest.npz", net.load)) if q).state_dict()
     if weights:
         weights = {k: v for k, v in weights.items() if not k.startswith("shooter.")}
+    if getattr(a, "blade_gap", False):
+        spec = size or a.size or ("middle" if torch.cuda.is_available() else "small")
+        size = dict(net.SHAPES[spec] if isinstance(spec, str) else spec, feedback=True)
     s = School(a.lessons_shown, out, 1e9, a.memory_gb, a.device or None, windows=a.windows, length=a.length, rate=a.rate, seed=a.seed, size=size or a.size or None,
                say=lambda text, flush=True: say(text), numb=a.numb, rest=a.rest)
     if weights:                                 # a brain without its state: the learning begins anew from there
         say("There is a brain and no state to go on from, so I begin with its weights")
         for q in (s.brain, s.slow):
-            q.load_state_dict(weights)
+            q.load_state_dict(net.grown(weights, q.state_dict()))
         s.now["spent"] = 60. * a.first
     holds = s.fit() if s.cuda and not a.windows else 0
 
@@ -1455,7 +1458,7 @@ def together(a):
     common = ["--folder", a.shown, "--tonight", a.tonight, "--lessons", a.lessons_shown, "--memory-gb", a.memory_gb, "--windows", a.windows, "--length", a.length, "--rate", a.rate,
               "--seed", a.seed, "--shifts", a.shifts, "--seconds", a.seconds, "--every", a.every, "--first", a.first, "--until", f"{end:.0f}",
               "--numb", a.numb, "--rest", a.rest, "--warm", a.warm, "--skip", a.skip, "--swings", a.swings, "--catches", a.catches, "--more", a.more or "none", "--ways", a.ways, "--read", a.read, "--loose", a.loose,
-              "--link-lasts", a.link_lasts, *(["--hands", a.hands] if a.hands else []),
+              "--link-lasts", a.link_lasts, *(["--blade-gap"] if a.blade_gap else []), *(["--hands", a.hands] if a.hands else []),
               *(f"--{k}" for k in ("pond", "smoke", "road", "shooter") if getattr(a, k)), *([] if a.deeds else ["--no-deeds"]), *([] if a.help else ["--no-help"]), *(["--device", a.device] if a.device else []), *(["--size", a.size] if a.size else [])]
     me = lambda part, *more: ["research.brain.apprentice", "--part", part, *more, *([] if "--games" in more else ["--games", a.of]), *common]
 
@@ -1655,6 +1658,7 @@ def main(argv=None):
     p.add_argument("--smoke", action="store_true", help="some shifts of two seconds in the pond, some steps of learning, everything else in small")
     p.add_argument("--no-exam", action="store_true")
     p.add_argument("--no-help", dest="help", action="store_false", help="the teacher never takes a seat of our brain (helper.py)")
+    p.add_argument("--blade-gap", action="store_true", help="Add the actual puck-to-blade error and closing speed alongside the masked approach pose")
     p.add_argument("--numb", type=float, default=.9, help="the part of the lessons in which he does not feel his own stick on the way to the puck. He then plays that way too. 0: as in run 2")
     p.add_argument("--rest", type=float, default=.5, help="the part of those lessons in which his hidden blade seems to be at rest. 0: always where it ought to be, as in play")
     p.add_argument("--loose", choices=("link", "house"), default="link", help="whose word counts for the nearest man at a loose puck. link: 23 of 100 more pucks in the real game (LEVEL-1)")
