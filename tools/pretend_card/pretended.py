@@ -6,6 +6,7 @@ import threading
 
 import torch
 from torch.overrides import TorchFunctionMode
+from torch.utils._python_dispatch import TorchDispatchMode
 
 CARD, HOME = torch.device("cuda:0"), torch.device("cpu")
 GB = 2 ** 30
@@ -19,6 +20,10 @@ FULL = set("""__pow__ __rdiv__ __rpow__ __rtruediv__ acos asin binary_cross_entr
     log2 logsumexp margin_ranking_loss mse_loss multilabel_margin_loss multi_margin_loss nll_loss norm normalize pdist poisson_nll_loss pow prod
     reciprocal rsqrt sinh smooth_l1_loss soft_margin_loss softmax softmin softplus sum renorm tan triplet_margin_loss vector_norm""".split())
 HALF = torch.bfloat16, torch.float16
+# Matrix products, forwards and backwards. See Round
+PRODUCTS = set("""mm addmm bmm baddbmm addbmm mv addmv dot vdot matmul linear bilinear _trilinear einsum gru lstm _native_multi_head_attention
+    _transformer_encoder_layer_fwd _scaled_dot_product_flash_attention_for_cpu _scaled_dot_product_flash_attention_for_cpu_backward
+    convolution _convolution convolution_overrideable convolution_backward convolution_backward_overrideable""".split())
 # These want even a single number to be on the card. Most others take one from the processor
 STRICT = {"stack", "cat", "concat", "concatenate", "hstack", "vstack", "dstack", "column_stack"}
 saved, loaded = set(), set()                    # where the numbers of marked tensors are, while a file is written or read
@@ -37,6 +42,19 @@ class Watch(TorchFunctionMode):
 
     def __torch_function__(self, func, types, args=(), kwargs=None):
         return act(func, args, kwargs or {})
+
+
+class Round(TorchDispatchMode):
+    """Every product of matrices in half precision is done with 32 bits and then rounded, for no two processors do it alike: one is as fast as
+    with 32 bits, the next needs fifty times as long, and on a third the process ends (Windows says 3221225501, an unknown instruction)."""
+
+    def __torch_dispatch__(self, func, types, args=(), kwargs=None):
+        kwargs = kwargs or {}
+        kinds = {t.dtype for t in tensors([args, kwargs]) if t.is_floating_point()} if func.overloadpacket.__name__ in PRODUCTS else ()
+        if len(kinds) != 1 or not kinds <= set(HALF):           # 32 bits already, or a mixture that a card does not take either
+            return func(*args, **kwargs)
+        with torch._C._DisableAutocast():
+            return full(func(*full(args), **{k: full(v) for k, v in kwargs.items()}), [torch.float32], *kinds)
 
 
 class Generator(torch.Generator):
@@ -91,11 +109,11 @@ def tensors(x):
             yield from tensors(y)
 
 
-def full(x):
-    """Half precision becomes 32 bits."""
+def full(x, old=HALF, new=torch.float32):
+    """Half precision becomes 32 bits, or the way back."""
     if isinstance(x, torch.Tensor):
-        return x.float() if x.dtype in HALF else x
-    return type(x)(full(y) for y in x) if isinstance(x, (tuple, list)) else x
+        return x.to(new) if x.dtype in old else x
+    return type(x)(full(y, old, new) for y in x) if isinstance(x, (tuple, list)) else x
 
 
 def rows(func, args, name):
@@ -103,7 +121,8 @@ def rows(func, args, name):
     kinds = {t.dtype for t in tensors(args) if t.is_floating_point()}
     if len(kinds) > 1:
         raise RuntimeError(f"Input and parameter tensors are not the same dtype, found {', '.join(sorted(map(str, kinds)))} (in {name})")
-    out = func(*args)
+    with Round():
+        out = func(*args)
     if len(args) > 6 and args[6] is False and out[0].requires_grad:
 
         def stop(_):
@@ -224,7 +243,9 @@ def _act(func, args, kwargs):
             raise RuntimeError("torch.nn.functional.binary_cross_entropy and torch.nn.BCELoss are unsafe to autocast")
         if name in FULL:
             args, kwargs = full(args), {k: full(v) for k, v in kwargs.items()}
-    out = func(*args, **kwargs)
+    half = name in ("backward", "grad") or cards and torch.is_autocast_enabled("cpu") or any(t.dtype in HALF for t in every)
+    with Round() if half else nullcontext():
+        out = func(*args, **kwargs)
     if name == "__iter__":
         return iter([mark(x) for x in out]) if on else out
     return mark(out) if place else plain(out) if go is False else out
