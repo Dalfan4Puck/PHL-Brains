@@ -178,20 +178,26 @@ def carried(owner, puck, people):
     return out, soft
 
 
-def exam_shifts(brain, seeds, seconds=SECONDS, way="odd", options=None):
-    """The 56 shifts of exam.py, in one of its ways to play. Red has the extra men."""
+def exam_shifts(brain, seeds, seconds=SECONDS, way="odd", options=None, read=None):
+    """The 56 shifts of exam.py, in one of its ways to play. Red has the extra men. read: the folder with the parts of CODEX's Read hands. They
+    play with the brain then (research/response/team.py), in the way that is written there."""
     from .exam import GAMES
     from .player import factory
     from research.teamplay import Shift as Hook
-    make = {h: factory(brain, **({"hide": h} | chosen(way, options))) for h in (False, True)}
+    if read:
+        from research.response.team import training_factory
+        team = training_factory(read, brain)
+    else:
+        make = {h: factory(brain, **({"hide": h} | chosen(way, options))) for h in (False, True)}
     out = []
     for seed in seeds:
         for name, n in GAMES:
             for j in range(1, n + 1):
                 for side in (0, 1):
                     def hook(play, side=side, hide=j % 2 == 1, seed=seed):
-                        line = make[hide]()
-                        line.seed = seed
+                        line = team(seed) if read else make[hide]()
+                        if not read:
+                            line.seed = seed
                         h = Hook(play, 30 * seconds, *((None, line) if side else (line, None)))
                         return lambda frame, u, w, t: h.step(frame, u, w)
                     out.append((f"exam-{name}-D{j:02d}-{side}-{seed}", name, f"D{j:02d}", side, seed, hook))
@@ -280,7 +286,7 @@ def who_played(rows, folder, says=print):
     """Which brain (SHA-256), way, player options, seconds and laws stand in these shifts. It stops when they are not the same in all of them."""
     out = {}
     for r in rows:
-        for k in ("brain", "way", "player", "seconds", "laws"):
+        for k in ("brain", "way", "player", "hands", "seconds", "laws"):
             if k in r and out.setdefault(k, r[k]) != r[k]:
                 raise SystemExit(f"Two kinds of shifts meet in {folder}. {k}: {out[k]} and {r[k]}. Give every brain and every way a folder of its own")
     if old := sum("brain" not in r for r in rows):
@@ -625,6 +631,7 @@ def main():
     ask.add_argument("--only", nargs="*", help="Only these line-ups")
     ask.add_argument("--rows", type=Path, help="trial: a file with one opening:seconds:colour:style:seed in every line")
     ask.add_argument("--player", type=json.loads, help="More options of player.Player as JSON, for example '{\"numb\": true}'")
+    ask.add_argument("--read", type=Path, help="exam: CODEX's Read hands play with the brain. The folder with their parts, see research/response/READ.md")
     ask.add_argument("--starts", nargs="*", help="Only these starts, like D01 D02")
     ask.add_argument("--seconds", type=int, help="Length of a shift: 30, and 5 for stick")
     ask.add_argument("--stock", type=Path, help="Folder with the stock shifts, for the table")
@@ -666,10 +673,12 @@ def main():
         return
     house = a.what == "stock" or bool(kind) and str(a.brain) in ("None", "house")
     who = dict(brain="house" if house else sha(a.brain), way=None if house or a.what == "trial" else a.way, player={} if house else a.player or {})
+    if a.read:
+        who["hands"] = "Read"
     if a.what == "trial":
         jobs = trial_shifts(a.brain, a.rows.read_text(encoding="utf-8").split(), a.seeds, a.seconds or 16, a.player)
         return run(jobs, a.out, a.laws, a.batch, a.seconds or 16, who=who)
-    jobs = way_shifts(None if house else a.brain, a.seeds, seconds, a.way, a.player, kind) if kind else exam_shifts(a.brain, a.seeds, seconds, a.way, a.player) if a.what == "exam" else stock_shifts(a.seeds, seconds)
+    jobs = way_shifts(None if house else a.brain, a.seeds, seconds, a.way, a.player, kind) if kind else exam_shifts(a.brain, a.seeds, seconds, a.way, a.player, a.read) if a.what == "exam" else stock_shifts(a.seeds, seconds)
     if a.only:
         jobs = [j for j in jobs if j[1] in a.only]
     if a.starts:
