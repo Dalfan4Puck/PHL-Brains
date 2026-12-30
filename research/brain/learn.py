@@ -283,7 +283,7 @@ def card(device, limit, say):
     if free < 3:
         raise MemoryError(f"Only {free:.1f} of {whole:.1f} GB on the card are free. Another program needs it, or use --device cpu")
     limit = min(limit, .9 * free)
-    torch.cuda.set_per_process_memory_fraction(min(1., limit / whole), device)
+    torch.cuda.set_per_process_memory_fraction(min(1., limit / whole), torch.device(device).index or 0)       # a number, not a word
     try:
         real = torch.cuda.is_bf16_supported(including_emulation=False)
     except TypeError:

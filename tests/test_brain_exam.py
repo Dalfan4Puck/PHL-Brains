@@ -4,6 +4,7 @@ import unittest
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 try:
     import numpy as np
@@ -69,6 +70,31 @@ class ExamTest(unittest.TestCase):
                              ("in D:\\Steam Library\\common\\Puck\\x.dll now", "in PLACE now"), ('{"at": "D:\\\\My Games\\\\Puck"}', '{"at": "PLACE"}'),
                              ("E:/games/puck", "PLACE"), ("at 23:15 https://github.com/a/b", "at 23:15 https://github.com/a/b")):
             self.assertEqual(clean(text, names), wanted)
+
+    def test_a_card_that_cannot_learn_never_becomes_a_processor(self):
+        from research.brain import tonight
+        a = SimpleNamespace(folder=self.folder, shown="local/tonight", lessons_shown="local/lessons", smoke=False, allow_cpu=False, no_game=False,
+                            minutes=60, memory_gb=8, found=dict(card="a card"))
+        calls = []
+
+        def run(a, name, argv, minutes):
+            calls.append((name, [str(x) for x in argv]))
+            if name == "1-check":
+                tonight.write(a.folder / "found-check.json", dict(torch="2.11.0", card="a card", card_free_gb=11))
+            elif name == "5-count":
+                tonight.write(a.folder / "found-lessons.json", dict(games=95, bots=50))
+            else:
+                (a.folder / "logs").mkdir(exist_ok=True)
+                (a.folder / "logs" / f"{name}.txt").write_text("Traceback\nValueError: no number\n", encoding="utf-8")
+                return "exit code 1: ValueError: no number"
+            return ""
+
+        with mock.patch.object(tonight, "run", run), mock.patch.object(tonight, "lonely", lambda a: False), mock.patch.object(tonight.sys, "version_info", (3, 13)):
+            with self.assertRaisesRegex(tonight.Halt, "do not work on a card.*Traceback . ValueError: no number"):
+                tonight.check(a)
+            self.assertEqual(tonight.learn(a)["state"], "failed")
+        tried = [argv[argv.index("--device"):] for name, argv in calls if name in ("1-smoke", "5-learn")]
+        self.assertEqual(tried, [["--device", "cuda"]] * 5)
 
     def test_there_is_a_package_even_when_every_part_has_failed(self):
         from research.brain import tonight

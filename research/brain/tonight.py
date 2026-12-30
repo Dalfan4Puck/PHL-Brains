@@ -180,8 +180,19 @@ def check(a):
     if lonely(a):
         raise Halt("NOTHING WAS STARTED. github.com cannot be reached from this window, and the lessons need 1.3 GB of public recordings from there. "
                    "Allow this command to use the network, or name a folder that has the packs with --packs")
-    trouble.append(run(a, "1-smoke", ["research.brain.learn", "--smoke", "--out", f"{a.shown}/smoke", "--memory-gb", a.memory_gb], LIMIT["check"]))
-    return dict(state="failed" if any(trouble) else "done", trouble=trouble, **found)
+    for _ in range(2):                          # a card that is busy for a moment gets a second chance
+        trouble.append(run(a, "1-smoke", ["research.brain.learn", "--smoke", "--out", f"{a.shown}/smoke", "--memory-gb", a.memory_gb, *on_the_card(found)], LIMIT["check"]))
+        if not trouble[-1]:
+            break
+    if trouble[-1] and "card" in found and not a.smoke:
+        raise Halt(f"NOTHING WAS STARTED. Three steps of learning do not work on {found['card']}, tried twice. The end of {a.shown}/logs/1-smoke.txt: "
+                   + " | ".join(tail(a.folder / "logs" / "1-smoke.txt", 8))[-900:])
+    return dict(state="failed" if trouble[-1] or trouble[0] else "done", trouble=trouble[:1] + trouble[-1:], **found)
+
+
+def on_the_card(found):
+    """Where there is a card, all learning is done there or not at all: a brain that has learned on the processor would look like a result."""
+    return ["--device", "cuda"] if "card" in found else []
 
 
 def hook(a):
@@ -232,10 +243,8 @@ def learn(a):
         return dict(state="failed", trouble=[wrong, f"only {count['games']} finished games of people, that is too few to learn from"])
     trouble = []
     argv = ["research.brain.learn", "--lessons", a.lessons_shown, "--out", f"{a.shown}/brain", "--minutes", a.minutes, "--memory-gb", a.memory_gb]
-    argv += ["--windows", 2] if a.smoke else []
-    for k in range(3):
-        if k == 2 and not newest(a):            # the card does not want to. A weak brain is better than none
-            argv += ["--device", "cpu", "--minutes", min(a.minutes, 15)]
+    argv += (["--windows", 2] if a.smoke else []) + on_the_card(a.found)
+    for _ in range(3):
         trouble.append(run(a, "5-learn", argv, a.minutes + LIMIT["learn"]))
         if "limit" in trouble[-1] and newest(a):
             break                               # it hangs, but it has saved something

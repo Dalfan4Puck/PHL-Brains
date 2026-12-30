@@ -36,7 +36,6 @@ from contextlib import contextmanager, nullcontext
 from pathlib import Path
 import io
 import json
-import os
 import time
 from zipfile import BadZipFile, ZipFile
 
@@ -345,6 +344,7 @@ def tapes(folder):
 
 def main():
     from phl_brains.ctu import cli, house
+    from research.brain.net import swap
     ask = ArgumentParser(description=__doc__.split("\n")[0])
     ask.add_argument("tapes", type=Path, nargs="?", help="A folder with recorded shifts")
     ask.add_argument("--out", type=Path, default=Path("local/answers"))
@@ -395,7 +395,7 @@ def main():
         part = path.with_suffix(".part")
         with part.open("wb") as f:
             np.savez_compressed(f, **s, facts=np.array(json.dumps(dict(name=name, start=facts.get("start"), mode=facts.get("mode")))))
-        os.replace(part, path)
+        swap(part, path)
         total, count = total + clock, count + len(s["time"])
         ours, on = ~s["his"] & (s["roles"][SEATS] > 0), s["roles"][SEATS] > 0
         same = (np.abs(s["controls"][..., :5] - s["played"][..., :5]).max(-1) == 0)

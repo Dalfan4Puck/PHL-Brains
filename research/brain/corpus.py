@@ -308,6 +308,11 @@ def save(path, arrays):
     part = path.with_name(f"{path.stem}.{os.getpid()}.part")
     with part.open("wb") as f:
         np.savez(f, **arrays)
+    for _ in range(40):                                 # Windows may hold a new file for a moment
+        try:
+            return part.replace(path)
+        except PermissionError:
+            time.sleep(.25)
     part.replace(path)
 
 
