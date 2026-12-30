@@ -397,8 +397,20 @@ def only(name):
     return tuple(float(q == name) for q in BOX)
 
 
-def play(folder, *, game=True, seconds=30, minutes=None, shifts=10 ** 6, odds=ODDS, turn=0, of=1, start=None, say=print):
-    """Play the shifts that are not there yet. Returns how many there are."""
+def dice(k, odds=ODDS):
+    """The cast of a shift of lessons: both teams throw."""
+    return (*plan(k), [Dice(odds, [k, side]) for side in (0, 1)], None)
+
+
+def match(k, choose):
+    """The cast of a shift of the test: every opening twice, the switch in red and then in blue, against the plain house player."""
+    ours = k % 2
+    return (*plan(k // 2), [Dice(seed=[k, side], choose=choose) if side == ours else None for side in (0, 1)], ours)
+
+
+def play(folder, *, game=True, seconds=30, minutes=None, shifts=10 ** 6, cast=dice, turn=0, of=1, start=None, say=print):
+    """Play the shifts that are not there yet. cast(number) gives the line-up, which of its openings, the switch of each team, and our team if it is a match.
+    Returns how many shifts there are."""
     from research.brain.exam import read, write
     start, begin, longest, wrong = start or deck(), time.monotonic(), 0, 0
     there, room = 0, folder / f"room-{turn}"
@@ -409,16 +421,16 @@ def play(folder, *, game=True, seconds=30, minutes=None, shifts=10 ** 6, odds=OD
             continue
         if minutes is not None and time.monotonic() - begin + 1.2 * longest >= 60 * minutes:
             break
-        name, j = plan(k)
+        name, j, _, ours = cast(k)
         clock, opening = time.monotonic(), start(name, j)
         for turn_ in range(2):                  # a shift that breaks gets a second chance
             shutil.rmtree(room, ignore_errors=True)
             room.mkdir(parents=True, exist_ok=True)
             try:
-                switches = [Dice(odds, [k, side]) for side in (0, 1)]
+                switches = cast(k)[2]
                 result, one, tape = leg(room / f"{k + 1}-{turn_}-{int(time.time())}", opening, seconds, *switches, game)
-                notes = [{q: v for q, v in d.items() if q not in ("far", "keeper", "swap")} for s in switches for d in s.notes]
-                facts = dict(format=FORMAT, shift=k + 1, lineup=name, start=opening.id, kind=opening.kind, seconds=seconds, game=game, frames=result["frames"], goal=result["goal"],
+                notes = [{q: v for q, v in d.items() if q not in ("far", "keeper", "swap")} for s in switches if s for d in s.notes]
+                facts = dict(format=FORMAT, shift=k + 1, lineup=name, start=opening.id, kind=opening.kind, seconds=seconds, game=game, ours=ours, frames=result["frames"], goal=result["goal"],
                              his=one.his, guest=int((one.who > 0).sum()), players={g: v.digest for (_, g), v in one.guests.items()}, ms=result.get("callMsMedianP95Max"),
                              teams=[{q: t[q] for q in ("gf", "shots", "targets", "transfers", "controlTicks")} for t in result["teams"]], dice=sorted(notes, key=lambda d: d["n"]),
                              took=round(time.monotonic() - clock, 1))
@@ -527,6 +539,9 @@ def told(folder):
     from research.brain.apprentice import commit
     from research.brain.exam import read
     folder, marks = Path(folder), []
+    first = next((read(m) for m in sorted((folder / "shifts").glob("[0-9]*.json"))), {})
+    if first.get("ours") is not None:
+        return [f"{folder.name}, commit {commit()}", *played(folder)]
     table = []
     for facts, s in load(folder):
         marks.append(facts)
@@ -565,6 +580,205 @@ def told(folder):
     return out
 
 
+# ---- a small network that chooses ----------------------------------------------------------------------------------
+
+SEES = ("my way", "their way", "my mate's way", "their second's way", "puck fast", "puck up the ice", "puck to the boards", "depth", "off the middle", "my pace", "his pace",
+        "ours", "theirs", "my blade", "he handles", "he checks")
+
+
+def situation(e, seat, busy=None):
+    """What the switch sees of a loose puck: 16 numbers of about 1, for a team that attacks up the ice."""
+    s, at, v = 1 - 2 * e.side, e.puck[[0, 2]], e.puck[[3, 5]]
+    ours, theirs = e.skater & e.own & ~e.down, e.skater & ~e.own & ~e.down
+    way = lambda men, k: float(np.r_[np.sort(np.minimum(e.reach[men], 15)), 15., 15.][k])
+    pace = lambda i: float(e.v[i] @ (at - e.at[i]) / max(np.hypot(*(at - e.at[i])), .5))
+    mine, he, code = way(ours, 0), int(np.where(theirs, e.reach, np.inf).argmin()), -1 if busy is None else int(busy[seat])
+    return np.array([mine / 5, (way(theirs, 0) - mine) / 5, (way(ours, 1) - mine) / 5, (way(theirs, 1) - mine) / 5, e.speed / 5, s * v[1] / 5, np.sign(at[0]) * v[0] / 5,
+                     s * at[1] / 30, abs(at[0]) / 10, pace(seat) / 5, pace(he) / 5 if theirs.any() else 0, (e.own & e.skater).sum() / 2 - 1, (~e.own & e.skater).sum() / 2 - 1,
+                     min(e.gap[seat], 9) / 5, code == 1, code == 5], "f4")
+
+
+class Chooser:
+    """The choose() of Dice. Some small networks say how much better a guest is than the house player here, and the best one plays if he is better at all."""
+
+    def __init__(self, nets, arms, margin=0.):
+        self.nets, self.arms, self.margin = [[np.asarray(w, "f8") for w in net] for net in nets], tuple(arms), margin
+
+    def gain(self, x):
+        """N x 4: how much better than the house player, in the mean of all networks."""
+        x, out = np.atleast_2d(np.asarray(x, "f8")), np.zeros((len(np.atleast_2d(x)), len(BOX)))
+        out[:, 1:] = -np.inf
+        out[:, [BOX.index(a) for a in self.arms]] = np.mean([np.tanh(x @ a + b) @ c + d for a, b, c, d in self.nets], 0) - self.margin
+        return out
+
+    def __call__(self, eyes, seat, busy):
+        return np.eye(len(BOX))[self.gain(situation(eyes, seat, busy))[0].argmax()]
+
+    def save(self, path, **facts):
+        from research.brain.exam import write
+        write(Path(path), dict(format="phl.brain.level.net.1", sees=SEES, arms=self.arms, margin=self.margin, nets=[[np.round(w, 5).tolist() for w in net] for net in self.nets], **facts))
+
+    @classmethod
+    def load(cls, path):
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
+        if d.get("format") != "phl.brain.level.net.1" or tuple(d["sees"]) != SEES:
+            raise ValueError("This network was made for another switch")
+        return cls(d["nets"], d["arms"], d["margin"])
+
+
+def danger(puck, body, roles, side):
+    """research/danger/danger.py for any number of men and all moments at once: the chance of a goal of this team within 3 s. Who is not there does not count."""
+    from research.danger.danger import HALF, NET, WEIGHTS
+    s, skater, own = 1 - 2 * side, np.isin(roles, (1, 2)), np.arange(10) // 5 == side
+    x, z, vx, vz = (s * puck[:, k] for k in (0, 2, 3, 5))
+    bx, bz, bvx, bvz, tx, tz = (s * body[..., k] for k in (0, 1, 2, 3, 7, 9))
+    away = NET - z
+    far, deep, gap = np.hypot(x, away), np.hypot(bx, NET - bz), np.hypot(tx - x[:, None], tz - z[:, None])
+    near = lambda men: gap[:, men].min(1) if men.any() else np.full(len(x), 99.)
+    view = np.where(away > 0, np.arctan2(HALF - x, away) + np.arctan2(HALF + x, away), 0)
+    f = (np.log(np.maximum(view, .02)), np.maximum(far - 20, 0), np.clip((away * vz - x * vx) / np.maximum(far, .3), -10, 10), np.log(near(own & skater) + .5),
+         np.log(near(~own & skater) + .5), (deep[:, ~own & skater] < far[:, None]).sum(1),
+         np.clip((((NET - bz) * bvz - bx * bvx) / np.maximum(deep, .3))[:, skater].mean(1), -10, 10))
+    return 1 / (1 + np.exp(-WEIGHTS[0] - np.stack(f, 1) @ np.array(WEIGHTS[1:])))
+
+
+def moments(facts, s):
+    """Red's view of every picture of a shift: T x 5 numbers (whose puck it was last, whose it is, danger, depth, puck up the ice), and the chances of each picture."""
+    from research.brain import exam
+    puck, body, flag, roles = (np.asarray(s[k], "f8") for k in ("puck", "body", "flag", "roles"))
+    runs, _ = exam.spells(puck, body, flag, roles)
+    last, now, chances = np.zeros(len(puck)), np.zeros(len(puck)), np.zeros(len(puck))
+    for a, b, i in runs:
+        last[a:] = now[a:b] = 1 if i < 5 else -1
+    for e in exam.count(exam.Shift(facts["lineup"], facts["start"], 0, puck, body, flag, roles, facts["goal"]))[1]:
+        if e["kind"] == "shot":
+            chances[e["sample"]] += (1 if e["slot"] < 5 else -1) * float(exam.chance(e["metres"]))
+    return np.stack([last, now, danger(puck, body, roles, 0) - danger(puck, body, roles, 1), puck[:, 2] / 40, puck[:, 5] / 10], 1), chances
+
+
+def worth(shifts, ahead=300, every=15, stiff=20.):
+    """What a moment is worth: the five numbers of moments() against the chances of the next ten seconds. shifts: (goal, numbers, chances) of each shift."""
+    X, y = [], []
+    for goal, x, c in shifts:
+        total = np.r_[np.cumsum(c), np.full(ahead, c.sum())]
+        t = np.arange(0, len(x) - 1 if goal else max(len(x) - ahead, 0), every)
+        X.append(x[t])
+        y.append(total[t + ahead] - total[t])
+    X, y = np.concatenate(X), np.concatenate(y)
+    return np.linalg.solve(X.T @ X + stiff * np.diag((X ** 2).mean(0)), X.T @ y)
+
+
+def lessons(folder, value=None, ahead=90):
+    """All dice of a folder with what the switch saw, and the payment: the danger for minus against within 3 s, and what the moment after that is worth.
+
+    Chances of shots would be the same in the mean and carry much more luck. Where the answer is known (Link alone against the house player, 287 moments of
+    link-duel), chances within 3 s show it with 2.8 standard errors and this payment with 9."""
+    from research.danger.danger import AHEAD, SCALE
+    every = [(f, s, *moments(f, s)) for f, s in load(folder)]
+    value = worth([(f["goal"], x, c) for f, _, x, c in every]) if value is None else value
+    out = []
+    for f, s, x, c in every:
+        total, T = np.cumsum(x[:, 2]) * SCALE / HZ / AHEAD, len(s["who"])
+        for d, r in zip(f["dice"], came(f, s)):
+            n, sign = d["n"], 1 - 2 * d["side"]
+            if n + ahead > T and not f["goal"]:
+                continue
+            e, late = Eyes(d["side"], s["roles"]), max(0, n - 3)
+            e.look(s["puck"][n], s["body"][n], s["flag"][n], s["body"][late], s["flag"][late])
+            end = min(n + ahead, T)
+            later = 0. if n + ahead > T else float(x[end] @ value)       # after a goal nothing more comes
+            out.append(dict(r, sees=situation(e, d["seat"], s["busy"][n]), pay=sign * float(total[end] - total[n] + later)))
+    return out, value
+
+
+def learn(table, arms=("link", "pickup"), what="pay", hidden=12, nets=20, stiff=(.03, .3, 3., 30.), steps=400, seed=0, folds=5):
+    """Small networks for how much better each guest is than the house player, from dice alone. The stiffness that chooses best in shifts it has not seen is taken.
+
+    Returns the Chooser and what it gained there: for each stiffness and for always the same guest, the payment more than the house player gets, with its 90% range."""
+    import torch
+    table = [r for r in table if r[what] is not None]
+    x, y = np.stack([r["sees"] for r in table]).astype("f8"), np.array([r[what] for r in table], "f8")
+    group, a = np.array([r["shift"] for r in table]), np.array([BOX.index(r["who"]) for r in table])
+    p, ks = np.array([r["odds"] for r in table], "f8"), [BOX.index(k) for k in arms]
+    fold = np.random.default_rng(seed).permutation(group.max() + 1)[group] % folds
+    here = np.stack([(a == k) - p[:, k] for k in ks], 1)                       # who played, against how often he plays: 0 in the mean, whatever the situation is
+    size = y.std() or 1.
+
+    def base(train):
+        A = np.c_[x, x ** 2, np.ones(len(x))]
+        return A @ np.linalg.solve(A[train].T @ A[train] + 30 * np.eye(A.shape[1]), A[train].T @ y[train])
+
+    def fit(train, hard, seed):
+        rng, rest, out = np.random.default_rng(seed), (y - base(train)) / size, []
+        for _ in range(nets):                   # each from shifts drawn anew
+            some = rng.choice(np.unique(group[train]), len(np.unique(group[train])))
+            w = np.bincount(some, minlength=group.max() + 1)[group] * train
+            X, H, R, W = (torch.tensor(np.asarray(q[w > 0], "f4")) for q in (x, here, rest, w))
+            torch.manual_seed(int(rng.integers(1 << 30)))
+            net = [torch.randn(x.shape[1], hidden) * .5, torch.randn(hidden) * .5, torch.zeros(hidden, len(ks)), torch.zeros(len(ks))]
+            for q in net:
+                q.requires_grad_(True)
+            step = torch.optim.Adam(net, .02)
+            for _ in range(steps):
+                step.zero_grad()
+                gain = torch.tanh(X @ net[0] + net[1]) @ net[2] + net[3]
+                loss = (W * (R - (H * gain).sum(1)) ** 2).sum() / W.sum() + hard / len(X) * ((net[2] ** 2).sum() * 10 + (net[0] ** 2).sum() + net[3].square().sum())
+                loss.backward()
+                step.step()
+            net = [q.detach().numpy().astype("f8") for q in net]
+            out.append([net[0], net[1], net[2] * size, net[3] * size])
+        return out
+
+    def gained(choice, rest):
+        """The payment more than the house player's, from the dice that fell as we would have chosen."""
+        rows = np.arange(len(y))
+        one = ((a == choice) / p[rows, choice] - (a == 0) / p[:, 0]) * rest
+        sums = np.array([(one[group == g].sum(), (group == g).sum()) for g in np.unique(group)])
+        draw = sums[np.random.default_rng(seed).integers(0, len(sums), (2000, len(sums)))].sum(1)
+        low, high = np.quantile(draw[:, 0] / draw[:, 1], [.05, .95])
+        return dict(gain=float(one.mean()), low=float(low), high=float(high), guests=float((choice > 0).mean()))
+
+    rest, told = np.zeros(len(y)), {}
+    for f in range(folds):
+        rest[fold == f] = (y - base(fold != f))[fold == f]
+    for name, k in zip(arms, ks):
+        told[f"always {name}"] = gained(np.full(len(y), k), rest)
+    for hard in stiff:
+        choice = np.zeros(len(y), int)
+        for f in range(folds):
+            choice[fold == f] = Chooser(fit(fold != f, hard, seed + f), arms).gain(x[fold == f]).argmax(1)
+        told[f"network {hard:g}"] = gained(choice, rest)
+    best = max(stiff, key=lambda h: told[f"network {h:g}"]["gain"])
+    return Chooser(fit(np.ones(len(y), bool), best, seed + 99), arms), told
+
+
+def played(folder):
+    """The table of a match: what our team did more than theirs in a shift, with the 90% range from drawing the openings anew."""
+    from research.danger.danger import AHEAD, SCALE
+    got, facts = {}, []
+    for f, s in load(folder):
+        x, c = moments(f, s)
+        sign, us = 1 - 2 * f["ours"], f["teams"][f["ours"]]
+        them = f["teams"][1 - f["ours"]]
+        got.setdefault((f["lineup"], f["start"]), []).append([us["controlTicks"] / 100 - them["controlTicks"] / 100, us["shots"] - them["shots"], sign * c.sum(),
+                                                              sign * x[:, 2].sum() * SCALE / HZ / AHEAD, us["gf"] - them["gf"], us["transfers"] - them["transfers"]])
+        facts.append(f)
+    if not facts:
+        return ["no shift is there yet"]
+    names, pairs = ("seconds with the puck", "shots", "chances", "danger", "goals", "passes"), np.array([np.mean(v, 0) for v in got.values()])
+    draw = pairs[np.random.default_rng(0).integers(0, len(pairs), (4000, len(pairs)))].mean(1)
+    low, high = np.quantile(draw, [.05, .95], 0)
+    sums = [sum(f["teams"][f["ours"] if ours else 1 - f["ours"]][k] for f in facts) for k in ("gf", "shots", "targets", "transfers", "controlTicks") for ours in (True, False)]
+    out = [f"the switch against the house player: {len(facts)} shifts from {len(pairs)} openings that no lesson has seen, {sum(f['frames'] for f in facts) / HZ / 60:.0f} minutes, "
+           f"{sum(len(f['dice']) for f in facts)} loose pucks, a guest at {sum(d['who'] != 'house' for f in facts for d in f['dice'])}",
+           "ours:theirs goals {}:{}, shots {}:{}, on target {}:{}, passes {}:{}, seconds with the puck {:.0f}:{:.0f}".format(*sums[:8], sums[8] / 100, sums[9] / 100)]
+    out += [f"more than they in a shift of {facts[0]['seconds']} s, {n}: {m:+.3f} ({a:+.3f} to {b:+.3f})" for n, m, a, b in zip(names, pairs.mean(0), low, high)]
+    for k in sorted({m[0] for m in got}):
+        part = np.array([np.mean(v, 0) for m, v in got.items() if m[0] == k])
+        out.append(f"  {k}: " + ", ".join(f"{n} {m:+.2f}" for n, m in zip(names, part.mean(0))))
+    return out
+
+
 def pack(folder, shown):
     """One file with everything that goes home, below 95 MB and without names."""
     import zipfile
@@ -596,6 +810,7 @@ def main(argv=None):
     p.add_argument("--seconds", type=int, default=30, help="length of a shift")
     p.add_argument("--shifts", type=int, default=10 ** 6)
     p.add_argument("--odds", type=float, nargs=len(BOX), default=ODDS, metavar=BOX, help="how often each of them")
+    p.add_argument("--match", metavar="NET", help="a match against the plain house player from the 108 openings of the test. A network (.json), or the name of a guest who always goes")
     p.add_argument("--no-game", action="store_true", help="in our pond, which is a model of the game")
     p.add_argument("--smoke", action="store_true", help="three shifts of three seconds without the game")
     p.add_argument("--table", action="store_true", help="play nothing")
@@ -644,7 +859,12 @@ def main(argv=None):
             write(folder / "proof.json", proof)
             say(f"SUMMARY READY. {'The game' if game else 'The pond'} and all players work. {proof['decisions']} decisions of the plain house player and of the switch on house player: "
                 + ("every number is the same" if proof["same"] else f"first difference {proof['first']}") + f". Guests had {proof['guests']} decisions")
-        n = play(folder, game=game, seconds=a.seconds, minutes=max(0., a.limit_minutes - spent), shifts=a.shifts, odds=a.odds, say=say)
+        cast, start = lambda k: dice(k, a.odds), None
+        if a.match:                             # against the plain house player from openings that no lesson has seen
+            choose = Chooser.load(a.match) if a.match.endswith(".json") else lambda eyes, seat, busy: only(a.match)
+            cast, start = lambda k: match(k, choose), deck(True)
+            a.shifts = min(a.shifts, 2 * TEST * len(CYCLE))
+        n = play(folder, game=game, seconds=a.seconds, minutes=max(0., a.limit_minutes - spent), shifts=a.shifts, cast=cast, start=start, say=say)
     except KeyboardInterrupt:
         say("Stopped. The same line goes on from here")
         return 1

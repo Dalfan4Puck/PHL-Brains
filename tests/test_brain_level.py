@@ -179,6 +179,72 @@ class WhatCameOfIt(unittest.TestCase):
 
 
 @unittest.skipUnless(np, "needs NumPy")
+class TheChooser(unittest.TestCase):
+    def moment(self, seed=0):
+        r = np.random.default_rng(seed)
+        p, body, flag, roles = rink()
+        p[:] = r.normal(size=6) * (8, 0, 15, 3, 0, 4)
+        body[:, :4], body[:, 7:13] = r.normal(size=(10, 4)) * (8, 15, 3, 3), r.normal(size=(10, 6))
+        body[:, [7, 9]] += body[:, :2]
+        return p, body, flag, roles
+
+    def test_both_teams_see_the_same_moment_in_the_same_way(self):
+        from research.brain import level
+        for seed in range(5):
+            p, body, flag, roles = self.moment(seed)
+            turned, people = p * (-1, 1, -1, -1, 1, -1), np.roll(body, 5, 0)
+            people[:, [0, 1, 2, 3, 7, 9, 10, 12]] *= -1
+            red, blue = level.Eyes(0, roles).look(p, body, flag, body, flag), level.Eyes(1, roles).look(turned, people, flag, people, flag)
+            i = red.nearest()
+            self.assertEqual(blue.nearest(), i + 5)
+            busy = np.arange(10) % 5
+            a, b = level.situation(red, i, busy), level.situation(blue, i + 5, busy)
+            np.testing.assert_allclose(a, b, atol=1e-6)
+            self.assertEqual(len(a), len(level.SEES))
+
+    def test_danger_is_the_danger_of_the_page(self):
+        from research.brain import level
+        from research.danger.danger import chance
+        roles = np.array([1, 2, 2, 1, 3] * 2)
+        for seed in range(5):
+            p, body, *_ = self.moment(seed)
+            film = lambda back: [v * 100 for v in np.r_[p[:3] - back * np.r_[p[3], p[4], p[5]] / 30, np.c_[body[:, :2] - back * body[:, 2:4] / 30, body[:, [7, 9]]].ravel()]]
+            for side in (0, 1):
+                self.assertAlmostEqual(level.danger(p[None], body[None], roles, side)[0], chance(film(1), film(0), 1 - 2 * side), places=9)
+
+    def test_a_saved_network_throws_the_same_dice(self):
+        from research.brain import level
+        r = np.random.default_rng(0)
+        c = level.Chooser([[r.normal(size=(16, 3)), r.normal(size=3), r.normal(size=(3, 2)), r.normal(size=2)] for _ in range(2)], ("link", "pickup"))
+        x = r.normal(size=(50, 16))
+        with tempfile.TemporaryDirectory() as d:
+            c.save(Path(d) / "net.json", note="x")
+            again = level.Chooser.load(Path(d) / "net.json")
+        np.testing.assert_allclose(again.gain(x)[:, :3], c.gain(x)[:, :3], atol=1e-3)
+        self.assertTrue((c.gain(x)[:, 0] == 0).all() and (c.gain(x)[:, 3] == -np.inf).all())
+        p, body, flag, roles = rink()
+        d = level.Dice(seed=1, choose=c)
+        d.begin(0, roles, tuple(np.repeat(q[None], 15, 0) for q in (p, body, flag)))
+        said = d.decide(0, p, body, flag, body, flag)
+        self.assertEqual(said, (0, level.BOX[int(np.argmax(d.notes[0]["odds"]))]))
+
+    @unittest.skipUnless(torch, "needs PyTorch")
+    def test_it_learns_from_dice_when_a_guest_is_better(self):
+        from research.brain import level
+        r = np.random.default_rng(3)
+        x, a = r.normal(size=(1200, 16)), r.choice(3, 1200, p=level.ODDS[:3])
+        better = np.where(x[:, 0] > 0, 1., -1.)                 # link is better when the first number is above 0, else worse. The other guest is always worse
+        y = .3 * x[:, 1] + r.normal(size=1200) + (a == 1) * better - (a == 2)
+        table = [dict(sees=x[i], pay=y[i], shift=i // 12, who=level.BOX[a[i]], odds=list(level.ODDS)) for i in range(1200)]
+        c, told = level.learn(table, nets=2, steps=80, stiff=(1.,), folds=3)
+        x = r.normal(size=(2000, 16))
+        k = c.gain(x).argmax(1)
+        self.assertGreater((k == np.where(x[:, 0] > 0, 1, 0)).mean(), .75)
+        self.assertGreater(told["network 1"]["low"], 0)
+        self.assertLess(told["always pickup"]["high"], 0)
+
+
+@unittest.skipUnless(np, "needs NumPy")
 class TheRun(unittest.TestCase):
     def test_a_stopped_run_goes_on_and_plays_nothing_twice(self):
         from research.brain import level
@@ -200,6 +266,27 @@ class TheRun(unittest.TestCase):
             self.assertEqual(played, ["-".join(map(str, level.plan(k))) for k in range(12)])
             self.assertEqual(played[9], level.CYCLE[0] + "-1")
             self.assertTrue(level.told(Path(d))[0].startswith(Path(d).name))
+
+    def test_a_match_gives_the_switch_to_each_team_from_every_opening(self):
+        from research.brain import level
+        casts = [level.match(k, lambda *_: level.only("link")) for k in range(2 * 108)]
+        self.assertEqual(len({c[:2] for c in casts}), 108)
+        for k, (name, j, switches, ours) in enumerate(casts):
+            self.assertEqual((name, j), casts[k // 2 * 2][:2])
+            self.assertEqual([s is not None for s in switches], [ours == 0, ours == 1])
+        self.assertLess(max(c[1] for c in casts), level.TEST)
+
+    def test_the_table_of_a_match_counts_for_our_team(self):
+        from research.brain import level
+        teams = [dict(gf=0, shots=3, targets=1, transfers=2, controlTicks=900), dict(gf=1, shots=1, targets=0, transfers=1, controlTicks=300)]
+        shift = lambda ours, start: (dict(ours=ours, lineup="2v2", start=start, seconds=30, frames=900, teams=teams[::1 - 2 * ours], dice=[dict(who="link"), dict(who="house")]), None)
+        numbers = np.zeros((900, 5)), np.zeros(900)
+        with mock.patch.object(level, "load", lambda _: [shift(ours, start) for start in "abc" for ours in (0, 1)]), mock.patch.object(level, "moments", lambda *_: numbers):
+            out = level.played("x")
+        self.assertIn("6 shifts from 3 openings", out[0])
+        self.assertIn("12 loose pucks, a guest at 6", out[0])
+        self.assertIn("goals 0:6, shots 18:6, on target 6:0, passes 12:6, seconds with the puck 54:18", out[1])
+        self.assertIn("seconds with the puck: +6.000 (+6.000 to +6.000)", out[2])
 
     def test_no_lesson_begins_where_a_test_or_an_exam_begins(self):
         from research.brain import level, openings
@@ -303,6 +390,10 @@ class TheLine(unittest.TestCase):
             with zipfile.ZipFile(Path(d) / "level-1" / "level-1.zip") as z:
                 files, facts = z.namelist(), json.loads(z.read("shifts/0001.json"))
             left = sorted(p.name for p in (Path(d) / "level-1").iterdir())
+            games = [str(Path(d) / "match"), "--seconds", "1", "--shifts", "2", "--match", "link"]
+            self.assertEqual(level.main(games), 0, said.getvalue())
+            last = said.getvalue()[len(text):]
+        self.assertIn("the switch against the house player: 2 shifts from 1 openings that no lesson has seen", last)
         self.assertEqual(text.count("SUMMARY READY. The game and all players work. 30 decisions"), 1, text)
         self.assertIn("every number is the same", text)
         self.assertEqual(files, ["SUMMARY.md", "proof.json", "shifts/0001.json", "shifts/0002.json", "log.txt", "shifts/0001.npz", "shifts/0002.npz"])
