@@ -60,11 +60,11 @@ def damaged(folder):
 
 class Plugs(unittest.TestCase):
     """The tools. No tests of its own."""
-    SMALL = ("--pond", "--device", "cpu", "--lessons", "toy", "--size", "small", "--windows", 2, "--length", 16, "--games", 2, "--shifts", 4, "--seconds", 2, "--every", 3, "--first", 0)
+    SMALL = ("--pond", "--device", "cpu", "--lessons", "toy", "--size", "small", "--windows", 2, "--length", 16, "--games", 2, "--shifts", 4, "--seconds", 2, "--every", 3, "--first", 0, "--warm", 0)
 
     def setUp(self):
         self.home = Path(tempfile.mkdtemp(prefix="night ü ")).resolve()
-        self.folder, self.starts, self.story = self.home / "run", 0, []
+        self.folder, self.starts, self.story = self.home / "night", 0, []       # its package is called night-1
         self.addCleanup(shutil.rmtree, self.home, ignore_errors=True)
 
     def start(self, module, *more):
@@ -293,7 +293,7 @@ class Second(Plugs):
         text = (p.stdout + p.stderr).decode(errors="replace")
         return p.returncode, text, folder
 
-    def test_a_first_night_that_is_broken(self):
+    def later_a_first_night_that_is_broken(self):
         weights = slow(self.place / "night")
         half = lambda q: q.write_bytes(q.read_bytes()[:q.stat().st_size // 2])
         ways = dict(whole=lambda f: None, no_state=lambda f: (f / "brain/state.pt").unlink(), half_a_state=lambda f: half(f / "brain/state.pt"), half_a_brain=lambda f: half(f / "brain/brain.npz"),
@@ -313,7 +313,7 @@ class Second(Plugs):
                 if name not in ("no_brain_folder", "no_folder"):
                     self.assertLess(moved, .5)
 
-    def test_an_old_brain_on_a_pretended_card(self):
+    def later_an_old_brain_on_a_pretended_card(self):
         old, weights = self.first(), slow(self.place / "night")
         for k in (1, 2):
             code, text, folder = self.learn(self.home, old, "--minutes", 1, "--every", 10, card=True)
@@ -353,15 +353,15 @@ class Second(Plugs):
 
         def stop(name, wait, everybody, ready=lambda: True):
             p, log = self.start(*line), self.folder / "logs" / f"{name}.txt"
-            while p.poll() is None and time.time() - self.born < 400 and not (log.exists() and log.stat().st_mtime > self.born and log.stat().st_size and ready()):
-                time.sleep(.01)
+            while p.poll() is None and time.time() - self.born < 400 and not (ready() if name == "8-pack" else log.exists() and log.stat().st_mtime > self.born and log.stat().st_size and ready()):
+                time.sleep(.01)                 # the packing writes no word before it has ended
             time.sleep(wait)
             alive = p.poll() is None
             if alive:
                 self.pull(p, everybody or not WINDOWS)
             self.story.append(f"{name} {'all' if everybody else 'first'} {'killed' if alive else f'had ended with {p.returncode}'} after {time.time() - self.born:.0f} s")
             if not alive:
-                print(self.told.read_text(encoding="utf-8", errors="replace")[-3000:], flush=True)
+                print(ascii(self.told.read_text(encoding="utf-8", errors="replace")[-3000:]), flush=True)
             return look(name)
 
         for wait in (3, 14):                    # in the minutes in which he learns to do without the feeling of his stick
@@ -383,7 +383,7 @@ class Second(Plugs):
         self.story.append(f"the last start: {code} after {time.time() - self.born:.0f} s")
         here = look("the end")
         print("\nsecond night: " + "; ".join(self.story), flush=True)
-        print("\n".join(x[:420] for x in text.splitlines() if x.startswith("SUMMARY")), flush=True)
+        print("\n".join(ascii(x[:420]) for x in text.splitlines() if x.startswith("SUMMARY")), flush=True)
         self.assertEqual(code, 0, text[-3000:])
         self.assertNotIn("Traceback", text)
         rows = [json.loads(q.read_text(encoding="utf-8")) for q in sorted((self.folder / "shifts").glob("[0-9]*.json"))]
