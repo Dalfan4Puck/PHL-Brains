@@ -48,7 +48,7 @@ SKATERS = np.array([0, 1, 2, 3, 5, 6, 7, 8])
 
 
 def low():
-    """One thread, and everybody else first."""
+    """One thread, and only what everybody else leaves over. The game itself runs below normal, so this has to be lower still."""
     import torch
     torch.set_num_threads(1)
     if os.name == "nt":
@@ -56,9 +56,9 @@ def low():
         kernel = ctypes.windll.kernel32
         kernel.GetCurrentProcess.restype = ctypes.c_void_p
         kernel.SetPriorityClass.argtypes = ctypes.c_void_p, ctypes.c_ulong
-        kernel.SetPriorityClass(kernel.GetCurrentProcess(), 0x4000)
+        kernel.SetPriorityClass(kernel.GetCurrentProcess(), 0x40)
     else:
-        os.nice(10)
+        os.nice(15)
 
 
 def stay(puck, body, owner, roles, want):
