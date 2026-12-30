@@ -380,6 +380,45 @@ class TheApprentice(unittest.TestCase):
             return u
         return mock.patch.object(house.Ear, "step", shoots)
 
+    def test_the_duet_in_a_rink_of_paper(self):
+        """Every start with the teacher's help and without it, and nobody can take a helped shift for the brain's own."""
+        from collections import Counter
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest import mock
+        from zipfile import ZipFile
+        from research.brain import duet, exam, net
+        order = duet.plan()
+        self.assertEqual(sorted(order), sorted(exam.plan()))
+        half = Counter(s[0] for s in order[:28])                    # what is there after a stop is a fair part of the whole
+        self.assertTrue(all(abs(half[name] - n) <= 1 for name, n in exam.GAMES), half)
+        shifts = [("2v2", "D03", 0), ("4v1", "D01", 1)]             # in the second one our brain is a man alone. Here he is helped too
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d, self.paper(), self.always_swinging(), redirect_stdout(StringIO()) as said, \
+                mock.patch.object(duet, "plan", lambda: shifts):
+            out, line = Path(d) / "duet-1", [str(Path(d) / "duet-1"), "--night", d, "--seconds", "1"]
+            net.save(net.Brain(d=32, layers=1, heads=2, wide=2, cells=16), Path(d) / "run-brain.npz")
+            self.assertEqual(duet.main(line), 0, said.getvalue())
+            for place, way in (("with-help", "WITH HELP"), ("alone", "alone")):
+                rows = exam.marks(out / place)
+                self.assertEqual([(r["lineup"], r["side"], r["frames"], r["way"]["name"], r["way"]["numb"]) for r in rows], [("4v1", 1, 30, way, True), ("2v2", 0, 30, way, True)])
+                self.assertTrue(all(r["brain"].startswith(way + " ") for r in rows))
+                for r, men in zip(rows, (1, 2)):
+                    with np.load(out / place / r["folder"] / "sheet.npz") as z:
+                        gave, facts = z["gave"], json.loads(str(z["facts"]))
+                    helped = np.zeros((30, 4), "i1")
+                    helped[5:17, :men] = way == "WITH HELP"         # from his first order for a shot to the last one, and never else
+                    np.testing.assert_array_equal(gave, helped)
+                    self.assertEqual(facts["way"], way)
+            before = sorted(p.name for p in out.rglob("*"))
+            self.assertEqual(duet.main(line), 0)                    # the same line once more plays nothing again
+            self.assertEqual(sorted(p.name for p in out.rglob("*")), before)
+            with ZipFile(out / "duet-1.zip") as z:
+                self.assertEqual(sorted(z.namelist()), sorted(["table.txt", *(f"{place}/{name}{end}" for place in ("with-help", "alone") for name in ("2v2-D03-red", "4v1-D01-blue") for end in (".json", "-1.npz"))]))
+                told = z.read("table.txt").decode()
+        self.assertIn("2 of 56 starts of the exam, each WITH HELP and alone\n", told)
+        self.assertIn("WITH HELP: he gave 40.0% of the orders in our seats, 3 times for a shot or a pass and 0 times for a free road", told)
+        self.assertTrue(all("WITH HELP" in x for x in said.getvalue().splitlines() if "finishes" in x or "with-help" in x))
+
     def test_a_shift_of_the_night_with_a_rink_of_paper(self):
         from contextlib import redirect_stdout
         from io import StringIO
