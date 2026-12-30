@@ -14,13 +14,15 @@ This page has two parts: **the steps to the goal, and all open jobs.** Look for 
 |--:|---|---|--:|---|
 | 1 | Know how good the house player is, the bot that comes with the game kit | our best older players | 120 shifts | **Done.** [3 goals each](research/teamplay/STOCK.md). Alone he loses the puck, with mates he passes well |
 | 2 | Use the extra man: with four or three against one, score in 4 of 12 shifts | the house player | 24 shifts | **Next.** Today 0 of 24, for everybody |
-| 3 | One network plays all ten line-ups and gets 50 of 100 goals | the house player | 100 goals | [Being built](research/brain/README.md) |
-| 4 | Better: 60 of 100 goals, and in no line-up fewer than 45 | the house player | 200 goals | Open |
+| 3 | One network plays all ten line-ups and is level with **Rule 0** in the same shifts: a man without mates is played by [Link](research/teamplay/link/README.md), everybody else by the house player | the house player | 100 goals | [Being built](research/brain/README.md) |
+| 4 | Better: 60 of 100 goals, and at least 45 in each of three groups: equal numbers, one man more, two or three men more | the house player | 200 goals | Open |
 | 5 | Its team wins on full lines, 60 of 100 goals | the house player | 200 goals | Open |
 | 6 | Somebody else gets the same answer, on another computer and from starts that nobody has used | the house player | 200 goals | Open. There is [a list of 240 starts](research/more_starts/README.md), 35 of them lie in games that stay closed and need others |
 | 7 | Better than people, 60 of 100 goals | ten people who play well | 200 goals | Open |
 
-**The ten line-ups,** always with goalies: 1v1, 2v1, 2v2, 3v1, 3v2, 3v3, 4v1, 4v2, 4v3 and 5v5. Every start is played twice with the sides swapped, so a 4v1 is a 1v4 too. **Only goals win a step.** Shots, passes and time with the puck help to find out what went wrong.
+**The ten line-ups,** always with goalies: 1v1, 2v1, 2v2, 3v1, 3v2, 3v3, 4v1, 4v2, 4v3 and 5v5. Every start is played twice with the sides swapped, so a 4v1 is a 1v4 too, and both sides count together. **Only goals win a step.** Shots, passes and time with the puck help to find out what went wrong.
+
+**The exam stays clean.** No brain learns from shifts that begin at D01 or D02, or from the games G085 to G089. Please keep to that when you train on our published shifts, else your brain cannot take the exam.
 
 **Why goals and not shifts?** Bots score rarely, in the ten line-ups once in 20 shifts of half a minute. At that rate 100 goals are 2,000 shifts, 22 hours of the game. A player that scores more often is measured faster. [How many goals show what](research/sample_size/README.md)
 
