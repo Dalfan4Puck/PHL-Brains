@@ -61,6 +61,7 @@ What we tried, what we found and how far it has been checked. **Read the answers
 | [What decides a shift against Gather?](shift_ledger/README.md) | Running. First count: 110 seconds with the puck in 12 shifts, 6 of them in front of the net | Self-reported |
 | [What do people do in the last ten metres that our bots do not?](last_ten_metres/README.md) | They arrive faster and shoot: 24% of their carries there end in a shot, 8% of our forwards' in 1v1. From 0.75 metres off the goalie's line 46% of the shots on target score, below that 16%. A busy blade wins nothing | Self-reported |
 | [Can a rink without the game tell which hands keep the puck?](attack_rink/README.md) | Running. On 283 unseen turns it put five wrists in the game's order, each within 4 points. Its frozen forecast for 468 attacks of two new players was at most 5 points off, partly by luck | Self-reported |
+| [When is a pass worth it, and can a small part say so?](pass_moments/README.md) | People gain with it in their own half and lose near the net. The part picks moment and mate five times better than luck. In our rink one begun pass in four comes to the mate | Self-reported |
 
 A "no" is as welcome as a "yes". Newest rows go at the bottom.
 
