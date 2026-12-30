@@ -314,14 +314,15 @@ def sample(ice, history, puck, actor, seed, delta, dest, key, unseen=None):
     return p, m, np.stack(orders)[:, 0, :8]
 
 
-def run(out, folder, variant, count, brain=None, correction=None):
+def run(out, folder, variant, count, brain=None, correction=None, *, actor=None):
     import torch
 
     from research.flight.local import open_ice
 
     torch.set_num_threads(1)
     bodies, pucks, ids = samples(folder)
-    actor = controller(folder, variant, brain, correction)
+    if actor is None:
+        actor = controller(folder, variant, brain, correction)
     out.mkdir(parents=True, exist_ok=False)
     cases = []
     with open_ice(out / "ice") as ice:

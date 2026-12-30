@@ -1,5 +1,7 @@
 # Can one forward keep the puck while skating and still get a shot away?
 
+**[Train a wrist from real CTU retries](sight/README.md)**. The first predictor gained 12 clean catches in 60 solo attempts, then lost 2.46 seconds of moving possession in 30 short 1v1s. The code includes both outcomes and the own goal to investigate.
+
 **[Try an incoming puck](INCOMING.md)** from both directions. You can compare the first decision on a CPU with no game installation. In local CTU the same skater takes each deflection with prompt and delayed puck information, then races the house skater in a separate match test.
 
 **[Run the mid-swing correction experiment](READ.md)** for the Read and Fixed 1v1 skaters. Watch two versions start the same stroke, then compare the corrected goal with the high miss. The guide includes nine rushes and fourteen other practice starts.
