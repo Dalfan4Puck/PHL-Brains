@@ -72,10 +72,10 @@ def restart(actor, seed):
     base.shifts = 0
 
 
-def report(folder):
+def report(folder, experiment="motion"):
     from .compare import paired, series, total
 
-    arms = ("incoming", "motion")
+    arms = ("incoming", experiment)
     runs = {a: {} for a in arms}
     gains = {}
     for side in ("focus", "other"):
@@ -90,9 +90,11 @@ def report(folder):
     return totals
 
 
-def play_set(dest, group, pair, *, only=None):
+def play_set(dest, group, pair, *, only=None, experiment="motion"):
     from .__main__ import play
 
+    if experiment not in ("motion", "handoff") or set(pair) != {"incoming", experiment}:
+        raise ValueError("Expected Incoming and one comparison skater")
     rows = list(cases(group))
     if only is not None:
         rows = [row for row in rows if row[1].id == only]
@@ -101,9 +103,9 @@ def play_set(dest, group, pair, *, only=None):
     dest.mkdir(parents=True, exist_ok=False)
     for i, opening, side, team, seconds, seed in rows:
         arms = (
-            ("incoming", "motion")
+            ("incoming", experiment)
             if (i + int(side == "other")) % 2 == 0
-            else ("motion", "incoming")
+            else (experiment, "incoming")
         )
         for name in arms:
             actor = pair[name]
@@ -114,7 +116,11 @@ def play_set(dest, group, pair, *, only=None):
                 m = actor.pupil
                 info = dict(considered=m.eligible, chosen=m.motion, reranked=m.reranked)
                 (sub / "motion.json").write_text(json.dumps(info), encoding="utf8")
-    totals = report(dest)
+            elif name == "handoff":
+                m = actor.pupil
+                info = dict(considered=m.eligible, chosen=m.chosen)
+                (sub / "handoff.json").write_text(json.dumps(info), encoding="utf8")
+    totals = report(dest, experiment)
     (dest / "comparison.json").write_text(json.dumps(totals, indent=2), encoding="utf8")
 
 

@@ -1,5 +1,7 @@
 # Can one forward keep the puck while skating and still get a shot away?
 
+**[Give the neural skater its hands back](HANDOFF.md)** in carries it predicts are safe. Refit the model without the game or replay a matched 1v1 in CTU. It moved the puck toward the net faster and lost goals. This remains an experiment.
+
 **[Compare learned stick paths in 1v1](MOTION.md)** against Incoming. Motion gained control on loose pucks and lost it on rushes and battles. The guide explains how to refit the model, run both colours and check the tradeoff.
 
 **[Try an incoming puck](INCOMING.md)** from both directions. You can compare the first decision on a CPU with no game installation. In local CTU the same skater takes each deflection with prompt and delayed puck information, then races the house skater in a separate match test.
