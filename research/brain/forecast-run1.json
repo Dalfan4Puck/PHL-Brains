@@ -1,0 +1,166 @@
+{
+ "lines": {
+  "goals with four or three against one": {
+   "mean": 0.18,
+   "middle": 0.0,
+   "low": 0.0,
+   "high": 1.0,
+   "rink": 0.07,
+   "shifts": 12
+  },
+  "shots there": {
+   "mean": 1.51,
+   "middle": 1.0,
+   "low": 0.0,
+   "high": 4.0,
+   "rink": 0.5,
+   "shifts": 12
+  },
+  "puck there, s a minute": {
+   "mean": 6.45,
+   "middle": 6.27,
+   "low": 4.45,
+   "high": 8.65,
+   "rink": 5.49,
+   "shifts": 12
+  },
+  "puck as the one against three or four, s a minute": {
+   "mean": 2.17,
+   "middle": 2.06,
+   "low": 1.19,
+   "high": 3.33,
+   "rink": 1.8,
+   "shifts": 12
+  },
+  "puck in 5v5, s a minute": {
+   "mean": 2.15,
+   "middle": 1.4,
+   "low": 0.38,
+   "high": 4.53,
+   "rink": 1.81,
+   "shifts": 4
+  },
+  "stuck, s a minute for each skater": {
+   "mean": 0.94,
+   "middle": 0.89,
+   "low": 0.55,
+   "high": 1.41,
+   "rink": 1.85,
+   "shifts": 56
+  },
+  "stuck where he sees his last order (D02, D04, D06)": {
+   "mean": 1.69,
+   "middle": 1.61,
+   "low": 1.01,
+   "high": 2.48,
+   "rink": 3.35,
+   "shifts": 28
+  },
+  "stuck where he does not (D01, D03, D05)": {
+   "mean": 0.19,
+   "middle": 0.17,
+   "low": 0.08,
+   "high": 0.32,
+   "rink": 0.36,
+   "shifts": 28
+  },
+  "goals for, all shifts": {
+   "mean": 0.17,
+   "middle": 0.0,
+   "low": 0.0,
+   "high": 1.0,
+   "rink": 0.07,
+   "shifts": 56
+  },
+  "goals against, all shifts": {
+   "mean": 7.29,
+   "middle": 7.0,
+   "low": 3.0,
+   "high": 13.0,
+   "rink": 3.89,
+   "shifts": 56
+  },
+  "shots for, all shifts": {
+   "mean": 1.4,
+   "middle": 1.0,
+   "low": 0.0,
+   "high": 4.0,
+   "rink": 0.5,
+   "shifts": 56
+  },
+  "shots against, all shifts": {
+   "mean": 55.25,
+   "middle": 52.0,
+   "low": 30.0,
+   "high": 84.1,
+   "rink": 29.0,
+   "shifts": 56
+  },
+  "passes for, all shifts": {
+   "mean": 1.2,
+   "middle": 1.0,
+   "low": 0.0,
+   "high": 3.0,
+   "rink": 0.5,
+   "shifts": 56
+  },
+  "passes against, all shifts": {
+   "mean": 36.49,
+   "middle": 35.0,
+   "low": 20.0,
+   "high": 55.0,
+   "rink": 27.0,
+   "shifts": 56
+  },
+  "puck for, all shifts, s a minute": {
+   "mean": 3.75,
+   "middle": 3.64,
+   "low": 2.68,
+   "high": 4.96,
+   "rink": 3.12,
+   "shifts": 56
+  },
+  "puck against, all shifts, s a minute": {
+   "mean": 5.58,
+   "middle": 5.44,
+   "low": 3.97,
+   "high": 7.36,
+   "rink": 5.03,
+   "shifts": 56
+  }
+ },
+ "shifts": 112,
+ "stock": 120,
+ "ratio": {
+  "controlTicks": {
+   "house": 1.102,
+   "both": 1.183
+  },
+  "shots": {
+   "house": 1.76,
+   "both": 1.391
+  },
+  "targets": {
+   "house": 2.034,
+   "both": 1.941
+  },
+  "transfers": {
+   "house": 1.28,
+   "both": 1.165
+  },
+  "gf": {
+   "house": 1.337,
+   "both": 0.827
+  },
+  "jam": {
+   "house": 0.812,
+   "both": 0.483
+  }
+ },
+ "sha256": {
+  "tonight-1-brain.npz": "ab8b531379c0933da4ceda83b2e23e074ea611a7072f74c6e54ebe4c8ab1d15e",
+  "slow.py": "ad564aba3c8f11721c302d119fc3aeba23057489d3b79fa261404086fac07bf6",
+  "foretell.py": "a245a4741ec0b1ea358e9f89fee27ccbdac4631dc1014909bdd0575510742b9c",
+  "the shifts in the rink": "a3f5e7d958cc963c54d6e36533ec0063956882b117031920a0788cac53a7c526"
+ }
+}

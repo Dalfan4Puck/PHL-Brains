@@ -46,10 +46,13 @@ def header(rink):
                   P_CAGE0=laws.CAGE[0], P_CAGE1=laws.CAGE[1], P_CAGE2=laws.CAGE[2], P_OFF=laws.OFF, P_AHEAD=laws.AHEAD, P_TOP=laws.TOP, P_LENGTH=laws.LENGTH,
                   P_LOW0=laws.LOW[0], P_LOW1=laws.LOW[1], P_HIGH0=laws.HIGH[0], P_HIGH1=laws.HIGH[1], P_FLOOR=laws.FLOOR, P_HEART=laws.HEART, P_MASS=laws.MASS,
                   P_FOLLOW=laws.FOLLOW[0], P_MOST=laws.FOLLOW[1], P_RAD=math.pi / 180, P_COS=rink.tilt[0], P_SIN=rink.tilt[1], P_AT=rink.knots.tolist(), P_BY=rink.bends.tolist(),
-                  P_MESH_X=rink.mesh[:, 0].tolist(), P_MESH_Z=rink.mesh[:, 1].tolist(), P_BOX=laws.BOXES, P_STILL=1e-26 if rink.dtype == torch.float64 else 1e-14)
+                  P_MESH_X=rink.mesh[:, 0].tolist(), P_MESH_Z=rink.mesh[:, 1].tolist(), P_BOX=laws.BOXES, P_NEAR=laws.NEAR,
+                  P_CALM=laws.CALM, P_FIRST=laws.FIRST, P_OVER=laws.OVER, P_AFTER=laws.AFTER, P_KNEEL=1 - .5 ** .3, P_FROM=rink.steps.tolist(), P_MORE=rink.outs.tolist(), P_STILL=1e-26 if rink.dtype == torch.float64 else 1e-14)
+    for a, row in dict(STAND=laws.STAND, GAIN=laws.GAIN, AGAINST=laws.AGAINST, TOPS=laws.TOPS, GLIDE=laws.GLIDE, CURL=laws.CURL, SINK=laws.SINK).items():
+        names |= {f"P_{a}{i}": v for i, v in enumerate(row)}
     lines = [f"#define {a} {text(v)}" for a, v in names.items() if isinstance(v, (int, float, list, tuple))]
     lines += [f"#define K_{a}(keep) ((keep) ? {text(v[4].item())} : {text(v[0].item())})" for a, v in vars(rink.K).items()]
-    lines += [f"#define P_KNOTS {len(rink.knots)}", f"#define P_PIECES {len(rink.mesh) - 1}", f"#define P_BOXES {len(laws.BOXES[0])}", f"#define P_ROUNDS {laws.ROUNDS}"]
+    lines += [f"#define P_KNOTS {len(rink.knots)}", f"#define P_STEPS {len(rink.steps)}", f"#define P_PIECES {len(rink.mesh) - 1}", f"#define P_BOXES {len(laws.BOXES[0])}", f"#define P_ROUNDS {laws.ROUNDS}"]
     return "\n".join(["#define DOUBLE"] * (rink.dtype == torch.float64) + ["#define R(a) ((real)(a))"] + lines) + "\n"
 
 
