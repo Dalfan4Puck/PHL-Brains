@@ -184,7 +184,7 @@ class TheApprentice(unittest.TestCase):
         from io import StringIO
         from unittest import mock
         from research.brain import apprentice as a, bar, exam, tonight
-        with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d, redirect_stdout(StringIO()):     # on Windows logs/first.txt is still open then
             old, new = Path(d) / "night", Path(d) / "night-2"
             for k, r in ((1, 1), (27, 2), (60, 3)):
                 (old / "shifts").mkdir(parents=True, exist_ok=True), new.mkdir(exist_ok=True)
@@ -195,6 +195,9 @@ class TheApprentice(unittest.TestCase):
             self.assertEqual((was.numb, was.rest, was.skip), (0, 0, 0))     # a folder from before the hidden stick goes on as it began
             self.assertEqual((now.numb, now.rest, now.skip), (.75, .5, 3))  # a new night begins with it, behind the openings of the old one
             now.numb, now.rest = 0, 1
+            a.beginning(now)
+            self.assertEqual((now.numb, now.rest, now.skip), (.75, .5, 3))
+            (new / "start.json").write_bytes(b"")               # a power cut in the first seconds
             a.beginning(now)
             self.assertEqual((now.numb, now.rest, now.skip), (.75, .5, 3))
             third = SimpleNamespace(folder=Path(d) / "night-3", tonight=new, numb=.75, rest=.5, skip=0)
@@ -316,7 +319,17 @@ class TheApprentice(unittest.TestCase):
             told = said.getvalue()[said_before:]
             self.assertEqual(code(), before)
             self.assertIn("In 50% of these lessons the hidden blade seems to be at rest", told)
+            self.assertIn(f"The brain has learned {now['step']} steps. It is the last brain of x-smoke. It learns", told)
             self.assertTrue((new / "newest.npz").exists())
+            # when its best brain played the exam and went home, the next night goes on with that one
+            state = torch.load(old / "brain" / "state.pt", weights_only=True)
+            torch.save({**state, "now": json.dumps({**now, "step": 7007})}, old / "brain" / "best.pt")
+            (old / "best.npz").write_bytes((old / "newest.npz").read_bytes())
+            for word, step in (("best", 7007), ("last", now["step"])):
+                (old / "verdict.json").write_text(json.dumps(dict(last=now["step"], best=7007, worse=True, exam=word)))
+                self.assertEqual(a.main([x.replace("y-smoke", f"{word}-smoke") for x in line]), 0)
+                self.assertIn(f"The brain has learned {step} steps. It is the {word} brain of x-smoke. It learns 3 min", said.getvalue())
+                self.assertEqual(json.loads((Path(d) / f"{word}-smoke" / "brain" / "came.json").read_text())["step"], step)
         self.assertEqual(set(first["shelf"]["advice"]), {"x-smoke-advice/0001", "tonight-answers/0001", "advice/0001"})
         self.assertEqual((first["goal"], first.get("back", 0)), (1.5e-4, 0))
         self.assertGreater(first["best"]["people"], .1)

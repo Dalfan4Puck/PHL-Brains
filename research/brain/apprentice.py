@@ -746,17 +746,20 @@ def teacher(a):
     out, begin, first = a.folder / "brain", time.time(), a.tonight / "brain"
     out.mkdir(exist_ok=True)
     settings, state = lambda p: dict(net.load(p).config), lambda p: torch.load(p, map_location="cpu", weights_only=True)["now"]
-    came = False                                # with a brain of the first run, that plays at once
+    came = ""                                   # with a brain of the last night, that plays at once
     if not whole(out / "state.pt", state):      # the first start: what the first run left. After a broken state: the best one
         (out / "state.pt").unlink(missing_ok=True)
         if whole(out / "best.pt", state):
             copy(out / "best.pt", out / "state.pt")
         else:
-            for name, look in (("brain.npz", settings), ("state.pt", state)):
-                if whole(first / name, look):
-                    write(out / "came.json", dict(step=json.loads(whole(first / "state.pt", state) or "{}").get("step"), night=a.tonight.name))
-                    copy(first / name, out / name)
-                    came = True
+            # the brain that played the exam of that night and went home, not a later and worse one (CLAUDE-BREAKER)
+            good = read(a.tonight / "verdict.json").get("exam") == "best" and whole(first / "best.pt", state) and whole(a.tonight / "best.npz", settings)
+            source = first / ("best.pt" if good else "state.pt")
+            for name, path, look in (("brain.npz", a.tonight / "best.npz" if good else first / "brain.npz", settings), ("state.pt", source, state)):
+                if whole(path, look):
+                    write(out / "came.json", dict(step=json.loads(whole(source, state) or "{}").get("step"), night=a.tonight.name))
+                    copy(path, out / name)
+                    came = f"It is the {'best' if good else 'last'} brain of {a.tonight.name}. "
     size = whole(out / "brain.npz", settings) or whole(a.folder / "newest.npz", settings)
     weights = None if (out / "state.pt").exists() or not size else next(q for q in (whole(out / "brain.npz", net.load), whole(a.folder / "newest.npz", net.load)) if q).state_dict()
     s = School(a.lessons_shown, out, 1e9, a.memory_gb, a.device or None, windows=a.windows, length=a.length, rate=a.rate, seed=a.seed, size=size or a.size or None,
@@ -791,7 +794,7 @@ def teacher(a):
         s.now.setdefault("blind", here)
     begins = max(60 * a.first * new, s.now["blind"] + 60 * a.warm if a.numb else 0)      # from here on he may play, counted like spent
     ready = here >= begins
-    say(f"The brain has learned {s.now['step']} steps. " + ("It can play" if ready else f"It learns {(begins - here) / 60:.0f} min before it plays")
+    say(f"The brain has learned {s.now['step']} steps. {came}" + ("It can play" if ready else f"It learns {(begins - here) / 60:.0f} min before it plays")
         + (f". In {a.numb:.0%} of its lessons it does not feel its own stick on the way to the puck, and it plays that way too" if a.numb else "")
         + (f". In {a.rest:.0%} of these lessons the hidden blade seems to be at rest" if a.numb and a.rest else ""))
     if not new:
@@ -1162,9 +1165,9 @@ def beginning(a):
     """How this night began, in start.json: its --numb and --rest, and the rounds of openings that the nights before have played. This one goes on behind them.
     A folder from before this file began with the feeling of the stick. It keeps that, so that all its shifts can be compared."""
     path = a.folder / "start.json"
-    if not path.exists() and any((a.folder / "shifts").glob("[0-9]*.json")):
+    if not read(path) and any((a.folder / "shifts").glob("[0-9]*.json")):
         write(path, dict(numb=0., rest=0., skip=0))
-    elif not path.exists():
+    elif not read(path):                        # not there, or without a byte after a power cut
         seen = max((read(p).get("round", 0) for p in (a.tonight / "shifts").glob("[0-9]*.json")), default=0)
         write(path, dict(numb=a.numb, rest=a.rest, skip=seen + read(a.tonight / "start.json").get("skip", 0), before=a.tonight.name))
     began = read(path)
