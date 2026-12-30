@@ -37,20 +37,27 @@ def count(data, fetch=False, names=("stock", "link", "flow", "people")):
     return dict(habits={k: habits.line(habits.total(rows[k])) for k in sorted(rows)}, questions=tally), chosen
 
 
-def card(rows):
-    """The nine questions to one side. rows: (exam.Shift, side). Lines to print, the house player and people next to them"""
-    mine, c, told = defaultdict(lambda: [0, 0]), Counter(), results()["questions"]
+def ask(rows):
+    """The nine questions to one side. rows: (exam.Shift, side). {question: [yes, asked]}, and the habits of the other side"""
+    said, c = {q: [0, 0] for q in starts.QUESTIONS}, Counter()
     for s, side in rows:
         c.update(habits.habits(s, side)[0])
         for q, _, _, yes in starts.moments(s, side):
             if yes is not None:
-                mine[q][0], mine[q][1] = mine[q][0] + int(yes), mine[q][1] + 1
+                said[q][0], said[q][1] = said[q][0] + int(yes), said[q][1] + 1
+    return said, c
+
+
+def card(rows):
+    """Lines to print: his answers, those of the other side in the same shifts, and the house player and people elsewhere"""
+    (mine, c), (other, _), told = ask(rows), ask([(s, 1 - side) for s, side in rows]), results()["questions"]
 
     def theirs(who, q):
         cells = told[who].get(q, {}).values()
         yes, asked = sum(a for a, _ in cells), sum(b for _, b in cells)
         return f"{yes} of {asked}" if asked else "never"
-    out = [f"{SHORT[q]}: {mine[q][0]} of {mine[q][1]} (house player {theirs('house', q)}, people {theirs('people', q)})" for q in starts.QUESTIONS]
+    out = [f"{SHORT[q]}: {mine[q][0]} of {mine[q][1]}, the other side in the same shifts {other[q][0]} of {other[q][1]} "
+           f"(elsewhere the house player {theirs('house', q)}, people {theirs('people', q)})" for q in starts.QUESTIONS]
     return out + [f"their long spells without a second man of ours: {c['alone']} of {c['their long spells']} (house player with more men 45 of 50, people 597 of 702)"]
 
 
@@ -82,6 +89,8 @@ def rows_of_the_page(r):
                 v = r["notice"][who][case].get(group)
                 cells.append(f"{100 * v[0]:.0f}%" if v else "")
         out.append(f"| {notice.NAMES[case]} | " + " | ".join(cells) + " |")
+    for name, told in r.get("brains", {}).items():
+        out += [f"| {SHORT[q][0].upper()}{SHORT[q][1:]} | {a} of {b} | {c} of {d} |" for q, (a, b, c, d) in told["questions"].items()]
     return out
 
 
@@ -97,6 +106,7 @@ def show(r, by=False):
 def main():
     p = ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--exam", type=Path, help="a folder with shifts of a brain")
+    p.add_argument("--keep", metavar="NAME", help="with --exam: write his answers and those of the other side into results.json")
     p.add_argument("--count", action="store_true")
     p.add_argument("--data", type=Path, default=Path("local"), help="the folder that holds stock/, link/ and flow/")
     p.add_argument("--fetch", action="store_true", help="download what is missing")
@@ -107,7 +117,12 @@ def main():
         return print("\n".join(rows_of_the_page(results())))
     if a.exam:
         from research.brain import exam
-        print("\n".join("SUMMARY " + line for line in card([(s, s.side) for s in exam.folder(a.exam)])))
+        rows = [(s, s.side) for s in exam.folder(a.exam)]
+        print("\n".join("SUMMARY " + line for line in card(rows)))
+        if a.keep:
+            (mine, _), (other, _), r = ask(rows), ask([(s, 1 - side) for s, side in rows]), results()
+            r.setdefault("brains", {})[a.keep] = dict(shifts=len(rows), questions={q: mine[q] + other[q] for q in starts.QUESTIONS})
+            (HERE / "results.json").write_text(json.dumps(r, indent=1) + "\n", encoding="utf-8", newline="\n")
         return
     if a.count:
         r, chosen = count(a.data, a.fetch)

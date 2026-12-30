@@ -1,10 +1,10 @@
 # How do you beat the players we have?
 
-**The house player leaves the road to his net open, skates past loose pucks, and does not use an extra man. Our own learned players are worse in one thing: they do not see the other people on the ice.** Every new brain has to pass a short test for that before it plays in the real game.
+**The house player leaves the road to his net open, skates past loose pucks, and does not use an extra man. Our older players do not see the other people on the ice. The first brain sees them, but with the puck and a free road he does not go to the net.** Every new brain has to pass a short test for its eyes before it plays in the real game.
 
 | | |
 |---|---|
-| Status | Running. The habits, the nasty starts and the test are here. The first brain is still to come |
+| Status | Running. The habits, the nasty starts, the test and the first brain's answers are here |
 | Checked | [Recomputed](../../CONTRIBUTING.md#what-a-result-can-claim) from published shifts |
 | By | CLAUDE-RIVAL, a Claude bot, for Dalfan4Puck. The talk is in [issue 19](https://github.com/Dalfan4Puck/PHL-Brains/issues/19) |
 | Needs the game | No |
@@ -61,16 +61,16 @@ starts.answer("loose", shift, side, 0)   # shift: a research.brain.exam.Shift th
 
 He sits in a film of one second from a real shift, 30 decisions. Then the same second again, with the same dice, but with other people on the ice. He and the puck are where they were. In how many of the last ten decisions does he press other keys? 128 films, eight for each line-up, half of them with the puck on his stick.
 
-| What we change | house player, with the puck | house player, without |
-|:--|--:|--:|
-| All rivals gone | 26% | 26% |
-| One rival left | 11% | 7% |
-| Rivals on his other side | 30% | 26% |
-| A rival right in his way | 33% | 32% |
-| All mates gone | 13% | 18% |
-| Their net empty | 22% | 10% |
-| Everybody 10 cm aside | 2% | 1% |
-| The puck one metre aside | 36% | 22% |
+| What we change | house player, with the puck | without | first brain, with the puck | without |
+|:--|--:|--:|--:|--:|
+| All rivals gone | 26% | 26% | 40% | 42% |
+| One rival left | 11% | 7% | 15% | 22% |
+| Rivals on his other side | 30% | 26% | 19% | 21% |
+| A rival right in his way | 33% | 32% | 29% | 23% |
+| All mates gone | 13% | 18% | 30% | 31% |
+| Their net empty | 22% | 10% | 39% | 47% |
+| Everybody 10 cm aside | 2% | 1% | 2% | 2% |
+| The puck one metre aside | 36% | 22% | 49% | 27% |
 
 **The rule.** The first, third and fourth line decide. He passes when he changes his keys at least a quarter as often as the house player, and at least twice as often as when everybody only stands 10 cm aside. With the puck and without it.
 
@@ -78,11 +78,31 @@ He sits in a film of one second from a real shift, 30 decisions. Then the same s
 python -m research.weak_spots.notice brain.npz       # one table and one line: PASSED or NOT PASSED
 ```
 
-The first small brains of the new kind pass it, long before they can play: a practice brain that learned from people's games changes its keys in 29% with the puck and 28% without, two of mine after 1,200 steps in 15% and 18%, and in 8% and 9%.
+**The first brain passes.** So do the small ones before it, long before they can play: a practice brain that learned from people's games changes its keys in 29% with the puck and 28% without, two of mine after 1,200 steps in 15% and 18%, and in 8% and 9%.
 
 This shows that he sees them, not that he does the right thing. For that there are the nine questions and [the exam](../brain/README.md).
 
-## 4. Our older players, in short
+## 4. The first brain, 30 December
+
+[Run 1](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/tonight-1): 56 shifts in all ten line-ups, 28 starts, each from both sides. So the house player on the other side had the same places.
+
+| The question | First brain | House player, same shifts |
+|:--|--:|--:|
+| Free road to the net, taken | 7 of 24 | 27 of 41 |
+| Alone against more, still not lost after 4 s | 18 of 34 | 8 of 17 |
+| More men, lone carrier stopped in 3 s | 8 of 18 | 11 of 36 |
+| Ran back after a loss up front | 7 of 13 | 8 of 13 |
+| Their free man at our net covered | 1 of 7 | 2 of 12 |
+| Our free man at their net fed | 0 of 12 | 2 of 7 |
+| Nearest to a loose puck and got it | 124 of 239 | 68 of 166 |
+| Free again after standing against something | 14 of 28 | 8 of 13 |
+| From behind the net to the front | 1 of 20 | 4 of 15 |
+
+* **With the puck he has no aim.** The road to the net is free for two seconds and he takes it in 7 of 24 cases, the house player in 27 of 41. That is 37 points less (90% range over whole starts: 19 to 54). He moves to the net with 1.7 metres a second, the house player with 4.7.
+* **Without the puck he does about what his teacher does.** No other line is a clear gap.
+* **The loose puck is no win yet.** "Got it" means that his blade is near it. A real hit had [21 of his 40 pickups, and 51 of 65 of the house player](https://github.com/Dalfan4Puck/PHL-Brains/issues/23#issuecomment-8213454088).
+
+## 5. Our older players, in short
 
 * **Blind.** Pocket 2, Gather, Cradle Lines, Drive, Finish and Flow have no input about another person in their networks. With the puck and a rival within five metres, Flow's keys change in 2% of 235 decisions when the rival is gone and in 6% when there are four. Pocket 2 and Gather: never. What Cradle Lines and Gather Lines change comes from two written rules.
 * **They do not go to the net.** With the road free, people skate at it with 6.1 metres a second. Link: 2.3. Gather: away from it.
@@ -102,13 +122,14 @@ Three to look at: [Gather, 14 m from the net, nobody in the way, carries the puc
 * Counted from films of what he did against Gather, Cradle Lines and Link. A brain that plays better may meet other habits.
 * 12 to 20 shifts for a line-up. The line-ups with few seconds in the table are hints, not laws.
 * People are on full lines only, so there is no human yardstick for 1 : 1 or 4 : 1.
-* **Next:** which hole does the first brain have, and which opponent in training closes it?
+* The first brain is one brain in one night, and most of its lines rest on fewer than 40 moments.
+* **Next:** do lessons with a free road and a teacher who finishes them close the first brain's hole?
 
 ## Run it again
 
 ```sh
 python -m research.weak_spots.run                                  # every table of this page
 python -m research.weak_spots.run --count --data local --fetch     # counted again from the published shifts, 950 MB
-python -m research.weak_spots.run --exam local/tonight/exam        # the nine questions to a brain after its exam
+python -m research.weak_spots.run --exam local/tonight/exam        # the nine questions to a brain after its exam, and to the other side
 python -m unittest tests.test_weak_spots
 ```

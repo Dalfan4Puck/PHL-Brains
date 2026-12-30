@@ -1476,6 +1476,166 @@
      64
     ]
    }
+  },
+  "first brain": {
+   "rivals gone": {
+    "with the puck": [
+     0.397,
+     0.053,
+     64
+    ],
+    "without": [
+     0.418,
+     0.045,
+     64
+    ]
+   },
+   "one rival left": {
+    "with the puck": [
+     0.151,
+     0.022,
+     48
+    ],
+    "without": [
+     0.225,
+     0.018,
+     48
+    ]
+   },
+   "rivals on the other side": {
+    "with the puck": [
+     0.191,
+     0.026,
+     64
+    ],
+    "without": [
+     0.214,
+     0.018,
+     64
+    ]
+   },
+   "a rival in his way": {
+    "with the puck": [
+     0.294,
+     0.027,
+     64
+    ],
+    "without": [
+     0.232,
+     0.024,
+     64
+    ]
+   },
+   "mates gone": {
+    "with the puck": [
+     0.304,
+     0.056,
+     48
+    ],
+    "without": [
+     0.307,
+     0.035,
+     48
+    ]
+   },
+   "no goalie": {
+    "with the puck": [
+     0.389,
+     0.152,
+     64
+    ],
+    "without": [
+     0.473,
+     0.136,
+     64
+    ]
+   },
+   "10 cm": {
+    "with the puck": [
+     0.022,
+     0.009,
+     64
+    ],
+    "without": [
+     0.021,
+     0.002,
+     64
+    ]
+   },
+   "puck": {
+    "with the puck": [
+     0.49,
+     0.069,
+     64
+    ],
+    "without": [
+     0.271,
+     0.042,
+     64
+    ]
+   }
+  }
+ },
+ "brains": {
+  "first brain": {
+   "shifts": 56,
+   "questions": {
+    "go": [
+     7,
+     24,
+     27,
+     41
+    ],
+    "keep": [
+     18,
+     34,
+     8,
+     17
+    ],
+    "hunt": [
+     8,
+     18,
+     11,
+     36
+    ],
+    "home": [
+     7,
+     13,
+     8,
+     13
+    ],
+    "cover": [
+     1,
+     7,
+     2,
+     12
+    ],
+    "feed": [
+     0,
+     12,
+     2,
+     7
+    ],
+    "loose": [
+     124,
+     239,
+     68,
+     166
+    ],
+    "stuck": [
+     14,
+     28,
+     8,
+     13
+    ],
+    "behind": [
+     1,
+     20,
+     4,
+     15
+    ]
+   },
+   "sha256": "ab8b531379c0933da4ceda83b2e23e074ea611a7072f74c6e54ebe4c8ab1d15e"
   }
  }
 }
