@@ -2,9 +2,8 @@
 
 import unittest
 
-import numpy as np
-
 try:
+    import numpy as np
     import torch
     from research.brain import see
 except ImportError:
