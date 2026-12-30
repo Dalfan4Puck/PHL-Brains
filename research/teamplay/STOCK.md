@@ -33,6 +33,27 @@ Each cell gives **Outlet / opponent** over 12 shifts. The format counts skaters,
 
 The individual 5v5 forward had 23.30 s of control and kept 31 of 50 moves. In 1v1, 19.24 of Outlet’s 20.85 seconds came when wearing red. When playing blue it had 1.61 s against Gather's 31.13. Examine both sides before claiming a pickup improvement. The same six openings recur across formats and changing the lineup changes which players are on the ice. These runs can isolate failures. [A few goals cannot settle playing strength](../sample_size/README.md).
 
+### With and without the extra men
+
+In the uneven lineups Outlet plays six shifts with the extra skaters and six without them. The table above adds both. Here they stand apart, again as **Outlet / opponent**:
+
+| Outlet's skaters | Control | Transfers | Shots | On target | Goals |
+|---|---:|---:|---:|---:|---:|
+| 2 against 1 | 8.60 / 37.56 | 2 / 0 | 3 / 3 | 2 / 2 | 0 / 0 |
+| 1 against 2 | 14.09 / 38.70 | 0 / 0 | 2 / 2 | 1 / 1 | 0 / 0 |
+| 3 against 1 | 8.80 / 55.09 | 2 / 0 | 4 / 1 | 2 / 1 | 0 / 0 |
+| 1 against 3 | 14.84 / 28.10 | 0 / 2 | 2 / 1 | 1 / 1 | 0 / 0 |
+| 3 against 2 | 15.88 / 15.55 | 4 / 2 | 3 / 1 | 1 / 1 | 0 / 0 |
+| 2 against 3 | 10.71 / 15.57 | 3 / 4 | 2 / 3 | 1 / 2 | 1 / 1 |
+| 4 against 1 | 11.88 / 59.21 | 7 / 0 | 4 / 0 | 2 / 0 | 0 / 0 |
+| 1 against 4 | 7.02 / 31.56 | 0 / 2 | 2 / 0 | 1 / 0 | 0 / 0 |
+| 4 against 2 | 22.86 / 17.29 | 7 / 4 | 4 / 1 | 3 / 1 | 0 / 0 |
+| 2 against 4 | 12.46 / 28.04 | 3 / 11 | 1 / 2 | 0 / 0 | 0 / 0 |
+| 4 against 3 | 24.50 / 31.09 | 5 / 6 | 3 / 3 | 1 / 2 | 0 / 1 |
+| 3 against 4 | 21.05 / 22.47 | 7 / 3 | 4 / 2 | 1 / 1 | 0 / 0 |
+
+**One Cradle Lines forward alone kept the puck for 59 seconds against four Outlet skaters, and never shot.** The four had it for 12 seconds and shot four times. So time with the puck does not say who plays better. `python -m research.teamplay.stock 4v1 --by-side` prints the same split.
+
 ## Check it on any computer
 
 Run from the repo root with NumPy 2.3.5. The first line needs about 1.2 MB of JSON. The two middle lines use the same files. Only the last command downloads full trajectories. It writes a new standalone replay. For all ten sets use `python -m research.teamplay.stock all --fetch --audit` (398 MB total). Here `all` means the ten listed development lineups only.
