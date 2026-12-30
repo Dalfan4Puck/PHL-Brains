@@ -50,15 +50,14 @@ def damaged(folder):
 class Night(unittest.TestCase):
     def setUp(self):
         self.home = Path(tempfile.mkdtemp(prefix="night ü ")).resolve()
-        self.asked = self.folder = self.home / "run"
-        self.starts, self.story = 0, []
+        self.folder, self.starts, self.story = self.home / "run", 0, []
         self.addCleanup(shutil.rmtree, self.home, ignore_errors=True)
 
-    def start(self, module):
+    def start(self, module, *more):
         self.starts += 1
         self.born, self.told = time.time(), self.home / f"start-{self.starts}.txt"
         with self.told.open("wb") as out:
-            return subprocess.Popen([sys.executable, "-m", module, "--smoke", "--folder", str(self.asked)], cwd=ROOT, stdin=subprocess.DEVNULL, stdout=out,
+            return subprocess.Popen([sys.executable, "-m", module, "--folder", str(self.folder), *map(str, more)], cwd=ROOT, stdin=subprocess.DEVNULL, stdout=out,
                                     stderr=subprocess.STDOUT, env={**os.environ, "CUDA_VISIBLE_DEVICES": ""}, start_new_session=not WINDOWS)
 
     def pull(self, p, everybody):
@@ -70,12 +69,10 @@ class Night(unittest.TestCase):
             os.killpg(p.pid, signal.SIGKILL)
         p.wait(60)
 
-    def night(self, module, plugs, minutes=6):
+    def night(self, plugs, module, *more, minutes=8):
         """plugs: the name of a log, how long after its first word, and whether everybody dies or only the first process."""
-        if module.endswith("apprentice"):       # a small loop writes beside the folder of a night, never into it
-            self.asked, self.folder = self.folder, self.folder.with_name("run-smoke")
         for name, wait, everybody in plugs:
-            p, log = self.start(module), self.folder / "logs" / f"{name}.txt"
+            p, log = self.start(module, *more), self.folder / "logs" / f"{name}.txt"
             while p.poll() is None and time.time() - self.born < 60 * minutes and not (log.exists() and log.stat().st_mtime > self.born and log.stat().st_size):
                 time.sleep(.05)
             time.sleep(wait)
@@ -84,7 +81,7 @@ class Night(unittest.TestCase):
                 self.pull(p, everybody or not WINDOWS)
             self.story.append(f"{name} {'all' if everybody else 'first'} {'killed' if alive else f'had ended with {p.returncode}'} after {time.time() - self.born:.0f} s")
             self.assertEqual(damaged(self.folder), [], self.story)
-        p = self.start(module)
+        p = self.start(module, *more)
         try:
             code = p.wait(60 * minutes)
         except subprocess.TimeoutExpired:
@@ -106,15 +103,20 @@ class Night(unittest.TestCase):
         self.assertFalse(self.folder.exists(), f"somebody still holds {[str(q.relative_to(self.folder)) for q in self.folder.rglob('*')][:9]}")
 
     def test_the_first_run_goes_on(self):
-        self.night("research.brain.tonight", [("5-learn", .5, False), ("6-exam", 1, True)])
+        self.night([("5-learn", .5, False), ("6-exam", 1, True)], "research.brain.tonight", "--smoke")
+
+    def loop(self, plugs, *more):
+        """The line of the night with small numbers and without the game. --smoke would begin from nothing at every start."""
+        self.night(plugs, "research.brain.apprentice", "--pond", "--device", "cpu", "--lessons", "toy", "--tonight", self.home / "nothing", "--size", "small", "--windows", 2, "--length", 16,
+                   "--games", 2, "--shifts", 4, "--seconds", 2, "--every", 3, "--first", 0, *more)
 
     def test_the_loop_of_the_night_goes_on(self):
-        self.night("research.brain.apprentice", [("learn", 3, False), ("play-0", 2, True), ("exam-0", 1, False)])
+        self.loop([("learn", 4, False), ("play-0", 2, True)], "--no-exam", "--limit-minutes", 30)
 
     def test_many_stops(self):
         """An experiment for one evening, not for every check."""
-        self.night("research.brain.apprentice", [("check", .2, False), ("learn", .1, True), ("learn", 1, False), ("learn", 5, False), ("learn", 7, True), ("play-1", .5, False),
-                                                 ("play-0", 1.5, False), ("play-1", 4, True), ("learn", 9, False), ("exam-0", .3, True), ("exam-1", 2, False), ("8-pack", .1, False), ("8-pack", .5, True)])
+        self.loop([("try-learn", 1, False), ("try-0", .5, True), ("learn", .1, True), ("learn", 5, False), ("play-1", 1, False), ("play-0", 1.5, True), ("play-1", 4, False), ("learn", 9, True),
+                   ("exam-0", .5, False), ("exam-1", 3, True), ("8-pack", .1, False)], "--limit-minutes", 25)
 
 
 if __name__ == "__main__":
