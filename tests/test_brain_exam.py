@@ -96,6 +96,42 @@ class ExamTest(unittest.TestCase):
         tried = [argv[argv.index("--device"):] for name, argv in calls if name in ("1-smoke", "5-learn")]
         self.assertEqual(tried, [["--device", "cuda"]] * 5)
 
+    def test_the_bar_is_link_where_a_man_is_alone_and_else_the_house_player(self):
+        from phl_brains.ctu import openings
+        from research import teamplay
+        from research.brain import bar, exam
+        from research.teamplay import play
+        shifts = bar.plan()
+        self.assertEqual((len(shifts), len(set(shifts))), (48, 48))
+        self.assertLessEqual({s for s in exam.plan() if s[0] in bar.LINEUPS}, set(shifts))      # every such shift of the exam has its bar
+        self.assertEqual({(name, side) for name, _, side in shifts[:30]}, {("4v1", 1), ("3v1", 1), ("2v1", 1), ("1v1", 0), ("1v1", 1)})
+        old, seen = teamplay.Shift, []
+
+        def game(where, opening, seconds, red, blue):
+            seen.append((red and red.name, blue and blue.name, play.Shift is bar.Solo, teamplay.Shift is bar.Solo))
+
+        with mock.patch.object(play, "leg", game):
+            for name, side in ("4v1", 1), ("4v1", 0), ("1v1", 0), ("1v1", 1):
+                bar.leg(self.folder, openings.schedule(["D01"], exam.mode(name))[0], side, 1)
+        self.assertEqual([s[:2] for s in seen], [(None, "Link"), (None, None), ("Link", None), (None, "Link")])
+        self.assertTrue(all(s[2] and s[3] for s in seen))
+        self.assertTrue(teamplay.Shift is old and play.Shift is old)
+
+    def test_solo_leaves_everything_to_the_house_player_but_the_seat_of_link(self):
+        from phl_brains.ctu import openings
+        from research.brain import bar
+        opening = openings.schedule(["D01"], "4v1-g")[0]
+        given = np.random.default_rng(0).uniform(-1, 1, (10, 12)).astype("f")
+        for blue in None, bar.link():
+            hook = bar.Solo(opening, 3, None, blue)
+            self.assertEqual(np.flatnonzero(hook.mask).tolist(), [5] if blue else [])
+            frame = SimpleNamespace(f=opening.f[-1].copy(), b=opening.b[-1].copy())
+            frame.f[0] = 0
+            orders, wrists = hook.step(frame, given, {})
+            same = (orders == given).all(1)
+            self.assertEqual(same.tolist(), [True] * 5 + [blue is None] + [True] * 4)
+            self.assertEqual((hook.n, wrists), (1, {}))
+
     def test_there_is_a_package_even_when_every_part_has_failed(self):
         from research.brain import tonight
         a = SimpleNamespace(folder=self.folder, shown="local/tonight", smoke=False, no_game=False)
