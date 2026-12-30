@@ -5,7 +5,7 @@ from argparse import ArgumentParser
 from pathlib import Path
 from time import perf_counter
 
-from . import skater
+from . import VARIANTS, skater
 
 
 def situations(mode="1v1"):
@@ -20,6 +20,28 @@ def rushes():
 
 def loose():
     return [q for q in situations() if q.kind.startswith("loose ")]
+
+
+def extra():
+    """Other practice starts, in a fixed order so both variants get the same dice."""
+    ids = [
+        "1v1-G078-24395",
+        "1v1-G082-12045",
+        "1v1-G074-11142",
+        "1v1-G100-6421",
+        "1v1-G070-23901",
+        "1v1-G081-1476",
+        "1v1-G060-480",
+        "1v1-G101-25499",
+        "1v1-G078-1410",
+        "1v1-G098-30378",
+        "1v1-G062-4428",
+        "1v1-G074-6900",
+        "1v1-G070-1692",
+        "1v1-G072-12048",
+    ]
+    by_id = {x.id: x for x in situations()}
+    return [by_id[name] for name in ids]
 
 
 def play(folder, weights, opening, seat, seconds, seed, style, variant):
@@ -84,14 +106,13 @@ def main():
         action="store_true",
         help="play the same nine 1v1 rushes and carries as the development run",
     )
+    todo.add_argument("--extra", action="store_true", help="fourteen additional 14-second 1v1 starts")
     todo.add_argument("--loose", action="store_true", help="play all fifteen 7-second races to a loose puck")
     arg.add_argument("--side", choices=["red", "blue", "focus"], default="focus")
     arg.add_argument("--seconds", type=int, default=16, choices=range(1, 31), metavar="1..30")
     arg.add_argument("--seed", type=int, default=904)
     arg.add_argument("--style", choices=["good", "teacher"], default="teacher")
-    arg.add_argument(
-        "--variant", choices=["pupil", "carry", "full", "recovery", "joint", "wrist"], default="full"
-    )
+    arg.add_argument("--variant", choices=VARIANTS, default="full")
     arg.add_argument("--weights", type=Path, default=Path("local/response"))
     arg.add_argument("--out", type=Path, help="a fresh folder, e.g. local/first")
     a = arg.parse_args()
@@ -104,9 +125,12 @@ def main():
         arg.error("Choose a new output folder with --out")
     if a.out.exists():
         arg.error("Use a new output folder. Nothing will be replaced.")
-    if a.rushes or a.loose:
+    if a.rushes or a.loose or a.extra:
         results = []
-        suite, seconds, seed = (loose(), 7, 950) if a.loose else (rushes(), 16, 900)
+        if a.extra:
+            suite, seconds, seed = extra(), 14, 15232
+        else:
+            suite, seconds, seed = (loose(), 7, 950) if a.loose else (rushes(), 16, 900)
         for i, o in enumerate(suite):
             path = a.out / o.id
             results.append(play(path, a.weights, o, "focus", seconds, seed + i, "teacher", a.variant))

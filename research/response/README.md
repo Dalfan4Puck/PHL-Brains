@@ -1,5 +1,7 @@
 # Can one forward keep the puck while skating and still get a shot away?
 
+**[Run the mid-swing correction experiment](READ.md)** for the newest 1v1 skaters. Watch two versions start the same stroke, then compare the corrected goal with the high miss. The guide includes nine rushes and fourteen other practice starts.
+
 **[Try the Joint reception experiment](JOINT.md)** to compare eight changed passes with a skater repeating its original inputs. It gets more moving control on passes but loses shots in 1v1. **[Recovery](RECOVERY.md)** remains the comparison skater.
 
 In nine 16-second 1v1 practice shifts, the same Pupil B skater went from 11.44 to 26.38 seconds of moving control. He took one shot off the post, scored zero goals and allowed the opponent more control. **Winning is still open.** This is a playable experiment with a neural player, learned motion models and hand-written selection rules.

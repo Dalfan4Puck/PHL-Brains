@@ -17,11 +17,26 @@ RECOVERY = {"grip2.npz": "1c2f171b9138097ff42cc81a5658504c3383f3c5a0fa1895b59e3c
 JOINT = {"turn0.npz": "388e7b2c13f53992b485036672e567e5f2c6b5a20087d1bef46534e539dbc4d7"}
 
 
-def verify(folder, recovery=False, joint=False):
+RELEASE = {
+    "unwind1.npz": "533f48cd312091621296d78c0f13198c47453c68f534f89fce4a7ce9d1a9bff6",
+    "point1.npz": "44c2100f2140903e0a866e28f78c1da4c618f8bc8374eace3806ef8cdefd2405",
+    "template1.npz": "46cd0829cadb9d60c7ffcb94429dc87fd68e6945acbac16e40143b29e926b190",
+}
+EDGE = {"reachability1.npz": "392933dc176a5d25040bbef137b0d73deced29ed831f9b842420c0841ae22d8b"}
+VARIANTS = ("full", "carry", "pupil", "recovery", "joint", "wrist", "read", "fixed", "edge")
+
+
+def verify(folder, recovery=False, joint=False, release=False, edge=False):
     folder = Path(folder)
+    release = release or edge
+    joint = joint or release
     files = CHECKSUMS | RECOVERY if recovery or joint else CHECKSUMS
     if joint:
         files = files | JOINT
+    if release:
+        files = files | RELEASE
+    if edge:
+        files = files | EDGE
     for name, expected in files.items():
         path = folder / name
         if not path.is_file():
@@ -39,9 +54,16 @@ def skater(folder, style="teacher", seed=900, variant="full"):
     from .finish import Finish
     from .hands import Guide
 
-    if variant not in ("full", "carry", "pupil", "recovery", "joint", "wrist"):
-        raise ValueError("Expected full, carry, recovery, joint, wrist or pupil")
-    root = verify(folder, variant == "recovery", variant in ("joint", "wrist"))
+    if variant not in VARIANTS:
+        raise ValueError(f"Expected one of {', '.join(VARIANTS)}")
+    use_release = variant in ("read", "fixed", "edge")
+    root = verify(
+        folder,
+        recovery=variant == "recovery",
+        joint=variant in ("joint", "wrist"),
+        release=use_release,
+        edge=variant == "edge",
+    )
     base = player.Player(
         root / "pupil-b-brain.npz",
         seed=seed,
@@ -52,6 +74,13 @@ def skater(folder, style="teacher", seed=900, variant="full"):
     )
     if variant == "pupil":
         return base
+    if use_release:
+        from .edge import Edge
+        from .release import Aligned
+        from .together import Join
+
+        feet = Edge(base, root) if variant == "edge" else Cover(base)
+        return Aligned(Join(feet, root, coupled=True), root, feedback=variant != "fixed")
     if variant in ("joint", "wrist"):
         from .together import Join
 

@@ -89,6 +89,9 @@ class Cover:
         self.count = 0
         self.last = None
 
+    def relevant(self, o):
+        return not o[9] and min(o[32], o[35], o[36] + 2.8, o[130] + 1.0, o[142] + 1.0) <= 8.8
+
     def step(self, obs, roles):
         if np.count_nonzero(roles) != 1:
             raise ValueError("This version controls one skater")
@@ -104,7 +107,7 @@ class Cover:
         if self.last is not None:
             for i in np.flatnonzero(roles):
                 o = obs[i]
-                if o[9] or min(o[32], o[35], o[36] + 2.8, o[130] + 1.0, o[142] + 1.0) > 8.8:
+                if not self.relevant(o):
                     continue
                 self.choose(o, self.heading[i], self.last[i], out[i], result[0][i])
         self.heading = obs[:, 13:15].copy()
