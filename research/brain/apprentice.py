@@ -339,9 +339,9 @@ def player(a):
                 broken.append(k)
                 print(f"shift {k + 1} in {name} from {code} went wrong\n{traceback.format_exc()}", flush=True)
                 words = sorted(room.glob("*/unity.log"))
-                if words:                       # what the game itself says
+                if words:                       # what the game itself says: its errors only. The rest of its log stays private (SANDBOX.md), a player's name can stand there
                     lines = words[-1].read_text(encoding="utf-8", errors="replace").splitlines()
-                    print("the game: " + tonight.clean(" | ".join([x for x in lines if "Exception" in x][:5] + lines[-10:]), tonight.secrets())[:1500], flush=True)
+                    print("the game: " + tonight.clean(" | ".join([x for x in lines if "Exception" in x or x.startswith("  at ")][:15]), tonight.secrets())[:1500], flush=True)
                 since = since or time.time()
                 if len(broken) >= 6 and any(p.stat().st_mtime > since for p in (a.folder / "shifts").glob("[0-9]*.json")):
                     pass                        # another player's shift was fine, so it is these openings. They are written off below
@@ -400,7 +400,7 @@ class Shelf:
             return f"cannot be read ({type(e).__name__})"
         if not fits:
             return "has other shapes"
-        if facts.get("start") in CLEAN:
+        if facts.get("start") in CLEAN or str(facts.get("start")).startswith("EXAM"):
             return "begins where the exams begin"
         if (facts.get("pond") or facts.get("smoke")) and not self.pond:
             return "comes from a test, not from the game"
@@ -789,7 +789,7 @@ def table(part, name):
         two = lambda f, form: " against ".join(f"{f(q):{form}}" for q in (new, old))
         out.append(f"{name} orders drawn as in this night (nearly always the likeliest, last order hidden) against the old way, {len(new)} and {len(old)} shifts: "
                    f"same keys {two(lambda q: mean([(r['keys'], r['moments']) for r in q if r['moments']]), '.0%')}, stuck {two(lambda q: each(q, 'jam'), '.1f')} s a minute for each skater, "
-                   f"turns {two(lambda q: each(q, 'turns') / 60, '.1f')} a second, puck {two(lambda q: each(q, 'controlTicks') / 100, '.1f')} s")
+                   f"turns {two(lambda q: each(q, 'turns') / 60, '.1f')} a second, puck {two(lambda q: each(q, 'controlTicks') / 100, '.1f')} s a minute for each skater")
     return out
 
 
