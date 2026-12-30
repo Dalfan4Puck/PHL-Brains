@@ -120,5 +120,152 @@ class ManWhoImagines(unittest.TestCase):
         np.testing.assert_array_equal(say(3), say(3))
 
 
+def film(T=40, seed=0):
+    """A made-up recording with the arrays of level.py. Nothing in it is physics."""
+    g = np.random.default_rng(seed)
+    body = g.normal(0, 3, (T, 10, 13)).astype("f4")
+    body[..., :2] *= 3
+    way = g.uniform(-np.pi, np.pi, (T, 10))
+    body[..., 4], body[..., 5], body[..., 6], body[..., 8] = np.sin(way), np.cos(way), g.random((T, 10)), g.random((T, 10))
+    puck = g.normal(0, 4, (T, 6)).astype("f4")
+    puck[:, 1], puck[:20, [0, 2]] = .05, body[:20, 1, [7, 9]]                       # a man has it for a while
+    flag = np.concatenate((g.integers(0, 2, (T, 10, 4)), g.integers(-1, 2, (T, 10, 2)), g.integers(-4, 5, (T, 10, 1))), -1).astype("f4")
+    flag[..., 3] = 0
+    hit = np.zeros((T - 1, 10), "f4")
+    hit[3, 1], hit[25, 6] = .1, .2
+    return dict(puck=puck, body=body, flag=flag, hand=g.choice((-1., 1.), 10).astype("f4"), roles=np.array([1, 1, 1, 0, 3, 1, 1, 0, 1, 3]), hit=hit, aim=g.uniform(-60, 60, (T, 10, 2)).astype("f4"))
+
+
+@unittest.skipUnless(ice(), "needs PyTorch and a C++ compiler")
+class SmallNetworks(unittest.TestCase):
+    def setUp(self):
+        from research.brain import imagine
+        self.engine = imagine.rinks(16, "cpu")[1].engine
+
+    def test_a_man_feels_the_same_in_a_mirror_and_from_the_other_side(self):
+        from research.brain.minds import felt
+        s = film()
+        x, held = felt(s, self.engine)
+        self.assertTrue(np.isfinite(x).all())
+        self.assertEqual(float(held[10, 1]), 7)                                 # his seventh decision with control after the hit
+        m = {k: np.array(v) for k, v in s.items()}
+        m["puck"][:, [0, 3]] *= -1
+        m["body"][..., [0, 2, 4, 7, 10]] *= -1
+        m["flag"][..., [4, 6]] *= -1
+        m["aim"][..., 1] *= -1
+        m["hand"] *= -1
+        np.testing.assert_allclose(felt(m, self.engine)[0], x, atol=1e-5)
+        o, turn = {k: np.array(v) for k, v in s.items()}, np.r_[5:10, 0:5]
+        o["puck"][:, [0, 2, 3, 5]] *= -1
+        o["body"] = o["body"][:, turn]
+        o["body"][..., [0, 1, 2, 3, 4, 5, 7, 9, 10, 12]] *= -1
+        o |= {k: o[k][:, turn] for k in ("flag", "aim", "hit")} | {k: o[k][turn] for k in ("hand", "roles")}
+        np.testing.assert_allclose(felt(o, self.engine)[0][:, np.r_[4:8, 0:4]], x, atol=1e-5)
+
+    def test_the_compiled_network_is_the_one_that_was_learned(self):
+        import ctypes
+        from research.brain import minds
+        torch.manual_seed(0)
+        net, x = minds.Mind(), torch.randn(50, minds.FEEL)
+        net.mean.normal_()
+        net.scale.uniform_(.5, 2)
+        torch.nn.init.normal_(net.skip.weight, 0, .1)
+        w, y, at = torch.as_tensor(net.row()), torch.zeros(50, minds.SAYS), lambda a: ctypes.c_void_p(a.data_ptr())
+        self.assertEqual(self.engine.lib.size_of_feel(), 10000 * minds.FEEL + 10 * minds.MIND)
+        self.engine.lib.minds.restype = None
+        self.engine.lib.minds(at(w), at(y), 0, 50, at(x))
+        np.testing.assert_allclose(y.numpy(), net(x).detach().numpy(), atol=2e-3)
+
+    def test_he_learns_a_simple_rule(self):
+        from research.brain import minds
+        g = np.random.default_rng(0)
+        x = g.normal(0, 1, (4000, minds.FEEL)).astype("f4")
+        y = np.zeros((4000, 8), "f4")
+        y[:, 0], y[:, 1], y[:, 2], y[:, 6] = np.sign(x[:, 0]), 1, x[:, 1] > 0, x[:, 2]
+        net = minds.learn(x, y, np.arange(4000) // 40, np.ones(4000), .05, say=lambda *a, **k: None)
+        with torch.no_grad():
+            out = net(torch.as_tensor(x))
+        self.assertGreater(float((out[:, :3].argmax(1) - 1 == torch.as_tensor(y[:, 0])).float().mean()), .9)
+        self.assertLess(float((out[:, 10] - torch.as_tensor(y[:, 6])).abs().mean()), .3)
+
+
+@unittest.skipUnless(ice(), "needs PyTorch and a C++ compiler")
+class BetterThanLink(unittest.TestCase):
+    def setUp(self):
+        from research.brain import imagine
+        self.b, self.puck, self.aim, self.roles = imagine.small()
+        self.word = np.array([-1, -1, 0, 0, 1, 2, 33.5, -12.], "f4")
+
+    def say(self, n=1, **more):
+        from research.brain.imagine import Better
+        man = Better(**dict(dict(tries=24, ahead=12, again=4, times=2, seed=3), **more))
+        return man, [man.step(k, self.b, self.b, self.puck, self.aim, np.zeros(10), self.roles, 0, np.zeros((10, 12)), self.word, False, k == 0) for k in range(n)]
+
+    def test_where_nothing_is_better_he_does_what_link_says(self):
+        man, said = self.say(7, margin=1e9)
+        self.assertTrue(all(np.array_equal(u, self.word) for u in said))
+        self.assertEqual([k[-1] for k in man.notes], [False] * 3)               # a plan every third decision
+        man, said = self.say(4, margin=-1e9)
+        self.assertTrue(all(np.isfinite(u).all() for u in said) and any(not np.array_equal(u, self.word) for u in said))
+        self.assertEqual([k[-1] for k in man.notes], [True] * 2)
+
+    def test_nobody_disturbs_a_shot_of_link(self):
+        man, _ = self.say(margin=-1e9)
+        u = man.step(1, self.b, self.b, self.puck, self.aim, np.zeros(10), self.roles, 0, np.zeros((10, 12)), self.word, True)
+        np.testing.assert_array_equal(u, self.word)
+        self.assertTrue(man.shooting() and man.now is None)
+
+    def test_the_first_tries_are_link(self):
+        man, _ = self.say(margin=-1e9)
+        rows = man.rows(0, self.word)
+        np.testing.assert_allclose(rows[0, [0, 1, 2, 3, 4, 17, 18, 19, 20, 21, 23]].numpy(), [-1, -1, 0, 0, 1, 3, 2, 1, 33.5, -12, 2])
+        self.assertEqual(float(rows[1].abs().sum()), 0)
+        old = man.now.clone()
+        old[15:18] -= 3
+        old[19] -= 3
+        if old[17] > 0 or old[18] == 1 and old[19] > 0:
+            np.testing.assert_allclose(rows[2].numpy(), old.numpy())            # his last plan, three decisions later
+
+    def test_who_plays_whom(self):
+        man, _ = self.say()
+        play, often = man.cast(0).view(2, 10).tolist()
+        self.assertEqual((play[0], play[5], play[1], play[6]), (0, 1, 0, 2))    # himself, the nearest rival is Link, his mate is too far away to come, the second rival is the house player
+        self.assertEqual(often[5], 1)
+        self.assertEqual(man.cast(5).view(2, 10).tolist()[0][:2], [1, 0])
+
+    def test_the_seconds_are_counted_as_in_the_exam(self):
+        """A try again, step by step, and then the rule of exam.py for the whole film."""
+        from research.brain import exam
+        from research.brain.imagine import SKATERS, Better
+        from research.brain.rink import TIMING
+        man, off = Better(tries=16, ahead=60, seed=5, again=1, times=1), []
+        for z in (.8, -2.5, 3.6):
+            man.step(0, self.b, self.b, np.array([.2, .05, z, 0, 0, -1.], "f4"), self.aim, np.zeros(10), self.roles, 0, np.zeros((10, 12)), self.word, False, True)
+            rows, cast = torch.zeros(16, 24), torch.zeros(20, dtype=torch.int32) + 1
+            cast[:10] = 0
+            g = np.random.default_rng(1)
+            rows[:, :15] = man.feet[torch.as_tensor(g.integers(0, 15, 48))].reshape(16, 15)
+            rows[:, 15:20] = torch.tensor([20., 40, 60, 1, 60])
+            others = torch.zeros(8, 8)
+            others[:, 6] = 30
+            fate, r = man.play(0, others, rows, cast, 0), man.rink
+            r.row[:16].copy_(man.main.row.expand(16, -1))
+            u, film_ = torch.zeros(16, 10, 13), []
+            u[:, SKATERS, :8] = others
+            u[:, [4, 9], :12] = man.main.keeper.act(man.main.puck, man.main.body, man.main.flag, man.main.s["hand"], man.main.roles)[0]
+            u[:, 0, 12] = 1
+            from research.brain.imagine import stick
+            for h in range(60):
+                u[:, 0, :5], u[:, 0, 5], u[:, 0, 6:8] = rows[:, 5 * (h // 20):5 * (h // 20) + 5], 0, stick(r, 0, rows[:, 20:22], rows[:, 22])
+                r.engine.step(r.row, u, TIMING[h % 3], h, man.seed + 1, r.noise, r.bump)
+                film_.append((r.puck[:16].clone(), r.body[:16].clone(), r.flag[:16].clone()))
+            puck, body, flag = (torch.stack(v, 1).numpy() for v in zip(*film_))
+            for k in range(16):
+                runs, _ = exam.spells(puck[k], body[k], flag[k], np.where(self.roles, self.roles, 0))
+                off.append(float(fate[k, 0]) - sum((b - a) * (1 if i < 5 else -1) for a, b, i in runs) / 30)
+        self.assertLess(np.abs(off).mean(), .05)
+        self.assertGreater(np.mean(np.abs(off) < .02), .8)
+
+
 if __name__ == "__main__":
     unittest.main()

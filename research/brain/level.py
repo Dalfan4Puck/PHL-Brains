@@ -14,6 +14,7 @@ A puck is loose. Each team throws a die for its nearest man: who plays him until
     brain   our own brain (--brain FILE), as it plays in the nights of apprentice.py. It thinks along for its whole team from the first decision and
             hears which orders its seats really got, and its own orders count only where and as long as the die says so
     search  no network: he imagines 128 ways to play the next 0.9 s in our fast rink and does the best one (imagine.py). He has the sixth place of --odds
+    better  Link, and something else where 128 tries of the next two seconds say that it is better than Link (Better in imagine.py). The seventh place
 
 When the man has had the puck for 0.3 s, or somebody else has it, the house player is back. Then we look what came of it: a real pickup (control
 and a hit of the blade), who was the last to get the puck within 3 s (he may have lost it again), who has it on his blade exactly 3 s after the die,
@@ -43,7 +44,7 @@ import research.teamplay as hook
 
 ROOT = Path(__file__).resolve().parents[2]
 HZ = 30
-BOX = "house", "link", "pickup", "lines", "brain", "search"
+BOX = "house", "link", "pickup", "lines", "brain", "search", "better"
 ODDS = .4, .3, .3, 0., 0.
 CYCLE = "2v2", "4v1", "3v3", "5v5", "2v1", "4v2", "3v2", "3v1", "4v3"             # a round of shifts. In 1v1 the answer is known: a man alone is Link
 TEST = 12                                       # so many of the 40 openings of a line-up are for the test and in no lesson
@@ -235,10 +236,10 @@ class Guest:
                 self.player.player.mem = self.memory
 
 
-def planner(seed):
+def planner(seed, name="search"):
     """The man who imagines (imagine.py). Without a C++ compiler or a graphics card there is no fast rink, and he says so."""
-    from research.brain.imagine import Planner
-    return Planner(seed=int(np.random.default_rng(seed).integers(1 << 30)))
+    from research.brain import imagine
+    return (imagine.Better if name == "better" else imagine.Planner)(seed=int(np.random.default_rng(seed).integers(1 << 30)))
 
 
 class Ours:
@@ -353,8 +354,8 @@ class Line(hook.Shift):
                 self.sat[side] = now
                 continue
             if (side, name) not in self.guests:
-                self.guests[side, name] = planner(switch.seed) if name == "search" else Guest(name)
-            guest = self.guests[side, name]
+                self.guests[side, name] = planner(switch.seed, name) if name in ("search", "better") else Guest(name)
+            guest, before_ = self.guests[side, name], self.sat.get(side)
             if name == "search":                # he needs the whole ice and not the 160 numbers of a league entry. His wrist is at once where he wants it
                 out[seat, :8] = guest.step(n, frame.b, self.lag[0], frame.f[4:10], frame.extra[:, :2], frame.extra[:, 3], self.roles, seat, commands, self.sat.get(side) != now)
                 if seat in path:
@@ -362,9 +363,27 @@ class Line(hook.Shift):
                 self.sat[side] = now
                 continue
             x = seen(frame.b, self.lag[0], frame.f[4:10], self.roles, seat, commands[seat], n, self.ticks)
-            if self.sat.get(side) != now:
-                guest.sit(x, (*frame.extra[seat, :2], frame.b[seat, 35]))
+            stick = *frame.extra[seat, :2], frame.b[seat, 35]
+            if name == "better":                # Link thinks along in this seat, and his next order begins where the stick really is
+                link = self.guests.setdefault((side, "link"), None) or Guest("link")
+                self.guests[side, "link"] = link
+                if before_ in ((seat, "better"), (seat, "link")):
+                    link.hold(stick)
+                else:
+                    link.sit(x, stick)
+                word, said = commands[seat, :8].copy(), link.step(x)
+                for k, key in enumerate(CONTROLS[:8]):
+                    word[k] = said.get(key, word[k])
+                out[seat, :8] = guest.step(n, frame.b, self.lag[0], frame.f[4:10], frame.extra[:, :2], frame.extra[:, 3], self.roles, seat, commands, word, link.shooting(), before_ != now)
+                if seat in path:
+                    path[seat][:] = out[seat, 5:8]
                 self.sat[side] = now
+                continue
+            if before_ == (seat, "better") and name == "link":
+                guest.hold(stick)               # the same Link goes on alone
+            elif before_ != now:
+                guest.sit(x, stick)
+            self.sat[side] = now
             said = guest.step(x)
             for k, key in enumerate(CONTROLS):      # the rule of the league, phl_brains/ctu/skater.py: what he does not order stays with the house player
                 if key in said:
@@ -577,14 +596,14 @@ def plan(k):
     return CYCLE[k % len(CYCLE)], k // len(CYCLE)
 
 
-def tries(folder, start, game, seconds=4, brain=None, search=False):
+def tries(folder, start, game, seconds=4, brain=None, search=()):
     """The dangerous things first and small, from a loose puck. Two shifts are the proof: the plain hook against a line with both switches on the
-    house player, every number of both films. In a third one Link and the pickup player take their seats, then our own brain and the man who imagines."""
+    house player, every number of both films. In a third one Link and the pickup player take their seats, then our own brain and the men who imagine. search: their names."""
     opening, films, guests, more = next(o for o in (start("2v2", j) for j in range(40)) if o.kind.startswith("loose")), [], {}, {}
     if search:                                  # he first shows that his rink plays here as it does with us
         from research.brain.imagine import check
         more = dict(imagines=check())
-    for name in ("plain", "house", "guests", *(("brain",) if brain else ()), *(("search",) if search else ())):
+    for name in ("plain", "house", "guests", *(("brain",) if brain else ()), *search):
         where = folder / "tries" / f"{name}-{int(time.time())}"
         where.parent.mkdir(parents=True, exist_ok=True)
         if name == "plain":
@@ -1195,7 +1214,7 @@ def main(argv=None):
             return 1
         spent = 0 if a.rink else sum(read(m).get("took", 0) for m in (folder / "shifts").glob("[0-9]*.json")) / 60
         if not a.rink and not (folder / "proof.json").exists():
-            proof = tries(folder, deck(), game, 1 if a.smoke else 4, a.brain[0] if a.brain else None, a.match == "search" or any(v and len(v) > 5 and v[5] > 0 for v in (a.odds, a.stay)))
+            proof = tries(folder, deck(), game, 1 if a.smoke else 4, a.brain[0] if a.brain else None, [q for k, q in enumerate(BOX) if q in ("search", "better") and (a.match == q or any(v and len(v) > k and v[k] > 0 for v in (a.odds, a.stay)))])
             write(folder / "proof.json", proof)
             say(f"SUMMARY READY. {'The game' if game else 'The pond'} and all players work. {proof['decisions']} decisions of the plain house player and of the switch on house player: "
                 + ("every number is the same" if proof["same"] else f"first difference {proof['first']}") + f". Guests had {proof['guests']} decisions"

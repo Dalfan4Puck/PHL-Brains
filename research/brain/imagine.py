@@ -95,7 +95,7 @@ def place():
 def rinks(tries, device):
     """One rink for the moment and `tries` rinks for the tries. To build them takes some seconds, so all planners of a program share them."""
     main, many = Rink(1, device), Rink(tries, device)
-    many.engine = engine(many, Path(__file__).with_name("imagine.cpp"), ("imagine",))
+    many.engine = engine(many, Path(__file__).with_name("imagine.cpp"), ("imagine", "follows"))
     return main, many
 
 
@@ -183,6 +183,158 @@ class Planner:
         ask, worth = torch.cat((self.ask.run, self.ask.miss, self.ask.hit), 1).float(), torch.empty(self.tries, device=dev)
         r.engine.run("imagine", r.row, all_, plans, ask, worth, seat, self.PARTS, self.ahead, main.t, self.seed + 1, r.noise, r.bump)
         return worth
+
+
+class Better(Planner):
+    """Link, and something better where the tries know it. Every third decision he plays the moment on to its end, `ahead` decisions long, in many ways:
+
+    0           Link's word for this moment, and then the copy of Link goes on (minds.py)
+    1           the copy of Link from the first decision on
+    the others  up to 0.6 s of keys or stick of his own, and then the copy of Link goes on. A third of them are his last plan with small changes
+
+    Nobody stands still in a try. The rival who is nearest to the puck is a copy of Link too, the others near it are copies of the house player, and all of
+    them decide anew all the time. A try is worth the seconds with the puck, ours minus theirs, to its end, the danger on both sides, and who has the puck
+    then (worth()). The best tries and Link's are played again some times, with other luck. Only what is better than Link by `margin` is done instead of
+    Link's word. So in his head he is never worse than Link, and everything that he changes is something he has seen to be better."""
+
+    NEAR, LENGTHS = 9., (3, 6, 9, 12, 18)       # metres from the puck: who decides anew in the tries. How long his own part of a try may be
+    PRICE = (("goal", 3.), ("danger", 20.), ("has", .6), ("nearer", .5))      # seconds with the puck: for a goal, for one expected goal, and at the end of a try for having the puck and for being nearer
+
+    def __init__(self, tries=128, ahead=60, every=3, seed=0, device=None, again=12, times=8, margin=.1, heat=.7, minds=None, foe=1):
+        super().__init__(tries, ahead, every, seed, device)
+        from .minds import FILE
+        with np.load(minds or FILE, allow_pickle=False) as z:
+            self.minds = torch.as_tensor(np.concatenate((z["link"], z["house"])), device=self.device)
+        self.again, self.times, self.margin, self.heat, self.foe, self.price = again, times, margin, heat, foe, dict(self.PRICE)
+        self.shoots, self.now, self.notes = False, None, []
+        self.digest = sha256(self.digest.encode() + self.minds.cpu().numpy().tobytes() + str((again, times, margin, heat, foe, sorted(self.price.items()))).encode()).hexdigest()
+
+    def shooting(self):
+        return self.shoots
+
+    @torch.no_grad()
+    def step(self, n, b, late, puck, aim, felt, roles, seat, orders, base, shoots=False, new=False):
+        """base: Link's word for this decision, eight controls. shoots: Link is in the middle of a shot, so nobody disturbs him."""
+        own = np.arange(10) // 5 == seat // 5
+        self.see(n, b, late, puck, aim, roles, own)
+        self.main.s["touch"][0] = torch.as_tensor(np.where(own, felt, 0), device=self.device)
+        if new:
+            self.now, self.ask, self.wait, self.age = None, Loose(1, self.device), 0, 0
+        self.ask(self.main)
+        self.shoots, base = shoots, np.array(base[:8], "f4")
+        if shoots:
+            self.now, self.wait = None, 0
+            return base
+        if self.wait == 0:
+            others = self.main.flag[0, :, [4, 5, 0, 1, 2, 6]], self.main.s["aim"][0]
+            others = torch.where(torch.as_tensor(own, device=self.device)[:, None], torch.as_tensor(np.array(orders[:, :8], "f4"), device=self.device), torch.cat(others, -1))
+            self.choose(seat, others[SKATERS], base)
+        self.wait = (self.wait + 1) % self.every
+        out, p, h = base.copy(), self.now, self.age
+        if p is not None:
+            row = p.tolist()
+            if h < row[17]:
+                part = 0 if h < row[15] else 1 if h < row[16] else 2
+                out[:5] = row[5 * part:5 * part + 5]
+            if row[18] == 1 and h < row[19]:
+                out[5], out[6:8] = row[23], stick(self.main, seat, p[None, 20:22], p[None, 22])[0].cpu().numpy()
+        self.age += 1
+        return out
+
+    def cast(self, seat):
+        """Who plays whom in the tries, as follow() in imagine.cpp reads it: ten numbers, and for each man how many decisions he keeps his word."""
+        far = (self.main.body[0, :, :2] - self.main.puck[0, [0, 2]]).norm(dim=-1)
+        here = self.main.s["here"][0] > 0
+        play, often = torch.zeros(10, dtype=torch.int32), torch.full((10,), 3, dtype=torch.int32)
+        for p in SKATERS:
+            if p != seat and here[p] and far[p] < self.NEAR:
+                play[p] = 2
+        rivals = [p for p in SKATERS if p // 5 != seat // 5 and here[p]]
+        if rivals:
+            p = min(rivals, key=lambda i: float(far[i]))
+            if far[p] < self.FAR:
+                play[p], often[p] = self.foe, 1
+        return torch.cat((play, often)).to(self.device)
+
+    def rows(self, seat, base):
+        """The tries, a row of 24 numbers for each (PLAN in imagine.cpp)."""
+        K, g, dev, main = self.tries, self.rng, self.device, self.main
+        rand, normal = lambda *s: torch.rand(*s, generator=g, device=dev), lambda *s: torch.randn(*s, generator=g, device=dev)
+        b, puck = main.body[0, seat], main.puck[0]
+        x, z = (puck[[0, 2]] + .3 * puck[[3, 5]] - b[:2]).tolist()
+        fx, fz = b[4:6].tolist()
+        turn = float(np.arctan2(x * fz - z * fx, x * fx + z * fz))
+        key = 1 + (0 if abs(turn) < .12 else int(np.sign(turn)))
+        feet = torch.randint(len(FEET), (K, 3), generator=g, device=dev)
+        feet[::2, 0] = key * 5 + feet[::2, 0] % 5
+        long = torch.tensor(self.LENGTHS, device=dev, dtype=torch.float32)[torch.randint(len(self.LENGTHS), (K,), generator=g, device=dev)]
+        one = (3 + (long - 3) * rand(K)).round()
+        two = one + ((long - one) * rand(K)).round()
+        how = rand(K)                           # a half does both, a quarter only the feet, a quarter only the stick
+        row = torch.zeros(K, 24, device=dev)
+        row[:, :15] = self.feet[feet].flatten(1)
+        row[:, 15:18] = torch.stack((one, two, long), 1) * (how < .75)[:, None]
+        row[:, 18], row[:, 19] = ((how < .5) | (how >= .75)).float(), long
+        row[:, 20:22], row[:, 22], row[:, 23] = .3 * normal(K, 2), .2 * rand(K), torch.randint(-1, 2, (K,), generator=g, device=dev).float()
+        old = self.now
+        if old is not None:
+            old = old.clone()
+            old[15:18] -= self.every
+            old[19] -= self.every
+            if old[17] <= 0 and (old[18] != 1 or old[19] <= 0):
+                old = None
+        if old is not None:                     # a third are the last plan with small changes, the first of them is the last plan itself
+            k = K // 3
+            some = old.expand(k, -1).clone()
+            other = rand(k, 3) < .3
+            some[:, :15] = torch.where(other.repeat_interleave(5, 1), row[2:2 + k, :15], some[:, :15])
+            some[:, 15:18] = (some[:, 15:18] + 3 * torch.randint(-1, 2, (k, 1), generator=g, device=dev)).clamp(min=0) * (some[:, 17:18] > 0)
+            some[:, 19] = some[:, 19] + 3 * torch.randint(-1, 2, (k,), generator=g, device=dev)
+            some[:, 20:22] += .1 * normal(k, 2)
+            some[:, 22] = (some[:, 22] + .04 * normal(k)).clamp(0, .3)
+            some[0] = old
+            row[2:2 + k] = some
+        word = torch.as_tensor(base, device=dev)
+        row[:2] = 0
+        row[0, :15], row[0, 15:18], row[0, 18], row[0, 19], row[0, 20:22], row[0, 23] = word[:5].repeat(3), 3., 2., 1., word[6:8], word[5]
+        return row
+
+    def play(self, seat, others, rows, cast, luck):
+        """Plays these tries to their end and gives what came of them: a row of FATE in imagine.cpp for each."""
+        main, r, dev, n = self.main, self.rink, self.device, len(rows)
+        if n > self.tries:
+            return torch.cat([self.play(seat, others, rows[k:k + self.tries], cast, luck + k) for k in range(0, n, self.tries)])
+        r.row[:n].copy_(main.row.expand(n, -1))
+        near = (main.body[0, :, :2] - main.puck[0, [0, 2]]).norm(dim=-1) <= self.FAR
+        near[seat] = True
+        r.s["here"][:n] *= near
+        all_ = torch.zeros(10, 13, device=dev)
+        all_[SKATERS, :8] = others
+        all_[r.net, :12] = main.keeper.act(main.puck, main.body, main.flag, main.s["hand"], main.roles)[0]
+        ask, fate = torch.cat((self.ask.run, self.ask.miss, self.ask.hit), 1).float(), torch.empty(n, 8, device=dev)
+        r.engine.run("follows", r.row[:n], all_, rows, ask, self.minds, cast, fate, seat, self.ahead, main.t, self.seed + 1 + luck, round(100 * self.heat), r.noise, r.bump)
+        return fate
+
+    def value(self, fate):
+        """Seconds with the puck, ours minus theirs, and what the end of the try is worth in the same coin."""
+        k = self.price
+        return fate[:, 0] + k["danger"] * fate[:, 1] + k["has"] * fate[:, 2] + k["nearer"] * torch.tanh(fate[:, 3] / 2.5) + k["goal"] * fate[:, 4]
+
+    def choose(self, seat, others, base):
+        rows, cast = self.rows(seat, base), self.cast(seat)
+        first = self.value(self.play(seat, others, rows, cast, 0))
+        # the best ones and Link's word again, with other luck
+        top = first.clone()
+        top[:2] = -99
+        some = torch.cat((torch.tensor([0, 1], device=self.device), top.topk(self.again).indices))
+        more = self.value(self.play(seat, others, rows[some].repeat(self.times, 1), cast, 1000 + self.tries)).view(self.times, -1)
+        mean, spread = more.mean(0), more.std(0)
+        link = (mean[0] + mean[1]) / 2          # Link twice: his word now, and his copy
+        k = 2 + int(mean[2:].argmax())
+        gain, doubt = float(mean[k] - link), float((spread[k] ** 2 + spread[:2].mean() ** 2 / 2).sqrt() / self.times ** .5)
+        better = gain > self.margin + doubt
+        self.now, self.age = rows[some[k]].clone() if better else None, 0
+        self.notes.append((self.main.t, float(link), float(mean[k]), doubt, better))
 
 
 def small():
