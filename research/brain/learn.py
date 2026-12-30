@@ -578,8 +578,14 @@ def main(argv=None):
         school = School("toy", a.out, 60, a.memory_gb, a.device, windows=0 if card else 4, length=T if card else 16, seed=a.seed, size=a.size or "middle")
         school.run(stop=3)
         ok = playable(a.out)
+        took = 0.
         for size in net.SHAPES if school.cuda else ("small",):
+            if took > 30:               # a pretended card on a slow machine: the next one would take minutes
+                print(f"SUMMARY {size}: not measured, the size before it took {took:.0f} s", flush=True)
+                continue
+            begin = time.perf_counter()
             print("SUMMARY " + speed(size, school), flush=True)
+            took = time.perf_counter() - begin
         print(f"SUMMARY smoke: {school.now['step']} steps on {school.device}, a brain that knows nothing is in brain.npz, it gives legal orders: {ok}", flush=True)
         return 0 if ok else 1
     school = None
