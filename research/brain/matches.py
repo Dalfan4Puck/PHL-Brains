@@ -57,7 +57,7 @@ def sheet(q):
 
 
 def fill(shelf, folder=FOLDER, fetch=True, packs=None):
-    """Puts every shift with a whole swing of the house player, or with a whole catch of Link or Pickup, on a Shelf of apprentice.py. Gives how many shifts there were."""
+    """Puts every shift with a whole swing of the house player, or with a whole way of Link or Pickup to a loose puck, on a Shelf of apprentice.py. Gives how many shifts there were."""
     many = 0
     for name, facts, q in shifts(folder, fetch, packs):
         many += 1
@@ -81,7 +81,7 @@ def main(argv=None):
         return 0
     shelf = apprentice.Shelf({}, out=["loose", "roads"])
     many = fill(shelf, a.folder)
-    print(f"SUMMARY {many} shifts: {len(shelf.swings)} whole shots and passes of the house player, {len(shelf.catches)} whole catches of Link and Pickup, {len(shelf.asks)} more only to check")
+    print(f"SUMMARY {many} shifts: {len(shelf.swings)} whole shots and passes of the house player, {len(shelf.catches)} whole ways of Link and Pickup to a loose puck, {len(shelf.asks)} more only to check")
     return 0
 
 

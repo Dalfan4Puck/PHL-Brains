@@ -39,11 +39,12 @@ class Catches(unittest.TestCase):
         q = shift()
         found = lambda: catches.find(q["puck"], q["body"], q["flag"], q["roles"], q["hit"])
         self.assertEqual(found(), [(39, 2, 25), (79, 5, 25), (106, 2, 14)])
-        self.assertEqual(catches.whole(q), [(39, 0, 2, 30)])                    # Link's, from his first order in this seat
+        self.assertEqual(catches.whole(q), [(39, 0, 2, 30, 57), (106, 0, 2, 100, 107)])        # Link's, from his first order in this seat. The second ends with the blow
         q["who"][:50, 2] = 2
-        self.assertEqual(catches.whole(q), [(39, 0, 2, 10)])                    # Pickup's, a second before the blow
+        with patch.object(catches, "WAY", 29):
+            self.assertEqual(catches.whole(q)[0], (39, 0, 2, 10, 57))           # Pickup's, not more than so long before the blow
         q["body"][50, 2, 7] = 50                                                # it leaves him after ten decisions
-        self.assertEqual((found()[0], catches.whole(q)), ((39, 2, 10), []))
+        self.assertEqual((found()[0], catches.whole(q)[0]), ((39, 2, 10), (39, 0, 2, 0, 40)))
         q["body"][50, 2, 7], q["hit"][39] = .2, 0                               # nobody touched it
         self.assertEqual(found(), [(79, 5, 25), (106, 2, 14)])
 
@@ -65,20 +66,33 @@ class Catches(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             shelf = a.Shelf({}, out=["loose", "roads"])
             matches.fill(shelf, d, False, self.pack(d, 1))
-        self.assertEqual((shelf.catches, shelf.asks), ([(0, 39, 0, 2, 30)], []))
+        self.assertEqual((shelf.catches, shelf.asks), ([(0, 39, 0, 2, 30, 57), (0, 106, 0, 2, 100, 107)], []))
         s, q = shelf.parts["advice"][0], shift()
         np.testing.assert_array_equal(s["controls"][30:57, 0, 2], q["commands"][30:57, 2])
-        x = shelf.batch("advice", 64, 48, mirror=0, catches=shelf.catches)
+        x = shelf.batch("advice", 64, 48, mirror=0, catches=shelf.catches[:1])
         words = x.heavy > 1
         self.assertEqual((words[:, 1::2].any().item(), words[..., [0, 1, 3]].any().item()), (False, False))              # only his words count more
         many = words[:, ::2, 2].sum(0)
-        self.assertEqual((int(many.min()), int(many.max())), (27, 27))         # from his first order to 18 decisions after the blow, in every window
+        self.assertEqual((int(many.min()), int(many.max())), (27, 27))          # from his first order to 18 decisions after the blow. A short way is whole in every window
         self.assertTrue(x.mask[words].all())
         first = words[:, ::2, 2].float().argmax(0)
         self.assertGreater(len(set(first.tolist())), 10)                        # not always at the same place
         want = net.encode(torch.from_numpy(q["commands"][30:57, 2]))
         for line in (0, 5, 9):
             np.testing.assert_array_equal(x.tokens[int(first[line]):int(first[line]) + 27, 2 * line, 2], want)
+
+    def test_the_windows_of_a_long_way(self):
+        """Half of them hold the blow and what comes after it. The others lie anywhere on the way, and all have words in them."""
+        from research.brain import catches
+        rng = np.random.default_rng(0)
+        at, first, end, T = 300, 210, 318, 48
+        t = np.array([catches.start(at, first, end, T, 800, rng) for _ in range(2000)])
+        self.assertTrue(((t + T > first) & (t < end)).all())
+        whole = (t + T >= end) & (t <= at - 12)
+        self.assertAlmostEqual(whole.mean(), .5, delta=.05)
+        self.assertLess(t.min(), first)
+        self.assertEqual(int(np.clip(t, at - 30, at - 12)[whole].min()), at - 30)
+        self.assertTrue(all(0 <= catches.start(5, 0, 6, T, 20, rng) <= 20 for _ in range(50)))              # at the begin of a shift
 
     def test_the_learner_reads_them_and_is_asked_about_others(self):
         from research.brain import apprentice as a, catches, matches, net
@@ -96,7 +110,7 @@ class Catches(unittest.TestCase):
                 told = json.loads((Path(d) / "night-2" / "others.json").read_text())["line"]
         finally:
             TheSwing.doClassCleanups()
-        self.assertRegex(told, r"\. catch: \d+\.\d{3} away from the orders of 1 whole catches that he has never read, lower is closer\. He learns from 1 others, each read \d+ times")
+        self.assertRegex(told, r"\. way to the puck: \d+\.\d{3} away from the orders on 2 whole ways that he has never read, lower is closer\. He learns from 2 others, each read \d+ times")
         self.assertEqual(now["caught"], 2 * now["lessons"]["catches"])
         self.assertAlmostEqual(now["lessons"]["catches"], now["step"] / 6, delta=2)
 

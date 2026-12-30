@@ -1,8 +1,6 @@
-"""Whole catches: a loose puck that a man won and kept, with the orders that were really played, from the way to it until 0.6 s after the first blow.
+"""Whole ways to a loose puck that somebody won, with the orders that were really played, from the start of the race until 0.6 s after the first blow.
 
-CODEX let our brain catch 60 arriving pucks in the real game. Link kept 43, our brain 1. A teacher's words at the brain's own bad moments never show what comes after a
-good catch. In LEVEL's matches (matches.py) the die often gave the nearest man to Link or to CODEX's Pickup, and there the whole way is on film. Kept half a second after
-control at a real blow, in the real game, team play:
+In LEVEL's matches (matches.py) a die gave the nearest man to somebody at every loose puck. What came of it within three seconds, real game, team play:
 
     who had the man        dice   touched it   control at a blow   of these 0.3 s   0.5 s
     house player            851   44%          38%                 58%              43%
@@ -10,20 +8,22 @@ control at a real blow, in the real game, team play:
     Pickup                  647   64%          57%                 65%              42%
     our brain (loop 2)    1,159   58%          52%                 67%              45%
 
-So in play our brain keeps nearly as many as Link, but he gets to fewer. That is why the way there belongs to the lesson, up to a second before the blow.
+Our brain keeps nearly as many as Link, but he gets to fewer: with no rival within five metres Link touched 78% and our brain 62%. So the way there is the lesson. A
+teacher's words at the brain's own moments never show him a whole one. (In CODEX's test with 60 arriving pucks our brain kept 1 and Link 43. That was the empty ice: he had
+never seen a rink without goalies. With two goalies in view he keeps as many as Link.)
 
-A catch is a lesson when
-* the man did not have the puck in the five decisions before, and it was his at a real blow of his blade (the tracker's rule and CODEX's, research/loose_puck)
-* it stayed his for 15 decisions without a break
-* Link or Pickup played him at the blow. The words begin where this player took the seat, at the earliest a second before. After 0.3 s the house player has the seat
-  again, and his orders are words too, because he really kept the puck with them
+A way is a lesson when
+* the man did not have the puck in the five decisions before the blow, and it was his at a real blow of his blade (the tracker's rule and CODEX's, research/loose_puck)
+* Link or Pickup played him at the blow. The words begin where this player took the seat, at the earliest three seconds before
+They end with the blow. Where the puck stayed his for 15 decisions without a break, they go on until 0.6 s after it. After 0.3 s the house player has the seat again, and
+his orders are words too, because he really kept the puck with them. Half of the windows hold the blow, the others lie anywhere on the way.
 
 Every tenth shift is never read, it only checks (`check`). --catches of apprentice.py: one lesson in so many, 0 for none.
 """
 import numpy as np
 
-BEFORE, AFTER, KEPT, FREE = 29, 18, 15, 5         # decisions: words before and after the blow, how long he must keep it, how long he did not have it before
-HEAVY = 10                                        # so much more counts a word of the catch, as in swing.py
+WAY, AFTER, KEPT, FREE = 90, 18, 15, 5            # decisions: words before and after the blow, how long he must keep it, how long he did not have it before
+HEAVY = 10                                        # so much more counts a word of the way, as in swing.py
 PLAYERS = {1: "Link", 2: "Pickup"}                # who of LEVEL's match teaches it
 CHECK = 10
 
@@ -55,28 +55,33 @@ def find(puck, body, flag, roles, hit):
 
 
 def whole(q):
-    """The lessons in a shift of level.py: the decision of the blow, side, seat and the first word."""
+    """The lessons in a shift of level.py: the decision of the blow, side, seat, the first word and the end of the words."""
     out, T = [], len(q["who"])
     for at, i, kept in find(q["puck"], q["body"], q["flag"], q["roles"], q["hit"]):
         w = q["who"][:, i]
-        if kept >= KEPT and at + AFTER <= T and int(w[at]) in PLAYERS:
+        if int(w[at]) in PLAYERS:
             other = np.flatnonzero(w[:at] != w[at])
-            out.append((at, i // 5, i % 5, max(0, at - BEFORE, int(other[-1]) + 1 if len(other) else 0)))
+            out.append((at, i // 5, i % 5, max(0, at - WAY, int(other[-1]) + 1 if len(other) else 0), at + (AFTER if kept >= KEPT and at + AFTER <= T else 1)))
     return out
 
 
 def put(s, found, check=False):
-    """Writes whole catches into a part of the Shelf: what was really played is the word there. check: only to ask him, never to read."""
+    """Writes these ways into a part of the Shelf: what was really played is the word there. check: only to ask him, never to read."""
     s["controls"], s["mask"] = s["controls"].copy(), s["mask"].copy()
-    for at, side, j, a in found:
-        s["controls"][a:at + AFTER, side, j] = s["played"][a:at + AFTER, side, j]
-        s["mask"][a:at + AFTER, side, j] = True
+    for _, side, j, a, z in found:
+        s["controls"][a:z, side, j] = s["played"][a:z, side, j]
+        s["mask"][a:z, side, j] = True
     s["catches"], s["asks"] = ([], found) if check else (found, [])
 
 
-def start(at, T, most, rng):
-    """Where a window of T decisions begins: the words after the blow are all in it, and at least a quarter of it lies before the blow."""
-    return int(np.clip(at - rng.integers(T // 4, max(T // 4, T - AFTER) + 1), 0, most))
+def start(at, first, end, T, most, rng):
+    """Where a window of T decisions begins. One half: the blow and all words after it are in it, and at least a quarter of it lies before the blow. The others: anywhere
+    from a quarter of a window before the first word to the last window with words only at its end."""
+    if rng.random() < .5:
+        low, high = at - max(T // 4, T - (end - at)), at - T // 4
+    else:
+        low, high = sorted((first - T // 4, end - T))
+    return int(np.clip(rng.integers(low, high + 1), 0, most))
 
 
 def heavy(T, words, n):

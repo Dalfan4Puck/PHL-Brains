@@ -478,7 +478,7 @@ class Shelf:
         import numpy as np
         self.folders, self.device, self.old, self.pond, self.home = folders, device, read or {}, pond, home
         self.known, self.rng, self.swings = set(), np.random.default_rng(seed), []       # swings: part, release, side, seat of every whole one
-        self.catches, self.asks = [], []        # part, blow, side, seat and first word of every whole catch, see catches.py. He never reads the ones of asks
+        self.catches, self.asks = [], []        # part, blow, side, seat, first word and end of every whole way to a loose puck, see catches.py. He never reads those of asks
         self.out, self.words = out, Counter()   # out: which of the house player's words are no lesson any more, see stale.py. words: how many that were
         self.parts, self.names = {k: [] for k in REUSE}, {k: [] for k in REUSE}
         self.size, self.done = {k: np.zeros(0) for k in REUSE}, {k: np.zeros(0) for k in REUSE}
@@ -625,8 +625,8 @@ class Shelf:
                 t = int(np.clip(a - self.rng.integers(length // 4, length - 4), 0, most))
                 words.append((a - t, side, seat))
             elif catches:
-                t = catching.start(a, length, most, self.rng)
-                words.append((max(rest[0] - t, 0), a + catching.AFTER - t, side, seat))
+                t = catching.start(a, *rest, length, most, self.rng)
+                words.append((max(rest[0] - t, 0), rest[1] - t, side, seat))
             elif only is None:
                 self.done[kind][j] += length
             for k in ("puck", "time", "remaining", "played", *(AFTER if deeds else ())):
@@ -870,7 +870,7 @@ def teacher(a):
     if (a.swings or a.catches) and a.more:
         s.more = Shelf({}, s.device, {}, a.seed + 1, out=s.shelf.out)
         try:                                    # the first time it fetches two files, 71 MB
-            say(f"{matches.fill(s.more, a.more)} shifts of LEVEL's matches hold {len(s.more.swings)} whole shots and passes of the house player, and {len(s.more.catches)} whole catches of Link and Pickup")
+            say(f"{matches.fill(s.more, a.more)} shifts of LEVEL's matches hold {len(s.more.swings)} whole shots and passes of the house player, and {len(s.more.catches)} whole ways of Link and Pickup to a loose puck")
         except Exception as e:
             say(f"SUMMARY LEVEL's matches cannot be read ({type(e).__name__}: {str(e)[:80]}), I learn without them")
     s.stored, s.asked = swing.stored(s.book, never=("stock-",), T=a.length), swing.quiz(s.exam)
@@ -903,7 +903,7 @@ def teacher(a):
                     f"He learns from {len(s.shelf.swings) + more} whole shots and passes, {len(s.shelf.swings) - here} of the house player against us, {here} in our seats, {match} in LEVEL's matches, {stored} published, "
                     f"each read {s.now.get('swung', 0) / max(1, len(s.shelf.swings) + more):.0f} times. {shots} of the first three kinds are shots")
         if s.tried is not None:
-            text += (f". catch: {total(s.away(s.tried)):.3f} away from the orders of {len(s.more.asks)} whole catches that he has never read, lower is closer. He learns from {len(s.more.catches)} others, "
+            text += (f". way to the puck: {total(s.away(s.tried)):.3f} away from the orders on {len(s.more.asks)} whole ways that he has never read, lower is closer. He learns from {len(s.more.catches)} others, "
                      f"each read {s.now.get('caught', 0) / max(1, len(s.more.catches)):.0f} times")
         say(text)
         return ". " + text
@@ -1619,7 +1619,7 @@ def main(argv=None):
     p.add_argument("--shooter", action="store_true", help="the small part that begins shots by itself (shooter.py) goes into every brain file, so it plays in practice and in the exam")
     p.add_argument("--read", type=int, default=100, help="so often is every whole swing read on average, then only one lesson in four of these goes on")
     p.add_argument("--swings", type=int, default=6, help="every so many lessons one with a whole shot or pass in each window, see swing.py. 0: none")
-    p.add_argument("--catches", type=int, default=6, help="every so many lessons one with a whole catch in each window: a loose puck that Link or Pickup won and kept in LEVEL's matches, see catches.py. 0: none")
+    p.add_argument("--catches", type=int, default=6, help="every so many lessons one about the whole way to a loose puck that Link or Pickup won in LEVEL's matches, and the half second after it, see catches.py. 0: none")
     p.add_argument("--more", default="", help="the folder with LEVEL's matches, in which the learner finds more whole shots and passes (matches.py), local/matches without it. none: without them, as in the pond")
     p.add_argument("--ways", type=int, default=24, help="every so many lessons one about people's ways to the net on a free road, half of them from a slow start, see free_road.py. 0: none")
     p.add_argument("--warm", type=float, default=5, help="minutes of learning before a brain plays that has to do without that feeling for the first time")
