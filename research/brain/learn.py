@@ -312,6 +312,8 @@ class School:
         except (torch.cuda.OutOfMemoryError, PermissionError):
             raise                                                              # nothing is wrong with the file
         except Exception as e:                                                 # half a file, or the state of another network
+            if not self.state.exists() or "CUDA" in str(e):
+                raise                                                          # the card is to blame and not the file
             net.swap(self.state, self.out / "state.bad.pt")
             say(f"SUMMARY state.pt cannot be used ({type(e).__name__}: {str(e)[:80]!r}). It is now state.bad.pt, and the training begins anew", flush=True)
             old = self._begin(windows, False)
