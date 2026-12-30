@@ -10,7 +10,7 @@ the lesson breaks off after one or two of them. In run 1 he began 35 swings in o
             go there: for two seconds. In the shifts that begin at such a moment (research/weak_spots/roads.py) from the first decision
 
 Our man falls: he gives the seat back at once. Our brain thinks on all the time and remembers the orders that were really given.
-Every decision keeps the mark who gave it. A skater who is alone on his side has Link as his teacher and is never helped.
+Every decision keeps the mark who gave it. Link teaches the lone skater. Only --solo-shows lets him play an entire 1v0 practice demonstration.
 
 CODEX built the same switch on the same morning (branch codex/teacher-shows, research/brain/swings.py). Two things here are his:
 the teacher gives only the eight controls that our brain can give too, thirty times a second and without his finer path of the
@@ -29,7 +29,7 @@ from research.teamplay import Shift
 from . import house
 from .see import compact
 
-GAVE = "brain", "swing", "road"                 # who gave an order: 0 our brain or whoever sits there, 1 and 2 the teacher
+GAVE = "brain", "swing", "road", "solo"         # who gave an order: 0 our brain or whoever sits there, 1 to 3 the teacher
 SWING, LENGTH, ROAD = (2, 6), 12, 60            # what he is busy with in a pass and in a shot, and how long he may stay, in decisions
 HALF, SPEED = 15, 3.                            # the road is free for so many decisions, and our man came nearer to the net by less than 3 m/s
 
@@ -123,13 +123,17 @@ class Helping(Shift):
 
 
 @contextmanager
-def lent(first=None):
+def lent(first=None, *, solo=False):
     """Shifts of research.teamplay.play.leg inside of this are played with help. The list that it gives gets the hook of each of them."""
     from research.teamplay import play as stage
     shift, hooks = stage.Shift, []
 
     def hook(*args, **more):
-        hooks.append(Helping(*args, first=first, **more))
+        if solo:
+            from .solo import Show
+            hooks.append(Show(*args, **more))
+        else:
+            hooks.append(Helping(*args, first=first, **more))
         return hooks[-1]
 
     stage.Shift = hook

@@ -384,11 +384,14 @@ def player(a):
             how = draws(a.numb)[old]
             file, begin, code = a.folder / "rounds" / f"round-{r:03d}.npz", time.time(), "no opening"
             try:
-                opening = start(name, j, road(k, ways))
+                solo = name == "1v0" and a.solo_shows and not a.pond
+                opening = start(name, j, not solo and road(k, ways))
                 code, seconds, free = opening.id, a.seconds, opening.kind == "road"
                 if free:                        # our brain on the side of the man with the puck. The answer comes after two seconds
                     places, seconds = PLACES[opening.focus // 5], min(ROAD, seconds)
                 help_ = help_ and any(places in (PLACES[q], "both") and q not in helper.alone(opening.roles) for q in (0, 1))      # Link does not play here, he only tells
+                show = solo and a.help and ways == 2 and not old and k % ways == (j % ways)
+                help_ = show if solo else help_
                 if not file.exists():           # the first shift of a round takes the newest brain for the whole round
                     copy(a.folder / "newest.npz", file)
                 try:
@@ -400,14 +403,17 @@ def player(a):
                 shutil.rmtree(room, ignore_errors=True)
                 room.mkdir(exist_ok=True)
                 work = room / f"{k + 1}-{begin:.0f}"            # a name of its own, an old game may still hold the last one
-                with helper.lent(opening.focus if free else None) if help_ else nullcontext([]) as hooks:
+                with helper.lent(opening.focus if free else None, solo=show) if help_ else nullcontext([]) as hooks:
                     result = leg(work, opening, seconds, *(make() if places in (c, "both") else None for c in PLACES[:2]))
                 played = time.time() - begin
                 with np.load(work / "tape.npz", allow_pickle=False) as z:
                     tape = {q: z[q] for q in ("f", "b", "spin", "extra", "commands")}
                 with np.load(work / "house.npz", allow_pickle=False) as z:
                     orders, busy = z["orders"], z["busy"]
-                orders, busy, links = teach(tape, opening, orders, busy, result["duration"])
+                if show:
+                    orders, busy, links = hooks[-1].labels(tape, orders, busy)
+                else:
+                    orders, busy, links = teach(tape, opening, orders, busy, result["duration"])
                 s = house.sheet(tape, opening, orders, busy, 0, result["duration"])
                 s["gave"] = np.stack([(np.stack(hooks[-1].gave) if help_ else np.zeros((len(orders), 10), "i1"))[:, q] for q in house.SEATS], 1)
                 after, worth = ending(s, result["goal"])
@@ -419,6 +425,8 @@ def player(a):
                                   for i, t in enumerate(result["teams"])],
                            swings=helper.swings(s, mates), loose=[helper.arrivals(s, q) for q in (ours, ~ours & (s["roles"][house.SEATS] > 0))],
                            road=went(tape, opening) if free else None, questions=questions(tape, opening, places), given=[int((s["gave"] == q).sum()) for q in (1, 2)], link=links, took=round(played, 1), asked=round(time.time() - begin - played, 1), games=a.of, at=round(time.time()), pond=a.pond, smoke=a.smoke, **compare(s, ours))
+                if solo:
+                    row["solo_lesson"] = "Link" if show else "student"
                 save(a.folder / "advice" / f"{k + 1:04d}.npz", {**{q: s[q] for q in (*STATE, "busy", "gave")}, **after, "ours": ours, "facts": np.array(json.dumps(row))})
                 write(a.folder / "shifts" / f"{k + 1:04d}.json", row)
             except Exception:
@@ -885,6 +893,14 @@ def table(part, name):
     mean = lambda x: sum(v * n for v, n in x) / max(1, sum(n for _, n in x))
     out = []
 
+    for kind in ("student", "Link"):
+        group = [r for r in part if r.get("solo_lesson") == kind and not r["old"]]
+        if group:
+            out.append(f"{name} 1v0 {kind}, {len(group)} shifts, {sum(r['frames'] for r in group) / 30:.1f} s, "
+                       f"{sum(r['teams'][0]['controlTicks'] for r in group) / 100:.2f} s control, "
+                       f"{sum(r['teams'][0]['targets'] for r in group)} on target, {sum(r['teams'][0]['gf'] for r in group)} goals")
+    part = [r for r in part if not r.get("solo_lesson")]
+
     def same(part, places):
         """Our share of the teacher's keys at these places, and the share of one key held for ever."""
         if not all("held" in r for r in part):  # a night from before 30 December, 10:00
@@ -1260,7 +1276,7 @@ def together(a):
     common = ["--folder", a.shown, "--tonight", a.tonight, "--lessons", a.lessons_shown, "--memory-gb", a.memory_gb, "--windows", a.windows, "--length", a.length, "--rate", a.rate,
               "--seed", a.seed, "--shifts", a.shifts, "--seconds", a.seconds, "--every", a.every, "--first", a.first, "--until", f"{end:.0f}",
               "--numb", a.numb, "--warm", a.warm, "--skip", began.get("skip", 0),
-              *(f"--{k}" for k in ("pond", "smoke") if getattr(a, k)), *([] if a.deeds else ["--no-deeds"]), *([] if a.help else ["--no-help"]), *(["--device", a.device] if a.device else []), *(["--size", a.size] if a.size else [])]
+              *(f"--{k}" for k in ("pond", "smoke") if getattr(a, k)), *([] if a.deeds else ["--no-deeds"]), *([] if a.help else ["--no-help"]), *(["--solo-shows"] if a.solo_shows else []), *(["--device", a.device] if a.device else []), *(["--size", a.size] if a.size else [])]
     me = lambda part, *more: ["research.brain.apprentice", "--part", part, *more, *([] if "--games" in more else ["--games", a.of]), *common]
 
     def lessons():
@@ -1454,6 +1470,7 @@ def main(argv=None):
     p.add_argument("--pond", action="store_true", help="play in the pond, a model of the game")
     p.add_argument("--smoke", action="store_true", help="some shifts of two seconds in the pond, some steps of learning, everything else in small")
     p.add_argument("--no-exam", action="store_true")
+    p.add_argument("--solo-shows", action="store_true", help="in native 1v0 practice, pair a full Link demonstration with an unassisted attempt")
     p.add_argument("--no-help", dest="help", action="store_false", help="the teacher never takes a seat of our brain (helper.py)")
     p.add_argument("--numb", type=float, default=.75, help="the part of the lessons in which he does not feel his own stick. He then plays without that feeling too. 0: as in run 2")
     p.add_argument("--warm", type=float, default=20, help="minutes of learning before a brain plays that has to do without that feeling for the first time")
