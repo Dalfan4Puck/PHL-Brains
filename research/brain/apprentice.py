@@ -653,10 +653,10 @@ def teacher(a):
     """The process that learns. It never waits for a game."""
     import math
     import torch
-    from . import learn, net, swing
+    from . import free_road, learn, net, swing
 
     class School(learn.School):
-        shelf, goal, new_best = None, a.rate, False
+        shelf, ways, goal, new_best = None, None, a.rate, False
 
         def pace(self, left, young=None):
             """The speed of learning: softly up when it begins, and in the end softly down, so that the last brain is a calm one. left: seconds.
@@ -680,6 +680,9 @@ def teacher(a):
                 size, own = (n, self.length), self.shelf.rng.random() < many[0] / sum(many)
                 x = self.shelf.batch("advice", *size, swings=True) if own else swing.lesson(self.book, self.stored, *size, self.shelf.rng)
                 self.now["swung"], self.now["lessons"]["swings"] = self.now.get("swung", 0) + n, self.now["lessons"].get("swings", 0) + 1
+            elif self.ways and self.now["step"] % a.ways == 2 % a.ways:
+                x = free_road.lesson(self.book, self.ways, n, self.length, self.shelf.rng)
+                self.now["lessons"]["ways"] = self.now["lessons"].get("ways", 0) + 1
             kinds = {} if x else {k: w for k, w in shares((self.now["spent"] - self.now["began"]) / 3600).items() if there.get(k, True) and (k == "people" or self.shelf.left(k, size[1]).any())}
             if kinds:
                 kind = str(self.shelf.rng.choice(list(kinds), p=[w / sum(kinds.values()) for w in kinds.values()]))
@@ -834,6 +837,9 @@ def teacher(a):
     s.shelf = Shelf(dict(advice=[*(q / n for q in earlier(a) for n in ("answers", "advice")), a.folder / "advice"], comments=[*(q / "comments" for q in earlier(a)), a.folder / "comments"]),
                     s.device, counted, a.seed + s.now["step"], a.pond or a.smoke, home=a.folder, out=[*(["loose"] if a.loose == "link" else []), *([] if a.road else ["roads"])])
     s.stored, s.asked = swing.stored(s.book, never=("stock-",), T=a.length), swing.quiz(s.exam)
+    if a.ways and a.people:
+        found = free_road.good(s.book, a.length)
+        s.ways = found if len(found[0]) else None
     s.news()
     here, begin = base, time.time()             # reading all these files was no learning, also not after a stop (CLAUDE-BREAKER)
     if a.numb:                                  # since when he has to do without the feeling of his stick
@@ -844,6 +850,7 @@ def teacher(a):
         + (f". In {a.numb:.0%} of its lessons it does not feel its own stick on the way to the puck, and it plays that way too" if a.numb else "")
         + (f". In {a.rest:.0%} of these lessons the hidden blade seems to be at rest" if a.numb and a.rest else "")
         + ". The house player's words " + ", ".join(f"{words} are no lesson: {s.shelf.words[k] / max(1, s.shelf.words['all']):.1%}" for k, words in (("loose", "of older shifts at a loose puck, where Link speaks now,"), ("roads", "for a man with a free road")) if k in s.shelf.out)
+        + (f". People went {len(s.ways[0]):,} ways to the net on a free road, {s.ways[2]:,} of them from a slow start: one lesson in {a.ways} is about these" if s.ways else "")
         + (". Our own shooter goes with every brain" if part else ""))
     def knows():
         """CLAUDE-DOUBTER's number. When it stands still, nobody has to wait for a shot."""
@@ -1356,7 +1363,7 @@ def together(a):
     beginning(a)
     single = read(a.folder / "wires.json").get("of") == 1
     a.of = 1 if single else a.of
-    test = 0 if a.no_exam else min(.3 * a.limit_minutes, 8 + 56 * 1.1 / a.of)      # 56 shifts, a good minute for each
+    test = 0 if a.no_exam else min(.3 * a.limit_minutes, 8 + 56 * .7 / a.of)       # 56 shifts. With two games they took 17 minutes, the pack too
     brain, alone_ = a.folder / "newest.npz", home(a)
     left = a.limit_minutes - spent - (time.monotonic() - begin) / 60 - test - (0 if a.smoke else 5)
     if alone_.exists() and left < 5:            # the exam had begun already. The same line with more minutes goes on playing and learning
@@ -1364,7 +1371,7 @@ def together(a):
     end = time.time() + 60 * left
     common = ["--folder", a.shown, "--tonight", a.tonight, "--lessons", a.lessons_shown, "--memory-gb", a.memory_gb, "--windows", a.windows, "--length", a.length, "--rate", a.rate,
               "--seed", a.seed, "--shifts", a.shifts, "--seconds", a.seconds, "--every", a.every, "--first", a.first, "--until", f"{end:.0f}",
-              "--numb", a.numb, "--rest", a.rest, "--warm", a.warm, "--skip", a.skip, "--swings", a.swings, "--read", a.read, "--loose", a.loose,
+              "--numb", a.numb, "--rest", a.rest, "--warm", a.warm, "--skip", a.skip, "--swings", a.swings, "--ways", a.ways, "--read", a.read, "--loose", a.loose,
               *(f"--{k}" for k in ("pond", "smoke", "road", "shooter") if getattr(a, k)), *([] if a.deeds else ["--no-deeds"]), *([] if a.help else ["--no-help"]), *(["--device", a.device] if a.device else []), *(["--size", a.size] if a.size else [])]
     me = lambda part, *more: ["research.brain.apprentice", "--part", part, *more, *([] if "--games" in more else ["--games", a.of]), *common]
 
@@ -1569,6 +1576,7 @@ def main(argv=None):
     p.add_argument("--shooter", action="store_true", help="the small part that begins shots by itself (shooter.py) goes into every brain file, so it plays in practice and in the exam")
     p.add_argument("--read", type=int, default=100, help="so often is every whole swing read on average, then only one lesson in four of these goes on")
     p.add_argument("--swings", type=int, default=6, help="every so many lessons one with a whole shot or pass in each window, see swing.py. 0: none")
+    p.add_argument("--ways", type=int, default=24, help="every so many lessons one about people's ways to the net on a free road, half of them from a slow start, see free_road.py. 0: none")
     p.add_argument("--warm", type=float, default=5, help="minutes of learning before a brain plays that has to do without that feeling for the first time")
     p.add_argument("--no-deeds", dest="deeds", action="store_false", help="learn only from others, not from our brain's own deeds, and play only as the teacher would")
     p.add_argument("--comments", type=int, default=-1, help="processes that comment on people's games. Without it all processors but four, eight at most")
