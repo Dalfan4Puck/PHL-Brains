@@ -111,6 +111,11 @@ class Night(unittest.TestCase):
     def test_the_loop_of_the_night_goes_on(self):
         self.night("research.brain.apprentice", [("learn", 3, False), ("play-0", 2, True), ("exam-0", 1, False)])
 
+    def test_many_stops(self):
+        """An experiment for one evening, not for every check."""
+        self.night("research.brain.apprentice", [("check", .2, False), ("learn", .1, True), ("learn", 1, False), ("learn", 5, False), ("learn", 7, True), ("play-1", .5, False),
+                                                 ("play-0", 1.5, False), ("play-1", 4, True), ("learn", 9, False), ("exam-0", .3, True), ("exam-1", 2, False), ("8-pack", .1, False), ("8-pack", .5, True)])
+
 
 if __name__ == "__main__":
     unittest.main()
