@@ -572,6 +572,27 @@ class StudiesTest(TestCase):
         good, blind = pairs(foreseen(luck[:, None], goal, game), goal), pairs(foreseen(rng.normal(size=(2000, 1)), goal, game), goal)
         self.assertTrue(good > .8 and .4 < blind < .6)
 
+    def test_pass_moments(self):
+        r = load("pass_moments")
+        cell = lambda v: "{:.0f}% [{:.0f}, {:.0f}]".format(*v)
+        worth = lambda v: "{:+.1f} [{:+.1f}, {:+.1f}]".format(*v).replace("-", "−")
+        for name, zones in (("people", r["people"]["zones"]), ("house_player", r["house_player"]["zones"][2:])):
+            self.has("pass_moments", f"{r[name]['passes']:,} passes, {{:.1f}}% [{{:.1f}}, {{:.1f}}]".format(*r[name]['arrived']), f"{r[name]['games']} ")
+            for z in zones:
+                a, b = z["passed"], z["kept"]
+                self.has("pass_moments", f"| {z['from']} to {z['to']} m | {a['moments']:,} | " + " | ".join(
+                    (cell(a["ours"]), cell(a["shot"]), worth(a["came"]), cell(b["ours"]), cell(b["shot"]), worth(b["came"]))) + " |")
+        for name, (people, house) in r["left_out"].items():
+            self.has("pass_moments", f"| {name} | {people} | {house} |")
+        for key in ("closed_test", "unread_later"):
+            v = r[key]["this_mate"]
+            self.has("pass_moments", f"| {v['hit']}% | {v['luck']}% | {v['times']} | {worth(r[key]['brought_more'])} |")
+        for v in r["rink"]:
+            who = {"part": "by the part", "lot": "by lot"}[v["moments"]]
+            self.has("pass_moments", f"| {v['stroke']} | {who} | {v['begun']} | {v['left']} | {v['arrived']} | {v['turn']}° | {worth(v['worth'])} |")
+        v = r["straight"]
+        self.has("pass_moments", f"Of {v['begun']} begun passes {v['straight']} left", f"{v['came']} of these came to the mate, of the other {v['begun'] - v['straight']} only {v['others_came']}")
+
     def test_pass_across(self):
         people, teams, house = (load("pass_across")[k] for k in ("people", "our_teams", "house_goalie"))
         for name, r in people["before"].items():

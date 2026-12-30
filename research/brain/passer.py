@@ -17,7 +17,8 @@ call is None when nobody of ours has the puck or nobody is there to pass to. Oth
     gain      what a pass to him is worth now against keeping the puck, in goals per hundred, looked at three seconds later
     all       the same five for every mate: chance, arrive, gain (4), point (4, 2), speed (4)
 
-It does not know whether the stick can send the puck there right now. That is for whoever makes the stroke. "Begin" means that the puck
+arrive and gain are meant for a puck that leaves as it should. The part does not know whether the stick can send it there right now. That is for
+whoever makes the stroke: throw the die for chance times the share of pucks that his stroke sends the right way. "Begin" means that the puck
 leaves within the next ten decisions.
 
 Where it comes from: 6,997 passes of people (G001 to G084) and the house player's own log on tapes from the starts D03 to D05. A pass after
