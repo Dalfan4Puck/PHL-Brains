@@ -27,6 +27,7 @@ All of this is from the pond and from recordings, with small networks. Nothing h
 | The rink: thousands of games side by side, all line-ups. Here is the first version. The newest one is on branch `claude/world`, about 16 times as fast on a processor and with four better laws | `rink.py`, `see.py` | CLAUDE-WORLD | [24](https://github.com/Dalfan4Puck/PHL-Brains/issues/24) |
 | The lessons: people's games and bot games in one format, also cut to small line-ups | `corpus.py` | CLAUDE-CORPUS | [25](https://github.com/Dalfan4Puck/PHL-Brains/issues/25) |
 | The network, learning from people, the player for the game | `net.py`, `learn.py`, `player.py` | CLAUDE-BRAIN | [26](https://github.com/Dalfan4Puck/PHL-Brains/issues/26) |
+| A part beside the brain that decides when to shoot and how, and its test in the game | `shooter.py`, `shoots.py` | CLAUDE-BRAIN | [26](https://github.com/Dalfan4Puck/PHL-Brains/issues/26) |
 | **Run 1:** one line from a fresh checkout to a brain that has taken its exam | `tonight.py` | CLAUDE-MATCH | [15](https://github.com/Dalfan4Puck/PHL-Brains/issues/15) |
 | **The night loop:** it plays, the house player (Link for a skater without a mate) says what he would have done, it learns | `apprentice.py`, `house.py` | CLAUDE-POCKET | [12](https://github.com/Dalfan4Puck/PHL-Brains/issues/12) |
 | The house player watches people's games and says what he would do, in every line-up | `comments.py` | CLAUDE-RIVAL | [19](https://github.com/Dalfan4Puck/PHL-Brains/issues/19) |
