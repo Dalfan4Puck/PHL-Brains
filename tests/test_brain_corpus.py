@@ -70,7 +70,7 @@ class CorpusTests(unittest.TestCase):
         cls.game, cls.aim = made_up(np.random.default_rng(1))
         cls.box = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.box.cleanup)
-        with mock.patch("research.replays.load", lambda name, folder: cls.game), mock.patch.object(corpus, "wrists", lambda: None):
+        with mock.patch("research.replays.load", lambda name, folder: cls.game), mock.patch.object(corpus, "wrists", lambda: (None, "stand-in")):
             for name in ("G001", "G085"):
                 corpus.save(Path(cls.box.name) / f"{name}.npz", corpus.person(name, "elite", None))
         cls.lessons = corpus.Corpus(cls.box.name, seed=3, small=0)
@@ -115,14 +115,13 @@ class CorpusTests(unittest.TestCase):
     def test_better_angles_take_over(self):
         """With wrists.py its angles and its doubts go into the lessons, and older files are made again."""
         class Part:
-            __file__ = __file__
             infer = staticmethod(lambda body, flag, hand, roles, start: (np.full((*body.shape[:2], 2), 12.34), body[..., 6] > .5, None))
         with tempfile.TemporaryDirectory() as box, mock.patch("research.replays.load", lambda name, folder: self.game):
             path = Path(box) / "G001.npz"
-            with mock.patch.object(corpus, "wrists", lambda: None):
+            with mock.patch.object(corpus, "wrists", lambda: (None, "stand-in")):
                 corpus.save(path, corpus.person("G001", "elite", None))
                 self.assertTrue(corpus.done(path))
-            with mock.patch.object(corpus, "wrists", lambda: Part):
+            with mock.patch.object(corpus, "wrists", lambda: (Part, "new")):
                 self.assertFalse(corpus.done(path))
                 corpus.save(path, corpus.person("G001", "elite", None))
                 self.assertTrue(corpus.done(path))
@@ -182,7 +181,7 @@ class CorpusTests(unittest.TestCase):
             corpus.save(Path(box) / "G002.npz", corpus.person("G002", "ranked", None))
             lessons = corpus.Corpus(box)
         at, s, one, no = torch.tensor([3, 65]), torch.zeros(2, dtype=torch.long), torch.ones(2), torch.zeros(2, dtype=torch.bool)
-        gone = lessons.idle(at, s, 6)
+        gone = lessons.idle(at, 6)
         self.assertEqual([torch.nonzero(g).flatten().tolist() for g in gone], [[], [2, 3, 7, 8]])
         full, cut = lessons.window(at, s, one, 6, no), lessons.window(at, s, one, 6, no, gone)
         self.assertEqual((full.cut.tolist(), cut.cut.tolist()), ([False, False], [False, True]))
@@ -199,7 +198,7 @@ class CorpusTests(unittest.TestCase):
         self.assertEqual((blind.shot[1, 0].item(), blind.held[1, 0].item()), (-2, -2))
 
     def test_small_only_cuts(self):
-        """The same windows with and without small line-ups. Whole ones are the same bit for bit. Only "train" cuts by itself."""
+        """Whole windows are bit for bit the same with and without small line-ups. Only "train" cuts by itself."""
         with tempfile.TemporaryDirectory() as box, mock.patch("research.replays.load", lambda name, folder: rehearsed()):
             for name in ("G002", "G085"):
                 corpus.save(Path(box) / f"{name}.npz", corpus.person(name, "ranked", None))
@@ -211,7 +210,26 @@ class CorpusTests(unittest.TestCase):
             for f in fields(a):
                 if f.name != "cut":
                     self.assertTrue(torch.equal(getattr(a, f.name)[~b.cut], getattr(b, f.name)[~b.cut]), f.name)
-            self.assertTrue(torch.equal(a.puck, b.puck) and torch.equal(a.weight, b.weight))
+            self.assertTrue((b.weight > 0).all() and (b.roles[b.cut] == 0).any(-1).all())
+
+    def test_line_ups_come_equally_often(self):
+        """Who stays is found by a fast way: a plain count says the same. All line-ups that exist have the same chance."""
+        lessons, T = corpus.Corpus(self.box.name), 8
+        stay, total, fair = lessons.cuts(T)
+        can, crews = 0, {}
+        for a, z in zip(lessons.start.tolist(), lessons.stop.tolist()):
+            for t in range(a, z):
+                men = int(np.bitwise_or.reduce(lessons.play[t:min(t + T + 30, z)].numpy()))
+                self.assertEqual(men, stay[t])
+                chance = (total[t] - (total[t - 1] if t else 0)).item()
+                self.assertEqual(chance > 0, a + corpus.LAG <= t <= z - T and 0 < men < 255)
+                crew = tuple(sorted((bin(men & 15).count("1"), bin(men >> 4).count("1"))))
+                crews[crew if crew[0] else 0] = crews.get(crew if crew[0] else 0, 0) + chance
+                can += chance > 0
+        there = [v for v in crews.values() if v]
+        self.assertEqual(can, fair)
+        self.assertGreater(len(there), 2, crews)
+        np.testing.assert_allclose(there, 1)
 
     def test_cut_is_like_a_real_shift(self):
         """A cut window is, bit for bit, a shift in which these seats were empty from the start: state, orders, masks and what is seen."""
