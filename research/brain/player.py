@@ -15,6 +15,7 @@ import numpy as np
 import torch
 
 from . import net
+from .shooter import Hands
 
 
 class Player:
@@ -41,6 +42,7 @@ class Player:
         """A new shift: nothing remembered, the dice from the start."""
         self.memory, self.n = self.brain.start(1), 0
         self.dice = torch.Generator().manual_seed(self.seed + 1000 * self.shifts)
+        self.hands = Hands(self.brain.shooter, self.seed + 1000 * self.shifts) if self.brain.shooter is not None else None
         self.shifts += 1
 
     def step(self, obs, roles):
@@ -52,9 +54,12 @@ class Player:
             seen = torch.from_numpy(np.asarray(obs, "f4"))[None]
             who = torch.from_numpy(np.asarray(roles, "i8"))[None]
             c, _, _, value, self.memory = self.brain.act(seen, who, self.memory, self.style, self.heat, self.dice, hide=self.hide, fine=self.fine, numb=self.numb)
+            out = c[0].numpy()
+            out[~np.isfinite(out)] = 0
+            if self.hands and self.hands.step(seen[0], roles, out):      # his stick goes the way of a shot, and he remembers what it really did
+                last = slice(self.brain.cells, self.brain.cells + 4)
+                self.memory[0, who[0] > 0, last] = (net.encode(torch.from_numpy(out)) + 1).to(self.memory)[who[0] > 0]
         self.good = value[0].numpy()                   # how good the moment is, for films
-        out = c[0].numpy()
-        out[~np.isfinite(out)] = 0
         return np.where(np.asarray(roles)[:, None] > 0, out, 0).astype("f4")
 
 
