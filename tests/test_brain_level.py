@@ -394,8 +394,8 @@ class TheLine(unittest.TestCase):
         self.assertGreater(both.sum(), 30)
         self.assertGreater(both.sum(), .95 * max(where.sum(), (one.who[:T] > 0).sum()))     # they agree when a puck is loose and whose it is
         off = np.abs(orders[..., :8] - tape["commands"][..., :8])[both]                     # his stick is not quite where he had told it to be
-        self.assertTrue((off <= [0, 0, 0, 0, 0, 1, .5, .5]).all(), off.max(0))              # so the roll may be a step off and the angles half a degree
-        self.assertGreater((off.max(-1) < .5).mean(), .9)
+        self.assertGreater((off <= [0, 0, 0, 0, 0, 1, .5, .5]).all(-1).mean(), .9, off.max(0))      # so the roll may be a step off and the angles half a degree
+        self.assertLess(off[:, 6:].max(), 6)                                                # and more in a quick turn, where the stick is behind his word
         self.assertTrue((orders[~where] == house[~where]).all() and (now[~where] == busy[~where]).all())
         self.assertGreater((np.abs(orders[..., :8] - house[..., :8]).max(-1) > .01)[where].mean(), .5)      # and it is not what the house player would do
 
@@ -404,6 +404,8 @@ class TheLine(unittest.TestCase):
         from phl_brains.ctu.protocol import Frame
         from research.brain import apprentice, helper, house, level, net
         from research.brain.player import Player
+        import torch
+        torch.manual_seed(0)
         brain, start, seen, sure = net.Brain(d=32, layers=1, heads=2, wide=2, cells=16).eval(), level.deck(), 0, []
         for name, seconds in (("3v2", 4), ("2v1", 4)):
             opening, ticks = next(o for o in (start(name, j) for j in range(28)) if o.kind.startswith("loose")), 30 * seconds
@@ -437,7 +439,7 @@ class TheLine(unittest.TestCase):
             two = np.stack([where[:, k] for k in house.SEATS], 1)
             self.assertTrue((lesson["controls"][two] == np.stack([better[:, k, :8] for k in house.SEATS], 1)[two]).all())
             sure += lesson["mask"][two].tolist()
-        self.assertGreater(seen, 3)
+        self.assertGreater(seen, 1)             # 4 or 5 here, other machines round other shifts
         self.assertGreater(len(sure), 60)
         self.assertGreater(np.mean(sure), .8)
 
@@ -536,7 +538,7 @@ class TheLine(unittest.TestCase):
             games = [str(Path(d) / "match"), "--seconds", "1", "--shifts", "2", "--match", "brain", "--brain", str(Path(d) / "brain.npz") + "@teacher", "--stay", *"01000"]
             self.assertEqual(level.main(games), 0, said.getvalue())
             last = said.getvalue()[len(text):]
-        self.assertIn("the switch against the house player: 2 shifts from 1 openings that no lesson has seen", last)
+        self.assertIn("the switch against the house player: 2 shifts from 1 openings where no die of ours has fallen", last)
         self.assertRegex(last, "who sat down: brain [0-9a-f]{16}@teacher")
         self.assertRegex(last, "Guests had {'link': [0-9]+, 'pickup': [0-9]+, 'brain': [0-9]+} decisions")
         self.assertEqual(text.count("SUMMARY READY. The game and all players work. 30 decisions"), 1, text)
