@@ -34,15 +34,16 @@ def mend(mask, busy=None):
 
 def taught(s, busy=None):
     """The whole swings that the teacher gave in a shift: the tenth of its twelve words, side, seat, and 6 for a shot or 2 for a pass. s: a part of the Shelf, without
-    the three states before it. busy T,2,4 says which words are his swing. The oldest files do not have it, there the shots that left a stick are looked for."""
+    the three states before it. busy T,2,4 says which words are his swing, own() adds the ones in our seats. The oldest files do not have it, there the shots that left
+    a stick are looked for."""
     his, yaw, out = np.abs(s["played"] - s["controls"])[..., 5:].max(-1) < 1e-2, s["controls"][..., 7], []
     if busy is not None:
-        for side, j in np.argwhere(np.isin(busy, (2, 6)).any(0)):
-            x = np.where(np.isin(busy[:, side, j], (2, 6)), busy[:, side, j], 0)
+        for side, j in np.argwhere(np.isin(busy % 10, (2, 6)).any(0)):
+            x = np.where(np.isin(busy[:, side, j] % 10, (2, 6)), busy[:, side, j], 0)
             cut = np.flatnonzero(np.diff(np.concatenate([[0], x, [0]])))
             for a, b in ((k, k + BEFORE + AFTER) for u, v in zip(cut, cut[1:]) if x[u] for k in range(u, v - BEFORE - AFTER + 1, BEFORE + AFTER)):
-                if a and s["mask"][a:b, side, j].all() and his[a:b, side, j].all() and np.abs(np.diff(yaw[a - 1:b, side, j])).sum() >= TURN:
-                    out.append((int(a) + BEFORE, int(side), int(j), int(x[a])))
+                if s["mask"][a:b, side, j].all() and his[a:b, side, j].all() and np.abs(np.diff(yaw[max(0, a - 1):b, side, j])).sum() >= TURN:
+                    out.append((int(a) + BEFORE, int(side), int(j), int(x[a]) % 10))
         return out
     from . import exam
     events = exam.count(exam.Shift("", "", 0, s["puck"], s["body"], s["flag"], s["roles"], 0, ""))[1]
@@ -86,13 +87,22 @@ def became(s, gave):
     return [(p, next((e for e in events if e["slot"] == 5 * p[0] + p[1] and p[2] <= e["sample"] <= p[3] + 2), None)) for p in own]
 
 
-def own(s, gave):
+def own(s, gave, busy=None):
     """Our own shooter's orders become lessons (in s): where a shot or a pass came of a swing, its stick is the word to learn. Where nothing came of it, nobody learns
-    from the teacher there either, because he spoke about a stick that was in the middle of a swing."""
+    from the teacher there either, because he spoke about a stick that was in the middle of a swing.
+    A swing that the teacher gave in our seat is his word from its first decision on. Right after our man got the puck, Link's words stand there in the file.
+    busy gets the marks of all these swings, 10 more than the teacher's, so that two swings side by side stay two."""
+    if busy is not None:
+        for side, j, a, b in pieces(gave, 1):
+            if np.isin(busy[a:b, side, j], (2, 6)).any():
+                s["controls"][a:b, side, j] = s["played"][a:b, side, j]
+                busy[a:b, side, j] = 16 if (busy[a:b, side, j] == 6).any() else 12
     for (side, j, a, b), e in became(s, gave):
         if e:                                   # the house player holds the keys of his feet through a whole swing (CLAUDE-BRAIN). Where they were held here, they are the word too
             k = 0 if (s["played"][a:b, side, j, :5] == s["played"][a, side, j, :5]).all() else 5
             s["controls"][a:b, side, j, k:] = s["played"][a:b, side, j, k:]
+            if busy is not None:
+                busy[a:b, side, j] = 16 if e["kind"] == "shot" else 12
         else:
             s["mask"][a:b, side, j] = False
 

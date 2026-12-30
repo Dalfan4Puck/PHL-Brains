@@ -513,8 +513,12 @@ class Shelf:
         T = len(s["puck"])
         try:
             s["mask"] = swing.mend(s["mask"], busy)
-            # his whole swings first: a shot often comes at the end of a free road, and it stays a lesson where the way to it is none
-            whole, keep = swing.taught(s, busy) if kind == "advice" else [], np.zeros_like(s["mask"])
+            marks = None if busy is None else np.array(busy)
+            if gave is not None:
+                s["controls"] = s["controls"].copy()
+                swing.own(s, gave, marks)
+            # the whole swings first: a shot often comes at the end of a free road, and it stays a lesson where the way to it is none
+            whole, keep = swing.taught(s, marks) if kind == "advice" else [], np.zeros_like(s["mask"])
             for t, side, j, _ in whole:
                 keep[t - swing.BEFORE:t + swing.AFTER, side, j] = True
             seen = [s["puck"], *(np.concatenate([s[f"{k}_past"], s[k]]) for k in ("body", "flag")), s["roles"]]
@@ -523,11 +527,8 @@ class Shelf:
                 if name in self.out and not (name == "loose" and facts.get("loose_word") == "link"):
                     old = find() & s["mask"] & ~keep
                     s["mask"], self.words[name] = s["mask"] & ~old, self.words[name] + int(old.sum())
-            if gave is not None:
-                s["controls"] = s["controls"].copy()
-                swing.own(s, gave)
-                if "roads" in self.out and (gave == 2).any():
-                    s["not_ours"] = gave == 2
+            if gave is not None and "roads" in self.out and (gave == 2).any():
+                s["not_ours"] = gave == 2
             if "link" not in facts:             # the house player spoke for everybody. Nobody learns to be alone from him
                 from .helper import alone
                 for k in alone(s["roles"]):

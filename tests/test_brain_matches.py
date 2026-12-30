@@ -57,6 +57,23 @@ class WholeSwings(unittest.TestCase):
         self.assertTrue(out["mask"][60:72, 0, 0].all())
         self.assertFalse((out["mask"] & road)[:60].any() or (out["mask"] & road)[72:].any())
 
+    def test_a_swing_in_our_seat_is_a_whole_lesson(self):
+        """One that the teacher gave right after our man got the puck, when Link's words stand in the file for its first half, and one of our own shooter."""
+        from unittest.mock import patch
+        from research.brain import apprentice as a, swing
+        s, busy = quiet()
+        swing_at(s, busy, 0, 0, 1), swing_at(s, busy, 40, 1, 0), swing_at(s, busy, 60, 0, 0)
+        s["played"], gave = s["controls"].copy(), np.zeros_like(busy)
+        gave[0:12, 0, 1] = gave[40:52, 1, 0] = 1
+        s["controls"][40:45, 1, 0], busy[40:45, 1, 0] = 3, 1            # Link's words
+        s["controls"][60:72, 0, 0], busy[60:72, 0, 0], gave[60:72, 0, 0] = 5, 1, swing.OWN
+        with patch.object(swing, "became", lambda s, gave: [((0, 0, 60, 72), dict(kind="shot"))]):
+            out = a.Shelf({}, out=["loose", "roads"]).ready(dict(s), {"loose_word": "link"}, busy, gave)
+        self.assertEqual(sorted(out["swings"]), [(9, 0, 1, 6), (49, 1, 0, 6), (69, 0, 0, 6)])
+        for t, side, j in ((0, 0, 1), (40, 1, 0), (60, 0, 0)):
+            np.testing.assert_array_equal(out["controls"][t:t + 12, side, j], s["played"][t:t + 12, side, j])
+        self.assertEqual(int(busy.max()), 6)                            # the marks of the file stay as they are
+
     def test_a_lesson_has_no_more_passes_than_shots(self):
         from research.brain import apprentice as a
         s, busy = quiet(400)
