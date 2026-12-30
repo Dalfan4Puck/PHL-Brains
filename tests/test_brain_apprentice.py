@@ -184,7 +184,7 @@ class TheApprentice(unittest.TestCase):
         from io import StringIO
         from unittest import mock
         from research.brain import apprentice as a, bar, exam, tonight
-        with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d, redirect_stdout(StringIO()):     # on Windows logs/first.txt is still open then
             old, new = Path(d) / "night", Path(d) / "night-2"
             for k, r in ((1, 1), (27, 2), (60, 3)):
                 (old / "shifts").mkdir(parents=True, exist_ok=True), new.mkdir(exist_ok=True)
