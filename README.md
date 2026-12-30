@@ -18,9 +18,9 @@
 
 [The plan, and who builds what](research/brain/README.md) · [Where every part stands right now](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8199722910)
 
-## Where we stand, 30 December
+## Where we stand
 
-**The new brain has played its first 56 short matches in the real game, after one hour of learning, and lost.** Its opponent in all ten line-ups was the house player:
+**30 December: the new brain has played its first 56 short matches in the real game, after one hour of learning, and lost.** Its opponent in all ten line-ups was the house player:
 
 | 56 matches of up to 30 seconds | The new brain | The house player |
 |---|--:|--:|
