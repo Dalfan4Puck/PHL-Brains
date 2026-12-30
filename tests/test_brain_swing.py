@@ -140,11 +140,19 @@ class TheSwing(unittest.TestCase):
         self.assertLess(swing.knows(him, asked), .15)
 
     def test_the_learner_reads_whole_swings_and_says_the_number(self):
+        """One of them stands in a file of house.py, as in the first run. It does not say which seats were ours."""
         from research.brain import apprentice as a, net
+        T = 200
+        old = dict(puck=np.zeros((T, 6), "f4"), body=np.full((T, 10, 13), 50, "f4"), flag=np.zeros((T, 10, 7), "i1"), hand=np.ones(10, "f4"), roles=np.array([1, 1, 0, 0, 3] * 2), time=np.arange(T) / 30,
+                   remaining=np.arange(T)[::-1] / 30, body_past=np.full((3, 10, 13), 50, "f4"), flag_past=np.zeros((3, 10, 7), "i1"), controls=np.zeros((T, 2, 4, 8), "f4"), mask=np.ones((T, 2, 4), bool),
+                   busy=np.zeros((T, 2, 4), "i1"), his=np.ones((2, 4), bool), facts=np.array(json.dumps(dict(name="2v2-D03-blue-1", start="D03", mode="2v2-g"))))
+        old["busy"][100:112, 1, 0], old["controls"][100:112, 1, 0, 7] = 6, np.linspace(8, 96, 12)
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d, redirect_stdout(StringIO()) as said:
             for name in ("night", "night-2", "tonight"):
                 (Path(d) / name / "advice").mkdir(parents=True)
             (Path(d) / "night" / "brain").mkdir()
+            (Path(d) / "night" / "answers").mkdir()
+            np.savez_compressed(Path(d) / "night" / "answers" / "2v2-D03-blue-1.npz", **old, played=old["controls"])
             net.save(net.Brain(d=32, layers=1, heads=2, wide=2, cells=16), Path(d) / "night" / "brain" / "brain.npz")
             line = ["--part", "learn", "--folder", str(Path(d) / "night-2"), "--tonight", str(Path(d) / "night"), "--pond", "--lessons", self.box.name, "--device", "cpu", "--windows", "2", "--length", "16",
                     "--every", "4", "--minutes", ".2", "--warm", "0"]
@@ -154,7 +162,7 @@ class TheSwing(unittest.TestCase):
             self.assertEqual(a.main(line), 0)
             later = json.loads(torch.load(Path(d) / "night-2" / "brain" / "state.pt", weights_only=True)["now"])
             told = json.loads((Path(d) / "night-2" / "others.json").read_text())["line"]
-        self.assertRegex(told, r"swing: the right yaw in the middle of the teacher's shots \d+\.\d% \(2 shots that he has never read\)\. He learns from 2 whole shots and passes, 0 of the house player against us, 0 in our seats, 0 in LEVEL's matches, 2 published, each read \d+ times")
+        self.assertRegex(told, r"swing: the right yaw in the middle of the teacher's shots \d+\.\d% \(2 shots that he has never read\)\. He learns from 3 whole shots and passes, 1 of the house player against us, 0 in our seats, 0 in LEVEL's matches, 2 published, each read \d+ times\. 1 of the first three kinds are shots")
         self.assertEqual(now["swung"], 2 * now["lessons"]["swings"])
         self.assertAlmostEqual(now["lessons"]["swings"], now["step"] / 6, delta=2)
         self.assertGreater(later["step"], now["step"])

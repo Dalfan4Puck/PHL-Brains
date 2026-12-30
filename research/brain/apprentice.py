@@ -878,7 +878,8 @@ def teacher(a):
             return ""
         with s.amp():
             parts, stored, match = s.shelf.parts["advice"], len(s.stored[0]) if s.stored else 0, len(s.more.swings) if s.more else 0
-            here, more = sum(bool(parts[q]["ours"][side, seat]) for q, _, side, seat, *_ in s.shelf.swings), stored + match
+            here = sum("ours" in parts[q] and bool(parts[q]["ours"][side, seat]) for q, _, side, seat, *_ in s.shelf.swings)          # the files of house.py do not say it
+            more = stored + match
             shots = sum(q[4] == 6 for book in (s.shelf, s.more) if book for q in book.swings)
             text = (f"swing: the right yaw in the middle of the teacher's shots {swing.knows(s.slow, s.asked, a.numb > 0):.1%} ({len(s.asked[1]) // 3} shots that he has never read). "
                     f"He learns from {len(s.shelf.swings) + more} whole shots and passes, {len(s.shelf.swings) - here} of the house player against us, {here} in our seats, {match} in LEVEL's matches, {stored} published, "
