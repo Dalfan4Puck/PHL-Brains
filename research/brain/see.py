@@ -6,7 +6,7 @@
 The arrays are those of point 1 in README.md. body3 and flag3 are the same arrays three decisions earlier, because
 a skater sees everybody else 0.1 s late. time and remaining are in seconds, one number or one for each rink.
 [side, skater] are red 0 to 3 and blue 5 to 8. The order of the sensors is research.teamplay.FEATURES.
-tests/test_brain.py compares every number with the frozen code of the hook on made-up moments, in half of them with the puck at a blade.
+tests/test_brain.py compares every number with the frozen code of the hook on 240 made-up moments. In half of them the puck is near a blade.
 """
 
 import torch

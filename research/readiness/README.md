@@ -82,7 +82,7 @@ python -m unittest tests.test_readiness
 python -m research.readiness.run --check
 ```
 
-G113 to G120 in pack 12 are closed for new work now, so please do not run this to choose anything.
+G113 to G120 in pack 12 are closed for new work now, so please do not run this or `research.readiness.small` to choose anything.
 
 The last command rebuilds 24,570 decisions, fits the model and checks the [weights](model.json) and [counts](results.json). Omit `--check` to print the comparison. Use `--folder` for a different replay directory. The [observation code](observations.py) and [fit](rank.py) are separate so you can try a different predictor.
 

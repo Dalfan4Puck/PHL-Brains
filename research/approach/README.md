@@ -241,7 +241,7 @@ A minute or less each: the two sides and the turns, the shots, the trips up the 
 python -m research.approach.export
 ```
 
-This writes the 2,106 visits on the wrong side as rows, in a minute. **Train only on the rows of the group FIT.** The others come from check games, from starts of our tests in the game and from games that are closed now. A row has 67 inputs of [Codex's hands](../../examples/craft/hands.py) and what the skater did in the next half second. The columns are explained in [export.py](export.py).
+This writes the 2,106 visits on the wrong side as rows, in a minute. **Train only on the rows of the group FIT,** the 716 from G059 to G084 and G090 to G104. Half of all rows, 1,053, come from G001 to G058. Those games are open too, but they were played on an older build of the game. The others come from the check games G085 to G089, from starts of our tests in the game and from games that are closed now. A row has 67 inputs of [Codex's hands](../../examples/craft/hands.py) and what the skater did in the next half second. The columns are explained in [export.py](export.py).
 
 ```sh
 python -m research.approach.make_feet alone inside
