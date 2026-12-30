@@ -25,6 +25,29 @@ class FirstTouch(unittest.TestCase):
         self.hit[5, 1] = 1
         self.assertEqual(self.result(), [1, 0, 0])
 
+    def test_follow_up_after_a_pause(self):
+        def later(n):
+            return contacts(self.hit, self.who, 5, 6, quiet_frames=n).tolist()
+
+        self.hit[5:11, 6] = 1
+        self.assertEqual(later(0), [1, 1, 1])
+        self.assertEqual(later(1), [1, 1, 0])
+        self.hit[12, 6] = 1
+        self.assertEqual(later(1), [1, 1, 1])
+        self.assertEqual(later(2), [1, 1, 0])
+        self.hit[15, 6] = 1
+        self.assertEqual(later(2), [1, 1, 1])
+        self.assertEqual(later(3), [1, 1, 0])
+        self.hit[14, 2] = 1
+        self.assertEqual(later(2), [1, 1, 0])
+
+    def test_pause_must_fit_inside_the_original_window(self):
+        self.hit[[5, 21], 6] = 1
+        self.assertEqual(contacts(self.hit, self.who, 5, 6, 2).tolist(), [1, 1, 0])
+        for n in (-1, 15):
+            with self.assertRaises(ValueError):
+                contacts(self.hit, self.who, 5, 6, n)
+
     def test_no_credit_after_a_switch(self):
         self.hit[[11, 26], 6] = 1
         self.assertEqual(self.result(), [1, 1, 1])

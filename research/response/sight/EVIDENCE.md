@@ -18,6 +18,20 @@ Each touch requires an impulse above 0.003. The first blade must belong to the a
 
 All three rows use 163 as the denominator. The ranges group 10,000 resamples by the 35 source games. In the 18 paired 5v5 shifts, first contacts rose from 4 to 6 and follow-ups from 3 to 5. Watch both colours of G078-510. On red, the first guest touches the puck after about one second with Link, versus nearly four seconds before. On blue the change in control margin goes the other way. The first-touch gain across the full set is clearer than the follow-up gain.
 
+### Can a long push count twice?
+
+Yes. Try `python -m research.response.sight.first_touch local/recount --quiet-frames 2`. To qualify, the next impulse must now follow two full intervals below or at the threshold. Every impulse restarts the gap. The original 100–500 ms window still starts at the first touch. No other skater can intervene, and the same seat must stay active.
+
+| Minimum quiet intervals | LEVEL 2 | LEVEL 3 | Gained / lost | Change in percentage points | Descriptive 90% range |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0 | 41 | 44 | 19 / 16 | +1.84 | −4.11 to +7.50 |
+| 1 | 16 | 27 | 25 / 14 | +6.75 | +0.60 to +13.10 |
+| 2 | 10 | 20 | 18 / 8 | +6.13 | +1.07 to +11.50 |
+| 3 | 7 | 13 | 13 / 7 | +3.68 | −0.65 to +8.24 |
+| 4 | 5 | 9 | 9 / 5 | +2.45 | −0.65 to +5.62 |
+
+These are exploratory checks on the same 163 opportunities. We chose the gaps after seeing the tapes. With two quiet intervals, four 5v5 shifts qualify for Link and none for LEVEL 2. Watch blue G069-7530 and red G078-510, G091-1350 and G099-3800. A quiet interval means the recorder saw no impulse above the threshold. It cannot establish blade separation, a change of face or human-like stickhandling. With a three-interval minimum the overall range already includes zero.
+
 ## Check 1v1 evidence without running the simulator again
 
 Use Python and NumPy at the repository root. For new recordings follow [Carry](CARRY.md) to run the loose and rush sets, using both seats for every opening. Also run `guard` on the same schedule for the first comparison. Use an unused file for each output.

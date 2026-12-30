@@ -61,10 +61,12 @@ def matched(a, b, start):
     return all(np.array_equal(a[k][:start], b[k][:start]) for k in ("commands", "hit"))
 
 
-def contacts(hit, who, start, slot):
+def contacts(hit, who, start, slot, quiet_frames=0):
     """Physical contacts in the first 60 decisions, then follow the first hit."""
     if hit.shape != who.shape or hit.ndim != 2 or hit.shape[1] != 10:
         raise ValueError("Expected contact and controller rows for ten seats")
+    if not 0 <= quiet_frames < 15:
+        raise ValueError("Use 0 to 14 full intervals between qualifying contacts")
     active = who[:, slot] > 0
     tap = hit > 0.003
     end = min(start + 60, len(hit))
@@ -75,16 +77,19 @@ def contacts(hit, who, start, slot):
         t = start + seen[0]
         first = bool(active[t] and tap[t, slot] and tap[t].sum() == 1)
         if first:
+            last = t
             for j in range(t + 1, min(t + 16, len(tap))):
                 if np.delete(tap[j], slot).any() or not active[j]:
                     break
-                if j >= t + 3 and tap[j, slot]:
-                    follow = True
-                    break
+                if tap[j, slot]:
+                    if j >= t + 3 and j - last > quiet_frames:
+                        follow = True
+                        break
+                    last = j
     return np.array([any_touch, first, follow], dtype=int)
 
 
-def extract(left, right):
+def extract(left, right, quiet_frames=0):
     common = left.keys() & right.keys()
     both = sorted(k for k in common if (k[0], 1 - k[1]) in common)
     flags = Counter()
@@ -106,7 +111,9 @@ def extract(left, right):
             if not matched(a, b, where[0]):
                 flags["differentHistory"] += 1
                 continue
-            rows.append((key, *[contacts(d["hit"], d["who"], *where) for d in (a, b)]))
+            rows.append(
+                (key, *[contacts(d["hit"], d["who"], *where, quiet_frames=quiet_frames) for d in (a, b)])
+            )
     return len(both), dict(flags), rows
 
 
@@ -143,13 +150,23 @@ def main():
 
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    folder = parser.parse_args().directory
+    parser.add_argument(
+        "--quiet-frames",
+        type=int,
+        default=0,
+        choices=range(15),
+        help="Require this many full 30 Hz intervals without a qualifying impulse before a follow-up",
+    )
+    args = parser.parse_args()
+    folder = args.directory
     shifts, flags, rows = extract(
-        *(archive(folder / f"level-{j}.zip", digest) for j, digest in enumerate(DIGESTS, 2))
+        *(archive(folder / f"level-{j}.zip", digest) for j, digest in enumerate(DIGESTS, 2)),
+        quiet_frames=args.quiet_frames,
     )
     print(
         json.dumps(
             dict(
+                quietFrames=args.quiet_frames,
                 completeColourShifts=shifts,
                 flags=flags,
                 overall=report(rows),
