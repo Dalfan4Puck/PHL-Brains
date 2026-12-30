@@ -39,6 +39,34 @@ def match_key(d, q, ix, ticks):
     return (*key, limit, meta["seed"], meta["style"])
 
 
+def race(owner, contacts, ix, window=200):
+    """First controlled impulse by either skater in a 1v1, then hold after that exact touch."""
+
+    def first(seat):
+        hit = (contacts[:window, seat, 0] > 0.5) & (contacts[:window, seat, 1] > 0.003) & (owner[:window] == seat)
+        return int(np.argmax(hit)) if hit.any() else len(owner)
+
+    our, other = first(ix), first(5 - ix)
+    return {
+        "won2s": int(our < other),
+        "lost2s": int(other < our),
+        "open2s": int(our == other),
+        "secured2s": int(our < other and our + 50 <= len(owner) and np.all(owner[our : our + 50] == ix)),
+    }
+
+
+def reception(owner, contacts, ix, window=200):
+    """Measure our first controlled hit whether we win or lose the race."""
+    contact = contacts[:window, ix, 0] > 0.5
+    hit = contact & (contacts[:window, ix, 1] > 0.003) & (owner[:window] == ix)
+    start = int(np.argmax(hit)) if hit.any() else len(owner)
+    return {
+        "anyContact": int(contact.any()),
+        "controlledHit": int(hit.any()),
+        "heldFromHit": int(start + 50 <= len(owner) and np.all(owner[start:start+50] == ix)),
+    }
+
+
 def metrics(d):
     q = json.loads((d / "score.json").read_bytes())
     with np.load(d / "tape.npz", allow_pickle=False) as tape:
@@ -62,7 +90,12 @@ def metrics(d):
     forward = np.sum((t[:, [4, 6]] - states[:, ix][:, [4, 6]]) * front[:, ix], axis=1)
     control = Counter()
     control["ticks"] = len(t)
+    # Keep the original 0.80 s touch count. It does not check who got to the puck first.
     control["first"] = int(hit[:80].any())
+    if all(q["roles"][j] for j in (0, 5)) and not any(q["roles"][j] for j in (1, 2, 3, 6, 7, 8)):
+        control.update(race(owner, h, ix))
+        for suffix, end in [("2s", 200), ("Shift", len(owner))]:
+            control.update({k + suffix: v for k, v in reception(owner, h, ix, end).items()})
     control["moving"] = ours["movingTicks"]
     control["control"] = ours["controlTicks"]
     control["their"] = opp["controlTicks"]

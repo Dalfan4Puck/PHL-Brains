@@ -84,8 +84,64 @@ def synchronise(arm, obs, now, previous):
     arm.pupil.base.last = now.copy()
 
 
+class Offers:
+    """Optional, seat-local launch proposals. One decision is 1/30 s."""
+
+    def __init__(self, make):
+        self.call = [make() for _ in range(4)]
+        self.reset()
+
+    def reset(self):
+        for proposal in self.call:
+            proposal.reset()
+        self.last = [-2] * 4
+        self.ready = [0] * 4
+        self.seat = -1
+        self.plan = None
+        self.begins = []
+
+    def locked(self, obs, roles):
+        if self.plan is not None and (not roles[self.seat] or obs[self.seat, 9]):
+            self.plan = None
+        return self.seat if self.plan is not None else -1
+
+    def ask(self, obs, i, t, last):
+        """A new sequence must begin from a measured command. Drop stale heading memory."""
+        from research.teamplay import LOW, HIGH
+
+        if last is None or t < self.ready[i]:
+            return
+        if self.last[i] != t - 1:
+            self.call[i].reset()
+        self.last[i] = t
+        offer = self.call[i](obs.copy(), i, last[i].copy())
+        if offer is None:
+            return
+        plan = np.array(offer, dtype="f", copy=True)
+        if (
+            plan.shape != (12, 8)
+            or not np.isfinite(plan).all()
+            or (plan < LOW).any()
+            or (plan > HIGH).any()
+            or not np.array_equal(plan[:, :6], plan[:, :6].round())
+        ):
+            raise ValueError("Expected twelve valid teamplay orders")
+        self.plan, self.start, self.seat = plan, t, i
+        self.ready[i] = t + 19
+        self.begins.append([t, i])
+
+    def take(self, t):
+        k = t - self.start
+        order = self.plan[k].copy()
+        if k == 11:
+            self.plan = None
+        return order
+
+
 class Team:
-    def __init__(self, actor, hands):
+    def __init__(self, actor, hands, *, shooter_factory=None, name=NAME):
+        self.name = name
+        self.offers = Offers(shooter_factory) if shooter_factory is not None else None
         self.actor = actor
         self.hands = hands
         self.clear()
@@ -100,6 +156,8 @@ class Team:
 
     def reset(self):
         self.actor.reset()
+        if self.offers is not None:
+            self.offers.reset()
         for hand in self.hands:
             hand.reset()
         self.clear()
@@ -110,7 +168,9 @@ class Team:
         from research.brain.net import encode
 
         active = self.current >= 0 and self.hands[self.current].plan is not None
-        i = select(obs, roles, self.current, active)
+        i = self.offers.locked(obs, roles) if self.offers is not None else -1
+        if i < 0:
+            i = select(obs, roles, self.current, active)
         # Capture the skating logits from this same network call. No second draw for a selected seat.
         scores = []
         hook = None
@@ -142,14 +202,27 @@ class Team:
             n = len(hand.events)
             active = hand.plan is not None
             prior_k = hand.k if active else -1
-            out[i] = hand.step(obs, mask)[i]
-            self.swings[-1] = hand.plan is not None or (active and hand.k > prior_k)
-            if len(hand.events) > n:
-                self.begins.append([len(self.sent) - 1, i])
+            t = len(self.sent) - 1
+            if self.offers is not None and self.offers.plan is None and not active:
+                self.offers.ask(obs, i, t, self.last)
+            if self.offers is not None and self.offers.plan is not None:
+                out[i] = self.offers.take(t)
+                self.swings[-1] = True
+                if self.offers.start == t:
+                    self.begins.append([t, i])
+                # Rejoin the feedback controller at the wrist and speed that actually played.
+                if self.offers.plan is None:
+                    synchronise(hand, obs[i], out[i], self.last[i])
+                    hand.idle = 7
+            else:
+                out[i] = hand.step(obs, mask)[i]
+                self.swings[-1] = hand.plan is not None or (active and hand.k > prior_k)
+                if len(hand.events) > n:
+                    self.begins.append([t, i])
             # Keep the recurrent state and the blade-feeling counter. Record what was played.
             m = self.actor.memory
             a = self.actor.brain.cells
-            with torch.no_grad():
+            with torch.inference_mode():
                 m[0, i, a : a + 4] = (
                     encode(torch.as_tensor(out[i], device=m.device)) + 1
                 )
@@ -159,8 +232,12 @@ class Team:
         return out
 
     def trace(self):
+        extra = {}
+        if self.offers is not None:
+            extra["offered"] = np.asarray(self.offers.begins, dtype="i4").reshape(-1, 2)
         return {
-            "hybrid": np.array(NAME),
+            **extra,
+            "hybrid": np.array(self.name),
             "base": np.stack(self.base),
             "selected": np.asarray(self.sent, dtype="i1"),
             "swings": np.asarray(self.swings, dtype=np.bool_),
@@ -187,8 +264,34 @@ def factory(folder, brain):
     weights = player.Player(verified_brain(brain)).brain
 
     def make(seed=0):
+        return Team(player.Player(weights, seed=seed, **WAY), [arm(folder) for _ in range(4)])
+
+    return make
+
+
+def training_factory(folder, brain, *, shooter_factory=None):
+    """Use a changing practice checkpoint. Keep factory() pinned to the verified exam.
+
+    Accepts a numeric brain path or a ready CPU Brain. Load once per round. A
+    shooter_factory, if provided, is a zero-argument maker of stateful callables
+    with reset(). None from a callable leaves Read in control of this decision.
+    """
+    from research.brain import player
+
+    if brain is None:
+        raise ValueError("Supply a practice brain")
+    folder = verify(folder, release=True)
+    weights = player.Player(brain).brain
+    if next(weights.parameters()).device.type != "cpu":
+        raise ValueError("Pass a CPU snapshot for teamplay")
+    name = "Read practice" if shooter_factory is None else "Read practice + offers"
+
+    def make(seed=0):
         return Team(
-            player.Player(weights, seed=seed, **WAY), [arm(folder) for _ in range(4)]
+            player.Player(weights, seed=seed, **WAY),
+            [arm(folder) for _ in range(4)],
+            shooter_factory=shooter_factory,
+            name=name,
         )
 
     return make

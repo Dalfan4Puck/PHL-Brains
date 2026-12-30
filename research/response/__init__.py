@@ -23,12 +23,13 @@ RELEASE = {
     "template1.npz": "46cd0829cadb9d60c7ffcb94429dc87fd68e6945acbac16e40143b29e926b190",
 }
 EDGE = {"reachability1.npz": "392933dc176a5d25040bbef137b0d73deced29ed831f9b842420c0841ae22d8b"}
-VARIANTS = ("full", "carry", "pupil", "recovery", "joint", "wrist", "read", "fixed", "edge")
+INCOMING = {"meet1.npz": "6ae4636830bf96743e1f70432a279228e7cfbfdaf107262c51b8a37977749a10"}
+VARIANTS = ("full", "carry", "pupil", "recovery", "joint", "wrist", "read", "fixed", "edge", "incoming")
 
 
-def verify(folder, recovery=False, joint=False, release=False, edge=False):
+def verify(folder, recovery=False, joint=False, release=False, edge=False, incoming=False):
     folder = Path(folder)
-    release = release or edge
+    release = release or edge or incoming
     joint = joint or release
     files = CHECKSUMS | RECOVERY if recovery or joint else CHECKSUMS
     if joint:
@@ -37,6 +38,8 @@ def verify(folder, recovery=False, joint=False, release=False, edge=False):
         files = files | RELEASE
     if edge:
         files = files | EDGE
+    if incoming:
+        files = files | INCOMING
     for name, expected in files.items():
         path = folder / name
         if not path.is_file():
@@ -56,13 +59,14 @@ def skater(folder, style="teacher", seed=900, variant="full"):
 
     if variant not in VARIANTS:
         raise ValueError(f"Expected one of {', '.join(VARIANTS)}")
-    use_release = variant in ("read", "fixed", "edge")
+    use_release = variant in ("read", "fixed", "edge", "incoming")
     root = verify(
         folder,
         recovery=variant == "recovery",
         joint=variant in ("joint", "wrist"),
         release=use_release,
         edge=variant == "edge",
+        incoming=variant == "incoming",
     )
     base = player.Player(
         root / "pupil-b-brain.npz",
@@ -74,6 +78,10 @@ def skater(folder, style="teacher", seed=900, variant="full"):
     )
     if variant == "pupil":
         return base
+    if variant == "incoming":
+        from .incoming import InPlay, Receive
+
+        return InPlay(Receive(Cover(base), root), root)
     if use_release:
         from .edge import Edge
         from .release import Aligned
