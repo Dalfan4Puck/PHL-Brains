@@ -385,7 +385,10 @@ def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, h
                     tape = {k: t[k] for k in ("b", "commands")}
             except Exception:
                 say(f"{mark.stem} went wrong\n{traceback.format_exc()}", flush=True)
-                (where / "tape.npz").unlink(missing_ok=True)       # nobody shall count half a shift
+                try:
+                    (where / "tape.npz").unlink(missing_ok=True)   # nobody shall count half a shift
+                except PermissionError:         # Windows holds it. Without a mark it does not count
+                    pass
                 continue
             still, took = jammed(tape, result["roles"]), time.monotonic() - clock
             a, b = ({k: result["teams"][s][k] for k in TOTALS} | dict(jam=still[s]) for s in (side, 1 - side))

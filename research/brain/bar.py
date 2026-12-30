@@ -12,6 +12,7 @@ of the goals by definition, and nobody has to play it. Needs what exam.py needs.
 from argparse import ArgumentParser
 from contextlib import contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import json
 
 import numpy as np
@@ -30,8 +31,9 @@ def plan():
 
 
 def link():
+    """Link with the shots of Finish, as in his published shifts (link-duel: 20 shifts of 1v1, 186 s with the puck against 23)."""
     from research.teamplay.link.skater import player
-    return player("Link")
+    return player("Link", "finish")
 
 
 def code():
@@ -69,6 +71,8 @@ def solo():
 def leg(where, opening, side, seconds, game=True):
     """One shift. side: the colour of the rule, 0 red or 1 blue."""
     lone = (opening.roles[5 * side:5 * side + 4] > 0).sum() == 1
+    if lone and not opening.roles[5 * side] > 0:
+        raise ValueError("The lone man sits in another seat")
     pair = [link() if lone and k == side else None for k in (0, 1)]
     if game:
         from research.teamplay.play import leg as play
@@ -80,14 +84,29 @@ def leg(where, opening, side, seconds, game=True):
 
 def play(out, shifts=None, *, seconds=30, minutes=None, game=True, say=print):
     """Play the shifts that are not there yet. Returns the number of finished shifts."""
-    return exam.play(out, None, shifts or plan(), seconds=seconds, minutes=minutes, game=game, hide="no", say=say, rule=(code(), leg))
+    from research.brain.tonight import lock
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    if any(not is_rule(r) for r in exam.marks(out)):        # they have the same names, so they would replace each other
+        raise SystemExit("The exam of a brain lies in this folder. Give the bar a folder of its own")
+    held = lock(out)                            # a second one in this folder would play the same shifts
+    try:
+        return exam.play(out, None, shifts or plan(), seconds=seconds, minutes=minutes, game=game, hide="no", say=say, rule=(code(), leg))
+    finally:
+        held.close()
+
+
+def is_rule(row):
+    return str(row.get("brain")).startswith("rule-0-")
 
 
 def lines(folder):
     """The table for a summary: the rule in every place, in brackets the zero line of exam.py from the same starts. Empty when nothing is there."""
-    rows = [r for r in exam.marks(folder) if str(r.get("brain")).startswith("rule-0-")] if Path(folder).exists() else []
+    rows = [r for r in exam.marks(folder) if is_rule(r)] if Path(folder).exists() else []
     if not rows:
         return []
+    now = code()                                # an older Link does not count
+    rows = [r for r in rows if r["brain"] == now] or rows
     base = json.loads((exam.HERE / "zero.json").read_text(encoding="utf-8"))
     lone, many = ([r for r in rows if (r["lineup"][2 * r["side"]] == "1") == alone] for alone in (True, False))
     out = [f"the bar, {len(rows)} of {len(plan())} shifts" + ("" if all(r["game"] for r in rows) else ", IN OUR POND AND NOT IN THE GAME")
@@ -101,17 +120,26 @@ def lines(folder):
 
 def main():
     p = ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("folder", type=Path)
+    p.add_argument("folder", type=Path, nargs="?", help="where the shifts go. Only the small run may leave it out")
     p.add_argument("--minutes", type=float, help="start no shift after this time. The same line goes on later")
     p.add_argument("--seconds", type=int, default=30)
     p.add_argument("--no-game", action="store_true", help="in our pond, a model of the game")
     p.add_argument("--smoke", action="store_true", help="three shifts of two seconds, without the game")
     p.add_argument("--table", action="store_true", help="play nothing")
     a = p.parse_args()
+    if a.folder is None and not a.smoke:
+        p.error("the following arguments are required: folder")
+    if a.folder is None:
+        with TemporaryDirectory() as box:
+            return go(a, Path(box) / "bar")
+    return go(a, a.folder)
+
+
+def go(a, folder):
     shifts, n = [("4v1", "D01", 1), ("1v1", "D01", 0), ("2v1", "D01", 0)] if a.smoke else plan(), 0
     if not a.table:
-        n = play(a.folder, shifts, seconds=2 if a.smoke else a.seconds, minutes=a.minutes, game=not (a.no_game or a.smoke))
-    print("\n".join(f"SUMMARY {line}" for line in lines(a.folder)))
+        n = play(folder, shifts, seconds=2 if a.smoke else a.seconds, minutes=a.minutes, game=not (a.no_game or a.smoke))
+    print("\n".join(f"SUMMARY {line}" for line in lines(folder)))
     return 0 if a.table or n == len(shifts) else 1
 
 

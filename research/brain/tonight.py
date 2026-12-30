@@ -659,6 +659,7 @@ def lock(folder):
             import fcntl
             fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
+        f.close()
         raise SystemExit("This line already runs in this folder") from None
     return f
 

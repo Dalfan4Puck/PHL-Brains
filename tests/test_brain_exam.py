@@ -119,6 +119,46 @@ class ExamTest(unittest.TestCase):
         self.assertTrue(all(s[2] and s[3] for s in seen))
         self.assertTrue(teamplay.Shift is old and play.Shift is old)
 
+    def test_every_lone_man_of_the_bar_sits_where_link_is_put(self):
+        from phl_brains.ctu import openings, skater
+        from research.brain import bar, exam
+        for name, start, side in bar.plan():
+            men = [int(k) for k in np.flatnonzero(openings.schedule([start], exam.mode(name))[0].roles[5 * side:5 * side + 4] > 0)]
+            self.assertEqual(len(men) == 1, name == "1v1" or side == 1, (name, start, side))
+            if len(men) == 1:
+                self.assertEqual(5 * side + men[0], skater.SLOTS[side], (name, start, side))
+
+    def test_a_second_bar_half_files_and_the_exam_of_a_brain_in_the_same_folder(self):
+        from research.brain import bar, exam, tonight
+        shifts, played = [("4v1", "D01", 1), ("1v1", "D01", 0)], []
+
+        def leg(where, opening, side, seconds, game):
+            with self.assertRaises(SystemExit):         # while this one plays
+                bar.play(self.folder, shifts, seconds=1, say=lambda *a, **k: None)
+            where.mkdir()
+            np.savez(where / "tape.npz", b=np.zeros((31, 10, 19), "f"), commands=np.zeros((30, 10, 12), "f"))
+            played.append(where.name)
+            team = {k: 0 for k in exam.TOTALS}
+            return dict(teams=[team, team], roles=opening.roles.tolist(), goal=0, frames=30)
+
+        quiet = lambda *a, **k: None
+        with mock.patch.object(bar, "leg", leg), mock.patch.object(bar, "code", lambda: "rule-0-new"):
+            self.assertEqual(bar.play(self.folder, shifts, seconds=1, say=quiet), 2)
+            self.assertEqual(bar.play(self.folder, shifts, seconds=1, say=quiet), 2)
+            self.assertEqual(played, ["4v1-D01-blue-1", "1v1-D01-red-1"])                                   # nothing twice
+            (self.folder / "4v1-D01-blue.json").write_text('{"format": ', encoding="utf-8")                 # the plug was pulled
+            (self.folder / "1v1-D01-red-1" / "tape.npz").unlink()
+            self.assertEqual(bar.play(self.folder, shifts, seconds=1, say=quiet), 2)
+            self.assertEqual(sorted(played[2:]), ["1v1-D01-red-2", "4v1-D01-blue-2"])
+            self.assertIn("2 of 48", bar.lines(self.folder)[0])
+            old = exam.read(self.folder / "1v1-D01-red.json")
+            tonight.write(self.folder / "1v1-D01-red.json", dict(old, brain="rule-0-old"))                  # an older Link does not count
+            self.assertIn("1 of 48", bar.lines(self.folder)[0])
+            tonight.write(self.folder / "1v1-D01-red.json", dict(old, brain="0123456789"))
+            with self.assertRaisesRegex(SystemExit, "folder of its own"):
+                bar.play(self.folder, shifts, seconds=1, say=quiet)
+        self.assertEqual(bar.lines(self.folder / "nothing"), [])
+
     def test_solo_leaves_everything_to_the_house_player_but_the_seat_of_link(self):
         from phl_brains.ctu import openings
         from research.brain import bar
