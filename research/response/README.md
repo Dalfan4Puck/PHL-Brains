@@ -46,7 +46,7 @@ Both runs use the focal skater of all six rushes and three carries in the 1v1 le
 | Broad lateral sweeps with two controlled contacts | 2 | 5 |
 | Requested yaw changes over 20° in one decision | 130 | 5 |
 | Of those, with the puck over 4.5 m away | 20 | 0 |
-| Time stuck at boards or net | 1.89 s | 0.00 s |
+| Board or net contact | 1.89 s | 0.00 s |
 | Opponent control | 2.50 s | 12.44 s |
 | Our control within 15 m of goal | 2.66 s | 1.24 s |
 | Shots / on target / goals for / against | 0 / 0 / 0 / 0 | 1 / 0 / 0 / 0 |

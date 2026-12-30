@@ -38,7 +38,10 @@ def metrics(d):
     control["moving"] = ours["movingTicks"]
     control["control"] = ours["controlTicks"]
     control["their"] = opp["controlTicks"]
-    control["jam"] = ours["wallTicks"] + ours["netTicks"]
+    control["contactTicks"] = ours["wallTicks"] + ours["netTicks"]
+    touching = (h[:, ix, 2] > 0) | (h[:, ix, 3] > 0)
+    speed = np.linalg.norm(states[:, ix][:, [11, 13]], axis=1)
+    control["slowContactTicks"] = int((touching & (speed < 1.5)).sum())
     control["back"] = ours["backhandTicks"]
     control["fore"] = ours["forehandTicks"]
     control["kept"] = ours["keptMoves"]

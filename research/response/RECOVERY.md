@@ -39,11 +39,12 @@ We used 48,320 trials of six decisions from 1,510 practice states in CTU, isolat
 | Broad sweeps with two controlled contacts | 5 | 14 |
 | Control inside 15 m of goal | 1.24 s | 4.02 s |
 | Yaw jumps over 20° | 5 | 26 |
-| Stuck time | 0.00 s | 1.14 s |
+| Board or net contact | 0.00 s | 1.14 s |
+| Contact below 1.5 m/s | 0.00 s | 0.05 s |
 | Opponent control | 12.44 s | 0.04 s |
 | Shots / on target / goals for / goals against | 1 / 0 / 0 / 0 | 6 / 2 / 0 / 0 |
 
-Seven of nine gained moving control. G071-23645 gained 4.37 s. G083-4128 lost 2.01 s. These offensive starts favor the carrier. The comparison does not establish defensive skill. Larger command changes and board stalls need visual review. Sweeps are defined [here](README.md) and can include turns. Dalfan4Puck with Codex replayed the skater on its own observations and matched all eight actions on 4,320 decisions. We also repeated 1v1-G102-13974 from scratch and matched every native tick.
+Seven of nine gained moving control. G071-23645 gained 4.37 s. G083-4128 lost 2.01 s. These offensive starts favor the carrier. The comparison does not establish defensive skill. Larger command changes need visual review. In the initial release I mistakenly called all board contact stuck time. Most occurred while moving faster than 3 m/s. Sweeps are defined [here](README.md) and can include turns. Dalfan4Puck with Codex replayed the skater on its own observations and matched all eight actions on 4,320 decisions. We also repeated 1v1-G102-13974 from scratch and matched every native tick.
 
 ## Can it win a race to a loose puck?
 
