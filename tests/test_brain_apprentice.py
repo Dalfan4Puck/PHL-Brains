@@ -206,6 +206,7 @@ class TheApprentice(unittest.TestCase):
         self.assertGreater(first["last"], 0)
         self.assertIn(f"has learned {first['last']} steps", said.getvalue())
         self.assertIn("deeds", said.getvalue())
+        self.assertEqual(said.getvalue().count("new ones, before he learns"), 1)        # what he has read before the stop is not new after it
 
     @unittest.skipUnless(torch and weights(), "The house weights are not installed")
     def test_a_shift_of_the_night_with_a_rink_of_paper(self):
@@ -249,6 +250,59 @@ class TheApprentice(unittest.TestCase):
         self.assertEqual(len(shelf.names["advice"]), 4, said.getvalue())
 
 
+    def test_a_window_that_stands_still_stops_nobody(self):
+        from threading import Event
+        from research.brain import apprentice as a
+
+        class Clicked:
+            """The window of Windows while somebody marks text in it."""
+            free, text = Event(), ""
+
+            def write(self, text):
+                self.free.wait(20)
+                self.text += text
+
+            def flush(self):
+                pass
+
+        window = Clicked()
+        with tempfile.TemporaryDirectory() as d:
+            voice = a.Voice(window, Path(d) / "logs" / "first.txt")
+            for k in range(500):
+                print("line", k, file=voice, flush=True)
+            self.assertFalse(voice.done(.1))
+            self.assertIn("line 499", (Path(d) / "logs" / "first.txt").read_text(encoding="utf-8"))
+            window.free.set()
+            self.assertTrue(voice.done(20))
+            voice.file.close()
+        self.assertEqual(window.text.count("line"), 500)
+
+    def test_a_broken_file_does_not_cost_the_package(self):
+        import zipfile
+        from research.brain import apprentice as a, tonight
+        with tempfile.TemporaryDirectory() as d:
+            here = Path(d) / "night"
+            for name in ("rounds", "shifts", "advice", "logs", "exam-0/4v1-D01-red-1", "bar"):
+                (here / name).mkdir(parents=True)
+            (here / "rounds" / "round-001.json").write_text('{"lines": [', encoding="utf-8")
+            (here / "exam-0" / "4v1-D01-red-1" / "tape.npz").write_bytes(b"PK half a file")
+            (here / "logs" / "learn.txt").write_text("12:00 fine", encoding="utf-8")
+            (here / "night-1-brain.npz").write_bytes(b"a brain")
+            tonight.write(here / "verdict.json", dict(last=5))
+            self.assertEqual(a.pack(SimpleNamespace(folder=here, shown="local/night", pond=True, smoke=True, lessons_shown="toy")), 0)
+            with zipfile.ZipFile(here / "night-1.zip") as z:
+                self.assertEqual(set(z.namelist()), {"logs/learn.txt", "verdict.json", "night-1-brain.npz", "SUMMARY.md"})
+            told = (here / "SUMMARY.md").read_text(encoding="utf-8")
+        self.assertIn("Left out: 2, rounds/round-001.json JSONDecodeError", told)
+
+    def test_turns_of_the_drive_key(self):
+        from research.brain import apprentice as a
+        orders = np.zeros((7, 10, 12), "f4")
+        orders[:, 0, 1] = [1, 1, 0, -1, -1, 0, 1]               # twice right round, a pause does not hide it
+        orders[:, 6, 1] = [1, 1, 0, 1, 0, 0, 1]
+        orders[:, 4, 1] = [1, -1, 1, -1, 1, -1, 1]              # the goalie does not count
+        self.assertEqual(a.turns(orders), [2, 0])
+
     def test_what_came_of_a_moment(self):
         from research.brain import apprentice as a
         s = dict(puck=np.zeros((90, 6), "f4"), body=np.zeros((90, 10, 13), "f4"), flag=np.zeros((90, 10, 7), "f4"), roles=np.array([1, 0, 0, 0, 3, 1, 0, 0, 0, 3]))
@@ -269,14 +323,14 @@ class TheApprentice(unittest.TestCase):
             for k in range(28):
                 name, _, places, way = a.plan(k)
                 tonight.write(Path(d) / "shifts" / f"{k + 1:04d}.json", dict(shift=k + 1, round=k // 26 + 1, lineup=name, ours=places, way=way, step=5, moments=10, keys=.5,
-                              near=3, stick=2., frames=900, hide=k // 2 % 2 == 1, teams=[dict(team, gf=1, jam=a.men(dict(lineup=name), i) * (places in (c, "both")))
+                              near=3, stick=2., frames=900, old=k // 2 % 8 == 7, teams=[dict(team, gf=1, jam=a.men(dict(lineup=name), i) * (places in (c, "both")), turns=15 * a.men(dict(lineup=name), i))
                                                                                         for i, c in enumerate(("red", "blue"))]) if k != 7 else dict(shift=8, round=1, broken=True))
                 a.rounds(what, said.append)
-                self.assertEqual(len(said), 3 * int(k >= 25))   # one line for each way to play, one for the last order shown and hidden
+                self.assertEqual(len(said), 3 * int(k >= 25))   # one line for each way to play, one for the way he draws his orders
             self.assertIn("round 1, step 5, played like the teacher: same keys as the teacher 50%", said[0])
-            self.assertIn("stuck 2.0 s a minute for each skater (house player 0.0)", said[0])
+            self.assertIn("stuck 2.0 s a minute for each skater (house player 0.0), 0.5 turns of his drive key a second (0.5)", said[0])
             self.assertIn("played in his own good way", said[1])
-            self.assertIn("shown against hidden, 14 and 11 shifts: same keys 50% against 50%, stuck 2.0 against 2.0 s", said[2])
+            self.assertIn("against the old way, 23 and 2 shifts: same keys 50% against 50%, stuck 2.0 against 2.0 s", said[2])
             self.assertTrue((Path(d) / "rounds" / "round-001.json").exists())
 
 

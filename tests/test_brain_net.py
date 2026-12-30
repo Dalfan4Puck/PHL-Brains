@@ -227,6 +227,20 @@ class NetTests(unittest.TestCase):
             for a in runs[0]:
                 checked(a, roles)
             self.assertEqual(play.p.brain.notes["step"], 1)
+            # he remembers the orders that he gave, also where the angle lies between two steps
+            p = Player(brain, seed=3)
+            given = p.step(obs[0], roles)
+            told = net.encode(torch.from_numpy(given))[torch.from_numpy(roles) > 0]
+            self.assertTrue(torch.equal(p.memory[0, torch.from_numpy(roles) > 0][:, -4:].long() - 1, told))
+            # the same moment again and again: with dice that stay he keeps his mind for 5 decisions, then he may change it
+            calm = Player(brain, hide=True, stay=5)
+            calm.memory = still = calm.memory.clone()
+            told = []
+            for _ in range(20):
+                calm.memory = still.clone()
+                told.append(calm.step(obs[0], roles))
+            self.assertTrue(all(np.array_equal(told[k], told[k - k % 5]) for k in range(20)))
+            self.assertFalse(all(np.array_equal(a, told[0]) for a in told))
 
 
 if __name__ == "__main__":

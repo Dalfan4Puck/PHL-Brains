@@ -13,7 +13,6 @@ from argparse import ArgumentParser
 from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import json
 
 import numpy as np
 
@@ -101,20 +100,28 @@ def is_rule(row):
 
 
 def lines(folder):
-    """The table for a summary: the rule in every place, in brackets the zero line of exam.py from the same starts. Empty when nothing is there."""
+    """A small table for a summary: the rule in every place, D01 and D02 apart from the other starts, as in the exam. Empty when nothing is there.
+    No house player in brackets: in zero.json he met Gather or a line with Cradle Lines, and here everybody meets the plain house player."""
     rows = [r for r in exam.marks(folder) if is_rule(r)] if Path(folder).exists() else []
     if not rows:
         return []
     now = code()                                # an older Link does not count
     rows = [r for r in rows if r["brain"] == now] or rows
-    base = json.loads((exam.HERE / "zero.json").read_text(encoding="utf-8"))
-    lone, many = ([r for r in rows if (r["lineup"][2 * r["side"]] == "1") == alone] for alone in (True, False))
+    parts = [{(r["men"] > 1, r["lineup"]): r for r in exam.by_place([r for r in rows if (r["start"] in exam.FRESH) == fresh])} for fresh in (True, False)]
+
+    def cell(r):
+        if not r:
+            return f"{'-':>7}{'':28}"
+        a, both = r["mine"], lambda k, over=1: "-".join(f"{v / over:.0f}" for v in r["mine"][k])
+        return f"{r['shifts']:>7}{a['gf'][0]:>5.0f}-{a['ga'][0]:.0f}{both('shots'):>7}{both('controlTicks', 100):>9}{a['jam'][0] / a['minutes'] / r['men']:>5.1f}"
+
     out = [f"the bar, {len(rows)} of {len(plan())} shifts" + ("" if all(r["game"] for r in rows) else ", IN OUR POND AND NOT IN THE GAME")
-           + ": a man alone is Link, everybody else the house player, against the plain house player"]
-    for name, group in ("Link alone", lone), ("the house player with more men", many):
-        if group:
-            told = exam.lines(group, base)
-            out += (told if name == "Link alone" else told[1:])
+           + ": a man alone is Link, everybody else the house player, against the plain house player. Same places and starts as our brain in its exam",
+           f"{'place':9} D01 D02{'goals':>7}{'shots':>7}{'puck, s':>9}{'jam':>5}  | D03-D06{'goals':>7}{'shots':>7}{'puck, s':>9}{'jam':>5}"]
+    order = [name for name, _ in exam.GAMES]
+    for key in sorted(set(parts[0]) | set(parts[1]), key=lambda k: (k[0], order.index(k[1]))):
+        name = key[1]
+        out.append(f"{name if name == '1v1' else f'{name} as {name[0] if key[0] else 1}':9} {cell(parts[0].get(key))}  | {cell(parts[1].get(key))}")
     return out
 
 
