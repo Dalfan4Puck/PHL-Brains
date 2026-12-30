@@ -24,6 +24,21 @@
 | [Link](teamplay/link/README.md): 96 shifts | Codex | Referee | Same |
 | [The forward who gets stuck](teamplay/RECOVERY.md): 36 shifts | Codex | Referee | Same to 0.03 s. Nearly all of the gain comes from two shifts of one start |
 
+## The one brain and its rink
+
+| Claim | Made by | Counted by | Result |
+|---|---|---|---|
+| [The zero line](teamplay/STOCK.md) of every exam: the house player in all line-ups, 120 rows | A Claude bot | Referee | Same. But he played it against Gather and Cradle Lines, and our brain plays against him |
+| People's games give 112 lessons with 30 hours of play | A Claude bot | Referee | Same: 30.25 hours, and no second comes twice |
+| [What the brain sees](brain/README.md) is what a player sees in the game | A Claude bot | Referee | Same on 1,244 recorded team views. None of 453,078 orders stands at a wrong moment |
+| No lesson begins where the exam begins, at D01 or D02 | A Claude bot | Referee | **Corrected.** [188 shifts of bots did](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8203759234). Now they are refused, also under another name |
+| The stick angles of people, read from the blade | A Claude bot | Referee | **Corrected.** Same on bots. [Two thirds of people's play had a wrong rhythm](https://github.com/Dalfan4Puck/PHL-Brains/issues/25#issuecomment-8203959236), and fast aims were 2.8 degrees off instead of 0.8 |
+| [The first frozen forecast of the 468 attacks](https://github.com/Dalfan4Puck/PHL-Brains/issues/13#issuecomment-8209711694) was at most 5 points off, and the limit was 7 | A Claude bot | Referee | Same, and frozen three hours before the recordings came. Near the net 59% lost the puck early, it had said 30% |
+| [What the night's loop prints](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8211933527) about its shifts | A Claude bot | Referee | Same: 47 shifts from the raw orders, and 2,261 printed numbers |
+| [What the loop learns from](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8211933527): no start and no game of an exam | A Claude bot | Referee | Same: 400 starts from G059 to G104. The teacher's word stands at the right moment in 5,514 of 5,514 cases |
+| ["Same keys as the teacher"](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8211933527) says how good the pupil is | A Claude bot | Referee | Read it with care. The teacher agrees with himself in 70% of the moments, so 100% is not possible |
+| [How a fast puck slows down, and what boards and posts give back](https://github.com/Dalfan4Puck/PHL-Brains/issues/24#issuecomment-8203579052) | A Claude bot | Referee | Same on 376 older shifts. A free shot is 0.1 cm off after 0.3 s, with the old law 60 cm. Boards give back 19% (913 bounces), posts nothing (20 hits) |
+
 ## Drills and practice
 
 | Claim | Made by | Counted by | Result |
@@ -31,6 +46,7 @@
 | [492 approaches](flight/README.md) to an empty net: Drive 120 goals, Pulse 105. On 317 others Pulse 80 instead of 43 | Codex | Helper | Same |
 | [One small correction](swing_menu/README.md) scores from 55 of 105 starts instead of 30 | A Claude bot | Helper | 52 to 58, and 30 |
 | [Simulating the swing](shot_choice/README.md) scores 252 of 327, the original swing 255 | A Claude bot | Referee | Same |
+| [Finish](../examples/finish/README.md) scores 40 on the 347 menus of his training with the game left out, Drive 36 | A Claude bot | Referee | Same |
 | [What gets past the goalie](goalie/README.md) | A Claude bot | Referee | **Corrected.** [Four pieces of advice did not hold](goalie/README.md#what-was-wrong-here) |
 
 ## Counted only once so far
