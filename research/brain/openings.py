@@ -82,25 +82,28 @@ def per_line(split):
     return {k: n[list(SETS).index(split)] for k, n in MIX.items() if n[list(SETS).index(split)]}
 
 
-def choose(folder=lib.DEFAULT, split="learn", games=None, mix=None, seed=0):
+def choose(folder=lib.DEFAULT, split="learn", games=None, mix=None, seed=0, lines=LINES, apart=()):
     """The moments of a set for every line-up, all of them at least ten seconds apart. The short exam needs more than five games
-    hold, so there only the openings of one line-up are apart, also from those of the long exam."""
+    hold, so there only the openings of one line-up are apart, also from those of the long exam. mix: so many of each kind, for
+    every line-up the same or {line-up: {kind: n}}. apart: (game, tick) of other moments to stay ten seconds away from."""
     from research.replays import ARRAYS, load
     d, rng = lib.library(folder), np.random.default_rng(seed)
     games, mix = games or SETS[split], mix or per_line(split)
     closed, found, films = ~np.isin(d["game"], games), [], {}
+    for game, tick in apart:
+        closed |= (d["game"] == game) & (abs(d["tick"] - tick) < APART)
     taken = closed.copy()
     puck, body = (d[k][:, 0] / lib.SCALE[k] for k in ("puck", "body"))
     near = lib.nearest(puck, body, lib.focus_of(d))
     in_play = near.copy()
     in_play[:, lib.SKATERS] += np.where(d["play"], 0, 1000.)        # in a real moment those in the play stay
-    for line in LINES:
+    for line in lines:
         red, blue = lib.lineup(line)
         if split == "danger":
             taken, long = closed.copy(), stored("exam")
             for game, tick in zip(long["game"][long["line"] == line], long["tick"][long["line"] == line]):
                 taken |= (d["game"] == game) & (abs(d["tick"] - tick) < APART)
-        for kind, count in mix.items():
+        for kind, count in mix.get(line, mix).items():
             tries = fitting(d, line, kind, taken, rng)
             while count:
                 try:
@@ -149,24 +152,26 @@ def write(folder=lib.DEFAULT, split="learn", out=HERE, **how):
         raise ValueError("This exam is there already, and it never changes. Results on two different lists cannot be compared")
     found = choose(folder, split, **how)
     for i in range(PARTS[split]):
-        part = found[i::PARTS[split]]
-        d = {k: np.array([q[k] for q in part]) for k in part[0]}
-        # Steps from picture to picture, one column after the other, pack into half the space
-        d["people"] = np.diff(d["people"], axis=1, prepend=0).transpose(3, 0, 2, 1)
-        d["puck"] = np.diff(d["puck"], axis=1, prepend=0).transpose(2, 0, 1)
-        path = Path(out) / f"openings-{split}-{i + 1}.npz"
-        np.savez_compressed(path, **d)
-        print(path.name, len(part), "openings,", path.stat().st_size, "bytes")
+        save(found[i::PARTS[split]], Path(out) / f"openings-{split}-{i + 1}.npz")
 
 
-@lru_cache(maxsize=3)
-def stored(split="learn"):
+def save(part, path):
+    d = {k: np.array([q[k] for q in part]) for k in part[0]}
+    # Steps from picture to picture, one column after the other, pack into half the space
+    d["people"] = np.diff(d["people"], axis=1, prepend=0).transpose(3, 0, 2, 1)
+    d["puck"] = np.diff(d["puck"], axis=1, prepend=0).transpose(2, 0, 1)
+    np.savez_compressed(path, **d)
+    print(path.name, len(part), "openings,", path.stat().st_size, "bytes")
+
+
+@lru_cache(maxsize=6)
+def stored(split="learn", files=None, word="openings"):
     parts = []
-    for path in sorted(HERE.glob(f"openings-{split}-*.npz")):
+    for path in sorted(HERE.glob(f"{word}-{split}-*.npz")):
         with np.load(path, allow_pickle=False) as f:
             parts.append({k: f[k] for k in f.files})
-    if len(parts) != PARTS[split]:
-        raise FileNotFoundError(f"Files openings-{split}-*.npz are missing in research/brain. Get a complete checkout")
+    if len(parts) != (files or PARTS[split]):
+        raise FileNotFoundError(f"Files {word}-{split}-*.npz are missing in research/brain. Get a complete checkout")
     axis = dict(people=1, puck=1)
     d = {k: np.concatenate([p[k] for p in parts], axis=axis.get(k, 0)) for k in parts[0]}
     d["people"] = np.cumsum(d["people"], -1).transpose(1, 3, 2, 0)
@@ -187,8 +192,11 @@ rules = lru_cache(maxsize=1)(lambda: rb.learn(sum(rb.six(), [])))
 
 def finished(row, split="learn"):
     """One stored moment as an Opening."""
+    return built(stored(split), row, {"learn": "", "exam": "EXAM-", "danger": "EXAM-D-"}[split])
+
+
+def built(d, row, prefix=""):
     from phl_brains.ctu.openings import Opening
-    d = stored(split)
     v, there = d["people"][row].astype("f8"), d["roles"][row] > 0
     v[..., :16] /= 1000
     # The rebuilding wants ten players. An empty place borrows somebody of its own sort and is emptied again
@@ -201,7 +209,7 @@ def finished(row, split="learn"):
         raise ValueError("Invalid pose")
     rb.validate(b[-1])
     line = str(d["line"][row])
-    name = {"learn": "", "exam": "EXAM-", "danger": "EXAM-D-"}[split] + f"{line}-G{d['game'][row]:03d}-{d['tick'][row]}"
+    name = prefix + f"{line}-G{d['game'][row]:03d}-{d['tick'][row]}"
     return Opening(name, str(d["kind"][row]), int(d["focus"][row]), f, b, d["roles"][row], np.array([0, 0, 0, 1, 0, 0, 0], "f4"),
                    "5v5" if line == "5v5" else f"{line}-g")
 

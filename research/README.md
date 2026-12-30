@@ -22,6 +22,7 @@ What we tried, what we found and how far it has been checked. **Read the answers
 | Study | Answer | [Checked](../CONTRIBUTING.md#what-a-result-can-claim) |
 |---|---|---|
 | [One brain for every situation](brain/README.md) | One network that plays every line-up from 1v1 to full lines. It learns from people's games, then against itself in a fast rink. Nothing has been played yet | Running |
+| [How do you beat the players we have?](weak_spots/README.md) | The house player leaves the road to his net open and skates past loose pucks. Our older players do not see other people. The first brain does, but takes 7 of 24 free roads to the net. 272 nasty starts and a short test for every new brain | Running |
 | [Can a strong solo skater help a full line?](teamplay/link/README.md) | Link won control time on all ten paired duel starts. Its 5v5 team completed 9 transfers to Outlet’s 26. Recheck 96 shifts or train the network | Local run |
 | [How good was the original house team?](teamplay/STOCK.md) | Outlet completed 12 transfers in 5v5. It lost the control comparison to Gather on all six paired 1v1 starts. Watch both or check any of ten lineups | Local run |
 | [Can one network control a whole line?](teamplay/README.md) | Yes. We checked the team interface on 34 lineups and replayed 480 decisions in eight local CTU trials. This checks the wiring. Playing strength is open | Local run |
