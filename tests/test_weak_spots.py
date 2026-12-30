@@ -95,6 +95,19 @@ class WeakSpotsTest(unittest.TestCase):
                 self.assertTrue((starts.off_line(v.p[-1:], v.net[None], v.x[-1:, v.theirs]) > 2).all())
                 self.assertEqual(v.gap[-1].argmin(), p.focus)
 
+    def test_free_roads_of_any_stretch(self):
+        import numpy as np
+        from research.brain import exam
+        from research.weak_spots import roads, starts
+        found = 0
+        for p in roads.roads()[::6]:
+            s = exam.from_tape(dict(f=np.concatenate([p.f[:1], p.f]), b=np.concatenate([p.b[:1], p.b])), dict(roles=p.roles, start="", goal=0), 0)
+            marks = roads.begins(s.puck, s.body, s.flag, s.roles)
+            for side in (0, 1):
+                self.assertEqual([k for q, k, _ in starts.situations(starts.View(s, side)) if q == "go"], np.flatnonzero(marks[:, side]).tolist())
+            found += marks.sum()
+        self.assertGreater(found, 5)
+
     def test_only_the_others_change(self):
         import numpy as np
         from research.weak_spots import notice
