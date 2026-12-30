@@ -389,7 +389,7 @@ class TheLine(unittest.TestCase):
             _, one, tape = level.leg(Path(d) / "x", opening, 3, level.Dice(level.only("link")), level.Dice(level.only("link")), False)
         T = len(tape["commands"])
         house, busy = tape["orders"][:T], tape["busy"][:T]
-        orders, now, where = level.better(tape, opening, house, busy, 90)
+        orders, now, where = level.better(tape, opening, house, busy, 90, (0, 1))
         both = where & (one.who[:T] == level.BOX.index("link"))
         self.assertGreater(both.sum(), 30)
         self.assertGreater(both.sum(), .95 * max(where.sum(), (one.who[:T] > 0).sum()))     # they agree when a puck is loose and whose it is
@@ -398,6 +398,48 @@ class TheLine(unittest.TestCase):
         self.assertGreater((off.max(-1) < .5).mean(), .9)
         self.assertTrue((orders[~where] == house[~where]).all() and (now[~where] == busy[~where]).all())
         self.assertGreater((np.abs(orders[..., :8] - house[..., :8]).max(-1) > .01)[where].mean(), .5)      # and it is not what the house player would do
+
+    def test_the_lessons_get_links_word_at_loose_pucks_and_the_house_players_word_everywhere_else(self):
+        """One stored shift of the night's loop, played by a brain that knows nothing. The moments must be those of the line that played LEVEL-1."""
+        from phl_brains.ctu.protocol import Frame
+        from research.brain import apprentice, helper, house, level, net
+        from research.brain.player import Player
+        brain, start, seen, sure = net.Brain(d=32, layers=1, heads=2, wide=2, cells=16).eval(), level.deck(), 0, []
+        for name, seconds in (("3v2", 4), ("2v1", 4)):
+            opening, ticks = next(o for o in (start(name, j) for j in range(28)) if o.kind.startswith("loose")), 30 * seconds
+            with tempfile.TemporaryDirectory() as d:
+                apprentice.pond_leg(Path(d) / "x", opening, seconds, Player(brain, seed=1))
+                with np.load(Path(d) / "x" / "tape.npz", allow_pickle=False) as z:
+                    tape = {k: z[k] for k in ("f", "b", "spin", "extra", "commands")}
+                with np.load(Path(d) / "x" / "house.npz", allow_pickle=False) as z:
+                    said, swung = z["orders"], z["busy"]
+            orders, busy, links = apprentice.teach(tape, opening, said, swung, ticks)
+            better, now, where = level.better(tape, opening, orders, busy, ticks)
+            self.assertEqual(links, helper.alone(opening.roles))
+            self.assertTrue((better[~where] == orders[~where]).all() and (now[~where] == busy[~where]).all())
+            # the line of LEVEL-1 looks at the same film, decision by decision, with Link in the box of every team that is not a lone man
+            ear = SimpleNamespace(orders=[], busy=[])
+            one = level.Line(opening, ticks, *(None if k in links else level.Dice(level.only("link")) for k in (0, 1)))
+            one.ears = [ear]
+            begins = 0
+            for t in range(len(orders)):
+                ear.orders.append(orders[t])
+                ear.busy.append(busy[t])
+                f = tape["f"][t].copy()
+                f[0] = t
+                out, _ = one.step(Frame(f, tape["spin"][t], tape["b"][t], tape["extra"][t]), orders[t], {})
+                self.assertEqual((one.who[t] > 0).tolist(), where[t].tolist(), f"{name}, decision {t}")
+                for seat in np.flatnonzero(where[t] & ~(where[t - 1] if t else np.zeros(10, bool))):
+                    begins += 1                 # his first word of a moment. After that his stick is somewhere else here, because he does not hold it
+                    self.assertEqual(out[seat].tolist(), better[t, seat].tolist())
+            seen += begins
+            lesson = house.sheet(tape, opening, better, now, 0, ticks)         # and it goes into a lesson as before
+            two = np.stack([where[:, k] for k in house.SEATS], 1)
+            self.assertTrue((lesson["controls"][two] == np.stack([better[:, k, :8] for k in house.SEATS], 1)[two]).all())
+            sure += lesson["mask"][two].tolist()
+        self.assertGreater(seen, 3)
+        self.assertGreater(len(sure), 60)
+        self.assertGreater(np.mean(sure), .8)
 
     def test_our_brain_thinks_along_and_hears_what_its_seats_really_did(self):
         from research.brain import level, net

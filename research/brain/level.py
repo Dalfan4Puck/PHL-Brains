@@ -23,6 +23,7 @@ A shift is one file NNNN.npz with the states at 30 Hz, all orders, those of the 
 from argparse import ArgumentParser
 from collections import Counter, deque
 from contextlib import contextmanager
+from functools import cache
 from hashlib import sha256
 from pathlib import Path
 import json
@@ -170,14 +171,20 @@ class Dice:
 
 # ---- the players in the box ----------------------------------------------------------------------------------------
 
+@cache
+def lone_link():
+    """What Link does when he is alone. He keeps nothing between two decisions but the memory that he gives back, so one is enough for all seats."""
+    from research.teamplay.exit import Exit
+    return Exit(release="finish", lanes=True)
+
+
 class Guest:
     """A player of one skater who takes a seat for a moment. He reads the 160 numbers of the league for this seat, and he begins where the stick really is."""
 
     def __init__(self, name):
         self.name, self.memory = name, None
         if name == "link":
-            from research.teamplay.exit import Exit
-            self.player = Exit(release="finish", lanes=True)                       # what Link does when he is alone
+            self.player = lone_link()
             self.digest = self.player.digest
         elif name == "pickup":
             from research.carrier import pickup
@@ -272,6 +279,11 @@ class Ours:
             self.player.memory[0, :, cells:cells + 4] = given.to(self.player.memory) * (self.player.memory[0, :, cells:cells + 4] > 0)
 
 
+def unfollowed(busy, before, stick, order):
+    """Is the house player in the middle of a pass or a shot, and the stick is not where he had told it to be? stick: pitch and yaw. order: his last one."""
+    return bool(busy in SWING and before == busy and np.abs(stick - order[6:8]).max() > 5)
+
+
 def seen(b, lag, puck, roles, seat, order, t, ticks):
     """The 160 numbers of a league entry for any seat. The frozen code only knows the first seat of a team, so he stands there for this call."""
     from phl_brains.ctu import skater
@@ -314,8 +326,7 @@ class Line(hook.Shift):
             if name == "house":
                 return False
             stuck = name != "brain" and self.sat.get(seat // 5) == (seat, name) and self.guests[seat // 5, name].shooting()
-            swing = ear is not None and busy[seat] in SWING and before[seat] == busy[seat]
-            return stuck or bool(swing and np.abs(frame.extra[seat, :2] - ear.orders[-2][seat, 6:8]).max() > 5)
+            return stuck or ear is not None and n > 0 and unfollowed(busy[seat], before[seat], frame.extra[seat, :2], ear.orders[-2][seat])
 
         for side, switch in enumerate(self.switches):
             ours = self.guests.get((side, "brain"))
@@ -361,27 +372,41 @@ class Line(hook.Shift):
         return out, path
 
 
-def better(tape, play, orders, busy, ticks, who="link"):
-    """A better teacher for team play than the house player alone: at every loose puck Link's word for the nearest man of each team, until he has had it for 0.3 s.
+def better(tape, play, orders, busy, ticks, sides=None, who="link"):
+    """A better teacher for team play than the house player alone: at every loose puck Link's word for our nearest man. One line behind apprentice.teach:
 
-    In the real game this gave the house team the puck after 3 s in 23 of 100 cases more (LEVEL-1). It works for any shift, whoever has played it.
-    tape: f, b and extra. orders T,10,12 and busy T,10: what the house player would have done. ticks: how long the shift was meant to be.
-    Gives orders and busy with Link's word in its places, and these places, T,10 true or false. The orders for them count even in a swing of the house player."""
+        orders, busy, links = teach(tape, opening, orders, busy, ticks)
+        orders, busy, where = level.better(tape, opening, orders, busy, ticks)
+
+    tape: f, b and extra of any shift, whoever has played it. orders T,10,12 and busy T,10: what the house player would have done. ticks: how long the shift
+    was meant to be. sides: the teams, 0 and 1. Without it those with two skaters or more, because teach() has Link for a man who is alone anyway.
+    Gives orders and busy with Link's word in its places, and these places, T,10 true or false. Everywhere else both are what they were.
+
+    WHEN. The rule that was measured in the real game (LEVEL-1: the puck after 3 s in 23 of 100 cases more), by the same code, Eyes and Dice:
+    begin   nobody has had the puck for 5 decisions, it is slower than 9 m/s, lower than 1 m and not at a goalie, no pass and no shot of ours is on its way.
+            Then our man on his feet who is nearest to where it will be in 0.3 s, if that is less than 12 m. When a mate is 2 m nearer for 3 decisions, he goes
+    end     he has had it for 9 decisions (0.3 s), a mate or a rival for 5, it is gone (faster than 12 m/s and 3 m away) or at a goalie, or 5 s are over.
+            Not in the middle of a shot of Link, nor in a swing of the house player that this stick has not followed, but 14 decisions later at the latest
+
+    MEMORY. The house player has thought along since the first decision of the shift. Link begins anew at each moment, with the stick where it really is, as in
+    LEVEL-1. And because somebody else holds the stick, his next order begins there every time, as in teach(), as long as no shot of his runs."""
+    from research.brain.helper import alone
     from research.brain.see import compact
-    roles, T, word = np.asarray(play.roles), len(orders), np.array(orders)
-    out, his, busy, where = word.copy(), np.array(busy), np.array(busy), np.zeros((T, 10), bool)
+    roles, T, word, his = np.asarray(play.roles), len(orders), np.array(orders), np.array(busy)
+    out, busy, where = word.copy(), his.copy(), np.zeros((T, 10), bool)
     b, first = np.concatenate([play.b[-4:-1], tape["b"][:T]]), compact(play.b)
     body, flag, _ = compact(b)
-    for side in (0, 1):
+    for side in [k for k in (0, 1) if k not in alone(roles) and np.isin(roles[5 * k:5 * k + 4], (1, 2)).any()] if sides is None else sides:
         switch, guest, sat = Dice(only(who)), Guest(who), -1
         switch.begin(side, roles, (play.f[:-1, 4:10], first[0][:-1], first[1][:-1]))
         for t in range(T):
-            puck = tape["f"][t, 4:10]
-            now = switch.decide(t, puck, body[t + 3], flag[t + 3], body[t], flag[t], his[t], lambda seat, name: guest.shooting())
+            puck, stick = tape["f"][t, 4:10], tape["extra"][t, :, :2]
+            now = switch.decide(t, puck, body[t + 3], flag[t + 3], body[t], flag[t], his[t],
+                                lambda seat, name: sat == seat and guest.shooting() or t > 0 and unfollowed(his[t, seat], his[t - 1, seat], stick[seat], word[t - 1, seat]))
             if not now:
                 sat = -1
                 continue
-            seat, aim = now[0], (*tape["extra"][t, now[0], :2], tape["b"][t, now[0], 35])
+            seat, aim = now[0], (*stick[now[0]], tape["b"][t, now[0], 35])
             x = seen(tape["b"][t], b[t], puck, roles, seat, word[t, seat], t, ticks)
             if sat != seat:
                 guest.sit(x, aim)
