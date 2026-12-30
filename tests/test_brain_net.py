@@ -215,6 +215,15 @@ class NetTests(unittest.TestCase):
         here = seen[..., 2] < 100
         self.assertTrue(torch.equal((mates[..., 8] < net.TOUCH)[here], (seen[..., 8] < net.TOUCH)[here]) and here.any() and (~here).any())
         self.assertTrue(torch.equal(mates[~here], seen[~here]))
+        # his blade seems to be on the puck of 0.1 s later where he can reach it, in front of him when the puck is far, and always where a stick can be
+        side, front = obs[:, 15] + .1 * (obs[:, 19] - obs[:, 3]), obs[:, 16] + .1 * (obs[:, 20] - obs[:, 4])
+        flat = torch.hypot(side + net.OFF * obs[:, 10], front - net.AHEAD)
+        close, far = (flat > .5) & (flat < 1.9) & (front > .4), flat > 3.3
+        self.assertTrue(close.any() and far.any())
+        self.assertLess(float((numb[:, 24:26] - torch.stack((side, front), -1))[close].abs().max()), 1e-4)
+        self.assertTrue(torch.equal(numb[far][:, 24:27], torch.tensor(net.REST).expand(int(far.sum()), 3)))
+        pitch, yaw = learn.pose(numb)
+        self.assertTrue(bool((pitch > 35).all() and (pitch < 80.5).all() and (yaw.abs() < 92.6).all()))
         flipped = net.mirror(net.numbed(obs), torch.zeros(1, 8))[0] - net.numbed(net.mirror(obs, torch.zeros(1, 8))[0])
         self.assertLess(float(flipped.abs().max()), 1e-5)
 
@@ -244,7 +253,6 @@ class NetTests(unittest.TestCase):
         high = learn.held(obs, pitch.clamp(30, 60), yaw.clamp(-60, 60))
         again = learn.pose(high)
         self.assertLess(float((learn.held(high, *again) - high).abs().max()), 1e-3)
-        side, front = high[:, 24] + high[:, 10] * learn.OFF, high[:, 25] - learn.AHEAD
         self.assertTrue(torch.equal(high[:, [*range(24), 28, *range(30, 40), *range(41, 152)]], obs[:, [*range(24), 28, *range(30, 40), *range(41, 152)]]))
         self.assertLess(float((torch.hypot(high[:, 15] - high[:, 24], high[:, 16] - high[:, 25]) - (high[:, 29] ** 2 - (high[:, 18] - high[:, 26]) ** 2).clamp(min=0).sqrt()).abs().max()), 1e-3)
 

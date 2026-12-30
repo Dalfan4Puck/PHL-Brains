@@ -278,14 +278,11 @@ def notice(brain, batches, amp):
     return {k: dict(feet=round(float(a / n), 4), keys=round(float(b / n), 4), stick=round(float(c / n), 2), moments=int(n)) for k, (a, b, c, n) in out.items() if n > 0}
 
 
-OFF, AHEAD, TOP, LENGTH = .50, .30, 1.50, 2.50         # the stick as in rink.py: the top hand beside, before and above the feet, and how long the shaft is
-
-
 def pose(obs):
     """The pitch and yaw in degrees that hold his blade where he sees it."""
-    side, front, high = obs[..., 24] + obs[..., 10] * OFF, obs[..., 25] - AHEAD, obs[..., 26]
+    side, front, high = obs[..., 24] + obs[..., 10] * net.OFF, obs[..., 25] - net.AHEAD, obs[..., 26]
     flat = torch.hypot(side, front)
-    drop = torch.where(high < .12, (LENGTH ** 2 - flat ** 2).clamp(min=0).sqrt(), TOP - high)      # on the ice the ice holds it up
+    drop = torch.where(high < .12, (net.LENGTH ** 2 - flat ** 2).clamp(min=0).sqrt(), net.TOP - high)      # on the ice the ice holds it up
     return torch.rad2deg(torch.atan2(drop, flat)), torch.rad2deg(torch.atan2(side, front))
 
 
@@ -293,8 +290,8 @@ def held(obs, pitch, yaw):
     """The same moments, but he holds his blade where these angles put it. What follows from that changes too, nothing else does."""
     def spot(pitch, yaw):
         p, y = torch.deg2rad(pitch), torch.deg2rad(yaw)
-        flat = LENGTH * torch.cos(p)
-        return torch.stack((flat * torch.sin(y) - obs[..., 10] * OFF, flat * torch.cos(y) + AHEAD, (TOP - LENGTH * torch.sin(p)).clamp(min=net.REST[2])), -1)
+        flat = net.LENGTH * torch.cos(p)
+        return torch.stack((flat * torch.sin(y) - obs[..., 10] * net.OFF, flat * torch.cos(y) + net.AHEAD, (net.TOP - net.LENGTH * torch.sin(p)).clamp(min=net.REST[2])), -1)
     o = obs.clone()
     o[..., 24:27] += spot(pitch, yaw) - spot(*pose(obs))
     o[..., 26].clamp_(min=net.REST[2])

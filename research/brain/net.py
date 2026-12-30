@@ -40,6 +40,7 @@ SHAPES = dict(                                         # the settings of Brain: 
 FLAGS = slice(6, 9)                                    # sprinting, sliding, stopping: they give away the last keys
 MINE = slice(24, 30)                                   # my own blade: to the right, ahead, up, its speed to the right and ahead, how far from the puck
 REST = 0., 1.85, .03                                   # a blade on the ice, so far to the right, ahead and up: the middle of people's games
+OFF, AHEAD, TOP, LENGTH = .50, .30, 1.50, 2.50         # the stick as in rink.py: the top hand beside, before and above the feet, and how long the shaft is
 TOUCH = .88                                            # a puck nearer to a blade than this is on it, as in sensor 40
 
 # one number for each sensor about me, the puck and the rink: what counts as far or fast
@@ -102,11 +103,17 @@ def numb_now(numb, obs, there):
 def numbed(obs, own=None):
     """What N skaters see who do not feel their own sticks. A brain that feels his stick learns to order the pose that it has already.
 
-    His blade seems to rest in front of him, whatever it does. Where the puck is from his body stays true, and so does the one word
-    whether he has it (sensor 40). His mates see his blade, and what they know he hears. So nobody in the line sees more of a mate's
-    blade than whether the puck is on it. own: N, false for somebody in this line who feels his own stick just now."""
+    Whatever his blade does, it seems to be where it ought to be: where the puck will be in 0.1 s, or as near as the stick reaches, and at rest
+    in front of him while the puck is far. So a brain that still copies what it sees orders the right pose from the first day, and from there it
+    learns when another one is better. This place comes only from where the puck is beside his body, which stays true. So does the one word whether
+    he has the puck (sensor 40). His mates see his blade, and what they know he hears. So nobody in the line sees more of a mate's blade than
+    whether the puck is on it. own: N, false for somebody in this line who feels his own stick just now."""
     o = obs.clone()
-    o[:, 24:27], o[:, 27:29] = o.new_tensor(REST), o[:, 3:5]
+    side, front = o[:, 15] + .1 * (o[:, 19] - o[:, 3]) + OFF * o[:, 10], o[:, 16] + .1 * (o[:, 20] - o[:, 4]) - AHEAD         # from the top hand
+    flat, yaw = torch.hypot(side, front), torch.atan2(side, front).clamp(-1.614, 1.614)                                    # 92.5 degrees
+    reach = flat.clamp(.43, 2.)                                        # with the blade on the ice, pitch 80 to 37 degrees
+    there = torch.stack((reach * yaw.sin() - OFF * o[:, 10], reach * yaw.cos() + AHEAD, torch.full_like(flat, REST[2])), -1)
+    o[:, 24:27], o[:, 27:29] = torch.where(flat[:, None] < 3.2, there, o.new_tensor(REST)), o[:, 3:5]
     o[:, 29] = torch.stack((o[:, 15] - o[:, 24], o[:, 16] - o[:, 25], o[:, 18] - o[:, 26])).norm(dim=0)
     if own is not None:
         o[:, MINE] = torch.where(own[:, None], o[:, MINE], obs[:, MINE])
