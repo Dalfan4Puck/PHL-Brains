@@ -140,16 +140,16 @@ def near(p, angle, low):
 
 def loss(brain, x, g=None, numb=0.):
     """One lesson. Returns the loss and its parts. Half of the skaters are not told their last order.
-    numb: in this part of the windows the line does not feel its sticks, see net.numbed. It is not told any last order either, as in play.
-    In one of three of these windows a skater feels his stick while he has the puck, so that both ways can be played (CLAUDE-COACH)."""
+    numb: in this part of the windows nobody of the line feels his stick on the way to the puck, see net.feeling and net.numbed.
+    They are not told any last order either, as in play."""
     steps, B = x.obs.shape[:2]
     dev = x.obs.device
     r = lambda *s: torch.rand(*s, device=dev, generator=g)
     hide = (r(1, B, 4) < .5).expand(steps, B, 4)
     dull = None
     if numb:
-        dice = r(1, B, 1).expand(steps, B, 4)
-        dull, hide = (dice < numb) & ((dice > numb / 3) | (x.obs[..., 40] == 0)), hide | (dice < numb)
+        line = (r(1, B, 1) < numb).expand(steps, B, 4)
+        dull, hide = line & ~net.feeling(x.obs[..., 40] > 0)[0], hide | line
     who = torch.where(r(B, 4) < .15, 0, x.who)
     style = who.expand(steps, B, 4)
     if getattr(x, "luck", None) is not None:
@@ -178,7 +178,7 @@ def loss(brain, x, g=None, numb=0.):
 
 @torch.no_grad()
 def check(brain, batches, amp, by=False):
-    """The same moments every time. Three columns: the brain knows its last order, it does not, and it does not even feel its stick."""
+    """The same moments every time. Three columns: the brain knows its last order, it does not, and on the way to the puck it does not even feel its stick."""
     out = {}
     for name, hidden, numb in ("known", False, False), ("hidden", True, False), ("numb", True, True):
         sums = {}
@@ -186,7 +186,7 @@ def check(brain, batches, amp, by=False):
             x = unpack(b)
             hide = torch.full(x.mask.shape, hidden, device=x.mask.device)
             with amp():
-                z, _ = brain(x.obs, x.roles, brain.start(x.obs.shape[1], x.obs.device), x.last, None, x.who.expand(len(x.obs), -1, 4), hide, hide if numb else None)
+                z, _ = brain(x.obs, x.roles, brain.start(x.obs.shape[1], x.obs.device), x.last, None, x.who.expand(len(x.obs), -1, 4), hide, ~net.feeling(x.obs[..., 40] > 0)[0] if numb else None)
                 m = x.mask
                 tables = brain.scores(z[m], x.tokens[m])
             tok, true, new = x.tokens[m], x.controls[m], x.tokens[m][:, 0] != x.last[m][:, 0] - 1
@@ -663,8 +663,8 @@ def main(argv=None):
     p.add_argument("--size", choices=sorted(net.SHAPES), help="Without it: small on a processor, middle on a card")
     p.add_argument("--windows", type=int, default=0, help="windows in a batch. 0 finds the number that fits")
     p.add_argument("--rate", type=float, default=6e-4)
-    p.add_argument("--numb", type=float, default=0., help="the part of the windows in which a line does not feel its own sticks, 0 to 1. Then it learns where "
-                   "a stick has to be, not to repeat where it is. Play it with Player(path, hide=True, numb=True)")
+    p.add_argument("--numb", type=float, default=0., help="the part of the windows in which a line does not feel its sticks on the way to the puck, 0 to 1. "
+                   "Then it learns where a stick has to be, not to repeat where it is. Play it with Player(path, hide=True, numb=True)")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--device", help="cuda or cpu. Without it: the card if there is one")
     p.add_argument("--smoke", action="store_true", help="three steps on made up lessons, then the file of a brain that knows nothing")
