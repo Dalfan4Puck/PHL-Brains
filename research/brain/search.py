@@ -117,6 +117,12 @@ class Search:
         pick = worth.view(n, K).argmax(1)
         self.last, self.fresh = [x[rows, pick].clone() for x in plan], torch.zeros(n, dtype=torch.bool, device=dev)
         self.sure = worth.view(n, K)[rows, pick]
+        # what the good tries have in common. The best one alone is partly luck, and a pupil who learns luck learns a wide, shaky hand
+        w = (worth.view(n, K) / .1).softmax(1)
+        vote = lambda x, size: torch.zeros(n, size, device=dev).scatter_add_(1, x, w).argmax(1)
+        feet, off, lead, roll = plan
+        self.common = vote(feet[..., 0], len(FEET))[:, None], (w[..., None] * off).sum(1), (w * lead).sum(1), vote(roll.long() + 1, 3).float() - 1
+        self.common = self.feet[self.common[0][:, 0]], *self.common[1:]
         return self.feet[self.last[0][:, 0]], *self.last[1:]
 
 
@@ -178,9 +184,9 @@ def gather(brain, make, drills, often, question, rinks=24, seconds=60., seed=0, 
             who = near if not on.any() else who
         z, seat, there = all_.thought[0].view(n, 2, 4, -1).float(), who % 5, (rink.roles[:, SKATERS] > 0).view(n, 2, 4).clone()
         if ready.any():
-            best = order(rink, who, plan)
+            best, told = order(rink, who, plan), order(rink, who, find.common)
             some = ready.nonzero()[:, 0]
-            for name, x in (("thought", z[rows, side, seat]), ("tokens", net.encode(best)), ("sure", find.sure), ("shift", number)):
+            for name, x in (("thought", z[rows, side, seat]), ("tokens", net.encode(told)), ("sure", find.sure), ("shift", number)):
                 out[name].append(x[some].clone())
             orders[rows, side, seat] = torch.where((follow & ready)[:, None], best, orders[rows, side, seat])
         for man, his in ((near, side), (who, side), (nearest(rink, 1 - side), 1 - side)):
