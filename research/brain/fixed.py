@@ -56,6 +56,16 @@ def fixed(name, n=None):
         yield row + 1, str(d["line"][row]), int(d["side"][row]), deck.built(d, row, LISTS[name][2])
 
 
+def find(start):
+    """The shift with this id out of any list: its number, line-up, our side and Opening."""
+    for name, (_, _, word, _) in LISTS.items():
+        d = stored(name) if start.startswith(word) else dict(line=[], game=[], tick=[])
+        for row, (line, game, tick) in enumerate(zip(d["line"], d["game"], d["tick"])):
+            if start == f"{word}{line}-G{game:03d}-{tick}":
+                return row + 1, str(line), int(d["side"][row]), deck.built(d, row, word)
+    raise ValueError(f"No shift {start} in the lists")
+
+
 def shares(total):
     """So many of each kind of moment, in the mix that the loops practise from."""
     weight = np.array([n[0] for n in deck.MIX.values()], float)

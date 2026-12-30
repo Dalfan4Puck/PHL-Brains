@@ -56,11 +56,11 @@ class Solo(hook.Shift):
 
 
 @contextmanager
-def solo():
+def solo(kind=Solo):
     """play.leg() and pond_leg() put Solo on the ice in place of a team."""
     from research.teamplay import play
     keep = hook.Shift
-    hook.Shift = play.Shift = Solo
+    hook.Shift = play.Shift = kind
     try:
         yield
     finally:
