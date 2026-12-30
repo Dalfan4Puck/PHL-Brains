@@ -215,6 +215,7 @@ class Brain(nn.Module):
         for p in (*self.pick, self.good):
             nn.init.normal_(p[-1].weight, std=.01)
             nn.init.zeros_(p[-1].bias)
+        self.shooter = None                                              # a part that decides when to shoot, see shooter.py. Only player.py uses it
 
     def start(self, n, device=None):
         """An empty memory for n teams."""
@@ -369,7 +370,8 @@ def swap(part, path):
 
 def save(brain, path, **notes):
     """Plain numbers, no pickle. The settings are a line of text stored as bytes. Returns the SHA-256 of the file."""
-    text = json.dumps(dict(format="phl.brain.net.v1", config={**brain.config, "style": brain.style}, who=WHO, notes=notes), sort_keys=True)
+    more = {} if brain.shooter is None else dict(shooter=brain.shooter.config)
+    text = json.dumps(dict(format="phl.brain.net.v1", config={**brain.config, "style": brain.style}, who=WHO, notes=notes, **more), sort_keys=True)
     arrays = {k: v.detach().float().cpu().numpy() for k, v in brain.state_dict().items()}
     part = Path(path).with_name(Path(path).name + ".part")
     with part.open("wb") as f:
@@ -385,6 +387,9 @@ def load(path, device="cpu"):
         if told["format"] != "phl.brain.net.v1" or tuple(told["who"]) != WHO[:len(told["who"])]:
             raise ValueError("Not a brain, or one that learned other names of players")
         brain = Brain(**told["config"])
+        if "shooter" in told:
+            from .shooter import Shooter
+            brain.shooter = Shooter(**told["shooter"])
         brain.load_state_dict(grown({k: torch.from_numpy(z[k]) for k in z.files if k != "settings"}, brain.state_dict()))
     brain.notes = told["notes"]
     return brain.to(device).eval()
