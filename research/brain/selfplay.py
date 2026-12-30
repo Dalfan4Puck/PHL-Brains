@@ -158,8 +158,7 @@ class Arena:
         self.tally = torch.zeros(len(KINDS), 5, 5, 2, len(COUNTS), dtype=torch.float64, device=dev)
         self.score = torch.zeros(max(1, len(older)), 2, dtype=torch.float64, device=dev)
         self.shown = 0                                                  # the rink that is filmed
-        self.refill(rows)
-        self.limit = (self.limit * self.rand(n)).long().clamp(min=10)   # so that not all shifts end at the same moment
+        self.refill(rows, first=True)
         self.phi = self.potential()
 
     @staticmethod
@@ -179,18 +178,20 @@ class Arena:
         h = helpers(self.rink.puck, self.rink.body, self.rink.roles)
         return (h * h.new_tensor(WEIGHTS)).sum(-1)
 
-    def refill(self, rows):
-        """New shifts for these rinks: a line-up, a start and a clock."""
+    def refill(self, rows, first=False):
+        """New shifts for these rinks: a line-up, a start and a clock. first: some are half over already, so that not all end at the same moment."""
         n, kind = len(rows), self.kind[rows]
         pick = torch.multinomial(self.weight[kind].flatten(1), 1, generator=self.rng)[:, 0]
         mine, theirs = pick // 5, pick % 5
         flip = torch.where(kind == 0, self.rand(n) < .5, self.side[rows] == 1)
         line = torch.stack((torch.where(flip, theirs, mine), torch.where(flip, mine, theirs)), -1)
         self.line[rows] = line
-        self.rink.reset(rows, self.starts(line, self.rand(n) < self.plan.goalies, self.rng))
         top = int(self.plan.seconds * HZ)
         short = (top * (.2 + .8 * self.rand(n))).long()
-        self.limit[rows] = torch.where(self.rand(n) < self.plan.short, short, top)
+        limit = torch.where(self.rand(n) < self.plan.short, short, top)
+        self.limit[rows] = limit = (limit * self.rand(n)).long().clamp(min=10) if first else limit
+        start = self.starts(line, self.rand(n) < self.plan.goalies, self.rng)
+        self.rink.reset(rows, dict(start, remaining=limit / HZ) if hasattr(self.rink, "look") else start)
         self.clock[rows], self.owner[rows], self.since[rows] = 0, -1, 0
         self.fresh[rows], self.shot[rows], self.fell[rows] = True, False, False
         for b in self.benches:
@@ -203,7 +204,8 @@ class Arena:
 
     def seen(self):
         r = self.rink
-        obs = look(r.puck, r.body, r.flag, r.hand, r.roles, r.body3, r.flag3, self.clock / HZ, (self.limit - self.clock) / HZ)
+        obs = r.look() if hasattr(r, "look") else \
+            look(r.puck, r.body, r.flag, r.hand, r.roles, r.body3, r.flag3, self.clock / HZ, (self.limit - self.clock) / HZ)
         return obs.flatten(0, 1), r.roles[:, SKATERS].view(-1, 4)
 
     @torch.no_grad()
@@ -758,6 +760,19 @@ def finish(t, make, starts, rinks, decisions, name="brain.npz", note=""):
     return total
 
 
+def ice():
+    """The fast rink with the best goalie that is there."""
+    from research.brain.rink import Rink
+    try:
+        from research.brain.keeper import FILE, Keeper
+        FILE.stat()
+    except (ImportError, OSError):
+        print("The goalie is the simple one of rink.py, keeper.json is not there", flush=True)
+        return Rink
+    print("The goalie is the trained one of keeper.py", flush=True)
+    return lambda n, device, seed: Rink(n, device, seed, keeper=Keeper(n, device))
+
+
 def main(argv=None):
     a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     a.add_argument("out")
@@ -769,6 +784,7 @@ def main(argv=None):
     a.add_argument("--toy", action="store_true", help="the toy rink and the small network of toy.py")
     a.add_argument("--shape", default="small", help="size of the network when there is no --start")
     a.add_argument("--starts", help="folder of moments.npz, see starts.py")
+    a.add_argument("--exam", type=int, default=0, help="rinks of the exam at the end, two minutes of play in each")
     a.add_argument("--set", nargs="*", default=[], metavar="NAME=VALUE", help="any number of Plan")
     a = a.parse_args(argv)
     out, kinds = Path(a.out), {f.name: type(f.default) for f in fields(Plan)}
@@ -789,7 +805,7 @@ def main(argv=None):
         plan = replace(plan, price=0.)
     else:
         from research.brain import net
-        from research.brain.rink import Rink as make
+        make = ice()
         brain = net.load(a.start, a.device) if a.start else net.Brain(**net.SHAPES[a.shape])
         starts = Openings(a.device, 64 if a.smoke else 2048, plan.seed, a.starts)
         plan = plan if a.start else replace(plan, price=0.)             # nobody to stay close to
@@ -828,7 +844,7 @@ def main(argv=None):
         t.save()
         note = "stopped by hand, the same command goes on"
     small = a.smoke or a.device == "cpu"
-    finish(t, make, starts, 16 if a.smoke else 256 if small else 2048, 90 if a.smoke else 3600, note=note)
+    finish(t, make, starts, a.exam or (16 if a.smoke else 256 if small else 2048), 90 if a.smoke else 3600, note=note)
     return 3 if note.startswith("STOPPED") else 0
 
 
