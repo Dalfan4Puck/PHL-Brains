@@ -1,5 +1,7 @@
+import io
 import json
 import tempfile
+import time
 import unittest
 import zipfile
 from pathlib import Path
@@ -131,6 +133,80 @@ class ExamTest(unittest.TestCase):
             same = (orders == given).all(1)
             self.assertEqual(same.tolist(), [True] * 5 + [blue is None] + [True] * 4)
             self.assertEqual((hook.n, wrists), (1, {}))
+
+    def test_nobody_is_named_in_the_package_also_when_an_error_names_a_folder(self):
+        from research.brain import tonight
+        home = "C:\\Users\\Jörg O'Brien"
+        names = [(home.replace("\\", "\\\\"), "HOME"), (home, "HOME"), ("Jörg O'Brien", "SOMEBODY"), ("DESKTOP-7QK", "SOMEBODY")]
+        place = home.replace("Users", "Leute") + "\\Kunde Meier\\tape.npz"
+        error = str(FileNotFoundError(2, "No such file or directory", place))
+        a = SimpleNamespace(folder=self.folder, shown="local/tonight", smoke=True, no_game=True, until=time.monotonic() + 3000)
+        with mock.patch.object(tonight, "secrets", lambda: names):
+            trouble = tonight.run(a, "6-exam", ["json.tool", place], 1)
+            self.assertIn("PLACE", trouble)
+            said = [trouble, error, error[:-9], f"on DESKTOP-7QK {place}"]
+            tonight.write(self.folder / "6-exam.json", tonight.scrub(dict(state="failed", trouble=said), names))
+            tonight.write(self.folder / "5-learn.json", dict(state="failed", trouble=said, said=[error]))        # written by an older version
+            shift = self.folder / "exam" / "4v1-D01-red-1"
+            shift.mkdir(parents=True)
+            tonight.write(shift / "score.json", dict(goal=0, note=error))
+            tonight.write(self.folder / "exam" / "4v1-D01-red.json", {"folder": shift.name, "note": said, place: r"C:\Users\JANEDO~1\AppData\Local\Temp"})
+            tonight.find_pack(a)
+        inside = {}
+        for name in "tonight-1.zip", "tonight-1-tapes.zip":
+            with zipfile.ZipFile(self.folder / name) as z:
+                inside |= {f"{name} {n}": z.read(n).decode("utf-8") for n in z.namelist()}
+        both = ["exam/4v1-D01-red.json", "exam/4v1-D01-red-1/score.json"]
+        self.assertEqual(set(inside), {f"tonight-1.zip {n}" for n in ("5-learn.json", "6-exam.json", "SUMMARY.md", "logs/6-exam.txt", *both)} | {f"tonight-1-tapes.zip {n}" for n in both})
+        for name, text in [*inside.items(), ("SUMMARY.md outside", (self.folder / "SUMMARY.md").read_text(encoding="utf-8"))]:
+            for word in "J\u00f6rg", "J\\u00f6rg", "Brien", "Leute", "Kunde", "Meier", "7QK", "JANEDO":
+                self.assertNotIn(word, text, name)
+            if name.endswith(".json"):
+                json.loads(text)
+        self.assertEqual(json.loads(inside["tonight-1.zip 5-learn.json"])["state"], "failed")
+
+    def test_a_small_run_has_a_folder_of_its_own(self):
+        from research.brain import tonight
+        seen = []
+
+        def lock(folder):
+            seen.append(folder.relative_to(self.folder).as_posix())
+            raise SystemExit
+
+        for argv in [], ["--smoke"], ["--no-game"], ["--folder", "local/x"]:
+            with mock.patch.object(tonight, "ROOT", self.folder), mock.patch.object(tonight, "lock", lock), mock.patch("sys.argv", ["tonight", *argv]), \
+                    mock.patch("sys.stdout", io.TextIOWrapper(io.BytesIO())), mock.patch("sys.stderr", io.TextIOWrapper(io.BytesIO())), self.assertRaises(SystemExit):
+                tonight.main()
+        self.assertEqual(seen, ["local/tonight", "local/tonight-small", "local/tonight-small", "local/x"])
+
+    def test_what_is_there_after_a_stop_counts(self):
+        from research.brain import tonight
+        a = SimpleNamespace(folder=self.folder, shown="local/tonight", lessons_shown="local/lessons", memory_gb=8, minutes=60, smoke=False, no_game=False, found={})
+        (self.folder / "exam").mkdir()
+        tonight.write(self.folder / "found-exam.json", dict(brain="new", of=56, played=0))
+        for k, brain in enumerate(("new", "new", "old")):
+            tonight.write(self.folder / "exam" / f"4v1-D0{k + 1}-red.json", dict(brain=brain))
+        with mock.patch.object(tonight, "run", lambda *_: "exit code 1: killed"):
+            out = tonight.exam(a)
+        self.assertEqual((out["state"], out["played"], out["of"]), ("partly", 2, 56))
+        calls = []
+
+        def run(a, name, argv, minutes):
+            calls.append(name)
+            tonight.write(self.folder / "found-lessons.json", dict(games=95, bots=50))
+            return "stopped at its limit of 80 minutes" if name == "5-learn" else ""
+
+        with mock.patch.object(tonight, "run", run), mock.patch.object(tonight, "newest", lambda a: "a brain"):
+            self.assertEqual(tonight.learn(a)["state"], "partly")
+        self.assertEqual(calls, ["5-count", "5-learn"])
+
+    def test_seconds_a_minute_are_over_the_minutes_of_the_one_who_played_them(self):
+        from research.brain import exam
+
+        def row(frames, jam):
+            none = dict.fromkeys(exam.TOTALS, 0)
+            return dict(lineup="2v2", start="D01", side=0, frames=frames, same=.5, mine=none | dict(jam=jam), theirs=none | dict(jam=0))
+        self.assertIn("6.0 (3.0)", exam.lines([row(300, 2)], [row(900, 3)])[1])      # 2 s in ten seconds for two men, and 3 s in thirty
 
     def test_there_is_a_package_even_when_every_part_has_failed(self):
         from research.brain import tonight

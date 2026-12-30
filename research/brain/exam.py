@@ -439,6 +439,8 @@ def by_place(rows, base=None):
         old = [z for r in here for z in base or () if (z["lineup"], z["start"], z["side"]) == (r["lineup"], r["start"], r["side"])]
         for label, group in (("mine", here), ("house", old)):
             line[label] = {k: [round(sum(r[who][k] for r in group), 1) for who in ("mine", "theirs")] for k in (*TOTALS, "jam")} if group else None
+            if group:                           # his shifts may have been longer than ours, a goal ends one
+                line[label]["minutes"] = max(sum(r["frames"] for r in group), 1) / HZ / 60
         out.append(line)
     return out
 
@@ -454,7 +456,7 @@ def lines(rows, base=None):
         name = r["lineup"]
         cells = (name if name[0] == name[2] else f"{name} as {r['men']}", str(r["shifts"]), cell(lambda c: f"{c['gf'][0]:.0f}-{c['ga'][0]:.0f}"), both("shots"),
                  cell(lambda c: f"{c['shots'][0] / max(c['controlTicks'][0] / 6000, 1 / 60):.1f}"), both("targets"), both("transfers"), both("controlTicks", 100),
-                 cell(lambda c: f"{c['jam'][0] / r['minutes'] / r['men']:.1f}"), f"{r['same']:.0%}")
+                 cell(lambda c: f"{c['jam'][0] / c['minutes'] / r['men']:.1f}"), f"{r['same']:.0%}")
         out.append("".join(f"{c:{'<' if k == 0 else '>'}{w}}" for k, (c, (_, w)) in enumerate(zip(cells, heads))))
     return out
 

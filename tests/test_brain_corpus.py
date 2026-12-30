@@ -6,8 +6,11 @@ import shutil
 import tempfile
 import unittest
 from dataclasses import fields
+from hashlib import sha256
 from pathlib import Path
 from unittest import mock
+from zipfile import BadZipFile
+import io
 
 try:
     import numpy as np
@@ -359,6 +362,52 @@ class CorpusTests(unittest.TestCase):
         real = np.array([orders[a + t][list(corpus.SKATERS), :8] for _, a, t in at])
         self.assertLess(np.abs(w.controls[:, 0].flatten(1, 2).numpy() - real).max(), .0051)
         self.assertEqual({corpus.WHO[k] for k in w.who.flatten().tolist()}, {"house"})
+
+    def test_one_broken_game_does_not_cost_the_others(self):
+        from phl_brains.challenge import archive
+        facts = corpus.sample("E01", "train")
+
+        def person(name, tier, packs):
+            if name == "G082":
+                raise BadZipFile("a power cut")
+            return facts
+        with tempfile.TemporaryDirectory() as box, mock.patch.object(corpus, "person", person), mock.patch.object(corpus, "series", dict), \
+                mock.patch.object(archive, "fetch", lambda *a: None), mock.patch("builtins.print"):
+            _, missing = corpus.build(box, only=["G081", "G082", "G083"])
+            self.assertEqual((missing, sorted(p.name for p in Path(box).iterdir())), (["G082"], ["G081.npz", "G083.npz"]))
+
+    def test_a_damaged_small_copy_is_made_again(self):
+        from research import replays
+        n = 40
+        raw = dict(ice=np.ones((n, 6), "i4"), skaters=np.arange(n * 10 * 25, dtype="i4").reshape(n, 10, 25), shift=np.zeros(n, "i4"), offset=np.arange(n), period=np.ones(n, "i4"),
+                   start=np.array([0, n]), hand=np.ones((1, 10), "i4"), last=np.array([True]), build="B1")
+        with tempfile.TemporaryDirectory() as box, mock.patch.object(replays, "ARRAYS", Path(box)), mock.patch.object(replays, "read", lambda *a: dict(raw)) as _:
+            first = replays.load("G001")
+            for damage in b"", b"PK half a file", (Path(box) / "G001.npz").read_bytes()[:700]:
+                (Path(box) / "G001.npz").write_bytes(damage)
+                self.assertTrue(np.array_equal(replays.load("G001").flag, first.flag))
+                self.assertTrue(np.array_equal(replays.load("G001").flag, first.flag))       # the new copy
+            self.assertEqual(len(list(Path(box).iterdir())), 1)
+
+    def test_a_download_that_broke_off_is_fetched_again(self):
+        from examples import rink
+        from examples.craft import shifts
+        from examples.drive import duels
+        body = b"twelve shifts"
+        n, h = len(body), sha256(body).hexdigest()
+        ways = (lambda d, on=True: duels.verified(d / "stock", "x.zip", on, assets={"x.zip": (n, h)}, base=""), lambda d, on=True: shifts.verified(d / "craft", "x", ".zip", on),
+                lambda d, on=True: rink.verified("x", d / "rink", on))
+        with mock.patch.object(duels, "urlopen", lambda *a, **k: io.BytesIO(body)), mock.patch.object(shifts, "urlopen", lambda *a, **k: io.BytesIO(body)), \
+                mock.patch.dict(shifts.PACKS, {"x": (n, h, n, h)}), mock.patch.object(rink, "spec", lambda name: (n, h, None)), mock.patch.object(rink, "download", lambda *a: body):
+            for get in ways:
+                with tempfile.TemporaryDirectory() as box, mock.patch.object(corpus.time, "sleep"), mock.patch.object(corpus, "bots", lambda name, folder, how: how(folder)), \
+                        mock.patch("builtins.print"):
+                    self.assertEqual(corpus.stubborn("x", lambda: corpus.published("x", Path(box), get)), body)          # nothing there
+                    file, = Path(box).glob("*/*")                                                                         # and no .part left
+                    file.write_bytes(body[:5])
+                    self.assertEqual(corpus.stubborn("x", lambda: corpus.published("x", Path(box), get)), body)
+                    self.assertEqual(sorted((p.name, p.read_bytes()) for p in file.parent.iterdir()), [("x.zip", body), ("x.zip.bad", body[:5])])
+                    self.assertEqual(get(Path(box), False), body)
 
     def test_smoke(self):
         """The command alone: lessons from the clips in the checkout, in their own folder, in the same shapes, with a part for checks."""
