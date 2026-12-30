@@ -578,7 +578,7 @@ def summary(a, names):
                 old = cells([base[k] for r in here if (k := (r["lineup"], r["start"], r["side"])) in base])
                 goals, shots, puck, stuck = (f"{now} ({then})" for now, then in zip(cells(here), old))
                 yield (f"{word}, starts {' '.join(sorted({r['start'] for r in here}))}: {len(here)} shifts, goals {goals}, shots {shots}, puck {puck} s a minute, "
-                       f"stuck {stuck} s a minute for each skater, same keys {sum(r['same'] or 0 for r in here) / len(here):.0%}")
+                       f"stuck {stuck} s a minute for each skater, his own last keys again {sum(r['same'] or 0 for r in here) / len(here):.0%}")
 
     def foretold():
         if rows:

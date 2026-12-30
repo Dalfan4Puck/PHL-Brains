@@ -75,6 +75,26 @@ class WeakSpotsTest(unittest.TestCase):
             ours, theirs = (roles[k * 5:k * 5 + 4] > 0).sum(), (roles[5 - k * 5:9 - k * 5] > 0).sum()
             self.assertEqual(lineup, f"{ours}v{theirs}")
 
+    def test_free_roads(self):
+        import numpy as np
+        from research.brain import exam
+        from research.weak_spots import roads, starts
+        learn, test = roads.roads(), roads.roads(split="test")
+        self.assertEqual((len(learn), len(test)), (61, 23))
+        self.assertTrue(all(p.id.startswith("EXAM-") for p in test) and not any(p.id.startswith("EXAM") for p in learn))    # the loop learns from no start called EXAM
+        self.assertEqual(len(roads.roads(slow=True)), 19)
+        shift = lambda p: tuple(p.id.removeprefix("EXAM-").split("-")[1:3])
+        self.assertFalse({shift(p) for p in learn} & {shift(p) for p in test})
+        self.assertTrue(all(int(shift(p)[1]) > 4 for p in learn + test))        # shifts 1 to 4 of each line-up begin at D01 and D02
+        for p in learn[::5] + test[::5]:
+            with self.subTest(opening=p.id):
+                self.assertEqual((p.b.shape, p.f.shape), ((34, 10, 48), (34, 12)))
+                self.assertTrue(np.isfinite(p.b).all() and np.abs(np.diff(p.b[:, :, 4:7], axis=0)).max() < .5)
+                s = exam.from_tape(dict(f=np.concatenate([p.f[:1], p.f]), b=np.concatenate([p.b[:1], p.b])), dict(roles=p.roles, start="", goal=0), 0)
+                v = starts.View(s, p.focus // 5)
+                self.assertTrue((starts.off_line(v.p[-1:], v.net[None], v.x[-1:, v.theirs]) > 2).all())
+                self.assertEqual(v.gap[-1].argmin(), p.focus)
+
     def test_only_the_others_change(self):
         import numpy as np
         from research.weak_spots import notice
