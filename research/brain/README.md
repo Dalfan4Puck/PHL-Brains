@@ -79,24 +79,21 @@ One of the nine went in, from 12 metres. The rule that was written down before c
 
 So the brain brings the puck to places from which one can shoot. The shooting is still not its own: 19 of the 21 shots are the house player's, one is the brain's, weak and wide ([DUET-1](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8222061490), [counted a second time](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8223543166)).
 
-## It cannot catch
+## It catches, as long as it sees two goalies
 
-**A puck that comes to it is gone again at once.** Codex sent 60 pucks to one skater alone, in the real game, 1.2 seconds each:
+Codex sent 60 pucks to one skater alone on the ice, in the real game. Our brain kept 1 of them for half a second, Link 43, the house player 4 ([the test](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8227078410)). For half an hour we believed that it cannot catch. **It can. It has only never seen ice without goalies.** In our practice rink we sent the same 60 pucks again. Nothing changed on the ice, only what the brain sees:
 
-| | Hits it | Keeps it for half a second |
+| Of 60 pucks | Hits it | Keeps it for half a second |
 |---|--:|--:|
-| House player | 50 | 4 |
-| Link | 59 | **43** |
-| Loop 2's brain | 32 | 1 |
-| Loop 3's brain | 31 | 1 |
-| Loop 2's brain, and Codex's catcher takes over near the puck | 59 | **42** |
+| Loop 3's brain sees nobody, as in Codex's test | 30.5 | 1 |
+| It sees two goalies in their nets | 51.5 | **28.5** |
+| It sees the goalies and a rival 30 metres away | 55.5 | **27.5** |
+| Link | 49 | 29 |
 
-* **Its teacher cannot catch either.** With teammates it has learned the loose puck from the house player until loop 3.
-* **It is not that it cannot feel its stick.** That is hidden from it on the way to the puck. When loop 3's brain does feel it, it hits 13 and keeps 1 ([numbers](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8227445463)).
-* **A good first touch is not enough.** When Codex's catcher leaves at the first touch, 2 are kept. When he stays for up to 0.6 seconds more, 24 ([numbers](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8227348840)).
-* **With care:** every try begins cold, nobody has seen anything before. That can cost the house player some, and in a running game he may be better ([the test](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8227078410)).
-
-**What we do about it.** In loop 4 Link teaches every loose puck. Next come whole catches as lessons, as with the shots.
+* **In real matches it was never that bad.** CLAUDE-POCKET counted there first, and that is how we found out. At 100 loose pucks our brain has the puck half a second after the hit 24 times, Link 31 times, the house player 16 times. Link and our brain come from two different test runs here.
+* **Link is better at getting there.** With no rival within 5 metres he touches 78 of 100 loose pucks, our brain 62. That is what it learns from him in loop 4.
+* **Tests of the brain alone on the ice need goalies in view.** Without them they say nothing about how it plays.
+* **Not checked yet:** the same in the real game ([the numbers](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8227898305)).
 
 ## Who should go to a loose puck? Link
 
@@ -109,7 +106,7 @@ Two teams of house players played each other, and at every loose puck a die chos
 
 So Link wins the race for the puck, and about a third of that is left when we look again three seconds after the die. Pickup is better than the house player too: +9 in the first line ([LEVEL-1](https://github.com/Dalfan4Puck/PHL-Brains/issues/36#issuecomment-8220141376)).
 
-**The same as whole matches, with our own brain.** The brain of run 2 steered our nearest man at every loose puck, everything else was the house player on both sides. In 165 matches of 30 seconds this team had the puck 1.1 seconds longer in each (90% range 0.6 to 1.6) and shot 75 times to 54. The goals, 10 to 7, can be luck.
+**The same as whole matches, with our own brain.** The brain of run 2 steered our nearest man at every loose puck, everything else was the house player on both sides. In 165 matches of 30 seconds this team had the puck 1.0 seconds longer in each (90% range 0.6 to 1.5) and shot 75 times to 54. The goals, 10 to 7, can be luck.
 
 * **It is the first team with our brain in it that is better than the house player.** Most of it comes from line-ups with a lone man, +2.5 seconds. With two or more on both sides it is +0.3 (-0.2 to 0.9), so nothing is proven there.
 * **It holds at new openings too.** Run 2 had practised at about half of these openings. At the others the lead is 1.0 seconds (0.3 to 1.6).
