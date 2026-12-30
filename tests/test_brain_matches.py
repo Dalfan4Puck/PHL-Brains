@@ -57,6 +57,33 @@ class WholeSwings(unittest.TestCase):
         self.assertTrue(out["mask"][60:72, 0, 0].all())
         self.assertFalse((out["mask"] & road)[:60].any() or (out["mask"] & road)[72:].any())
 
+    def test_roads_only_retain_complete_teacher_strokes(self):
+        from unittest.mock import patch
+        from research.brain import apprentice as a, swing
+        for source, intact, kind, expected in (
+            (0, True, "advice", True),
+            (1, True, "advice", True),
+            (0, False, "advice", False),
+            (2, True, "advice", False),
+            (swing.READ, True, "advice", False),
+            (0, True, "comments", False),
+        ):
+            with self.subTest(source=source, intact=intact, kind=kind):
+                s, busy = quiet()
+                swing_at(s, busy, 40, 0, 0, kind=2)
+                s["played"] = s["controls"].copy()
+                if not intact:
+                    s["played"][43, 0, 0, 7] += 4
+                road = np.zeros_like(s["mask"])
+                road[20:60, 0, 0] = True
+                gave = np.zeros_like(busy)
+                gave[40:52, 0, 0] = source
+                with patch("research.brain.stale.roads", return_value=road):
+                    out = a.Shelf({}, out=["roads"]).ready(s, {}, busy, gave, kind)
+                self.assertEqual(out["swings"], [(49, 0, 0, 2)] if expected else [])
+                self.assertEqual(out["mask"][road].sum(), 12 if expected else 0)
+                self.assertTrue(out["not_ours"][road].all())
+
     def test_a_swing_in_our_seat_is_a_whole_lesson(self):
         """One that the teacher gave right after our man got the puck, when Link's words stand in the file for its first half, and one of our own shooter."""
         from unittest.mock import patch

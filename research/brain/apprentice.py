@@ -524,8 +524,14 @@ class Shelf:
                 swing.own(s, gave, marks)
             # the whole swings first: a shot often comes at the end of a free road, and it stays a lesson where the way to it is none
             whole, keep = swing.taught(s, marks) if kind == "advice" else [], np.zeros_like(s["mask"])
+            teacher_swing = np.zeros_like(s["mask"])
             for t, side, j, _ in whole:
-                keep[t - swing.BEFORE:t + swing.AFTER, side, j] = True
+                span = (slice(t - swing.BEFORE, t + swing.AFTER), side, j)
+                keep[span] = True
+                # Only an intact teacher stroke may survive a clear lane. A
+                # free approach and the learner's own plans stay out.
+                if gave is None or np.isin(gave[span], (0, 1)).all():
+                    teacher_swing[span] = True
             if gave is not None:
                 keep |= gave >= swing.READ      # preserve the wrist on loose pucks
             free = False
@@ -537,9 +543,9 @@ class Shelf:
                 if name in self.out and not (name == "loose" and was >= self.lasts):
                     if name == "roads":
                         # Leave clear lanes to the people in corpus.py and free_road.py.
-                        # Apply even to self-imitation and to completed planner swings.
+                        # Keep the demonstrated shot or pass at the end.
                         free = find()
-                        old = free & s["mask"]
+                        old = free & s["mask"] & ~teacher_swing
                     else:
                         old = find() & s["mask"] & ~keep
                     s["mask"], self.words[name] = s["mask"] & ~old, self.words[name] + int(old.sum())
