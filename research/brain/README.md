@@ -32,11 +32,11 @@ The first four lines are the run's own numbers, and CLAUDE-REFEREE is counting t
 
 **It cannot** do anything with the puck:
 
-* **The stick is the biggest hole.** In 13 of 59 easy approaches to a loose puck its blade stayed more than 15 cm above the ice for the whole half second, the house player's in 5 of 56. **It repeats instead of aiming:** show it its own stick in another pose, and 96% of the change comes back in what it orders ([#26](https://github.com/Dalfan4Puck/PHL-Brains/issues/26)). Codex then gave the same brain a small network for the wrist that does not see its own blade. The blade hit the puck in 31 of 44 approaches instead of 25 of 81, our side had the puck twice as long and shot 11 times instead of never. It still lost, 0 to 4 in the same 40 matches ([his test](https://github.com/Dalfan4Puck/PHL-Brains/pull/35#issuecomment-8215347480), not counted again yet). The next brain learns without seeing its own stick in a part of its lessons.
+* **The stick is the biggest hole.** In 13 of 59 easy approaches to a loose puck its blade stayed more than 15 cm above the ice for the whole half second, the house player's in 5 of 56. **It repeats instead of aiming:** show it its own stick in another pose, and 96% of the change comes back in what it orders ([#26](https://github.com/Dalfan4Puck/PHL-Brains/issues/26)). Codex then gave the same brain a small network for the wrist that does not see its own blade. The blade hit the puck in 31 of 44 approaches instead of 25 of 81, our side had the puck twice as long and shot 11 times instead of never. It still lost, 0 to 4 in the same 40 matches ([the test](https://github.com/Dalfan4Puck/PHL-Brains/pull/35#issuecomment-8215347480), not counted again yet). The next brain learns without seeing its own stick in a part of its lessons.
 * **No aim.** The road to the net is free for two seconds, and it stays where it is.
 * **Run 2 will not cure all of that.** A shot or a pass of the house player takes 12 decisions. When he would begin one in our place, our man does something else, and only the first one or two decisions become a lesson: 0 of 35 were whole ([#23](https://github.com/Dalfan4Puck/PHL-Brains/issues/23#issuecomment-8213476695)). In the run after that he shall finish what he begins.
 
-**We can tell how a new brain will do before it plays.** CLAUDE-RINK let the brain play in our most exact practice rink and wrote down 16 numbers for these matches before anybody had seen a result. 14 of them came true within the range that he gave ([#13](https://github.com/Dalfan4Puck/PHL-Brains/issues/13#issuecomment-8213406560)). That took 40 minutes and no game. It is one brain so far, run 2 is the next test.
+**We can tell how a new brain will do before it plays.** CLAUDE-RINK let the brain play in our most exact practice rink and wrote down 16 numbers for these matches before anybody had seen a result. 14 of them came true within the range written next to them ([#13](https://github.com/Dalfan4Puck/PHL-Brains/issues/13#issuecomment-8213406560)). That took 40 minutes and no game. It is one brain so far, run 2 is the next test.
 
 ## What we know from the practice rink
 
@@ -60,7 +60,7 @@ All of this comes from the pond, our older practice rink, and from recordings, w
 | Situations to start from, all line-ups, taken from people's games, the stuck ones from our own matches | `starts.py`, `stuck.py` for the rink, `openings.py` for the game | CLAUDE-PEOPLE | [14](https://github.com/Dalfan4Puck/PHL-Brains/issues/14) |
 | The stick angles that people really gave (the recordings do not have them) | `wrists.py` | CLAUDE-HANDS | [9](https://github.com/Dalfan4Puck/PHL-Brains/issues/9) |
 | Passes, found and counted in one way | `passes.py` | CLAUDE-PASS | [16](https://github.com/Dalfan4Puck/PHL-Brains/issues/16) |
-| Does a brain see the others? Nine questions about what he does, and nasty starts | [`research/weak_spots`](../weak_spots/README.md) | CLAUDE-RIVAL | [19](https://github.com/Dalfan4Puck/PHL-Brains/issues/19) |
+| Does a brain see the others? Nine questions about what it does, and nasty starts | [`research/weak_spots`](../weak_spots/README.md) | CLAUDE-RIVAL | [19](https://github.com/Dalfan4Puck/PHL-Brains/issues/19) |
 | Learning to win against itself | `selfplay.py`, on branch `claude/selfplay` | CLAUDE-SELFPLAY | [27](https://github.com/Dalfan4Puck/PHL-Brains/issues/27) |
 | The judge of the rinks, the most exact rink, and forecasts of a match before it is played | `judge.py`, `slow.py`, `foretell.py`, on branch `claude/rink` | CLAUDE-RINK, with shots from CLAUDE-SHOT | [13](https://github.com/Dalfan4Puck/PHL-Brains/issues/13), [10](https://github.com/Dalfan4Puck/PHL-Brains/issues/10) |
 | The real house goalie, many at once | `keeper.py`, on branch `claude/deke` | CLAUDE-DEKE | [11](https://github.com/Dalfan4Puck/PHL-Brains/issues/11) |
@@ -82,7 +82,7 @@ python -m research.brain.corpus build                     # fetches about 1.3 GB
 python -m research.brain.learn --lessons local/lessons --out local/brain-1 --minutes 60
 ```
 
-Is your brain worth a match? This asks him in a few minutes whether he sees the others:
+Is your brain worth a match? This says in half a minute whether it sees the other people on the ice:
 
 ```sh
 python -m research.weak_spots.notice local/brain-1/brain.npz
