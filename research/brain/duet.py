@@ -2,7 +2,7 @@
 
     python -m research.brain.duet local/duet-1 --night local/night            # 112 shifts in the real game (Windows), a good hour. After a stop the same line goes on
     python -m research.brain.duet local/duet-1 --night local/night --table    # what is there, without playing
-    python -m research.brain.duet --smoke --brain BRAIN.npz                   # two starts of two seconds in our pond, without the game
+    python -m research.brain.duet --smoke                                     # two starts of two seconds in our pond, without the game
 
 THIS IS NEVER THE BRAIN'S OWN RESULT. His exam (apprentice.py) is played without help and stays so. Here every file and every line of a helped
 shift says WITH HELP. The question is another one: run 2's brain has the puck twice as long as the house player and never shoots. What does a team
@@ -160,6 +160,10 @@ def main(argv=None):
     a = p.parse_args(argv)
     if a.folder is None and a.smoke:
         with TemporaryDirectory(ignore_cleanup_errors=True) as box:
+            if not (a.brain or a.night):        # one that has learned nothing
+                from . import net
+                net.save(net.Brain(d=32, layers=1, heads=2, wide=2, cells=16), Path(box) / "new-brain.npz")
+                argv = [*argv, "--night", box]
             return main([str(Path(box) / "duet"), *argv])
     brain = a.brain or next(iter(sorted((a.night or Path("nowhere")).glob("*-brain.npz"))), None)
     if a.folder is None or not a.table and not (brain and brain.exists()):
