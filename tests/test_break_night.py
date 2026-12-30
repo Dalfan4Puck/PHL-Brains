@@ -27,10 +27,13 @@ HOUSE = (assets.CACHE / assets.NAME).exists()
 
 
 def damaged(folder):
-    """The finished files that cannot be read. Half a file may only lie there under the name of a .part."""
+    """The finished files that cannot be read. Half a file may only lie there under the name of a .part, or in the folder of a shift
+    that has no mark beside it: no table reads such a shift, and it is played again in another folder."""
     import numpy as np
     bad = []
     for p in sorted(Path(folder).rglob("*")):
+        if p.name in ("tape.npz", "house.npz", "score.json") and not any(json.loads(m.read_text(encoding="utf-8")).get("folder") == p.parent.name for m in p.parent.parent.glob("*-D*-*.json")):
+            continue
         try:
             if p.suffix == ".npz":
                 with p.open("rb") as f, np.load(f, allow_pickle=False) as z:
@@ -105,7 +108,9 @@ class Night(unittest.TestCase):
             if not self.folder.exists():
                 break
             time.sleep(1)
-        self.assertFalse(self.folder.exists(), f"somebody still holds {[str(q.relative_to(self.folder)) for q in self.folder.rglob('*')][:9]}")
+        # the yardstick of an earlier start ends itself when the clock has stood still for five minutes
+        held = [str(q.relative_to(self.folder)) for q in self.folder.rglob("*") if q.is_file() and "bar" not in q.relative_to(self.folder).parts and q.name != "bar.txt"] if self.folder.exists() else []
+        self.assertEqual(held, [], "somebody still holds these files")
 
     def test_the_first_run_goes_on(self):
         self.night([("5-learn", .5, False), ("6-exam", 1, True)], "research.brain.tonight", "--smoke")
