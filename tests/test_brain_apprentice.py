@@ -179,6 +179,30 @@ class TheApprentice(unittest.TestCase):
         told, _, sides = a.teach(still, openings.schedule(["D03"], "1v0-g")[0], orders, np.zeros((n, 10), "i1"), 900)       # nobody else on the ice
         self.assertEqual((sides, bool(told[:, 0].any()), bool(told[:, 1:].any())), ([0], True, False))
 
+    def test_a_night_keeps_to_the_way_that_it_began_with(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from research.brain import apprentice as a, tonight
+        with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()):
+            old, new = Path(d) / "night", Path(d) / "night-2"
+            for k, r in ((1, 1), (27, 2), (60, 3)):
+                (old / "shifts").mkdir(parents=True, exist_ok=True), new.mkdir(exist_ok=True)
+                tonight.write(old / "shifts" / f"{k:04d}.json", dict(round=r))
+            was = SimpleNamespace(folder=old, tonight=Path(d) / "tonight", numb=.75, skip=0)
+            now = SimpleNamespace(folder=new, tonight=old, numb=.75, skip=0)
+            a.beginning(was), a.beginning(now)
+            self.assertEqual((was.numb, was.skip), (0, 0))      # a folder from before the hidden stick goes on as it began
+            self.assertEqual((now.numb, now.skip), (.75, 3))    # a new night begins with it, behind the openings of the old one
+            now.numb = 0
+            a.beginning(now)
+            self.assertEqual((now.numb, now.skip), (.75, 3))
+            third = SimpleNamespace(folder=Path(d) / "night-3", tonight=new, numb=.75, skip=0)
+            third.folder.mkdir()
+            a.beginning(third)
+            self.assertEqual(third.skip, 3)
+        names = [SimpleNamespace(folder=Path(x)) for x in ("local/night", "local/night-2")]
+        self.assertEqual([(a.label(q), a.home(q).name) for q in names], [("night-1", "night-1-brain.npz"), ("night-2", "night-2-brain.npz")])
+
     def test_a_man_alone_has_to_get_to_a_puck(self):
         from research.brain import apprentice as a
         start = a.deck(SimpleNamespace(pond=False))
@@ -401,8 +425,25 @@ class TheApprentice(unittest.TestCase):
                 for commands, whole in ((tape["commands"], len(free)), (np.where(gave[..., None] > 0, tape["commands"] + 30, tape["commands"]), 0)):
                     tape["extra"][1:, :, :2] = commands[..., 6:8]                            # in the game a stick goes where it is told
                     self.assertEqual(helper.swings(house.sheet(dict(tape, commands=commands), play, orders, busy, 0, 30), seats), [len(free), whole])
-                last = agents[0].memory[0, 0, brain.cells:] - 1                              # he remembers what was given
+                last = agents[0].memory[0, 0, brain.cells:brain.cells + 4] - 1               # he remembers what was given
                 self.assertEqual(last.long().tolist(), net.encode(torch.from_numpy(tape["commands"][-1, :1, :8].copy()))[0].tolist())
+
+    def test_he_remembers_the_order_that_the_teacher_gave(self):
+        """The four numbers of his last order change, his thoughts and how long he still feels his stick do not."""
+        from research.brain import apprentice as a, helper, net
+        from research.brain.player import factory
+        brain, rng, order = net.Brain(d=32, layers=1, heads=2, wide=2, cells=16), np.random.default_rng(0), np.array([1, 0, 1, 0, 0, -30, 40, 10], "f4")
+        agent, hook, obs, roles = factory(brain, **a.NIGHT)(), object.__new__(helper.Helping), rng.normal(size=(4, 152)).astype("f4"), np.array([1, 1, 2, 2])
+        agent.step(obs, roles)
+        with torch.inference_mode():
+            agent.memory[0, :, brain.cells + 4:] = 7
+        before, hook.controllers = agent.memory.clone(), [None, agent]
+        hook.tell(7, order)
+        changed = agent.memory != before
+        self.assertEqual(agent.memory[0, 2, brain.cells:brain.cells + 4].tolist(), (net.encode(torch.from_numpy(order)[None])[0] + 1).tolist())
+        changed[0, 2, brain.cells:brain.cells + 4] = False
+        self.assertFalse(changed.any())
+        self.assertEqual(agent.step(obs, roles).shape, (4, 8))
 
     def test_no_exam_and_no_yardstick_gets_help(self):
         """The same shot in his mind, but in an exam and in the shifts without help every order in our seats is our own."""
@@ -533,12 +574,12 @@ class TheApprentice(unittest.TestCase):
                                                                                         for i, c in enumerate(("red", "blue"))]) if k != 7 else dict(shift=8, round=1, broken=True))
                 a.rounds(what, said.append)
                 self.assertEqual(len(said), 6 * int(k >= 25))   # each way to play, what he did by himself, his ways to the puck, with help, the way he draws his orders
-            self.assertIn("round 1, step 5, played like the teacher: same keys as the teacher 40.0% (one key held for ever 53.3%), away from the puck 50.0% (one key held for ever 60.0%), at the puck 20.0% (one key held for ever 80.0%)", said[0])
+            self.assertIn("round 1, step 5, played like the teacher: same keys as the teacher 40.0% (one key held for ever 53.3%), at the puck 20.0% (80.0%), away from it 50.0% (60.0%)", said[0])
             self.assertIn("stuck 2.0 s a minute for each skater (house player 0.0), 0.5 turns of his drive key a second (0.5)", said[0])
             self.assertIn("played in his own good way", said[1])
             self.assertRegex(said[2], r"BY HIMSELF, 1[12] shifts without help: 1\d shots, 3\d passes in \d minutes. House player in the same shifts: \d shots, 1\d passes")
             self.assertRegex(said[3], r"he came to a loose puck 2\d times, had it within half a second 1\d times, blade above 15 cm all the while 1\d times. The house player 3\d times, .* by himself in \d of 4, with the teacher in \d of 4\. .* he went in 8 of 24 cases, the house player in 16 of 16")
-            self.assertRegex(said[4], r"with help, 1[12] shifts: the teacher began 2\d shots and passes in our seats, 2\d are whole lessons \(without help 0 of 2\d\)")
+            self.assertRegex(said[4], r"with help, 1[12] shifts: the teacher began 2\d shots and passes in our seats, 2\d are whole lessons \(without help 0 of 2\d\)\. That is 100%: enough, 80% was wanted\. He gave")
             self.assertRegex(said[5], r"against the old way, 1[12] and 2 shifts: same keys 50% against 50%, stuck 2.0 against 2.0 s")
             self.assertTrue((Path(d) / "rounds" / "round-001.json").exists())
 

@@ -119,7 +119,7 @@ class Helping(Shift):
         agent = self.controllers[i // 5]
         if hasattr(agent, "memory") and hasattr(agent, "brain"):
             with torch.inference_mode():
-                agent.memory[0, i % 5, agent.brain.cells:] = (net.encode(torch.from_numpy(order.copy())[None])[0] + 1).to(agent.memory)
+                agent.memory[0, i % 5, agent.brain.cells:agent.brain.cells + 4] = (net.encode(torch.from_numpy(order.copy())[None])[0] + 1).to(agent.memory)
 
 
 @contextmanager
