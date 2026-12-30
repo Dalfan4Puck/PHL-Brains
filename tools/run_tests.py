@@ -25,7 +25,7 @@ def missing():
     """What a test may ask for and this machine does not have: the words in its reason, and how to run it after all."""
     here = {}
     if find_spec("torch") is None:
-        here["PyTorch"] = ("PyTorch", "CPU training"), "With a Python that has PyTorch: python -m tools.run_tests --torch"
+        here["PyTorch"] = ("PyTorch", "CPU training", "match packages", "Offline packages", "inference environment", "practice openings"), "With a Python that has PyTorch: python -m tools.run_tests --torch"
         card = False
     else:
         import torch
@@ -34,6 +34,8 @@ def missing():
         here["a graphics card"] = ("graphics card", "CUDA"), "They run on the training machine"
     if not Path("local").exists():
         here["the games in local/"] = ("local/",), "They run on a machine with the games"
+    if not Path("local/response").exists():
+        here["Read's files in local/response"] = ("inference weights", "optional recovery files"), "They come from the releases, see research/response"
     if not (assets.CACHE / assets.NAME).exists():
         here["the house weights"] = ("house weights",), "After python -m phl_brains match verify, which loads them (62 MB)"
     return here

@@ -30,6 +30,7 @@ from research.weak_spots import starts
 
 HERE = Path(__file__).resolve().parent
 FILE = HERE / "roads.npz"
+HALF = 15                                       # so many decisions the road must have been free
 PAST, APART = 34, 90                            # pictures of an opening, decisions between two moments of one shift
 PUCK = slice(4, 10)
 SECONDS = 3                                     # a shift of the test. The answer comes after two
@@ -92,6 +93,23 @@ def cut(folder):
                         p, last = starts.opening(tape, leg, k, "", "", slot), k
                         out.append(dict(lineup=lineup, film=j, sample=k, taken=taken, focus=slot, roles=p.roles, people=p.b, ice=p.f[:, PUCK], last=p.b[-1],
                                         puck=p.f[-1, PUCK], spin=p.spin))
+    return out
+
+
+def begins(puck, body, flag, roles):
+    """T, 2: true at the decision at which red (0) or blue (1) has had a free road for half a second. The arrays of any stretch, puck T,6  body T,10,13
+    flag T,10,7  roles 10. The same rule as "go" in starts.py, fast enough for whole games of people. They take 79% of them, the house player 61%."""
+    from research.brain.exam import Shift
+    s, out = Shift("", "", 0, np.asarray(puck, float), np.asarray(body, float), np.asarray(flag, float), np.asarray(roles), 0), np.zeros((len(puck), 2), bool)
+    for side in (0, 1):
+        v = starts.View(s, side)
+        k = np.flatnonzero(v.we & (v.p[:, 1] > 0) & (v.p[:, 1] < starts.NET) & (v.far >= 12)) if v.ours and v.theirs else []
+        if len(k):
+            free = np.zeros(v.n, bool)
+            free[k] = (starts.off_line(v.p[k], np.broadcast_to(v.net, (len(k), 2)), v.x[k][:, v.theirs]) > 2).all(1)
+            for a, b in starts.runs(free):
+                if b - a >= HALF:
+                    out[a + HALF - 1, side] = True
     return out
 
 

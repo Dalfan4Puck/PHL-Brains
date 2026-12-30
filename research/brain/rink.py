@@ -6,36 +6,53 @@
     rink.step(controls)             R, 2, 4, 8. One decision, which is 3, 4 or 3 steps of 10 ms
     rink.goal                       R. 1 red has scored, -1 blue has scored, 0 play goes on
 
-The laws are those of benchmarks/pond (bodies.py, ice.py), read off 100 Hz recordings of the game, for all rinks and all ten places at
-once. Every law is a fixed list of tensor operations: no loop over rinks or players, and nothing that waits for the card.
+The laws are those of slow.py, read off 100 Hz recordings of the game. They stand in rink.cpp, which fast.py builds for the processor or the
+card. This file holds their numbers, sets the rinks up and hands out what the players see. Without a compiler and a card there is no rink.
 Slots 0 to 3 are the red skaters, 4 the red goalie, 5 to 8 the blue skaters, 9 the blue goalie. Red attacks +z.
 Metres, seconds, radians. Aims of the stick in degrees.
 """
+import itertools
 import json
 import math
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 import torch
 
+from . import fast
+
 POND = Path(__file__).resolve().parents[2] / "benchmarks/pond"
 DT, SLOTS, SEATS, GOALIES, TIMING = .01, 10, (0, 1, 2, 3, 5, 6, 7, 8), (4, 9), (3, 4, 3)
-NET, POST, BAR = 40.259, 1.75, 1.80                                     # goal line, half width and height of the mouth
-SHELL = [(1.80, 39.85), (1.82, 40.75), (1.62, 41.20), (1.30, 41.50), (.9, 41.56)]
-SHELL = SHELL + [(-x, z) for x, z in SHELL[::-1]]                       # posts and mesh seen from above
-CAGE = 2.0, 39.75, 41.65                                                # half width, front and back of the net, which stops players
+BOARDS = 22.51, 45.75, 12.79                                            # half width, half length and corner radius of the rink
+TURN, BACK = .146, .19                                                  # the middle of the puck turns round so far from the boards, and keeps this share of its speed into them
+FAST = 20., 4.215e-4                                                    # above this speed the drag of the puck grows with the third power
+NET, DEEP, POST, BAR, PIPE = 40.259, 39.84, 1.71, 1.675, .045           # goal line, then the posts and the bar: depth, half width, height, and how thick they are
+MESH = (1.71, -.42), (1.885, .22), (1.89, .45), (1.80, .80), (1.73, .95), (1.55, 1.15), (1.29, 1.34), (.95, 1.43), (0, 1.46)
+#                                                                         half of the mesh seen from above, on the ice: x, and how far behind the goal line
+NARROW, SLOPE = (.09, .16), 5.                                          # how much of its width and depth the mesh loses for every metre of height. How far the roof leans back, in degrees
+PAST, HELD = .05, 6.2                                                   # law J: a blade gets so far behind the boards. A stick that is held back pushes its man, in m/s2 for every metre that the blade misses
+ROUND, FLAT = .1494, .09                                                # radius of the puck, and half of its height when it tumbles a little
+CHEST, NEARER, SHARE = 1.5, .40, .44                                    # players touch boards, net and each other this high, with this radius. The part of a blow that each of two takes
+CAGE = 2.08, 39.55, 41.93                                               # the net for chests: half width, front and back
 OFF, AHEAD, TOP, LENGTH = .50, .30, 1.50, 2.50                          # the top hand in the body frame, and the length of the stick
 LOW, HIGH = (-25., -92.5), (80., 92.5)                                  # the reach of the wrists, pitch and yaw
 FLOOR = .0286                                                           # an aim into the ice is lifted to this height
-LEAN, HEART = (.040, .01603, .0284, .01049), 1.23                       # how players lean, and the height of the point that moves at their speed
+LEAN, HEART = (.040, .01603, .0284, .01049), 1.23                       # how goalies lean, and the height of the point that moves at a player's speed
+STAND = 50., 8., .75, .5833, .15, .30                                   # law F: what keeps a skater upright, leans him, and what his stick does to him
+CALM, GAIN, FIRST, AGAINST, OVER, TOPS, AFTER = 3., (2., 4.2), 1.25, (8., 16.8), 2.25, (1.5, 3.15), 2.      # how his keys turn him, on his feet and in a slide
+GLIDE, CURL, SINK = (.165, 2.515), (2.5, 2.1), (91.2, 7.2, -.240, .031)  # how fast a slide ends, without and with the stop key. Speed gained in a turn backwards. The spring that lowers him in a slide
+STEEP = (48, 52, 55, 57, 59, 61, 65, 69, 73, 75, 79, 90), (0, .5, 1.9, 5, 7.2, 11, 20, 28, 33, 42, 53, 60)  # law I: an aim so steep turns the shaft so far out to the side of the hand
 BEND = ((-90, 3, 10, 20.5, 24, 28, 30, 32, 34, 36, 38, 50, 90), (-90, 3, 10, 19.4, 22.3, 25.4, 26.9, 28.3, 29.5, 30.6, 31, 31.4, 31.4))
 #                                                                         how far the shaft points down, in degrees: aimed, and what the stick does
-KICK = .76, 1.97                                                        # a stick that was just put down: how far back its last two places seem to be
-BODY, SHARE = .46, .45                                                  # radius of a player against another one, and the part of a blow that each one takes
-ROUNDS, NEAREST, SMALL = 8, 3, 1e-9                                     # rounds of blows, and how many blades can play the puck at the same time
+ROUNDS, SMALL = 8, 1e-9                                                 # rounds of blows
+ARM = 1.                                                                # the lever of the rub between blade and puck, as a share of the distance to the middle of the puck. slow.py has 1, the recordings speak for .75
 MASS, FEEL = .374, .001                                                 # weight of the puck, and the smallest impulse that the game counts as a touch
-BOXES = (((0, .475, 0), (.48, .475, .25)), ((0, .975, 0), (.40, .675, .18))), (((0, .21, 0), (.85, .21, .25)), ((0, .775, 0), (.50, .475, .18)))
-#                                                                         a goalie on his feet and in a slide: middle and half size, right, up and front
+FOLLOW = .75, 10.                                                       # the wrists follow an aim by this share in a step, and by so many degrees at the most
+BOXES = ((((0, .53, .10), (.51, .45, .25)), ((0, 1.16, .14), (.33, .45, .23)), ((0, .53, .10), (.51, .45, .25)), ((0, 1.16, .14), (.33, .45, .23))),
+         (((0, .24, .26), (.65, .19, .30)), ((.80, .14, .22), (.27, .20, .14)), ((-.80, .14, .22), (.27, .20, .14)), ((0, 1.0, .13), (.38, .60, .24))))
+#                                                                         a goalie on his feet (two boxes, twice) and in a slide, as in keeper.py: middle and half size, right, up and front
+NEAR = .152                                                             # a puck nearer than this to one of his boxes is stopped
 
 
 def dot(a, b, keep=False):
@@ -52,13 +69,6 @@ def cross(a, b):
 
 def apply(M, v):
     return (M @ v[..., None])[..., 0]
-
-
-def twist(a):
-    """The matrix that does a x b."""
-    x, y, z = a.unbind(-1)
-    o = torch.zeros_like(x)
-    return torch.stack((o, -z, y, z, o, -x, -y, x, o), -1).unflatten(-1, (3, 3))
 
 
 def rot(q, v):
@@ -85,38 +95,49 @@ def lie(shaft, c, s):
     return c * side + s * up, c * up - s * side
 
 
-def boards(x, z):
-    """Distance to the boards and the direction towards them."""
-    dx, dz = x - x.clamp(-9, 9), z - z.clamp(-33, 33)
-    d, a, b = torch.hypot(dx, dz), x.abs() - 9, z.abs() - 33
-    away, side, s = d > 0, a > b, d.clamp(min=1e-12)
-    nx = torch.where(away, dx / s, side * torch.where(x < 0, -1., 1.))
-    nz = torch.where(away, dz / s, ~side * torch.where(z < 0, -1., 1.))
-    return 13.5 - torch.where(away, d, torch.maximum(a, b)), nx, nz
+STATE = dict(                                                           # what a rink remembers
+    place=(8, SLOTS), bar=(SLOTS,), height=(SLOTS,), since=(SLOTS,), lateral=(SLOTS,), dashed=(SLOTS,),                    # place: x z vx vz yaw turn, lean ahead and to the right
+    frame=(SLOTS, 3, 3), spin=(SLOTS, 3), fall=(SLOTS,), boost=(SLOTS,), fresh=(SLOTS,), cap=(SLOTS,),                    # his right, up and front, how they turn, how fast he sinks, and what is left of a fast slide
+    keys=(6, SLOTS), aim=(SLOTS, 2), slow=(SLOTS, 2), goals=(2, SLOTS, 3, 2),      # keys: strafe drive sprint slide stop roll. slow: the aim that the stick has reached. goals: where the last two pull it
+    past=(SLOTS, 12, 2), tip=(SLOTS, 3), wood=(SLOTS, 3, 3),            # past: the last three places of blade and shaft in the body frame, and what the last blow took
+    rate=(SLOTS, 3), speed=(SLOTS, 3), hand=(SLOTS,), who=(SLOTS,), here=(SLOTS,), x=(3,), v=(3,), w=(), face=(SLOTS,),      # wood: the three axes of the stick, the last one is the shaft
+    score=(), time=(), remaining=(), touch=(SLOTS,), now=(SLOTS, 14), film=(3, SLOTS, 14))                                 # now: body of README.md and fallen. film: the same one to three decisions ago
 
 
 class Rink:
-    def __init__(self, n, device="cpu", seed=0, noise=True, keeper=None, seconds=30., dtype=torch.float32, nearest=NEAREST, bump=True):
-        """noise: real blows miss the model by a little. keeper: gives the commands of the goalies, see Stand below. seconds: length of a shift."""
-        self.n, self.device, self.dtype, self.noise, self.nearest, self.seconds, self.bump = n, torch.device(device), dtype, noise, nearest, seconds, bump
+    def __init__(self, n, device="cpu", seed=0, noise=True, keeper=None, seconds=30., dtype=torch.float32, bump=True):
+        """noise: real blows miss the model by a little. keeper: gives the commands of the goalies, see Stand below. seconds: length of a shift.
+        bump: players stop each other. The laws stand in rink.cpp, which fast.py builds here for this processor or card."""
+        self.n, self.device, self.dtype, self.seed, self.noise, self.seconds, self.bump = n, torch.device(device), dtype, seed, noise, seconds, bump
         self.random, self.t = torch.Generator(self.device).manual_seed(seed), 0
         self._constants(*(json.loads((POND / f).read_text(encoding="utf-8")) for f in ("contact.json", "skate.json")))
-        z = lambda *shape: torch.zeros(n, *shape, device=self.device, dtype=dtype)
-        # everything that a rink remembers, one row per rink. place: x z vx vz yaw turn, lean ahead and to the right. keys: strafe drive sprint slide stop roll
-        # wood: the three axes of the stick, the last one is the shaft. goals: where the last two aims pull blade and shaft. past: the last three places of blade and shaft in the body frame, and what the last blow took
-        self.s = dict(place=z(8, SLOTS), bar=z(SLOTS), height=z(SLOTS), swing=z(SLOTS), since=z(SLOTS), lateral=z(SLOTS), dashed=z(SLOTS), keys=z(6, SLOTS),
-                      aim=z(SLOTS, 2), goals=z(2, SLOTS, 3, 2), past=z(SLOTS, 12, 2), tip=z(SLOTS, 3), wood=z(SLOTS, 3, 3), rate=z(SLOTS, 3), speed=z(SLOTS, 3),
-                      hand=z(SLOTS), roles=z(SLOTS).int(), here=z(SLOTS).bool(), x=z(3), v=z(3), w=z(), face=z(SLOTS), goal=z().int(), time=z(),
-                      remaining=z(), film=z(3, SLOTS, 14), touch=z(SLOTS))
+        # everything that a rink remembers stands in one row of numbers. self.s are windows on it
+        ends = [0, *itertools.accumulate(math.prod(shape) for shape in STATE.values())]
+        self.row = torch.zeros(n, ends[-1], device=self.device, dtype=dtype)
+        self.s = {k: self.row[:, i:j].view(n, *shape) for (k, shape), i, j in zip(STATE.items(), ends, ends[1:])}
         self.keeper = keeper or Stand(n, device)
         self._show()
+        self.engine = fast.engine(self)
 
     def __getattr__(self, k):
-        """The state by its plain names: rink.goal, rink.hand, rink.roles, rink.time, rink.remaining, rink.touch ..."""
+        """What a rink remembers by its plain name: rink.hand, rink.time, rink.remaining, rink.touch ..."""
         s = self.__dict__.get("s", {})
         if k in s:
             return s[k]
         raise AttributeError(k)
+
+    def state(self):
+        """Everything that decides how play goes on, as a dict of tensors. load() puts it back into a rink of the same size."""
+        keeper = {f"keeper {k}": v.clone() for k, v in vars(self.keeper).items() if torch.is_tensor(v)}
+        return dict(row=self.row.clone(), t=torch.tensor(self.t), random=self.random.get_state(), **keeper)
+
+    def load(self, state):
+        self.row.copy_(state["row"])
+        self.t = int(state["t"])
+        self.random.set_state(state["random"].cpu())
+        for k, v in state.items():
+            if k.startswith("keeper "):
+                setattr(self.keeper, k[7:], v.to(self.device).clone())
 
     def _constants(self, c, skate):
         t = lambda v: torch.tensor(v, device=self.device, dtype=self.dtype)
@@ -131,25 +152,22 @@ class Rink:
             start0=row(lambda m: m["start"][0]), start1=row(lambda m: m["start"][1]), back0=row(lambda m: m["back"][0]), back1=row(lambda m: m["back"][1]),
             lean=row(lambda m: m.get("lean", 0)), dash=row(lambda m: m.get("dash", 0)), fade0=row(lambda m: m.get("dash_fade", (0, 0))[0]),
             fade1=row(lambda m: m.get("dash_fade", (0, 0))[1]))
-        self.keep, self.team = t([i in GOALIES for i in range(SLOTS)]).bool(), t([1.] * 5 + [-1.] * 5)
+        self.keep = t([i in GOALIES for i in range(SLOTS)]).bool()
         x, y = BEND
         slope = [(y[i + 1] - y[i]) / (x[i + 1] - x[i]) for i in range(len(x) - 1)]
         self.knots, self.bends = t(x[1:-1]), t([b - a for a, b in zip(slope, slope[1:])])              # the table BEND as a sum of hinges. It starts with slope 1
-        self.low, self.high, self.eye, self.spring = t(LOW), t(HIGH), torch.eye(3, device=self.device, dtype=self.dtype), c["SPRING"]
+        x, y = STEEP
+        slope = [0, *((y[i + 1] - y[i]) / (x[i + 1] - x[i]) for i in range(len(x) - 1))]
+        self.steps, self.outs = t(x[:-1]), t([b - a for a, b in zip(slope, slope[1:])])
+        self.low, self.high, self.spring = t(LOW), t(HIGH), c["SPRING"]
         # the blade is a polygon. For a spot (l, u) in its plane: on which side of every edge it lies, and how far along it
         self.edge = p = t(c["EDGE"])
         self.way = e = p.roll(-1, 0) - p
         self.long = (e * e).sum(-1)
-        self.lines = torch.cat((torch.stack((-e[:, 1], e[:, 0]), 1), e / self.long[:, None])), torch.cat((e[:, 1] * p[:, 0] - e[:, 0] * p[:, 1], -(e * p).sum(-1) / self.long))
         self.tilt = math.cos(math.radians(c["TH"])), math.sin(math.radians(c["TH"]))
-        self.shell = t(SHELL)
-        self.sheet = self.shell[1:] - self.shell[:-1]
-        self.third, self.quarter = t([1 / 3, 2 / 3, 1.]), t([.25, .5, .75, 1.])
-        self.flat, self.up = t([1., 0., 1.]), t([0., 1., 0.])
-        self.fall, self.shake = t([0., -c["G"] * DT, 0.]), c["NOISE"]
+        self.mesh = t(MESH) + t([0., .42])                                                             # behind the posts
+        self.shake = c["NOISE"]
         self.seat, self.net = torch.tensor(SEATS, device=self.device), torch.tensor(GOALIES, device=self.device)
-        self.boxes = t(BOXES)                                                                          # on his feet or down, box, middle or half size, 3
-        self.first = torch.arange(self.n, device=self.device)[:, None] * SLOTS
 
     # ------------------------------------------------------------ what others see
 
@@ -158,13 +176,21 @@ class Rink:
         return torch.cat((self.s["x"], self.s["v"]), -1)
 
     @property
+    def goal(self):
+        return self.s["score"].int()
+
+    @property
+    def roles(self):
+        return self.s["who"].int()
+
+    @property
     def body(self):
-        return self.now[..., :13]
+        return self.s["now"][..., :13]
 
     @property
     def flag(self):
         strafe, drive, sprint, slide, stop, roll = self.s["keys"].unbind(1)
-        return torch.stack((sprint, slide, stop, self.now[..., 13], strafe, drive, roll), -1)
+        return torch.stack((sprint, slide, stop, self.s["now"][..., 13], strafe, drive, roll), -1)
 
     @property
     def body3(self):
@@ -178,10 +204,13 @@ class Rink:
     def _show(self):
         """The 13 numbers of README.md for every place, and whether he has fallen (nobody ever does)."""
         s = self.s
-        x, z, vx, vz, yaw, _, a, b = s["place"].unbind(1)
-        front = axes(yaw, a, b)[..., 2, :]
+        (x, z, vx, vz), front = s["place"][:, :4].unbind(1), s["frame"][..., 2, :]
         h = torch.hypot(front[..., 0], front[..., 2]).clamp(min=SMALL)
-        self.now = torch.cat((torch.stack((x, z, vx, vz, front[..., 0] / h, front[..., 2] / h, s["bar"]), -1), s["tip"], s["speed"], 0 * x[..., None]), -1) * s["here"][..., None]
+        s["now"][:] = torch.cat((torch.stack((x, z, vx, vz, front[..., 0] / h, front[..., 2] / h, s["bar"]), -1), s["tip"], s["speed"], 0 * x[..., None]), -1) * s["here"][..., None]
+
+    def look(self):
+        """What the brain sees, as see.look(rink): R, 2, 4, 152."""
+        return self.engine.look(self.row)
 
     # ------------------------------------------------------------ starts
 
@@ -194,88 +223,109 @@ class Rink:
         With numbers it has one row for each of them. starts is a dict or an object with puck, body, flag, hand, roles and body3 as in README.md.
 
         What these arrays lack is worked out: the lean from the speed, the direction of the stick from the place of the blade, the turning from body3.
-        turn (R, 10) and remaining (R) may be given too."""
+        turn (R, 10) and remaining (R) may be given too. tape holds the exact last three steps of 10 ms of a recording, as judge.py has them."""
         get = starts.get if isinstance(starts, dict) else lambda k, d=None: getattr(starts, k, d)
         puck, body, flag, hand, roles, body3, turn, remaining = (self._in(get(k)) for k in "puck body flag hand roles body3 turn remaining".split())
         body3 = body if body3 is None else body3
+        film = torch.cat((body3, 0 * body3[..., :1]), -1)
+        if get("tape") is not None:
+            tape = {k: self._in(v) for k, v in get("tape").items()}
+            f = torch.cat((0 * puck[:, :4], puck, 0 * puck[:, :2]), -1)
+            return self.put(rows, self.tape(tape.pop("rows"), f, tape.pop("aims"), roles, film, remaining, **tape))
         yaw = torch.atan2(body[..., 4], body[..., 5])
         if turn is None:
             d = yaw - torch.atan2(body3[..., 4], body3[..., 5])
-            turn = (torch.atan2(d.sin(), d.cos()) * 10).clamp(-3.1, 3.1)
+            turn = (torch.atan2(d.sin(), d.cos()) * 10).clamp(-3.5, 3.5)
         ahead = body[..., 2] * yaw.sin() + body[..., 3] * yaw.cos()
         a, b, tip, speed = LEAN[1] * ahead, LEAN[3] * ahead * turn, body[..., 7:10], body[..., 10:13]
         M = axes(yaw, a, b)
-        aim = self._aims(body[..., 0], body[..., 1], M[..., 2, :], tip, hand)
         height = self._rest(flag[..., 1] > 0)
+        aim = self._aims(M, torch.stack((body[..., 0], height, body[..., 1]), -1), tip, hand)
         shaft = apply(M.mT, self._target(aim, M, height, hand, flag[..., 1] > 0)[1])
-        # how fast the shaft turns: its foot goes with the blade, its top with the shoulders
-        top = apply(M.mT, torch.stack((-hand * OFF, 0 * hand + TOP, 0 * hand + AHEAD), -1))
-        spun = (speed - torch.stack((body[..., 2] + turn * top[..., 2], 0 * turn, body[..., 3] - turn * top[..., 0]), -1)) / LENGTH
-        spun = spun - dot(spun, shaft, True) * shaft
-        wide = (shaft[..., 0] ** 2 + shaft[..., 2] ** 2).clamp(min=1e-3)
-        swing = ((shaft[..., 2] * spun[..., 0] - shaft[..., 0] * spun[..., 2]) / wide).clamp(-22, 22) - turn
-        film = torch.cat((body3, 0 * body3[..., :1]), -1)
+        lever, own = 1.328 * shaft, speed - torch.stack((body[..., 2], 0 * turn, body[..., 3]), -1)
+        rate = (cross(lever, own) / 1.328 ** 2 * .5 + torch.stack((0 * turn, turn, 0 * turn), -1) * .5).clamp(-22, 22)      # the stick turns with the body, and its blade moves as the arrays say
         place = torch.stack((body[..., 0], body[..., 1], body[..., 2], body[..., 3], yaw, turn, a, b), 1)
         one, o = torch.ones_like(yaw), torch.zeros_like(yaw)
         wood = torch.stack((*lie(shaft, one, o), shaft), -2)
-        self.put(rows, self._begin(puck, place, height, tip, speed, wood, spun, swing, 0 * speed, aim, body[..., 6], flag, hand, roles, film, remaining))
+        self.put(rows, self._begin(puck, place, height, tip, speed, wood, rate, aim, body[..., 6], flag, hand, roles, film, remaining))
 
     @torch.no_grad()
-    def tape(self, b, f, aim=None, roles=None):
-        """A state for put() from a match tape: 48 numbers for each player (R, 10, 48) and 12 for the puck (R, 12). For tests and for the judge."""
-        b, f = self._in(b), self._in(f)
-        here = b[..., 0:1] != 0
+    def tape(self, b, f, aim=None, roles=None, film=None, remaining=None, since=None, lateral=None, dashed=None, spin=None):
+        """A state for put() from a match tape: 48 numbers for each player (R, 10, 48), 12 for the puck (R, 12) and where the wrists point (R, 10, 2).
+        With b (R, 3, 10, 48) and aim (R, 3, 10, 2), the last three steps with the newest first, the sticks know exactly how they came."""
+        b, f, aim = self._in(b), self._in(f), self._in(aim)
+        b, aim = (a if a is None or a.dim() == k else a[:, None] for a, k in ((b, 4), (aim, 4)))
+        here = b[:, :1, :, 0:1] != 0
         q, stick = (torch.where(here, b[..., i:i + 4], self._in([0., 0, 0, 1])) for i in (7, 25))
+        q, stick = (a / dot(a, a, True).sqrt() for a in (q, stick))                                       # a tape has rounded them
         look = lambda q, v: rot(q, self._in(v).expand(*q.shape[:-1], 3))
         ahead, up = look(q, [0., 0, 1]), look(q, [0., 1, 0])
-        yaw, hand, turn, rate = torch.atan2(ahead[..., 0], ahead[..., 2]), b[..., 1], b[..., 15], b[..., 32:35]
-        fx, fz, off = yaw.sin(), yaw.cos(), look(stick, [0., .118, 1.328])
-        wood = torch.stack([look(stick, e) for e in ([1., 0, 0], [0., 1, 0], [0., 0, 1])], -2)
-        tip = b[..., 22:25] + off
-        aim = self._aims(b[..., 4], b[..., 6], ahead, tip, hand) if aim is None else self._in(aim)
-        roles = torch.where(here[..., 0], torch.where(b[..., 2] > 0, 3., 1.), 0.) if roles is None else self._in(roles)
+        right, off = look(q, [1., 0, 0]), look(stick, [0., .118, 1.328])
+        yaw = torch.atan2(ahead[..., 0], ahead[..., 2])
+        M, wood = torch.stack((right, up, ahead), -2), torch.stack([look(stick, e) for e in ([1., 0, 0], [0., 1, 0], [0., 0, 1])], -2)
+        tips, hand = b[..., 22:25] + off, b[:, 0, :, 1]
+        aim = self._aims(M, b[..., 4:7], tips, b[..., 1]) if aim is None else aim
+        past, goals = None, None
+        if b.shape[1] == 3:
+            y, z = apply(M, tips - b[..., 4:7]), apply(M, wood[..., 2, :])                                   # R, 3, 10, 3
+            y, z = (torch.cat((a, 0 * a[:, :1]), 1).transpose(1, 2).flatten(2) for a in (y, z))
+            past = torch.stack((y, z), -1)
+            goals = [torch.stack(self._target(aim[:, k], M[:, k], b[:, k, :, 5], hand, b[:, k, :, 20] > 0), -1) for k in (0, 1)]
+            goals = torch.stack(goals[::-1], 1)
+        b, M, tip, wood, off, up, yaw, aim = b[:, 0], M[:, 0], tips[:, 0], wood[:, 0], off[:, 0], up[:, 0], yaw[:, 0], aim[:, 0]
+        fx, fz, turn, rate = yaw.sin(), yaw.cos(), b[..., 15], b[..., 32:35]
+        roles = torch.where(here[:, 0, :, 0], torch.where(b[..., 2] > 0, 3., 1.), 0.) if roles is None else self._in(roles)
         place = torch.stack((b[..., 4], b[..., 6], b[..., 11], b[..., 13], yaw, turn, up[..., 0] * fx + up[..., 2] * fz, up[..., 0] * fz - up[..., 2] * fx), 1)
-        return self._begin(f[..., 4:10], place, b[..., 5], tip, b[..., 29:32] + cross(rate, off), wood, cross(rate, wood[..., 2, :]), dot(up, rate) - turn, rate, aim,
-                           b[..., 17], b[..., [19, 20, 21, 3, 36, 37, 35]], hand, roles, None, None)
+        new = self._begin(f[..., 4:10], place, b[..., 5], tip, b[..., 29:32] + cross(rate, off), wood, rate, aim,
+                          b[..., 17], b[..., [19, 20, 21, 3, 36, 37, 35]], hand, roles, film, remaining, past, goals, M, b[..., 14:17], since)
+        new.update({k: v * new["here"] for k, v in (("since", since), ("lateral", lateral), ("dashed", dashed)) if v is not None})
+        return new if spin is None else dict(new, w=spin)
 
     @torch.no_grad()
     def put(self, rows, new):
         """Write a state into these rinks."""
         rows = torch.as_tensor(rows, device=self.device)
         mask = rows if rows.dtype == torch.bool else torch.zeros(self.n, dtype=torch.bool, device=self.device).index_fill(0, rows.long(), True)
-        for k, v in self.s.items():
-            a = new[k].to(v.dtype)
-            self.s[k] = torch.where(mask.view(-1, *[1] * (v.dim() - 1)), a, v) if len(a) == self.n and rows.dtype == torch.bool else v.index_copy(0, rows.long(), a)
+        for k, a in new.items():
+            v = self.s[k]
+            if rows.dtype == torch.bool:
+                v.copy_(torch.where(mask.view(-1, *[1] * (v.dim() - 1)), a, v))
+            else:
+                v.index_copy_(0, rows.long(), a.to(v))
         self._show()
-        self.keeper.reset(mask, self.puck, self.body, self.flag, self.s["hand"], self.s["roles"])
+        self.keeper.reset(mask, self.puck, self.body, self.flag, self.s["hand"], self.roles)
 
     def _rest(self, down):
-        return torch.where(down, torch.where(self.keep, -.27, -.02), .035)
+        return torch.where(down, torch.where(self.keep, -.27, SINK[2]), torch.where(self.keep, .035, SINK[3]))
 
-    def _aims(self, x, z, ahead, tip, hand):
-        """The pitch and yaw of the wrists that would put the blade there, as in phl_brains/ctu/protocol.py."""
-        h = torch.hypot(ahead[..., 0], ahead[..., 2]).clamp(min=1e-4)
-        fx, fz, dx, dz = ahead[..., 0] / h, ahead[..., 2] / h, tip[..., 0] - x, tip[..., 2] - z
-        r, f = hand * (dx * fz - dz * fx) + OFF, dx * fx + dz * fz - AHEAD
-        return torch.stack((torch.rad2deg(torch.acos((torch.hypot(r, f) / LENGTH).clamp(0, 1))), hand * torch.rad2deg(torch.atan2(r, f)).clamp(-92.5, 92.5)), -1)
+    def _aims(self, M, place, tip, hand):
+        """The pitch and yaw of the wrists that would hold the blade where it is. The blade never lies below the ice, so low aims stay unknown."""
+        x, y, z = apply(M, tip - place).unbind(-1)
+        a = torch.rad2deg(torch.stack((torch.asin(((TOP - y) / LENGTH).clamp(-1, 1)), torch.atan2(x + hand * OFF, z - AHEAD)), -1))
+        return torch.minimum(torch.maximum(a, self.low), self.high)
 
-    def _begin(self, puck, place, height, tip, speed, wood, spun, swing, rate, aim, bar, flag, hand, roles, film, remaining):
-        """A stick that is put down has no past, so its last two places are guessed from its speed. spun: how fast the end of the shaft moves."""
+    def _begin(self, puck, place, height, tip, speed, wood, rate, aim, bar, flag, hand, roles, film, remaining, past=None, goals=None, frame=None, spin=None, since=None):
+        """A stick comes the way it came: without past, its last two places are worked out from its speed."""
         x, z, vx, vz, yaw, turn, a, b = place.unbind(1)
-        shaft = wood[..., 2, :]
+        shaft, o = wood[..., 2, :], torch.zeros_like(x)
         h, M, back = (roles > 0).to(self.dtype), axes(yaw, a, b), axes(yaw - turn * DT, a, b)
-        at, go = torch.stack((x, height, z), -1), torch.stack((vx, 0 * vx, vz), -1) * DT
-        y, last, rush = apply(M, tip - at), apply(back, tip - speed * DT - at + go), apply(M, speed) * DT
-        s, before = apply(M, shaft), apply(back, shaft - spun * DT)
-        past = torch.stack((torch.cat((y, last - KICK[0] * rush, 2 * last - y - KICK[1] * rush, 0 * y), -1), torch.cat((s, before, 2 * before - s, 0 * y), -1)), -1)
-        goal = torch.stack(self._target(aim, M, height, hand, flag[..., 1] > 0), -1)
-        now = torch.cat((torch.stack((x, z, vx, vz, yaw.sin(), yaw.cos(), bar), -1), tip, speed, 0 * x[..., None]), -1)
-        o, film = 0 * puck[:, 0], now if film is None else film
-        return dict(place=place * h[:, None], bar=bar * h, height=height * h, swing=swing * h, since=0 * h + 99, lateral=0 * h, dashed=0 * h + 9,
-                    keys=torch.stack([flag[..., i] for i in (4, 5, 0, 1, 2, 6)], 1) * h[:, None], aim=aim * h[..., None], goals=torch.stack((goal, goal), 1) * h[:, None, :, None, None],
-                    past=past * h[..., None, None], tip=tip * h[..., None], wood=wood * h[..., None, None], rate=rate * h[..., None], speed=speed * h[..., None], hand=hand * h, roles=roles,
-                    here=h, x=puck[:, :3], v=puck[:, 3:], w=o, face=0 * h, goal=o, time=o, remaining=o + self.seconds if remaining is None else remaining,
-                    film=torch.stack([torch.lerp(film, now, k / 3) for k in range(3)], 1) * h[:, None, :, None], touch=0 * h)
+        frame, spin = M if frame is None else frame, torch.stack((o, turn, o), -1) if spin is None else spin
+        at, go = torch.stack((x, height, z), -1), torch.stack((vx, o, vz), -1) * DT
+        y, last = apply(M, tip - at), apply(back, tip - speed * DT - at + go)
+        s, before = apply(M, shaft), apply(back, shaft - cross(rate, shaft) * DT)
+        if past is None:
+            past = torch.stack((torch.cat((y, last, 2 * last - y, 0 * y), -1), torch.cat((s, before, 2 * before - s, 0 * y), -1)), -1)
+            goals = torch.stack([torch.stack(self._target(aim, M, height, hand, flag[..., 1] > 0), -1)] * 2, 1)
+        early, down = (o > 0) if since is None else (since < 50) & ~self.keep, flag[..., 1] > 0         # what came before the first moment is a guess
+        since = o + 99 if since is None else since
+        now = torch.cat((torch.stack((x, z, vx, vz, yaw.sin(), yaw.cos(), bar), -1), tip, speed, o[..., None]), -1)
+        none, film = 0 * puck[:, 0], now if film is None else film
+        return dict(place=place * h[:, None], bar=bar * h, height=height * h, since=since * h, lateral=o, dashed=o + 9, frame=frame * h[..., None, None], spin=spin * h[..., None],
+                    fall=o, boost=torch.where(early, since, 99.), fresh=(early & down).to(self.dtype), cap=torch.where(early, AFTER - .01 * since * ~down, TOPS[0]),
+                    keys=torch.stack([flag[..., i] for i in (4, 5, 0, 1, 2, 6)], 1) * h[:, None], aim=aim * h[..., None], slow=aim * h[..., None], goals=goals * h[:, None, :, None, None],
+                    past=past * h[..., None, None], tip=tip * h[..., None], wood=wood * h[..., None, None], rate=rate * h[..., None], speed=speed * h[..., None], hand=hand * h, who=roles,
+                    here=h, x=puck[:, :3], v=puck[:, 3:], w=none, face=o, score=none, time=none, remaining=none + self.seconds if remaining is None else remaining,
+                    film=torch.stack([torch.lerp(film, now, k / 3) for k in range(3)], 1) * h[:, None, :, None], touch=o)
 
     # ------------------------------------------------------------ one decision
 
@@ -283,97 +333,16 @@ class Rink:
     def step(self, controls, goalies=None, jump=None):
         """controls: R, 2, 4, 8. goalies: R, 2, 12, otherwise the keeper decides. jump: R, 10, true where the wrist jumps to its aim instead of sliding there."""
         s, n = self.s, TIMING[self.t % 3]
-        u = torch.zeros(self.n, SLOTS, 12, device=self.device, dtype=self.dtype)
+        u = torch.zeros(self.n, SLOTS, 13, device=self.device, dtype=self.dtype)
         u[:, self.seat, :8] = self._in(controls).reshape(self.n, 8, 8)
         if goalies is None:
-            goalies = self.keeper.act(self.puck, self.body, self.flag, s["hand"], s["roles"], turn=s["place"][:, 5], lateral=s["lateral"], dashed=s["dashed"])
-        u[:, self.net] = self._in(goalies)
-        s["film"] = torch.cat((s["film"][:, 1:], self.now[:, None]), 1)
-        self._play(self._plan(*self._move(u, n), u, n, jump), n)
-        self._show()
+            goalies = self.keeper.act(self.puck, self.body, self.flag, s["hand"], self.roles, turn=s["place"][:, 5], lateral=s["lateral"], dashed=s["dashed"], aim=s["aim"])
+        u[:, self.net, :12] = self._in(goalies)
+        if jump is not None:
+            u[..., 12] = self._in(jump)
+        u = u * s["here"][..., None]
+        self.engine.step(self.row, u, n, self.t, self.seed, self.noise, self.bump)
         self.t += 1
-        s["time"], s["remaining"] = s["time"] + 1 / 30, s["remaining"] - 1 / 30
-
-    def _move(self, u, n):
-        """Skate n steps under the keys, then boards, net and other players. Returns the way: steps, R, 8 numbers as in place, 10. The old place comes first."""
-        s, K, keep = self.s, self.K, self.keep
-        strafe, drive, sprint, slide, stop = u[..., :5].round().unbind(-1)
-        lean, dash = u[..., 10], u[..., 11].round()
-        x, z, vx, vz, yaw, turn, a, b = s["place"].unbind(1)
-        bar, swing, since, lateral, dashed, down, halt = s["bar"], s["swing"], s["since"], s["lateral"], s["dashed"], slide > 0, stop > 0
-        fx, fz = yaw.sin(), yaw.cos()
-        ux0, uz0 = fx * a + fz * b, fz * a - fx * b
-        sprint = torch.where(keep, sprint, sprint * ~down * (bar > torch.where(s["keys"][:, 2] > 0, 0., .25)))
-        push = keep & down & (dash != 0) & (dashed > .3) & (bar > .1)                               # a goalie on his knees pushes himself to the side
-        shove = K.dash * dash * push
-        vx, vz, dashed = vx + shove * fz, vz - shove * fx, dashed * ~push
-        # what the keys ask for does not change within a decision
-        idle, fast, curl = strafe == 0, (sprint > 0) & (drive > 0), (drive > 0) & (strafe != 0)
-        braking, gain, early = torch.where(down, K.brake1, K.brake0) * strafe, torch.where(down, K.gain1, K.gain0) * strafe, K.gain2 * strafe
-        steady = torch.where(drive > 0, K.ahead, torch.where(sprint > 0, K.back1, K.back0))
-        most, grip, drag = K.sprint_over * fast, K.grip * DT, K.drag + K.stop * stop
-        same, way = down == (s["keys"][:, 3] > 0), [s["place"]]
-        for i in range(n):
-            since = (since + 1).clamp(max=99) * (same if i == 0 else 1)
-            top = torch.where(down, K.top1, K.top1 + (K.top0 - K.top1) * (since / K.settle).clamp(max=1))
-            against, over = strafe * turn < 0, turn.abs() > top
-            pull = torch.where(against, braking, torch.where(over, 0., torch.where(down & (since < 15), early, gain)))
-            fade = torch.where(idle, K.rest, torch.where(over & ~against, K.over, K.fade))
-            turn = turn + (pull - fade * turn - K.recoil * swing) * DT                                  # a stick that swings one way turns its player the other way
-            yaw, dashed, lateral = yaw + turn * DT, dashed + DT, lateral + K.lean * (lean * ~down - lateral)
-            line = yaw + lateral * (math.pi / 2)
-            dx, dz, fx, fz = line.sin(), line.cos(), yaw.sin(), yaw.cos()
-            ahead, side = vx * dx + vz * dz, vx * dz - vz * dx
-            glide = 1 - DT * torch.where(halt, K.slide_stop, torch.maximum(K.slide, K.fade0 - K.fade1 * dashed))
-            power = torch.where(drive * ahead < 0, torch.where(curl & (ahead < -.5), K.brake_turning, K.brake),
-                                torch.where(ahead.abs() >= K.top, most, torch.where(fast, torch.maximum(K.sprint, K.start0 - K.start1 * ahead), steady)))
-            on = ahead + (power * drive - drag * ahead - .22 * (ahead > 8.36)) * DT
-            off = torch.where(halt, side * (1 - K.stop * DT), side - torch.minimum(torch.maximum(side, -grip), grip))
-            ahead, side = torch.where(down, ahead * glide, on), torch.where(down, side * glide, off)
-            vx, vz = ahead * dx + side * dz, ahead * dz - side * dx
-            go = vx * fx + vz * fz
-            a, b = a + LEAN[0] * (LEAN[1] * go - a), b + LEAN[2] * (LEAN[3] * go * turn - b)
-            ux, uz = fx * a + fz * b, fz * a - fx * b
-            x, z, ux0, uz0 = x + vx * DT - HEART * (ux - ux0), z + vz * DT - HEART * (uz - uz0), ux, uz
-            way.append(torch.stack((x, z, vx, vz, yaw, turn, a, b), 1))
-        way = torch.stack(way)
-        solid = self._solid(x, z, vx, vz)
-        off = torch.stack(self._apart(*solid) if self.bump else solid, 1) - way[-1, :, :4]
-        share = torch.arange(n + 1, device=self.device, dtype=self.dtype) / n
-        way = torch.cat((way[:, :, :4] + share.view(-1, 1, 1, 1) * off, way[:, :, 4:]), 2)              # the push of boards and others, spread evenly
-        height = torch.lerp(s["height"], s["height"] + .5 * (self._rest(down) - s["height"]), share[1:].view(-1, 1, 1))
-        s.update(place=way[-1], bar=(bar + torch.where(sprint > 0, -.714, .10) * (n * DT)).clamp(0, 1), since=since, lateral=lateral, dashed=dashed, height=height[-1],
-                 keys=torch.stack((strafe, drive, sprint, slide, stop, s["keys"][:, 5]), 1))
-        return way, height
-
-    def _solid(self, x, z, vx, vz):
-        """Boards and nets stop players."""
-        clear, nx, nz = boards(x, z)
-        deep = (clear - .38).clamp(max=0)
-        out = (nx * vx + nz * vz).clamp(min=0) * (deep < 0)
-        x, z, vx, vz = x + nx * deep, z + nz * deep, vx - out * nx, vz - out * nz
-        w, front, back = CAGE
-        end, s = torch.where(z > 0, 1., -1.), torch.where(x > 0, 1., -1.)
-        far, out = z * end, vz * end
-        g0, g1, g2 = w - x.abs(), far - front, back - far
-        inside = (g0 > 0) & (g1 > 0) & (g2 > 0)
-        a = inside & (g0 <= g1) & (g0 <= g2)
-        b, c = inside & ~a & (g1 <= g2), inside & ~a & (g1 > g2)
-        x, vx = torch.where(a, s * w, x), torch.where(a, (s * vx).clamp(min=0) * s, vx)
-        z = torch.where(b, end * front, torch.where(c, end * back, z))
-        return x, z, vx, torch.where(b, out.clamp(max=0) * end, torch.where(c, out.clamp(min=0) * end, vz))
-
-    def _apart(self, x, z, vx, vz):
-        """Two players cannot stand in the same place. They share the blow along the line between them."""
-        here = self.s["here"]
-        dx, dz = x[:, None] - x[:, :, None], z[:, None] - z[:, :, None]                                  # from the row to the column
-        gap = torch.hypot(dx, dz)
-        hit = here[:, None] & here[:, :, None] & (gap < 2 * BODY) & (gap > 1e-6)
-        g = gap.clamp(min=1e-6)
-        nx, nz = dx / g, dz / g
-        push = (2 * BODY - gap) / 2 * hit
-        close = ((vx[:, :, None] - vx[:, None]) * nx + (vz[:, :, None] - vz[:, None]) * nz).clamp(min=0) * SHARE * hit
-        return x - (push * nx).sum(-1), z - (push * nz).sum(-1), vx - (close * nx).sum(-1), vz - (close * nz).sum(-1)
 
     # ------------------------------------------------------------ sticks
 
@@ -381,251 +350,15 @@ class Rink:
         """What an aim asks of the blade and of the shaft, in the body frame M. Neither goes into the ice: the blade only lies down."""
         p, y = torch.deg2rad(aim).unbind(-1)
         cp, sp, sy, cy, up = p.cos(), p.sin(), y.sin(), y.cos(), M[..., 1]
+        out = y + torch.deg2rad(hand * ((aim[..., :1] - self.steps).clamp(min=0) * self.outs).sum(-1))
         spot = torch.stack((LENGTH * cp * sy - hand * OFF, TOP - .08 * (self.keep & down) - LENGTH * sp, LENGTH * cp * cy + AHEAD), -1)
         spot = spot + (FLOOR - dot(spot, up) - height).clamp(min=0)[..., None] * up
-        x, y, z = apply(M.mT, torch.stack((cp * sy, -sp, cp * cy), -1)).unbind(-1)
+        x, y, z = apply(M.mT, torch.stack((cp * out.sin(), -sp, cp * out.cos()), -1)).unbind(-1)
         flat = torch.hypot(x, z)
         low = torch.rad2deg(torch.atan2(-y, flat))
         low = torch.deg2rad(low + ((low[..., None] - self.knots).clamp(min=0) * self.bends).sum(-1))
         level = low.cos() / flat.clamp(min=1e-6)
         return spot, apply(M, torch.stack((x * level, -low.sin(), z * level), -1))
-
-    def _plan(self, way, height, u, n, jump):
-        """Where every stick is pulled in every step. A stick hangs on a spring in the tilted and turning frame of its player. Its next place is
-        C @ (its last three places and what the last blow took) + D, in the rink frame."""
-        s, W = self.s, self.spring
-        step = torch.arange(1, n + 1, device=self.device, dtype=self.dtype).view(-1, 1, 1)
-        slope = step[..., None] / n if jump is None else torch.where(jump[..., None], 1., step[..., None] / n)
-        aims = s["aim"] + ((u[..., 6:8] - s["aim"]) * slope * 10).round() * .1                        # the mouse moves in tenths of a degree
-        aims = torch.minimum(torch.maximum(aims, self.low), self.high)
-        roll = s["keys"][:, 5]
-        roll = roll + torch.minimum(torch.maximum(u[..., 5].round() - roll, -step), step)              # a roll goes one step at a time
-        x, z, vx, vz, yaw, turn, a, b = way.unbind(2)
-        M = axes(yaw, a, b)
-        old, now, e, t0, t1 = M[:-1], M[1:], M[:-1, ..., 1], turn[:-1], turn[1:]
-        goals = torch.cat((s["goals"].transpose(0, 1), torch.stack(self._target(aims, now, height, s["hand"], s["keys"][:, 3] > 0), -1)))
-        pull = W[3] * goals[2:] + W[4] * goals[1:-1] + W[5] * goals[:-2]
-        gain = W[6] * DT
-        speed = old[..., 0] * (vx[1:] - vx[:-1])[..., None] + old[..., 2] * (vz[1:] - vz[:-1])[..., None]
-        pull[..., 0] -= gain * speed
-        t0, spin, I = t0[..., None, None], twist(e), self.eye
-        A = (W[0] * I + gain * DT * t0 * t0 * (I - e[..., None] * e[..., None, :]) - (gain * (t1[..., None, None] - t0) + 2 * gain * t0) * spin, W[1] * I + 2 * gain * t0 * spin)
-        back = now.mT
-        C = torch.cat((back @ torch.cat(A, -1), W[2] * back, DT * back), -1)
-        place = torch.stack((x[1:], height, z[1:]), -1)
-        D = back @ pull
-        D[..., 0] += place
-        angle = torch.deg2rad(12.5 * roll)
-        s["aim"], s["goals"] = aims[-1], goals[-2:].transpose(0, 1)
-        s["keys"] = torch.cat((s["keys"][:, :5], roll[-1:].transpose(0, 1)), 1)
-        return SimpleNamespace(C=C, D=D, M=now, place=place, turn=torch.stack((angle.cos(), angle.sin()), -1), way=way)
-
-    def _play(self, plan, n):
-        """The steps of 10 ms: the spring moves all sticks, blades and ice play the puck, then goalies, boards and nets."""
-        s, k, here = self.s, self.k, self.s["here"]
-        x, v, w, tip, shaft, past, side, live = s["x"], s["v"], s["w"], s["tip"], s["wood"][..., 2, :], s["past"], s["face"], s["goal"] == 0
-        goal, touch, alone = s["goal"], 0 * side, live[:, None].to(self.dtype)
-        for i in range(n):
-            old, M = x, plan.M[i]
-            v = v * (1 - k.DRAG * DT) + self.fall
-            new = plan.D[i] + plan.C[i] @ past
-            tip1, shaft1 = new[..., 0], unit(new[..., 1])
-            far = tip - x[:, None]
-            far = dot(far, far)
-            reach = .9 + DT * dot(v, v, True).sqrt() + (dot(tip1 - tip, tip1 - tip)).sqrt()
-            near = here & live[:, None] & (far <= reach * reach)
-            side = side * near
-            # the blades nearest to the puck, in the order of their slots
-            pick = torch.where(near, far, torch.inf).topk(self.nearest, 1, largest=False).indices.sort(1).values
-            row = (pick + self.first).flatten()
-            rows = torch.cat((tip, shaft, tip1, shaft1, plan.turn[i], side[..., None], near[..., None]), -1).flatten(0, 1)[row].view(self.n, self.nearest, -1)
-            v, w, out, back = self._blows(x, v, w, rows)
-            back = torch.zeros(self.n * SLOTS, 8, device=self.device, dtype=self.dtype).index_copy(0, row, back.flatten(0, 1)).view(self.n, SLOTS, 8)
-            lost, bent, side, load = back[..., :3], back[..., 3:6], back[..., 6], back[..., 7]
-            touch = torch.maximum(touch, load * MASS)
-            x = x + (v * DT + out) * alone
-            low = x[:, 1] < k.REST
-            x = torch.where(low[:, None] & (self.up > 0), k.REST, x)
-            v = torch.where(low[:, None] & (self.up > 0), v.clamp(min=0), v)
-            speed = (tip1 - tip) / DT - lost
-            tip, shaft = tip1 - lost * DT, unit(shaft1 - bent * DT)
-            y = M @ torch.stack((tip - plan.place[i], shaft, lost, bent), -1)
-            past = torch.cat((y[..., :2], past[..., :6, :], y[..., 2:]), -2)
-            x, v, w, old = self._saves(old, x, v, w, plan.way, (i, n))
-            x, v, w, goal = self._fixed(old, x, v, w, goal)
-            live = goal == 0
-            alone = live[:, None].to(self.dtype)
-        # how the stick turned, which turns its player the other way
-        wood = torch.stack((*lie(shaft, torch.ones_like(side), torch.zeros_like(side)), shaft), -2)
-        rate = cross(s["wood"], wood).sum(-2) * (50 / n)
-        s.update(x=x, v=v, w=w, tip=tip, wood=wood, past=past, face=side, goal=goal, speed=speed, touch=touch)
-        spin = (1.5 * rate - .5 * s["rate"]).clamp(-22, 22)
-        s["swing"], s["rate"] = dot(plan.M[-1][..., 1, :], spin) - s["place"][:, 5], rate
-
-    def _blows(self, x, v, w, rows):
-        """The nearest blades and the ice share a few rounds of blows. rows: tip and shaft now, tip and shaft as the spring wants them, cosine and sine of the roll,
-        the face on which the puck lies, and whether it is near. Returns the puck, what is squeezed out, and what every blade takes."""
-        k, (tc, ts) = self.k, self.tilt
-        tip, shaft, tip1, shaft1, c, s, side, near = rows[..., :3], rows[..., 3:6], rows[..., 6:9], rows[..., 9:12], rows[..., 12], rows[..., 13], rows[..., 14], rows[..., 15]
-        face, lift = lie(shaft, c, s)
-        middle, along, up = k.CF * face + k.CU * lift + k.CZ * shaft, tc * shaft + ts * lift, tc * lift - ts * shaft      # the blade as a flat board
-        B = torch.stack((along, up), -2)
-        q = x[:, None] + k.PY * self.up - tip - middle
-        rc, pc, lies = k.R - k.ROUND, k.P - k.ROUND, dot(q, face)
-        side = torch.where(side == 0, torch.where(lies > 0, 1., -1.), side)
-        near_, (W, bias) = q, self.lines
-        for _ in range(8):                                                              # nearest points of the two shapes, in turns
-            lu = apply(B, near_)
-            a = lu @ W.T + bias
-            t = a[..., 8:].clamp(0, 1)
-            d2 = a[..., :8] ** 2 / self.long + (a[..., 8:] - t) ** 2 * self.long
-            best = d2.min(-1, keepdim=True).indices
-            spot = self.edge[best[..., 0]] + t.gather(-1, best) * self.way[best[..., 0]]
-            lu = torch.where((a[..., :8] < 0).any(-1, keepdim=True), spot, lu)
-            on = (lu[..., None, :] @ B)[..., 0, :]
-            e = on - q
-            t = (rc / torch.hypot(e[..., 0], e[..., 2]).clamp(min=SMALL)).clamp(max=1)
-            near_ = q + torch.where(self.up > 0, e.clamp(-pc, pc), e * t[..., None])
-        d = near_ - on
-        gap = dot(d, d).sqrt()
-        inside = gap < 2e-4                                                             # the board cuts the puck, so push out through the face
-        deep = side * lies - rc * torch.hypot(face[..., 0], face[..., 2]) - pc * face[..., 1].abs()
-        N = torch.where(inside[..., None], side[..., None] * face, d / gap.clamp(min=SMALL)[..., None])
-        side = torch.where(inside, side, torch.where(lies > 0, 1., -1.))
-        gap = torch.where(inside, deep, gap) - k.T - k.ROUND
-
-        # how a blow at the spot moves the blade (Y), turns the stick (L), and how all of it slows the spot itself (S)
-        arm, off = e * self.flat, middle + on
-        l, u = lu[..., 0], lu[..., 1]
-        zz = shaft[..., None] * shaft[..., None, :]
-        E = self.eye - zz
-        L = k.TWIST * E @ twist(off + k.HANDLE * shaft)
-        Y = k.GIVEZ * zz + (k.GIVE * (1 + k.GIVEL * l))[..., None, None] * E
-        S = Y - twist(off) @ L
-        I = .5 * k.R ** 2 * k.INERT
-        J = torch.stack((arm[..., 2], 0 * l, -arm[..., 0]), -1)
-        A = self.eye + J[:, :, None, :, None] * J[:, None, :, None, :] / I              # what a blow at blade c does to the speed at blade b: R, b, c, 3, 3
-        A = A + torch.diag_embed(S.permute(0, 2, 3, 1)).permute(0, 3, 4, 1, 2)
-        own = A.diagonal(dim1=1, dim2=2).permute(0, 3, 1, 2)                            # R, b, 3, 3
-        AN = apply(own, N)
-        stiff = 1 / dot(N, AN)
-        face1, lift1 = lie(shaft1, c, s)
-        spot1 = tip1 + k.CF * face1 + k.CU * lift1 + k.CZ * shaft1 + l[..., None] * (tc * shaft1 + ts * lift1) + u[..., None] * (tc * lift1 - ts * shaft1)
-        slip = v[:, None] + w[:, None, None] * J - (spot1 - tip - off) / DT             # speed of the puck's side against the spot of the blade
-        room = gap.clamp(min=0) / DT
-        load, rub, press, rise, floor = [0 * room[:, 0]] * near.shape[1], [0 * v] * near.shape[1], 0 * w, v[:, 1], (x[:, 1] - k.REST) / DT
-        for _ in range(ROUNDS):
-            for j in range(near.shape[1]):                                              # one blade after the other
-                m, r = N[:, j], slip[:, j]
-                now = (load[j] - (dot(r, m) + room[:, j]) * stiff[:, j]).clamp(min=0) * near[:, j]
-                add = (now - load[j])[:, None]
-                r = r + AN[:, j] * add
-                r = r - dot(r, m, True) * m                                             # then the part along the face, up to MU times the push
-                t = r / dot(r, r, True).sqrt().clamp(min=SMALL)
-                want = rub[j] - r / dot(t, apply(own[:, j], t), True).clamp(min=1)
-                want = want * (k.MU * now[:, None] / dot(want, want, True).sqrt().clamp(min=SMALL)).clamp(max=1)
-                blow = add * m + want - rub[j]
-                slip = slip + (A[:, :, j] @ blow[:, None, :, None])[..., 0]
-                rise = rise + blow[:, 1]
-                load[j], rub[j] = now, want
-            new = (press - rise - floor).clamp(min=0)
-            slip, rise, press = slip + (new - press)[:, None, None] * self.up, rise + new - press, new
-        load, rub = torch.stack(load, 1), torch.stack(rub, 1)
-        blow = load[..., None] * N + rub
-        v = v + blow.sum(1) + press[:, None] * self.up
-        w = w + dot(J, blow).sum(1) / I
-        squeeze = ((-k.SQUEEZE * gap / DT).clamp(max=k.MAXB) * ((gap < 0) & (load > 0)))[..., None] * N      # an overlap is squeezed out bit by bit: both move,
-        out = squeeze.sum(1) * self.flat * DT                                                                 # but the puck gets no speed
-        blow = blow + squeeze
-        back = torch.cat((apply(Y, blow), cross(apply(L, blow), shaft1), (side * near)[..., None], load[..., None]), -1)
-        if self.noise:
-            z = torch.randn(*load.shape, 4, device=self.device, dtype=self.dtype, generator=self.random)
-            z = (z[..., :2] * self.shake[0] * load[..., None] + z[..., 2:] * self.shake[1] * (5 * load).clamp(max=1)[..., None]).sum(1)
-            v = v + torch.stack((z[:, 0], 0 * w, z[:, 1]), -1)
-        return v, w, out, back
-
-    def _push(self, v, w, N, u, e, mu, hit):
-        """A blow against something heavy that moves at u. N points at the puck. Returns the puck's new speed and turn."""
-        rim, turn = self.k.RIM, .5 * self.k.RIM ** 2 * self.k.INERT
-        rx, rz = -N[:, 0] * rim, -N[:, 2] * rim
-        rel = v + torch.stack((w * rz, 0 * w, -w * rx), -1) - u
-        un = dot(rel, N)
-        j, slip = -(1 + e) * un, rel - un[:, None] * N
-        pace = dot(slip, slip).sqrt()
-        t = slip / pace.clamp(min=SMALL)[:, None]
-        arm = rz * t[:, 0] - rx * t[:, 2]
-        blow = (j[:, None] * N - torch.minimum(mu * j, pace / (1 + arm * arm / turn))[:, None] * t) * (hit & (un < 0))[:, None]
-        return v + blow, w + (rz * blow[:, 0] - rx * blow[:, 2]) / turn
-
-    def _saves(self, old, x, v, w, way, when):
-        """Goalies are boxes that move with their bodies. The first of four points of the way at which the puck touches one counts."""
-        s, k, (i, n) = self.s, self.k, when
-        blue = (x[:, 2] > 0).long()
-        g = lambda a: a.gather(1, self.net[blue][:, None])[:, 0]
-        px, pz, vx, vz, yaw, _, _, _ = s["place"].gather(2, self.net[blue][:, None, None].expand(-1, 8, 1))[..., 0].unbind(1)
-        fx, fz, down, here = yaw.sin(), yaw.cos(), g(s["keys"][:, 3]) > 0, g(s["here"])
-        back = (1 - (i + self.quarter) / n) / 30
-        spot = old[:, None] + self.quarter[:, None] * (x - old)[:, None]                                    # R, 4, 3
-        dx, dz = spot[..., 0] - px[:, None] + back * vx[:, None], spot[..., 2] - pz[:, None] + back * vz[:, None]
-        at = torch.stack((dx * fz[:, None] - dz * fx[:, None], spot[..., 1], dx * fx[:, None] + dz * fz[:, None]), -1)       # in his frame
-        box = self.boxes[down.long()]                                                                        # R, box, 2, 3
-        d = at[:, :, None] - box[:, None, :, 0]
-        deep = box[:, None, :, 1, 2] - d[..., 2] + k.RIM
-        d = d - torch.minimum(torch.maximum(d, -box[:, None, :, 1]), box[:, None, :, 1])
-        gap = dot(d, d).sqrt()
-        near, which = gap.min(-1)                                                                            # R, 4: the nearest box
-        hit = (near < k.RIM) & (here & (s["goal"] == 0) & (x[:, 2].abs() > 33))[:, None]
-        one = hit.to(self.dtype).argmax(1, keepdim=True)
-        touch = hit.any(1)
-        j = (one * box.shape[1] + which.gather(1, one))[:, 0]
-        row = torch.arange(self.n, device=self.device)
-        d, gap, deep, spot, part = d.flatten(1, 2)[row, j], gap.flatten(1)[row, j], deep.flatten(1)[row, j], spot[row, one[:, 0]], self.quarter[one[:, 0]]
-        inside = gap <= 1e-6
-        d = torch.where(inside[:, None], self._in([0., 0, 1]), d / gap.clamp(min=1e-6)[:, None])
-        N = torch.stack((d[:, 0] * fz + d[:, 2] * fx, d[:, 1], d[:, 2] * fz - d[:, 0] * fx), -1)
-        v, w = self._push(v, w, N, torch.stack((vx, 0 * vx, vz), -1), k.E_GOALIE, k.MU_GOALIE, touch)
-        spot = spot + torch.where(inside, deep, k.RIM - gap).clamp(max=.05)[:, None] * N
-        new = spot + (1 - part)[:, None] * v * DT
-        new = torch.maximum(new, k.REST * self.up - 1e3 * self.flat)
-        touch = touch[:, None]
-        return torch.where(touch, new, x), v, w, torch.where(touch, spot, old)
-
-    def _fixed(self, old, x, v, w, goal):
-        """Boards, posts, mesh and the roof of the net, at three points of the way. The first point that touches something counts. Also the goals."""
-        k, go, rim = self.k, x - old, self.k.RIM
-        spot = old[:, None] + self.third[:, None] * go[:, None]                                              # R, 3, 3
-        sx, sy, sz = spot.unbind(-1)
-        clear, nx, nz = boards(sx, sz)
-        end, z = torch.where(sz < 0, -1., 1.), sz.abs()
-        last = (old[:, 2:] + (self.third - 1 / 3) * go[:, 2:]).abs()
-        net = (z > 39.4) & (z < 42) & (sx.abs() < 2.3) & (sy < BAR + rim)
-        score = net & (last < NET) & (z >= NET) & (sx.abs() < POST) & (sy < BAR - .1)
-        d = torch.stack((sx, z), -1)[:, :, None] - self.shell[:-1]                                           # R, 3, piece of the mesh, 2
-        d = d - ((d * self.sheet).sum(-1) / (self.sheet * self.sheet).sum(-1)).clamp(0, 1)[..., None] * self.sheet
-        far, best = dot(d, d).min(-1)
-        far = far.sqrt()
-        d = d.gather(2, best[..., None, None].expand(-1, -1, 1, 2))[:, :, 0]
-        wall, mesh, roof = clear < rim, net & (far < rim + .03), net & (z > 39.85) & (z < 41.3) & (sx.abs() < 1.8) & ((sy - BAR).abs() < .1)
-        one = (wall | score | mesh | roof).to(self.dtype).argmax(1)
-        row = torch.arange(self.n, device=self.device)
-        live = goal == 0
-        pick = lambda a: a[row, one]
-        end, z, part, score, wall = pick(end), pick(z), self.third[one], pick(score) & live, pick(wall) & live
-        mesh = pick(mesh) & live & ~score & ~wall
-        d, far, spot = pick(d) / pick(far).clamp(min=SMALL)[:, None], pick(far), pick(spot)
-        N = torch.where(wall[:, None], torch.stack((-pick(nx), 0 * part, -pick(nz)), -1), torch.stack((d[:, 0], 0 * part, d[:, 1] * end), -1))
-        post, hit = z < 40, wall | mesh
-        v, w = self._push(v, w, N, 0 * v, torch.where(wall, k.E_WALL, torch.where(post, k.E_IRON, .1)), torch.where(wall, k.MU_WALL, .1), hit)
-        spot = spot + (torch.where(wall, rim - pick(clear), rim + .03 - far) * hit)[:, None] * N
-        z = spot[:, 2].abs()
-        roof = live & ~score & pick(net) & (z > 39.85) & (z < 41.3) & (spot[:, 0].abs() < 1.8) & ((spot[:, 1] - BAR).abs() < .1)
-        over = torch.where(spot[:, 1] > BAR, 1., -1.)
-        vy = torch.where(roof & (v[:, 1] * over < 0), -.3 * v[:, 1], v[:, 1])
-        v = torch.stack((v[:, 0], vy, v[:, 2]), -1)
-        spot = torch.stack((spot[:, 0], torch.where(roof, BAR + .1 * over, spot[:, 1]), spot[:, 2]), -1)
-        new = spot + (1 - part)[:, None] * v * DT
-        new = torch.maximum(new, k.REST * self.up - 1e3 * self.flat)
-        return torch.where((hit | roof)[:, None], new, x), v, w, torch.where(score, end.to(goal.dtype), goal)
 
 
 class Stand:
@@ -637,7 +370,7 @@ class Stand:
     def reset(self, rows, puck, body, flag, hand, roles):
         pass
 
-    def act(self, puck, body, flag, hand, roles, turn=None, lateral=None, dashed=None):
+    def act(self, puck, body, flag, hand, roles, turn=None, lateral=None, dashed=None, aim=None):
         """R, 2, 12: the eight controls, pads left and right, lean, dash."""
         me, end = body[:, list(GOALIES)], puck.new_tensor((-1., 1.))
         x, z, vx, vz, fx, fz = me[..., :6].unbind(-1)
