@@ -448,7 +448,7 @@ def play(folder, *, game=True, seconds=30, minutes=None, shifts=10 ** 6, odds=OD
 
 # ---- what came of it -----------------------------------------------------------------------------------------------
 
-WHAT = dict(one="real pickup within 1 s", two="within 2 s", puck="whose puck after 3 s", chance="chances within 5 s", goal="goals within 5 s", way="metres to their net after 3 s")
+WHAT = dict(one="pickup 1 s", two="pickup 2 s", puck="puck 3 s", chance="chances 5 s")      # a real pickup, whose puck it is then, chances until then
 
 
 def load(folder):
@@ -545,14 +545,16 @@ def told(folder):
         part = [r for r in table if fits(r)]
         for who in BOX[1:]:
             count = Counter(r["who"] for r in part)
-            cells = {k: against(part, who, k) for k in ("one", "two", "puck", "chance")}
+            cells = {k: against(part, who, k) for k in WHAT}
             if min(count[who], count["house"]) < 5 or None in cells.values():
                 continue
             out.append(f"{label:18} {who:5} {count[who]:3} : house {count['house']:3} | " + " | ".join(
-                f"{ {'one': 'pickup 1 s', 'two': 'pickup 2 s', 'puck': 'puck 3 s', 'chance': 'chances 5 s'}[k]} {100 * c['his']:+.1f} : {100 * c['house']:+.1f} ({100 * c['low']:+.1f} to {100 * c['high']:+.1f})"
+                f"{WHAT[k]} {100 * c['his']:+.1f} : {100 * c['house']:+.1f} ({100 * c['low']:+.1f} to {100 * c['high']:+.1f})"
                 for k, c in cells.items()))
     for who in BOX:
         mine = [r for r in table if r["who"] == who]
+        if not mine:
+            continue
         ends = Counter(r["why"] or "end of the shift" for r in mine)
         out.append(f"{who:5} so it ended: " + ", ".join(f"{k} {v}" for k, v in ends.most_common()) + f". Goals within 5 s {sum((r['goal'] or 0) > 0 for r in mine)}:{sum((r['goal'] or 0) < 0 for r in mine)}")
     t = [sum(m["teams"][s][k] for m in marks for s in (0, 1)) for k in ("gf", "shots", "targets", "transfers", "controlTicks")]
