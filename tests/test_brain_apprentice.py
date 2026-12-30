@@ -103,6 +103,17 @@ class TheApprentice(unittest.TestCase):
         self.assertEqual(int(y.who[-1, 1, 0]), net.WHO.index("Brain") + 1 * net.LUCK)
         self.assertGreater(float(y.ahead[-1, 0]), .9)
 
+    def test_no_deeds_of_a_skater_who_lies_on_the_ice(self):
+        from unittest import mock
+        flag = self.sheet["flag"].copy()
+        flag[50:70, 0, 3] = 1
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(self.sheet, flag=flag):
+            self.folder(d)
+            shelf = self.shelf(d)
+            x = shelf.batch("deeds", 1, len(self.sheet["puck"]), mirror=0)
+        self.assertEqual(np.flatnonzero(~x.mask[:, 0, 0].numpy()).tolist(), list(range(49, 70)))
+        self.assertFalse(x.mask[:, 0, 1:].any() or x.mask[:, 1].any())          # nobody else played with our brain
+
     def test_a_mirrored_lesson_is_mirrored_in_everything(self):
         from research.brain import net
         with tempfile.TemporaryDirectory() as d:
@@ -258,11 +269,14 @@ class TheApprentice(unittest.TestCase):
             for k in range(28):
                 name, _, places, way = a.plan(k)
                 tonight.write(Path(d) / "shifts" / f"{k + 1:04d}.json", dict(shift=k + 1, round=k // 26 + 1, lineup=name, ours=places, way=way, step=5, moments=10, keys=.5,
-                              near=3, stick=2., teams=[dict(team, gf=1), team]) if k != 7 else dict(shift=8, round=1, broken=True))
+                              near=3, stick=2., frames=900, hide=k // 2 % 2 == 1, teams=[dict(team, gf=1, jam=a.men(dict(lineup=name), i) * (places in (c, "both")))
+                                                                                        for i, c in enumerate(("red", "blue"))]) if k != 7 else dict(shift=8, round=1, broken=True))
                 a.rounds(what, said.append)
-                self.assertEqual(len(said), 2 * int(k >= 25))   # one line for each way to play
+                self.assertEqual(len(said), 3 * int(k >= 25))   # one line for each way to play, one for the last order shown and hidden
             self.assertIn("round 1, step 5, played like the teacher: same keys as the teacher 50%", said[0])
+            self.assertIn("stuck 2.0 s a minute for each skater (house player 0.0)", said[0])
             self.assertIn("played in his own good way", said[1])
+            self.assertIn("shown against hidden, 14 and 11 shifts: same keys 50% against 50%, stuck 2.0 against 2.0 s", said[2])
             self.assertTrue((Path(d) / "rounds" / "round-001.json").exists())
 
 
