@@ -25,7 +25,7 @@ def missing():
     """What a test may ask for and this machine does not have: the words in its reason, and how to run it after all."""
     here = {}
     if find_spec("torch") is None:
-        here["PyTorch"] = ("PyTorch", "CPU training"), "With a Python that has PyTorch: python -m tools.run_tests --torch"
+        here["PyTorch"] = ("PyTorch", "CPU training", "Uses match packages"), "With a Python that has PyTorch: python -m tools.run_tests --torch"
         card = False
     else:
         import torch
