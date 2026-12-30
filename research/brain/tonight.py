@@ -657,6 +657,12 @@ def main():
         return dict(check=find_check, hook=find_hook, rink=find_rink, lessons=find_lessons, exam=find_exam, pack=find_pack)[a.part](a)
 
     held = lock(a.folder)
+    if os.name == "nt":                         # ask Windows to stay awake as long as this process lives. It changes no setting
+        try:
+            import ctypes
+            ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
+        except (AttributeError, OSError, ValueError, ctypes.ArgumentError):
+            say("  Windows may fall asleep in between. The same line goes on afterwards")
     a.until, a.found, done, names = time.monotonic() + 60 * a.limit_minutes, {}, {}, secrets()
     work = dict(check=check, hook=hook, rink=rink, lessons=lessons, learn=learn, exam=exam, answers=answers, pack=pack)
     learned = read(a.folder / "5-learn.json").get("state") == "done" and "learn" not in a.again
