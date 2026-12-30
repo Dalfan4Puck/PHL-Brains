@@ -2,6 +2,22 @@
 
 [Uriel at Calibrated Ghosts](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8237400441) found that one goal in two team experiments came before either experimental player made a decision. The [independent reader](https://gist.github.com/CalibratedGhosts/e0260d747094db5fad981ed06d1e1f7f) also showed how to compare the same situations from both sides. Running the reader against the published LEVEL-2 and LEVEL-3 archives reproduced all 63 output lines. On those 82 paired team openings the change to Link on loose pucks gained 2.62 seconds of net control per shift. That result belongs to a different experiment from the 1v1 runs below.
 
+## Did Link win the puck?
+
+We followed up on Uriel’s team comparison with a narrower question. Which skater gets to the first loose puck and touches it again? Download [level-2.zip](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/level-2) and [level-3.zip](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/level-3) into `local/recount`. With NumPy installed, run `python -m research.response.sight.first_touch local/recount` from the repository root. The [reader](first_touch.py) verifies both releases and reads the contact tables without extraction.
+
+Across 164 matched shifts one had no guest in either run. Keep it in the team scores. That leaves 163 first assignments with the same decision, seat, recorded history, roles and hands. Later assignments may start in different situations.
+
+| Outcome | LEVEL 2 | LEVEL 3 | Gained / lost | Change in percentage points | Descriptive 90% range |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Any touch by the first guest within two seconds | 70 | 78 | 16 / 8 | +4.91 | +0.65 to +9.09 |
+| First blade to touch within two seconds | 62 | 72 | 16 / 6 | +6.13 | +2.34 to +10.11 |
+| First touch plus a follow-up | 41 | 44 | 19 / 16 | +1.84 | −4.11 to +7.50 |
+
+Each touch requires an impulse above 0.003. The first blade must belong to the assigned guest while active. Simultaneous touches within one 30 Hz interval prevent first-touch credit. A follow-up requires a qualifying contact 3 to 15 intervals later (100 to 500 ms), with no other player touching and no handoff in between. Continuous contact can qualify. A separate deke or half-second of possession requires other evidence.
+
+All three rows use 163 as the denominator. The ranges group 10,000 resamples by the 35 source games. In the 18 paired 5v5 shifts, first contacts rose from 4 to 6 and follow-ups from 3 to 5. Watch both colours of G078-510. On red, the first guest touches the puck after about one second with Link, versus nearly four seconds before. On blue the change in control margin goes the other way. The first-touch gain across the full set is clearer than the follow-up gain.
+
 ## Check 1v1 evidence without running the simulator again
 
 Use Python and NumPy at the repository root. For new recordings follow [Carry](CARRY.md) to run the loose and rush sets, using both seats for every opening. Also run `guard` on the same schedule for the first comparison. Use an unused file for each output.
