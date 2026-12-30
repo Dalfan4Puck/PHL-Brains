@@ -70,17 +70,17 @@ def play(folder, who, shifts, *, seconds=30, minutes=None, game=True):
     begin, longest, wrong, ready = time.monotonic(), 0, 0, 0
     with house.listening() if game else nullcontext():
         for shift in shifts:
-            clock = time.monotonic()
+            clock, before = time.monotonic(), len(exam.marks(folder / "shifts"))
             if minutes and clock - begin + 1.2 * longest > 60 * minutes:
                 duet.say("SUMMARY The time is over. The same line goes on")
                 return False
             done = exam.play(folder / "shifts", None, [shift], seconds=seconds, game=game, way=dict(name="NIGHT with Read", **NIGHT), rule=who, say=duet.say)
-            took = time.monotonic() - clock
-            longest, wrong, ready = max(longest, took), 0 if done else wrong + 1, ready + (done and took > 1)      # an older shift takes no time
+            took, new = time.monotonic() - clock, len(exam.marks(folder / "shifts")) > before
+            longest, wrong, ready = max(longest, took), 0 if done else wrong + 1, ready + new
             if wrong == 3:
                 duet.say("SUMMARY THREE SHIFTS IN A ROW WENT WRONG, so I stop here")
                 return False
-            if done and took > 1 and ready == 1:
+            if new and ready == 1:
                 duet.say(f"SUMMARY READY: Read plays the exam here, a shift takes {took:.0f} s")
     return True
 
