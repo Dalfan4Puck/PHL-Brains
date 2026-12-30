@@ -69,10 +69,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: ubuntu-latest, python: "3.13"}
-          - {os: windows-latest, python: "3.12"}
+          - {os: ubuntu-latest, python: "3.12"}
+          - {os: windows-latest, python: "3.13"}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
         with:
@@ -90,3 +90,6 @@ jobs:
       - name: Smoke runs of the training scripts
         if: ${{ !cancelled() }}
         run: python -m tools.run_smoke
+      - name: The same on a pretended graphics card
+        if: ${{ !cancelled() }}
+        run: python -m tools.run_smoke --card --minutes 15
