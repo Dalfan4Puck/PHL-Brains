@@ -157,6 +157,7 @@ class StudiesTest(TestCase):
         r = compare(new > 0, old > 0, game)
         self.assertEqual([r[k] for k in ("count", "gained", "lost", "games")], [5, 1, 0, [1, 2, 0]])
 
+    @skipUnless(find_spec("numpy"), "NumPy required")
     def test_closed_games_warn(self):
         import warnings
         from unittest import mock
@@ -169,6 +170,7 @@ class StudiesTest(TestCase):
                 warnings.simplefilter("error")
                 replays.load("G112")
 
+    @skipUnless(find_spec("numpy"), "NumPy required")
     def test_the_check_games_never_teach(self):
         from research.approach.export import CHECK, FIT, group
         self.assertEqual([group(g) for g in (84, 85, 89, 90, 104)], [FIT, CHECK, CHECK, FIT, FIT])
