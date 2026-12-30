@@ -248,26 +248,82 @@ def shot(folder):
     return {p.relative_to(folder).as_posix(): (hashlib.sha256(p.read_bytes()).hexdigest(), p.stat().st_mtime_ns) for p in sorted(folder.rglob("*")) if p.is_file() and p.name != "lock"}
 
 
+def slow(folder):
+    """The weights that he plays with, from the state of his learning."""
+    return torch.load(folder / "brain" / "state.pt", map_location="cpu", weights_only=True)["slow"]
+
+
+def far(new, old):
+    """How far they have moved, as a part of their size. An input that the old brain did not have does not count."""
+    return float(sum((new[k][..., :old[k].shape[-1]] - old[k]).square().sum() for k in old) / sum(old[k].square().sum() for k in old)) ** .5
+
+
 @unittest.skipIf(torch is None, "needs PyTorch")
 @unittest.skipUnless(HOUSE, "needs the house weights")
 class Second(Plugs):
     """The next night has a folder of its own and begins with the brain of the night before."""
 
-    def first(self):
+    @classmethod
+    def setUpClass(cls):
         """A small first night, played by the code of run 2."""
-        code = Path(tempfile.mkdtemp(prefix="run2-")).resolve() / "code"
+        cls.place = Path(tempfile.mkdtemp(prefix="run2-")).resolve()
+        code = cls.place / "code"
         for line in (["git", "fetch", "-q", "--depth", "1", "origin", RUN2], ["git", "worktree", "add", "-q", "--detach", str(code), RUN2]):
             subprocess.run(line, cwd=ROOT, check=line[1] != "fetch")
-        self.addCleanup(subprocess.run, ["git", "worktree", "remove", "--force", str(code)], cwd=ROOT)
-        done = subprocess.run([sys.executable, "-m", "research.brain.apprentice", "--folder", str(self.home / "night"), *map(str, self.SMALL), "--tonight", str(self.home / "nothing")],
-                              cwd=code, env={**os.environ, "PYTHONPATH": str(code), "CUDA_VISIBLE_DEVICES": ""}, capture_output=True, timeout=600)
-        self.assertEqual(done.returncode, 0, done.stdout[-3000:].decode(errors="replace") + done.stderr[-2000:].decode(errors="replace"))
-        return self.home / "night"
+        done = subprocess.run([sys.executable, "-m", "research.brain.apprentice", "--folder", str(cls.place / "night"), *map(str, cls.SMALL), "--tonight", str(cls.place / "nothing")],
+                              cwd=code, env={**os.environ, "PYTHONPATH": str(code), "CUDA_VISIBLE_DEVICES": ""}, capture_output=True, timeout=900)
+        subprocess.run(["git", "worktree", "remove", "--force", str(code)], cwd=ROOT)
+        if done.returncode:
+            raise AssertionError(done.stdout[-3000:].decode(errors="replace") + done.stderr[-2000:].decode(errors="replace"))
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.place, ignore_errors=True)
+
+    def first(self, home=None):
+        return Path(shutil.copytree(self.place / "night", (home or self.home) / "night"))
+
+    def learn(self, home, old, *more, card=False):
+        """Only the process that learns, for some seconds."""
+        folder = home / "night-2"
+        for name in ("rounds", "shifts", "advice", "comments", "logs"):
+            (folder / name).mkdir(parents=True, exist_ok=True)
+        line = ["-m", "research.brain.apprentice", "--part", "learn", "--folder", str(folder), "--tonight", str(old), *map(str, self.SMALL), "--first", ".05", "--warm", ".05", "--minutes", ".12", *map(str, more)]
+        p = subprocess.run([sys.executable, *(["-m", "tools.pretend_card"] if card else []), *line], cwd=ROOT, env={**os.environ, **({} if card else {"CUDA_VISIBLE_DEVICES": ""})}, capture_output=True, timeout=900)
+        text = (p.stdout + p.stderr).decode(errors="replace")
+        return p.returncode, text, folder
+
+    def test_a_first_night_that_is_broken(self):
+        weights = slow(self.place / "night")
+        half = lambda q: q.write_bytes(q.read_bytes()[:q.stat().st_size // 2])
+        ways = dict(whole=lambda f: None, no_state=lambda f: (f / "brain/state.pt").unlink(), half_a_state=lambda f: half(f / "brain/state.pt"), half_a_brain=lambda f: half(f / "brain/brain.npz"),
+                    only_state=lambda f: (f / "brain/brain.npz").unlink(), half_a_lesson=lambda f: half(min((f / "advice").glob("*.npz"))), no_brain_folder=lambda f: shutil.rmtree(f / "brain"), no_folder=shutil.rmtree)
+        for name, spoil in ways.items():
+            with self.subTest(name):
+                home = self.home / name
+                old = self.first(home)
+                spoil(old)
+                was = shot(old) if old.exists() else {}
+                code, text, folder = self.learn(home, old)
+                moved = far(slow(folder), weights) if (folder / "brain" / "state.pt").exists() else -1
+                told = [x[:230] for x in text.splitlines() if any(q in x for q in ("has learned", "cannot", "weights", "Error", "left out"))]
+                print(f"first night {name}: exit {code}, distance to his weights {moved:.0%}, came.json {(folder / 'brain' / 'came.json').exists()} | " + " | ".join(told), flush=True)
+                self.assertEqual(shot(old) if old.exists() else {}, was)
+                self.assertEqual(code, 0, text[-1500:])
+                if name not in ("no_brain_folder", "no_folder"):
+                    self.assertLess(moved, .5)
+
+    def test_an_old_brain_on_a_pretended_card(self):
+        old, weights = self.first(), slow(self.place / "night")
+        for k in (1, 2):
+            code, text, folder = self.learn(self.home, old, "--minutes", 1, "--every", 10, card=True)
+            print(f"pretended card, start {k}: exit {code}, distance to his weights {far(slow(folder), weights) if (folder / 'brain' / 'state.pt').exists() else -1:.0%} | "
+                  + " | ".join(x[:260] for x in text.splitlines() if any(q in x for q in ("has learned", "SUMMARY", "Error", "weights"))), flush=True)
+            self.assertEqual(code, 0, text[-2500:])
 
     def test_the_second_night(self):
         from research.brain import exam, tonight
         now = lambda folder: json.loads(torch.load(folder / "brain" / "state.pt", map_location="cpu", weights_only=True)["now"])
-        slow = lambda folder: torch.load(folder / "brain" / "state.pt", map_location="cpu", weights_only=True)["slow"]
         begin = time.time()
         old, self.folder = self.first(), self.home / "night-2"
         was, before, weights = shot(old), now(old), slow(old)
@@ -277,7 +333,7 @@ class Second(Plugs):
         held = tonight.lock(old)                # the first night still packs
         code = self.start(*line).wait(120)
         held.close()
-        self.assertEqual((code, self.folder.exists()), (1, False), self.told.read_text(encoding="utf-8", errors="replace")[-600:])
+        self.assertEqual((code, [q.name for q in self.folder.rglob("*") if q.is_file()]), (1, ["first.txt"]), self.told.read_text(encoding="utf-8", errors="replace")[-600:])
         self.assertIn("still runs", self.told.read_text(encoding="utf-8", errors="replace"))
 
         done, last = {}, before["step"]         # what is played once stays as it is
@@ -336,7 +392,6 @@ class Second(Plugs):
         step = tonight.learned(self.folder / "night-2-brain.npz")
         marks = exam.marks(self.folder / f"exam-{step}")
         self.assertEqual((len(marks), len({r["brain"] for r in marks}), len({json.dumps(r["way"]) for r in marks})), (len(exam.plan()), 1, 1))
-        far = lambda a, b: float(sum((a[k][..., :b[k].shape[-1]] - b[k]).square().sum() for k in b) / sum(b[k].square().sum() for k in b)) ** .5
         size = far(slow(self.folder), weights)
         print(f"his weights have moved by {size:.0%} of their size in {here['step'] - before['step']} steps", flush=True)
         self.assertLess(size, .5)
