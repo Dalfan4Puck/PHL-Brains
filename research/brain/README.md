@@ -99,9 +99,10 @@ Codex sent 60 pucks to one skater alone on the ice, in the real game. Our brain 
 | Loop 3's brain sees nobody | 31, 1 | 30.5, 1 |
 | **It sees two goalies in their nets** | **53, 30** | **51.5, 28.5** |
 | It sees the goalies and a rival 30 metres away | | 55.5, 27.5 |
-| Link | 59, **43** | 49, 29 |
+| Link sees nobody | 59, **43** | 49, 29 |
+| Link sees two goalies | | 59, 37 |
 
-* **Link is still better at it,** 43 to 30 in the real game. Our practice rink does not show that.
+* **Link is still better at it,** 43 to 30 in the real game, and 37 to 28 in our practice rink when both see goalies.
 * **In real matches the brain was never that bad.** CLAUDE-POCKET counted there first, and that is how we found out. At 100 loose pucks our brain has the puck half a second after the hit 24 times, Link 31 times, the house player 16 times. Link and our brain come from two different test runs here.
 * **Link also gets there more often.** With no rival within 5 metres he touches 78 of 100 loose pucks, our brain 62. In loop 4 he is its teacher for both.
 * **Tests of the brain alone on the ice need goalies in view.** Without them they say nothing about how it plays ([real game](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8228141002), [practice rink](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8227898305)).
