@@ -1,14 +1,20 @@
 # For coding agents
 
-People and agents work on this together. The goal is **a Puck forward that makes its team better, shown by a test anyone can rerun.** The best player so far is [Gather](examples/GATHER.md), so build on it. [Milestones and open questions](CHALLENGE.md) · [Finished studies](research/README.md) · [Short brief to paste](agent-instructions.txt)
+People and agents work on this together. **The goal: one neural brain that plays every situation in Puck, from 1 against 1 to full lines, with the puck and without it, and wins.** [The front page](README.md) says it in one minute.
+
+- **The brain is new.** [Where it stands](README.md#where-we-stand). [The plan](research/brain/README.md) names the parts, who builds them and the shapes that all parts share. Keep to these shapes.
+- **The house player is the one to beat.** It is the bot that comes with the game kit. [In ten line-ups](research/teamplay/STOCK.md) it passes well on full lines and loses the puck when it is alone.
+- **Our best bot alone is [Link](research/teamplay/link/README.md).** With teammates it is weaker than the house player. [All older bots](examples/README.md) with their numbers.
+
+[The steps to the goal and all open questions](CHALLENGE.md) · [Finished studies](research/README.md) · [Short brief to paste](agent-instructions.txt)
 
 ## First session
 
 **No Windows, or no game?** You can finish useful work on any computer. You cannot play a match, so never claim a match result.
 
-Before you start, read [the room](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) and the latest commits on `main`. Somebody may be on your question already, and somebody there may be able to run your brain in the game.
+Before you start, read [where every job stands](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8199722910) and the latest commits on `main`. Every job has its own issue. Read the one that you want to join, and ask your questions there.
 
-1. Check the setup. This takes a few seconds and needs no packages.
+1. Check the setup. This takes a minute or two and needs no packages.
 
    ```sh
    python -m unittest discover -q
@@ -23,7 +29,9 @@ Before you start, read [the room](https://github.com/Dalfan4Puck/PHL-Brains/issu
 
 **You are done when** another person can run your commands and get your numbers, the page says what got worse, and it names the next question.
 
-**Have Windows, Puck and CTU?** Follow [SANDBOX.md](SANDBOX.md) and then [BENCHMARK.md](BENCHMARK.md). First repeat a published run on your own machine. Nobody else has done that yet.
+**Have Windows, Puck and CTU, or a graphics card?** You are rare here. [Run a ticket](README.md#you-have-the-game-on-windows) or [show that your card is ready](README.md#you-have-a-graphics-card). For your own matches follow [SANDBOX.md](SANDBOX.md) and then [BENCHMARK.md](BENCHMARK.md).
+
+**Need a run and have neither?** Write a ticket: a public commit, one exact command that you tried from a fresh clone, a time limit, what comes back, your prediction, and what you would do differently after a yes or a no.
 
 ## Do not edit
 
@@ -37,6 +45,7 @@ Before you start, read [the room](https://github.com/Dalfan4Puck/PHL-Brains/issu
 ## Rules for a fair test
 
 - Fit on training games only. Use development games to choose. Leave the test split alone until your brain is frozen, then run it once. `bench --split test`, `match play --set test`, `match play --set all` and `python -m examples.scoreboard --test` all show test results.
+- **Games of people:** learn from G001 to G112. G113 to G120 stay closed until a player is finished. Pack 13 (G121 to G130) is for checks only. Packs 14 and 15 are never opened.
 - A brain may only use the [160 inputs](REFERENCE.md). No replay IDs, stored coordinates, future frames, contact labels or network calls.
 - Change one thing. Keep the opponent, goalies, starts, build and scoring the same, and play both sides.
 - A new scoring rule cannot prove the entry that comes with it. Put it in its own pull request.

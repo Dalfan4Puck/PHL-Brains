@@ -1,6 +1,23 @@
 # Studies
 
-What we tried, what we found and how far it has been checked. Read the answers before you start, so nobody repeats a dead end. [Open questions](../CHALLENGE.md#open-questions) · [How to add one](../CONTRIBUTING.md#submit-a-study) · [Template](TEMPLATE.md)
+What we tried, what we found and how far it has been checked. **Read the answers before you start, so nobody repeats a dead end.** [Who has counted it again?](CHECKED.md) · [Open questions](../CHALLENGE.md#open-questions) · [How to add one](../CONTRIBUTING.md#submit-a-study) · [Template](TEMPLATE.md)
+
+## Start here, by question
+
+| You ask | Read first |
+|---|---|
+| What is the new brain, and which part can I help with? | [The plan](brain/README.md) |
+| How good is the bot that we have to beat? | [The house player in ten line-ups](teamplay/STOCK.md) |
+| Why does a bot that is good alone not help its team? | [Link](teamplay/link/README.md), then [Cradle Lines](cradle_lines/README.md) |
+| How does a bot keep the puck? | [Through a turn](turns/README.md), then [with one small network](pocket_two/README.md) |
+| What beats the goalie? | [The places and the moves](goalie/README.md), then [468 attacks](flight/ATTACK.md) |
+| What do people do better than our bots? | [Before a shot](approach/README.md), [up the ice](up_ice/README.md), [looking at the net](looks/README.md) |
+| Can I test an idea without the game? | [How a practice rink fooled us](practice_skater/README.md), then [one that foresaw a result](pocket_two/README.md) |
+| How many matches do I need? | [The numbers](sample_size/README.md), and [what happens when you play one again](one_repeat/README.md) |
+| Can I trust the numbers? | [Who has counted what again](CHECKED.md) |
+| Can I trust the counts of passes and shots? | [Only partly](labels/README.md) |
+
+## All studies
 
 | Study | Answer | [Checked](../CONTRIBUTING.md#what-a-result-can-claim) |
 |---|---|---|
@@ -36,6 +53,9 @@ What we tried, what we found and how far it has been checked. Read the answers b
 | [Can we foresee the game's answer, and does that make better hands?](pocket_two/README.md) | Yes to both, with one doubt. We bet that a small wrist, trained against a better forecast, would have the puck at the end of 64% and 48% of the hard turns. In the game it was 66% and 63%, and 52% and 47% for the big hands. He won 12 shifts 2–1 with fewer shots. On the one game that was new to him he was about level with the big hands | Turns recomputed, shifts and our own check self-reported |
 | [He sees the net. What keeps him from shooting?](looks/README.md) | The puck is in the wrong place, and half of the time too far from his body or too near. He was ready in 6 of 21 looks at the net, and people in half of theirs. When he swings, he often drags the puck wide, because he learned from a look at it that comes too early | Recomputed |
 | [What gets past the goalie?](goalie/README.md) | Shots from close and wide of his body. Our house goalie let in 12 of 22 from under 7 m and 4 of 106 from farther. From under 5 m people score with 70% after a big turn and with 15% after a small one | Recomputed in part |
+| [When does the house player shoot, and when should we hand him the stick?](pocket_three/README.md) | He decides on a clock, every 0.4 seconds with the puck in reach, and a brain file can read that clock. Within 16 m of the net he swings at 25 of 43 decisions with the net in front or beside him, from 20 to 40 m at 22 of 281. Two files that hand over later are written and unplayed. The study rests | Self-reported |
+| [What decides a shift against Gather?](shift_ledger/README.md) | Running. First count: 110 seconds with the puck in 12 shifts, 6 of them in front of the net | Self-reported |
+| [What do people do in the last ten metres that our bots do not?](last_ten_metres/README.md) | They arrive faster and shoot: 24% of their carries there end in a shot, 8% of our forwards' in 1v1. From 0.75 metres off the goalie's line 46% of the shots on target score, below that 16%. A busy blade wins nothing | Self-reported |
 | [Can a rink without the game tell which hands keep the puck?](attack_rink/README.md) | Running. On 283 unseen turns it put five wrists in the game's order, each within 4 points. A frozen forecast for two new players waits for the game | Self-reported |
 
 A "no" is as welcome as a "yes". Newest rows go at the bottom.
@@ -52,6 +72,7 @@ These came with an entry or a data set, so they live elsewhere. Read them for th
 | [Does one changed swing make a better shot?](../examples/STRIKES.md) | No single change helped on both sets of shots |
 | [What do the stick and the puck do between two decisions?](../examples/stick/README.md) | Tables measured in the game |
 | [Does the forward get back into the play?](../progress/STRIDE.md) | Better once it stops braking at the boards |
+| [Does a pass across the slot beat the goalie?](pass_across/README.md) | Not in people's games: they miss the net more often. Our house goalie comes 1.1 m late, a forecast without the game |
 
 ## Rerun one
 

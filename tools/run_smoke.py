@@ -4,6 +4,10 @@ Every script in research/brain that has the option --smoke is started as python 
 process of its own, on a processor. It fails when a script stops with an error, takes too long, or leaves a new or changed
 file in the checkout: results belong in local/. GitHub runs this on Linux and on Windows from a fresh copy, because the
 training machine runs Windows and most of us cannot see it. So a smoke test needs no game, no download and no private file.
+
+    python -m tools.run_smoke              all of them on a processor
+    python -m tools.run_smoke --card       the same on a pretended graphics card, see tools/pretend_card
+    python -m tools.run_smoke learn        only research/brain/learn.py
 """
 from argparse import ArgumentParser
 from pathlib import Path
@@ -27,9 +31,9 @@ def left(root="."):
     return set(run.stdout.splitlines())
 
 
-def attempt(name, minutes=5, root="."):
+def attempt(name, minutes=5, root=".", card=False):
     """Run one script. Returns what went wrong, or an empty text."""
-    command = [sys.executable, "-m", f"{BRAIN.replace('/', '.')}.{name}", "--smoke"]
+    command = [sys.executable, *(["-m", "tools.pretend_card"] if card else []), "-m", f"{BRAIN.replace('/', '.')}.{name}", "--smoke"]
     print("\n> python", *command[1:], flush=True)
     before, start = left(root), time.perf_counter()
     try:
@@ -48,6 +52,7 @@ def main(argv=None):
     p = ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("names", nargs="*", help="only these scripts, such as net selfplay")
     p.add_argument("--minutes", type=float, default=5, help="the longest time for one script")
+    p.add_argument("--card", action="store_true", help="on a pretended graphics card")
     a = p.parse_args(argv)
     found = [s for s in scripts() if not a.names or s in a.names]
     if lost := sorted(set(a.names) - set(found)):
@@ -55,7 +60,7 @@ def main(argv=None):
     if not found:
         print(f"No script in {BRAIN} has the option --smoke yet")
         return 0
-    bad = [wrong for s in found if (wrong := attempt(s, a.minutes))]
+    bad = [wrong for s in found if (wrong := attempt(s, a.minutes, card=a.card))]
     print("\n" + ("\n".join(f"FAILED: {wrong}" for wrong in bad) or f"Smoke runs passed: {', '.join(found)}"), flush=True)
     return 1 if bad else 0
 
