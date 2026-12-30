@@ -508,6 +508,22 @@ def forecast(folder, stock=None, known=(), n=4000, says=print):
     return dict(lines=out, shifts=len(rows), pairs=len(yard.x), ratio={k: {w: round(float(yard.ratio(k, w)), 3) for w in ("house", "ours", *yard.brains, "all", "one", "many")} for k in SAME})
 
 
+def small_tape(ticks):
+    """What a pack keeps of the 100 steps a second (tonight.py): the puck, and the last 12 of each skater's 60 numbers."""
+    return dict(puck100=ticks[:, :19], touch100=ticks[:, 19:619].reshape(-1, 10, 60)[:, :, 48:])
+
+
+def raw_ticks(z):
+    """The 100 steps a second of a tape. Those of a small tape again in their places: the skaters only as the decisions saw them, zeros between.
+    That is enough for the hits. It is not enough for custody at 100 steps a second, which nobody here asks for."""
+    if "ticks" in z:
+        return z["ticks"]
+    n, men = len(z["puck100"]), np.zeros((len(z["puck100"]), 10, 60), "f4")
+    men[:, :, 48:] = z["touch100"]
+    men[np.cumsum([timing(t) for t in range(len(z["b"]) - 1)]) - 1, :, :48] = z["b"][1:]
+    return np.concatenate([z["puck100"], men.reshape(n, 600), np.zeros((n, 4), "f4")], 1)
+
+
 def book(exam):
     """The exam of a brain in the game, shift by shift, for the yardstick: the numbers of its marks, and its approaches to loose pucks counted like CODEX (research/loose_puck).
     exam: the folder with the marks and the tapes. Each row of `ways` has the numbers of WAYS, first ours, then theirs."""
@@ -516,7 +532,7 @@ def book(exam):
     for p in sorted(Path(exam).glob("*-D*-*.json")):
         mark = json.loads(p.read_bytes())
         with np.load(p.parent / mark["folder"] / "tape.npz", allow_pickle=False) as z:
-            f, b, ticks = z["f"], z["b"], z["ticks"]
+            f, b, ticks = z["f"], z["b"], raw_ticks(z)
         roles = np.asarray(mark["roles"])
         on, (body, flags, hand) = (roles > 0)[:, None], slow.compact(b)
         rows = list(arrivals.approaches(arrivals.Play("", mark["start"], f[1:, 4:10], body[1:] * on, flags[1:] * on, hand[0], roles, mark["side"], int(mark["goal"]))))

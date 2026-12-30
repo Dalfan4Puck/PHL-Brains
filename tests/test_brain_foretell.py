@@ -69,6 +69,20 @@ class Starts(unittest.TestCase):
         self.assertEqual((game["shots against, all shifts"], game["goals against, all shifts"]), (41, 2))
         self.assertIn("56 shifts in the game. 12 of 14 numbers", said[0])
 
+    def test_run_2_beside_its_forecast(self):
+        game, fits = foretell.compare("run2", lambda word: None)
+        self.assertEqual([k for k, v in fits.items() if not v], ["puck there, s a minute", "stuck, s a minute for each skater"])
+        self.assertEqual((len(fits), game["goals for, all shifts"], game["goals against, all shifts"], game["shots against, all shifts"]), (21, 1, 1, 32))
+        self.assertEqual(game["of them control and a real hit"], round(46 / 78, 3))
+
+    def test_a_small_tape_is_enough_for_the_hits(self):
+        ticks, ends = np.random.default_rng(0).normal(size=(10, 623)).astype("f4"), np.array([2, 5, 9])
+        b = np.concatenate([np.zeros((1, 10, 48), "f4"), ticks[ends, 19:619].reshape(3, 10, 60)[:, :, :48]])
+        back = foretell.raw_ticks(foretell.small_tape(ticks) | dict(b=b))
+        men, was = (x[:, 19:619].reshape(10, 10, 60) for x in (back, ticks))
+        self.assertTrue((back[:, :19] == ticks[:, :19]).all() and (men[:, :, 48:] == was[:, :, 48:]).all() and (men[ends] == was[ends]).all())
+        self.assertFalse(men[[0, 1, 3, 4, 6, 7, 8], :, :48].any())
+
     def test_the_table_beside_the_reference(self):
         known = json.loads((foretell.HERE / "stick-reference.json").read_text(encoding="utf-8"))
         for kind, n in (("way", 200), ("whole", 40)):
