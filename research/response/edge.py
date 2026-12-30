@@ -104,8 +104,18 @@ class Edge(Cover):
     def relevant(self, o):
         return not o[9]
 
+    def horizon(self, o):
+        return 7.3
+
+    def approach(self, o, carrier, merit, risk, path, flight):
+        return merit - risk
+
+    def refine(self, o, heading, old, carrier, merit):
+        """Optional learned adjustment before the final choice. Default preserves Edge."""
+        return
+
     def choose(self, o, heading, old, u, logits):
-        grab = not o[9] and o[17] < 7.3 and o[18] < 1.58
+        grab = not o[9] and o[17] < self.horizon(o) and o[18] < 1.58
         carrier = o[40] and o[29] < 0.69 and o[18] < 0.21
         if not grab:
             if min(o[32], o[35], o[36] + 2.8, o[130] + 1.0, o[142] + 1.0) < 8.8:
@@ -168,11 +178,14 @@ class Edge(Cover):
             score += aim * 0.83
         else:
             score += 0.19 * aim + 0.04 * momentum
-        score -= risk + 0.043 * abs(w[-1])
+        score = self.approach(
+            o, carrier, score, risk + 0.043 * abs(w[-1]), (t, x, z, s, c, r, f, w), (px, pz, pvr, pvf)
+        )
         prior = (logits - logits.max()).clip(-10, 0)
         merit = score.reshape(-1, 2).max(1) + (0.14 if carrier else 0.11) * prior
         merit -= np.abs(keys - old[:5]) @ np.array([0.079, 0.061, 0.044, 0.061, 0.069])
         merit[k] += 0.23 if carrier else 0.13
+        self.refine(o, heading, old, carrier, merit)
         pick = int(merit.argmax())
         if pick != k:
             self.count += 1

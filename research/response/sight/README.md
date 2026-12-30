@@ -1,5 +1,7 @@
 # Can the skater read a deflection and still turn with the puck?
 
+[Turning through the first pickup](TURN.md) covers a longer chase, the learned wall approach and their failure cases.
+
 The first version gets more clean pickups. **Keep the existing game player.** In short 1v1s the same change lost moving possession and put the puck in its own net. A half-second catch alone is a poor selection rule.
 
 ## Play the same puck both ways

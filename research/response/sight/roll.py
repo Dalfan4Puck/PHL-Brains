@@ -11,6 +11,7 @@ import numpy as np
 
 from examples.craft.forward import bound
 from phl_brains.ctu import geometry, protocol, score
+from research.brain.starts import frame
 from research.flight.local import open_ice
 
 from .wrist import Nerve
@@ -151,6 +152,9 @@ def main(here, tag, pairs, groups, skip=0, seed=719):
             rng = np.random.default_rng(seed + int(example) * 9901)
             b = np.zeros((10, 48), "f")
             b[0] = bodies[example, -1]
+            if frame(b[0, 4], b[0, 6]) < 0.45:
+                print("Skipping skater too near the frame", example)
+                continue
             aim = protocol.angles(b)
             f = np.zeros(12, "f")
             f[4:10] = pucks[example]
