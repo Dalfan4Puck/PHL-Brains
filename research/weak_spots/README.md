@@ -71,16 +71,16 @@ deck = roads("3v1", slow=True)            # only those where the man with the pu
 
 He sits in a film of one second from a real shift, 30 decisions. Then the same second again, with the same dice, but with other people on the ice. He and the puck are where they were. In how many of the last ten decisions does he press other keys? 128 films, eight for each line-up, half of them with the puck on his stick.
 
-| What we change | house player, with the puck | without | first brain, with the puck | without |
-|:--|--:|--:|--:|--:|
-| All rivals gone | 26% | 26% | 40% | 42% |
-| One rival left | 11% | 7% | 15% | 22% |
-| Rivals on his other side | 30% | 26% | 19% | 21% |
-| A rival right in his way | 33% | 32% | 29% | 23% |
-| All mates gone | 13% | 18% | 30% | 31% |
-| Their net empty | 22% | 10% | 39% | 47% |
-| Everybody 10 cm aside | 2% | 1% | 2% | 2% |
-| The puck one metre aside | 36% | 22% | 49% | 27% |
+| | House player, with the puck | without | First brain, with the puck | without | Run 2, with the puck | without | Loop 2, with the puck | without |
+|:--|--:|--:|--:|--:|--:|--:|--:|--:|
+| All rivals gone | 26% | 26% | 40% | 42% | 29% | 32% | 22% | 22% |
+| One rival left | 11% | 7% | 15% | 22% | 7% | 8% | 10% | 7% |
+| Rivals on his other side | 30% | 26% | 19% | 21% | 20% | 14% | 15% | 12% |
+| A rival right in his way | 33% | 32% | 29% | 23% | 24% | 15% | 15% | 12% |
+| All mates gone | 13% | 18% | 30% | 31% | 62% | 90% | 66% | 90% |
+| Their net empty | 22% | 10% | 39% | 47% | 27% | 34% | 22% | 38% |
+| Everybody 10 cm aside | 2% | 1% | 2% | 2% | 0% | 1% | 1% | 1% |
+| The puck one metre aside | 36% | 22% | 49% | 27% | 46% | 32% | 39% | 28% |
 
 **The rule.** The first, third and fourth line decide. He passes when he changes his keys at least a quarter as often as the house player, and at least twice as often as when everybody only stands 10 cm aside. With the puck and without it.
 
@@ -128,16 +128,7 @@ This shows that he sees them, not that he does the right thing. For that there a
 | Free again after standing against something | 8 of 28 | 5 of 11 | 19 of 40 | 11 of 19 |
 | From behind the net to the front | 3 of 22 | 4 of 13 | 10 of 24 | 2 of 15 |
 
-**He is not blind with the puck, but he looks too little at where they stand.** The door again, the puck on his stick, 64 moments, other keys when the others change:
-
-| | House player | Run 2 | Loop 2 |
-|:--|--:|--:|--:|
-| All rivals gone | 26% | 29% | 22% |
-| Rivals on his other side | 30% | 20% | 15% |
-| A rival right in his way | 33% | 24% | 15% |
-| No goalie | 22% | 27% | 22% |
-| Mates gone | 13% | 62% | 66% |
-| Everybody 10 cm aside | 2% | 0% | 1% |
+**He is not blind with the puck, but he looks too little at where they stand.** The table is in section 3, the puck was on his stick in 64 moments. Who is there changes his keys about as often as those of the house player. Where they stand (on his other side, right in his way) does it in 20 and 24% for run 2 and in 15 and 15% for loop 2, the house player 30 and 33%.
 
 * **Loop 2's brain sees the rivals less than run 2's:** 7 points less in the three lines that decide (90% range 4 to 10).
 * When his mates vanish he becomes another player. A man alone learns from Link, so we taught him that.
