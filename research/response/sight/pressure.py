@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import verify
-from ..__main__ import loose, play, rushes
+from ..__main__ import extra, loose, play, rushes
 from ..release import Aligned
 from ..together import Join
 from .race import Guard
@@ -21,6 +21,10 @@ def player_for(name, w, seed, refit=False):
     base = player.Player(
         w / "pupil-b-brain.npz", seed=seed, style=apprentice.style("teacher"), **apprentice.NIGHT
     )
+    if name == "guide":
+        from .carry import Guide, Follow
+
+        return Guide(Join(Follow(base, w, refit), w, coupled=True), w, refit=refit)
     coupled = Join(Guard(base, w, refit), w, coupled=True)
     if name == "guard":
         return Aligned(coupled, w, feedback=True)
@@ -36,7 +40,12 @@ def save_readings(path, agents, slots):
     x = np.asarray([a.readings for a, _ in actors], dtype="f")
     assert x.ndim == 3 and x.shape[2] == 6 and np.isfinite(x).all()
     with (path / "senses.npz").open("xb") as f:
-        np.savez_compressed(f, q=x, slots=np.array([i for _, i in actors]))
+        traces = {
+            f"line_{slot}": np.asarray(a.pupil.base.track, dtype="f").reshape(-1, 9)
+            for a, slot in actors
+            if hasattr(getattr(getattr(a, "pupil", None), "base", None), "track")
+        }
+        np.savez_compressed(f, q=x, slots=np.array([i for _, i in actors]), **traces)
 
 
 def shift(w, path, name, refit):
@@ -101,8 +110,8 @@ def main():
     import torch
 
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("name", choices=["guard", "pressure"])
-    p.add_argument("group", choices=["loose", "rush", "boards", "shift"])
+    p.add_argument("name", choices=["guard", "pressure", "guide"])
+    p.add_argument("group", choices=["loose", "rush", "boards", "shift", "extended"])
     p.add_argument("--weights", type=Path, default=Path("local/response"))
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--count", type=int)
@@ -116,6 +125,14 @@ def main():
         if a.count is not None:
             p.error("Use --count only for series")
         shift(w, a.out, a.name, a.refit)
+    elif a.group == "extended":
+        if a.count is not None and not 1 <= a.count <= len(extra()):
+            p.error("Use one to fourteen starts")
+        for j, opening in enumerate(extra()[: a.count]):
+            actor = player_for(a.name, w, 15232 + j, a.refit)
+            output = a.out / "focus" / opening.id
+            play(output, w, opening, "focus", 14, 15232 + j, "teacher", a.name, actor=actor)
+            save_readings(output, [actor], [opening.focus])
     else:
         series(w, a.out, a.name, a.group, a.count, a.refit)
 

@@ -145,6 +145,9 @@ class Pressure(Aligned):
         self.readings = []
         self.sense = np.zeros(6, "f")
 
+    def update_carrier(self, estimate):
+        """Optional input for the skating model, before selecting the next command."""
+
     def step(self, obs, roles):
         active = np.flatnonzero(roles)
         if len(active) != 1:
@@ -152,6 +155,7 @@ class Pressure(Aligned):
         i = active[0]
         self.sense = self.tactile.push(obs[i])
         self.readings.append(self.sense)
+        self.update_carrier(self.sense)
         view = obs.copy()
         view[i, 40] = float(obs[i, 40] and self.sense[0] >= 0.50)
         return super().step(view, roles)

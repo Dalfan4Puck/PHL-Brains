@@ -1,5 +1,7 @@
 # Can the skater read a deflection and still turn with the puck?
 
+[Carry through a turn](CARRY.md) tests whether a turn learned from human players helps once the puck is under control.
+
 [Did the blade win the puck?](CONTACT.md) compares the same controller with and without a learned possession estimate in traffic.
 
 [Turning through the first pickup](TURN.md) covers a longer chase, the learned wall approach and their failure cases.

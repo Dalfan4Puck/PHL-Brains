@@ -33,9 +33,12 @@ def after(d):
     )
 
 
-def read(root):
+def read(root, focus_only=False):
     runs = {}
-    for side in ["focus", "other"]:
+    sides = ["focus"] if focus_only else ["focus", "other"]
+    if focus_only and (root / "other").exists():
+        raise ValueError("Use --focus-only for the single-seat extended series")
+    for side in sides:
         for d in sorted((root / side).iterdir()):
             if not d.is_dir():
                 continue
@@ -48,6 +51,8 @@ def read(root):
             runs[side, key] = meta, stats
     if not runs:
         raise ValueError("No matching runs")
+    if focus_only:
+        return runs
     for side, key in runs:
         if (
             ("focus", key) not in runs
@@ -58,8 +63,8 @@ def read(root):
     return runs
 
 
-def summary(root):
-    a = read(root)
+def summary(root, focus_only=False):
+    a = read(root, focus_only)
     s = total(a)
     main = "touches heldFromHitShift firstSecondMoving available moving control their over1 over2 sweeps faceChanges backhandTicks jumps shots targets gf ga".split()
     return a, dict(shifts=len(a), **{k: int(s[k]) for k in main})
@@ -69,9 +74,10 @@ def main():
     args = ArgumentParser(description=__doc__)
     args.add_argument("baseline", type=Path)
     args.add_argument("candidate", type=Path)
+    args.add_argument("--focus-only", action="store_true", help="For the extended series")
     a = args.parse_args()
-    left, l = summary(a.baseline)
-    right, r = summary(a.candidate)
+    left, l = summary(a.baseline, a.focus_only)
+    right, r = summary(a.candidate, a.focus_only)
     diff = paired(left, right)
     print(
         json.dumps(

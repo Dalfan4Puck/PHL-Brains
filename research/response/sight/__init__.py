@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 
 WEIGHTS = {
+    "pace1.npz": (837272, "533069e3370177567061d1d3d30d3eb5b0689963276d7e6b9fa87d450c2ddb32"),
     "touch2.npz": (117357, "59b98a5e6afe3be506549edd6591de891a925ca6d6d1dfcd4d4a64002b1f0d66"),
     "lane1.npz": (4806, "96d59eeb6c55d6d8ee1fa495d347464d4ffe774694e2e0ff795247dfaf4b247a"),
     "wall-1.npz": (240528, "2eaf0d9411f1a656a712ba40adaa116e19300bd58cb16064f9669406c778c1c7"),
@@ -28,6 +29,8 @@ def weights(path, name, refit=False):
         release = "turn-sync" if name in ("turn-sync.npz", "wall-1.npz", "lane1.npz") else "sight-1"
         if name == "touch2.npz":
             release = "contact-2"
+        if name == "pace1.npz":
+            release = "carry-1"
         raise ValueError(f"Get {name} from the {release} release")
     with np.load(BytesIO(raw), allow_pickle=False) as source:
         q = dict(source)
@@ -37,6 +40,12 @@ def weights(path, name, refit=False):
         for i, cols in enumerate(dims[:-1]):
             expected[f"w{i}"] = (cols, dims[i + 1])
             expected[f"b{i}"] = (dims[i + 1],)
+    elif name == "pace1.npz":
+        expected = {"mu": (75,), "sd": (75,), "scale": (28,)}
+        dims = (75, 160, 144, 128, 15 * 30)
+        for i, cols in enumerate(dims[:-1]):
+            expected[f"w{i}"] = (2, cols, dims[i + 1])
+            expected[f"b{i}"] = (2, dims[i + 1])
     elif name == "nerve1.npz":
         expected = {"mean": (90,), "sigma": (90,), "scale": (4, 3)}
         dims = (90, 144, 144, 96, 12)
