@@ -543,15 +543,10 @@ def summary(a, names):
     def played():
         if not rows:
             return
-        base, ms = json.loads((exam.HERE / "zero.json").read_text(encoding="utf-8")), sorted(r["ms"][0] for r in rows)
+        ms = sorted(r["ms"][0] for r in rows)
         yield (("exam: the brain" if newest(a) else "exam: A BRAIN THAT KNOWS NOTHING")
                + f" in every place of its side against the house player. One decision for a line takes {ms[len(ms) // 2]:.1f} ms")
-        yield "In brackets the house player in our place in the same shifts, but against Gather (1v1) or a line with Cradle Lines. We meet the plain house player"
-        new, seen = ([r for r in rows if (r["start"] in FRESH) == is_new] for is_new in (True, False))
-        yield from exam.lines(new, base)
-        if seen:
-            yield "The same from D03 to D06. Lessons of other bots begin there, so these starts are not new to him. No lesson begins at D01 or D02"
-            yield from exam.lines(seen, base)[1:]
+        yield from exam.told(rows)
 
     def orders():
         """Does it play better when it cannot see its own last order? The halves have other starts, so the house player of the same shifts stands in brackets."""
