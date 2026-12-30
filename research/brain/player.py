@@ -18,10 +18,11 @@ from . import net
 
 
 class Player:
-    def __init__(self, path=None, *, seed=0, style=None, heat=(1., .5, .5, .5), hide=False, fine=True):
+    def __init__(self, path=None, *, seed=0, style=None, heat=(1., .5, .5, .5), hide=False, fine=True, stay=1):
         """style: whose way to play, a number of net.WHO, plus 64 * luck (net.LUCK). Nothing means the one stored in the file.
         heat: how freely it picks feet, yaw, pitch and roll. 1 as learned, 0 always the likeliest.
-        hide: it does not look at its last order. fine: stick angles between the steps."""
+        hide: it does not look at its last order. fine: stick angles between the steps. stay: it throws new dice only every so many
+        decisions. The choice of a moment is as free as before, but it does not change its mind thirty times a second (CLAUDE-BREAKER)."""
         if isinstance(path, net.Brain):
             self.brain = path
         elif path is None:
@@ -30,18 +31,21 @@ class Player:
                 self.brain = net.Brain().eval()
         else:
             self.brain = net.load(path)
-        self.seed, self.style, self.heat, self.hide, self.fine = seed, style, heat, hide, fine
+        self.seed, self.style, self.heat, self.hide, self.fine, self.stay = seed, style, heat, hide, fine, stay
         self.shifts = 0
         self.reset()
 
     def reset(self):
         """A new shift: nothing remembered, the dice from the start."""
-        self.memory = self.brain.start(1)
+        self.memory, self.n = self.brain.start(1), 0
         self.dice = torch.Generator().manual_seed(self.seed + 1000 * self.shifts)
         self.shifts += 1
 
     def step(self, obs, roles):
         """obs 4, 152 and roles 4 of one side. Returns the eight controls of each skater, 4, 8."""
+        if self.stay > 1:
+            self.dice.manual_seed(self.seed + 1000 * self.shifts + 7919 * (self.n // self.stay))
+        self.n += 1
         with torch.inference_mode():
             seen = torch.from_numpy(np.asarray(obs, "f4"))[None]
             who = torch.from_numpy(np.asarray(roles, "i8"))[None]

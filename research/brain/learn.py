@@ -125,6 +125,8 @@ def unpack(b, flip=None):
                           last=torch.cat((net.encode(before)[None], tokens[:-1])) + 1, ahead=None, luck=None, sure=None)
     if getattr(b, "goal", None) is not None:
         out.ahead, out.luck = after(b)
+        if getattr(b, "cut", None) is not None:        # somebody was taken off the ice there, so who scores next is no lesson
+            out.ahead[:, b.cut.repeat_interleave(2)] = float("nan")
     if getattr(b, "sure", None) is not None:           # false where the stick angle is only a guess
         out.sure = team(b.sure)
     return out
@@ -162,7 +164,8 @@ def loss(brain, x, g=None):
                  pitch=mean(near(tables[2], true[:, 6], -25), stick), roll=mean(-tables[3].gather(1, tok[:, 3:])[:, 0], stick))
     total = parts["feet"] + .5 * (parts["yaw"] + parts["pitch"] + parts["roll"])
     if x.ahead is not None:
-        parts["good"] = F.mse_loss(brain.value(z[m]), x.ahead[..., None].expand(-1, -1, 4)[m])
+        want = x.ahead[..., None].expand(-1, -1, 4)[m]
+        parts["good"] = mean((brain.value(z[m]) - want.nan_to_num()) ** 2, ~want.isnan())
         total = total + parts["good"]
     return total, {k: v.detach() for k, v in parts.items()}
 
@@ -196,7 +199,8 @@ def check(brain, batches, amp, by=False):
             put("odds", tables[0].gather(1, tok[:, :1]).exp()[:, 0], new)
             if x.ahead is not None:
                 v, a = brain.value(z)[m], x.ahead[..., None].expand(-1, -1, 4)[m]
-                put("blind", a * a, every), put("miss", (v - a) ** 2, every)
+                fair, a = ~a.isnan(), a.nan_to_num()
+                put("blind", a * a, fair), put("miss", (v - a) ** 2, fair)
             if by:
                 for w in x.who[None].expand(len(x.obs), -1, 4)[m].unique().tolist():
                     mine = x.who[None].expand(len(x.obs), -1, 4)[m] == w
