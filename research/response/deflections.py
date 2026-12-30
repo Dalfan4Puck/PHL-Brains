@@ -65,7 +65,56 @@ def summary(control, contact, speed):
     }
 
 
+class Reference:
+    """Use the native house wrists. Link changes exactly the controls assigned by Pair."""
+
+    def __init__(self, variant, folder):
+        from phl_brains.ctu import assets, house
+
+        self.name = variant
+        weights = Path(folder) / assets.NAME
+        self.team = house.load(weights if weights.is_file() else None)
+        self.link = None
+        if variant == "link":
+            from research.teamplay.link.skater import Link
+
+            self.link = Link("finish")
+
+    def begin(self, b, puck, spin):
+        import torch
+
+        from phl_brains.ctu import openings, skater
+        from research.brain.house import PAST
+
+        # No puck history in the fixture. Pad with the opening puck visible to the player.
+        history = np.concatenate([np.repeat(b[:1], PAST - len(b), axis=0), b])
+        f = np.zeros((PAST, 12), "f")
+        f[:, 0] = f[:, 2] = np.arange(1 - PAST, 1)
+        f[:, 4:10] = puck
+        play = openings.Opening("reception", "practice", 0, f, history, np.asarray(ROLES, "i4"), spin.copy(), "1v0")
+        with torch.inference_mode():
+            self.team.skating.assign(1)
+            self.team.begin(play)
+        self.entry = skater.Pair(play, [self.link], 210) if self.link is not None else None
+
+    def decision(self, pose, puck, b, j):
+        import torch
+
+        f = pose.f.copy()
+        f[0] = f[2] = j
+        f[4:10] = puck
+        shown = protocol.Frame(f, pose.spin.copy(), b.copy(), pose.extra.copy())
+        with torch.inference_mode():
+            u = self.team.step(shown)
+            path = self.team.skating.wrists(shown, j, u)
+        if self.entry is not None:
+            u, path = self.entry.apply(shown, u, path, j)
+        return u, path
+
+
 def reset(actor, seed):
+    if isinstance(actor, Reference):
+        return
     # Reuse weights only. Reset all recurrent state and the random stream.
     network = actor.pupil.base.who if hasattr(actor, "pupil") else actor
     network.seed = seed
@@ -75,18 +124,32 @@ def reset(actor, seed):
 
 def first_decision(actor, seed, body, puck, dv):
     reset(actor, seed)
-    b, f, _, _, _ = restore(body, puck, dv)
+    b, f, spin, extra, _ = restore(body, puck, dv)
+    if isinstance(actor, Reference):
+        actor.begin(b, f[4:10], spin)
+        pose = protocol.Frame(f, spin, b[-1], np.pad(extra, ((0, 0), (0, 10))))
+        return actor.decision(pose, f[4:10], b[-1], 0)[0][0, :8].copy()
     obs, roles = observe(b[-1], b[0], f[4:10], ROLES, 0, 0, 210)
     return checked(actor.step(obs, roles), roles)[0].copy()
 
 
 def controller(folder, variant, brain):
+    if variant in ("house", "link"):
+        return Reference(variant, folder)
     if brain is None:
         return skater(folder, "teacher", 0, variant)
     from research.brain import apprentice, player
 
     print("Night settings, stored style, SHA-256", sha256(Path(brain).read_bytes()).hexdigest())
-    return player.Player(brain, seed=0, **apprentice.NIGHT)
+    base = player.Player(brain, seed=0, **apprentice.NIGHT)
+    if variant == "assisted":
+        from . import verify
+        from .course import Cover
+        from .incoming import InPlay, Receive
+
+        root = verify(folder, incoming=True)
+        return InPlay(Receive(Cover(base), root), root)
+    return base
 
 
 def inspect(folder, variant, count, brain=None):
@@ -124,11 +187,18 @@ def sample(ice, history, puck, actor, seed, delta, dest, key, unseen=None):
         disk = f[4:10] if j == 0 else pose.f[4:10]
         if unseen is not None and j < LAG:
             disk = puck if j == 0 else unseen[j, 4:10]
-        obs, roles = observe(b[-1] if j == 0 else pose.b, prev, disk, ROLES, 0, j, 210)
-        order = checked(actor.step(obs, roles), roles)
-        cmd[0, :8] = order[0]
+        current = b[-1] if j == 0 else pose.b
+        wrist = None
+        if isinstance(actor, Reference):
+            if j == 0:
+                actor.begin(b, disk, spin)
+            cmd, wrist = actor.decision(pose, disk, current, j)
+        else:
+            obs, roles = observe(current, prev, disk, ROLES, 0, j, 210)
+            order = checked(actor.step(obs, roles), roles)
+            cmd[0, :8] = order[0]
         orders.append(cmd.copy())
-        pose, rows = ice.interval(protocol.timing(j), cmd)
+        pose, rows = ice.interval(protocol.timing(j), cmd, wrist)
         raw.append(rows.copy())
         frames.append(pose)
     x = np.stack([q.b for q in frames])
@@ -191,7 +261,8 @@ def run(out, folder, variant, count, brain=None):
             print(key, "complete", flush=True)
     report = {"variant": variant, "pairs": len(cases), "cases": cases}
     if brain is not None:
-        report.update(variant="night", brain=sha256(Path(brain).read_bytes()).hexdigest())
+        name = "night-incoming" if variant == "assisted" else "night"
+        report.update(variant=name, brain=sha256(Path(brain).read_bytes()).hexdigest())
     for suffix, label in [("", "current"), ("-late", "delayed")]:
         all_runs = [q[side + suffix] for q in cases for side in ("left", "right")]
         change = [q["right" + suffix]["tip"] - q["left" + suffix]["tip"] for q in cases]
@@ -209,12 +280,17 @@ def main():
     mode.add_argument("--inspect", action="store_true", help="First command only. No game or CTU needed.")
     p.add_argument("--weights", type=Path, default=Path("local/response"))
     who = p.add_mutually_exclusive_group()
-    who.add_argument("--variant", choices=("read", "incoming"), default="incoming")
+    who.add_argument("--variant", choices=("read", "incoming", "house", "link"), default="incoming")
     who.add_argument("--brain", type=Path, help="Standalone brain NPZ using the Night settings and its stored style")
+    p.add_argument("--with-incoming", action="store_true", help="Add Incoming to the specified --brain")
     p.add_argument("--count", type=int, default=30)
     a = p.parse_args()
     if not 1 <= a.count <= 30 or (a.out is not None and a.out.exists()):
         p.error("Use --count 1 to 30 and an unused directory")
+    if a.with_incoming:
+        if a.brain is None:
+            p.error("--with-incoming requires --brain")
+        a.variant = "assisted"
     if a.inspect:
         return inspect(a.weights, a.variant, a.count, a.brain)
     run(a.out, a.weights, a.variant, a.count, a.brain)

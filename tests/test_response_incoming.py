@@ -38,6 +38,30 @@ class Feedback(unittest.TestCase):
             reset(player, 9 - n)
             self.assertEqual((bare.seed, bare.shifts), (9 - n, 1))
 
+    def test_reference_sees_only_the_shown_puck(self):
+        from types import SimpleNamespace
+
+        import numpy as np
+
+        from research.response.deflections import Reference
+
+        if not find_spec("torch"):
+            self.skipTest("PyTorch required")
+        ref = object.__new__(Reference)
+        orders = np.zeros((10, 12), "f")
+        seen = []
+        ref.entry = None
+        ref.team = SimpleNamespace(
+            step=lambda q: seen.append(q.f.copy()) or orders,
+            skating=SimpleNamespace(wrists=lambda frame, j, u: {0: "original"}),
+        )
+        frame = SimpleNamespace(f=np.zeros(12), spin=np.zeros(7), extra=np.zeros((10, 12)))
+        disk = np.arange(6, dtype="f")
+        _, path = ref.decision(frame, disk, np.zeros((10, 48)), 2)
+        self.assertEqual(path, {0: "original"})
+        np.testing.assert_array_equal(seen[0][4:10], disk)
+        np.testing.assert_array_equal(frame.f, np.zeros(12))
+
     def test_bad_start_rejected_before_loading(self):
         from research.response.deflections import FILE, samples
 

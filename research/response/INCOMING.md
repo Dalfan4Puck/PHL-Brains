@@ -39,6 +39,29 @@ To play these same pairs in CTU, replace `--inspect` with `--out local/night-2-d
 
 The first hand commands clearly differ, yet this skater loses almost every first pickup. It has a different base network, training history and style from Incoming. Test a change to a single brain before attributing that gap to any one part. Both start with empty recurrent memory.
 
+## Isolate the effect of the extra controller
+
+Use the four downloads at the top of the page for Incoming. The house player and Link also need the official house weights from match setup. You can alternatively download `phl-house-s5-v1.npz` from the [CTU S5 release](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/ctu-s5-v1) into `local/response`. The existing house loader verifies the digest.
+
+```powershell
+python -m research.response.deflections --brain local/night-2-brain.npz --with-incoming --out local/assisted
+python -m research.response.deflections --variant house --out local/house
+python -m research.response.deflections --variant link --out local/link
+```
+
+| Current puck · 60 deflections | Controlled hits | Clean pickups | Moving control | Correct blade direction |
+|---|---:|---:|---:|---:|
+| Night 2 alone | 32 | 1 | 5.34 s | 28/30 |
+| Night 2 with Incoming | 59 | 42 | 39.43 s | 27/30 |
+| House | 50 | 4 | 11.57 s | 26/30 |
+| Link finish | 59 | 43 | 45.91 s | 30/30 |
+
+The first two rows use identical weights, dice and stored style. The second adds reception, skating, carrying and shooting controllers to the same network. It made smaller corrections on average, 35.7 cm instead of 67.6 cm. With a five-decision delay it held 31 deflections. Six full pairs ran before a memory pause, then 24 after it. The initial poses and pucks matched the unassisted run to within 0.0001 in the recordings.
+
+The last two rows use the native house player with its wrist substeps. Link uses the standard `Pair` interface and `Link("finish")`. The fixture has four poses but only one puck observation, so the house history repeats the first pose and the visible opening puck to fill missing rows. Every arm starts cold. These numbers measure how well a skater can recover from that reset, which can differ from receiving a pass during sustained play. The stronger skaters lose different pucks. Link and Night 2 with Incoming both held 30. Link alone held 13, the assisted Night player alone held 12 and both missed 5. These are outcomes visible only after play. A selector cannot look ahead to see which move succeeds.
+
+A first movement alone cannot establish a good reception. Both reference skaters change a hand command in all 30 pairs.
+
 ## Play out the collisions
 
 With your own local Puck B1692 and CTU S5 set up in the sandbox, run one pair first. Every output path should be new.
