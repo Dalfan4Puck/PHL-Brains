@@ -376,16 +376,17 @@ def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, h
     rule: something else than a brain, as (its name, a function that plays one shift), see bar.py."""
     from phl_brains.ctu import openings
 
+    way = json.loads(json.dumps(dict(name=way, **WAYS[way]) if isinstance(way, str) else way))
     if rule is None:
         from research.brain.player import factory
         if game:
             from research.teamplay.play import leg
         else:
             leg = rehearsal
-        make = {h: factory(brain, **{"hide": h, **(WAYS[way] if isinstance(way, str) else way)}) for h in (False, True)}
+        make = {h: factory(brain, **{"hide": h, **{k: v for k, v in way.items() if k != "name"}}) for h in (False, True)}
     out, code, begin, longest, broken, there = Path(out), rule[0] if rule else sha(brain), time.monotonic(), 0, 0, 0
     out.mkdir(parents=True, exist_ok=True)
-    shifts, way = shifts or plan(), json.loads(json.dumps(dict(name=way, **WAYS[way]) if isinstance(way, str) else way))
+    shifts = shifts or plan()
     if any(r.get("brain") == code and r.get("way", dict(name="odd")) != way for r in marks(out)):
         raise SystemExit(f"This brain has played its exam in {out.name} in another way. Two ways never mix, so give this one a folder of its own")
     if (clock := out.resolve().parent / "clock.json").exists():
