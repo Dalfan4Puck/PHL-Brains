@@ -1,6 +1,7 @@
 """What a brain sees: the 152 sensors of the whole-line hook for all skaters of many rinks at once. PyTorch, any device.
 
-    obs = look(puck, body, flag, hand, roles, body3, flag3, time, remaining)      # R, 2, 4, 152
+    obs = look(rink)                                                              # R, 2, 4, 152
+    obs = look(puck, body, flag, hand, roles, body3, flag3, time, remaining)      # the same from arrays
 
 The arrays are those of point 1 in README.md. body3 and flag3 are the same arrays three decisions earlier, because
 a skater sees everybody else 0.1 s late. time and remaining are in seconds, one number or one for each rink.
@@ -29,7 +30,9 @@ def board(p):
     return 13.5 - h.amax(-1).clamp(max=0) - far, n
 
 
-def look(puck, body, flag, hand, roles, body3, flag3, time, remaining):
+def look(puck, body=None, flag=None, hand=None, roles=None, body3=None, flag3=None, time=None, remaining=None):
+    if body is None:
+        return look(*(getattr(puck, k) for k in "puck body flag hand roles body3 flag3 time remaining".split()))
     R, seats = len(puck), list(SEATS)
     side = puck.new_tensor((1., 1., 1., 1., -1., -1., -1., -1.))
     me, sign, there = body[:, seats], flag[:, seats].to(puck), roles[:, seats] > 0
