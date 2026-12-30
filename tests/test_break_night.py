@@ -11,6 +11,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+from threading import Thread
 import time
 import unittest
 
@@ -48,6 +49,8 @@ def damaged(folder):
 @unittest.skipIf(torch is None, "needs PyTorch")
 @unittest.skipUnless(HOUSE, "needs the house weights")
 class Night(unittest.TestCase):
+    SMALL = ("--pond", "--device", "cpu", "--lessons", "toy", "--size", "small", "--windows", 2, "--length", 16, "--games", 2, "--shifts", 4, "--seconds", 2, "--every", 3, "--first", 0)
+
     def setUp(self):
         self.home = Path(tempfile.mkdtemp(prefix="night ü ")).resolve()
         self.folder, self.starts, self.story = self.home / "run", 0, []
@@ -107,13 +110,59 @@ class Night(unittest.TestCase):
 
     def loop(self, plugs, *more):
         """The line of the night with small numbers and without the game. --smoke would begin from nothing at every start."""
-        self.night(plugs, "research.brain.apprentice", "--pond", "--device", "cpu", "--lessons", "toy", "--tonight", self.home / "nothing", "--size", "small", "--windows", 2, "--length", 16,
-                   "--games", 2, "--shifts", 4, "--seconds", 2, "--every", 3, "--first", 0, *more)
+        self.night(plugs, "research.brain.apprentice", *self.SMALL, "--tonight", self.home / "nothing", *more)
 
     def test_the_loop_of_the_night_goes_on(self):
         self.loop([("learn", 4, False), ("play-0", 2, True)], "--no-exam", "--limit-minutes", 30)
 
-    def test_many_stops(self):
+    def deaf(self, way, minutes=5):
+        """The loop writes into a pipe. After its first words nobody reads any more (full), or the other end is gone (closed)."""
+        folder, (ear, mouth) = self.home / way, os.pipe()
+        begin, p = time.time(), subprocess.Popen([sys.executable, "-m", "research.brain.apprentice", "--folder", str(folder), *map(str, self.SMALL), "--tonight", str(self.home / "nothing"),
+                                                  "--no-exam", "--limit-minutes", "30"], cwd=ROOT, stdin=subprocess.DEVNULL, stdout=mouth, stderr=subprocess.STDOUT,
+                                                 env={**os.environ, "CUDA_VISIBLE_DEVICES": ""}, start_new_session=not WINDOWS)
+        there = lambda: (folder / "SUMMARY.md").exists() and any(folder.glob("*.zip"))
+        stuff, over, oldest = None, [], 0.
+        try:
+            self.assertTrue(os.read(ear, 1))
+            if way == "full":
+                def fill():
+                    while not over:
+                        os.write(mouth, b"." * 256)
+                stuff = Thread(target=fill, daemon=True)
+                stuff.start()
+            else:
+                os.close(mouth), os.close(ear)
+            while time.time() - begin < 60 * minutes and p.poll() is None and not there():
+                time.sleep(.5)
+                if (folder / "clock.json").exists():
+                    oldest = max(oldest, time.time() - (folder / "clock.json").stat().st_mtime)
+            done, took = there(), time.time() - begin
+            if stuff:                           # somebody presses a key, and everything that has waited is written
+                over.append(True)
+                Thread(target=lambda: [None for _ in iter(lambda: os.read(ear, 65536), b"")], daemon=True).start()
+            try:
+                code = p.wait(60)
+            except subprocess.TimeoutExpired:
+                code = "no end"
+            played = len(list((folder / "shifts").glob("[0-9]*.json")))
+            print(f"\n{way}: {played} shifts, summary and zip {'there' if done else 'MISSING'} after {took:.0f} s, the clock was {oldest:.0f} s old at the most, exit code {code}", flush=True)
+            self.assertTrue(done, f"{way}: no summary after {took:.0f} s, {played} shifts, exit code {code}")
+            self.assertLess(oldest, 120)
+            if way == "full":
+                self.assertEqual(code, 0)
+        finally:
+            if p.poll() is None:
+                self.pull(p, True)
+
+    def test_nobody_reads_the_window(self):
+        """A click into a Windows console stops everything that wants to write into it. The night goes on without its words."""
+        self.deaf("full")
+
+    def test_the_window_is_gone(self):
+        self.deaf("closed")
+
+    def experiment_many_stops(self):
         """An experiment for one evening, not for every check."""
         self.loop([("try-learn", 1, False), ("try-0", .5, True), ("learn", .1, True), ("learn", 5, False), ("play-1", 1, False), ("play-0", 1.5, True), ("play-1", 4, False), ("learn", 9, True),
                    ("exam-0", .5, False), ("exam-1", 3, True), ("8-pack", .1, False)], "--limit-minutes", 25)
