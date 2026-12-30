@@ -170,6 +170,24 @@ class TheApprentice(unittest.TestCase):
             step.step()
         self.assertLess(float(value.detach()), .9 * first)
 
+    def test_the_process_that_learns(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from research.brain import apprentice as a, net, tonight
+        with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()) as said:
+            place = Path(d) / "x-smoke"
+            (place / "advice").mkdir(parents=True)
+            self.folder(place / "advice", smoke=True)
+            line = ["--smoke", "--folder", str(place), "--tonight", str(Path(d) / "nothing"), "--part", "learn", "--minutes", "0.05"]
+            self.assertEqual(a.main(line), 0)
+            first = tonight.read(place / "verdict.json")
+            self.assertEqual(a.main(line), 0)                   # the same line goes on
+            for name in ("newest.npz", "best.npz"):
+                self.assertEqual(net.load(place / name).style, a.style("teacher"))
+        self.assertGreater(first["last"], 0)
+        self.assertIn(f"has learned {first['last']} steps", said.getvalue())
+        self.assertIn("deeds", said.getvalue())
+
     def test_what_came_of_a_moment(self):
         from research.brain import apprentice as a
         s = dict(puck=np.zeros((90, 6), "f4"), body=np.zeros((90, 10, 13), "f4"), flag=np.zeros((90, 10, 7), "f4"), roles=np.array([1, 0, 0, 0, 3, 1, 0, 0, 0, 3]))

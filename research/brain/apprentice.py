@@ -505,7 +505,7 @@ def teacher(a):
             self.scaler.scale(value).backward()
             return parts, int(x.mask.sum())
 
-        def full(self):
+        def sated(self):
             """Nothing new is there to read, and people's games were half of all lessons. Then waiting is better than learning by heart."""
             n = self.now["lessons"]
             return n.get("people", 0) > .5 * sum(n.values()) + 2000 and not any(self.shelf.left(k, self.length).any() for k in REUSE)
@@ -637,7 +637,7 @@ def teacher(a):
     while True:
         end = time.time() >= a.until or (a.folder / "stop").exists()
         try:
-            if not end and s.full():
+            if not end and s.sated():
                 time.sleep(2)
                 idle += 2
                 s.news()
@@ -906,10 +906,11 @@ def together(a):
                 time.sleep(1)
 
     def learn():
-        if a.lessons_shown != "toy" and lessons() < tonight.FEW:
+        few = 2 if a.only else tonight.FEW
+        if a.lessons_shown != "toy" and lessons() < few:
             say("There are no lessons from people's games. I make them, that takes 15 to 40 minutes")
             wrong = tonight.run(a, "lessons", ["research.brain.corpus", "build", "--out", a.lessons_shown, "--limit-minutes", 40, *(["--only", *a.only] if a.only else [])], 55)
-            if lessons() < tonight.FEW:
+            if lessons() < few:
                 say(f"SUMMARY NO LESSONS FROM PEOPLE: {wrong[:200]}")
                 if not any((q / n).exists() for q in (a.folder / "brain", a.tonight / "brain") for n in ("state.pt", "brain.npz")):
                     return quit_.append("SUMMARY Neither lessons nor a brain, so nobody can learn")
