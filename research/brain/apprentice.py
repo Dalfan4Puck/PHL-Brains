@@ -850,7 +850,7 @@ def teacher(a):
         + (f". In {a.numb:.0%} of its lessons it does not feel its own stick on the way to the puck, and it plays that way too" if a.numb else "")
         + (f". In {a.rest:.0%} of these lessons the hidden blade seems to be at rest" if a.numb and a.rest else "")
         + ". The house player's words " + ", ".join(f"{words} are no lesson: {s.shelf.words[k] / max(1, s.shelf.words['all']):.1%}" for k, words in (("loose", "of older shifts at a loose puck, where Link speaks now,"), ("roads", "for a man with a free road")) if k in s.shelf.out)
-        + (f". People went {len(s.ways[0]):,} ways to the net on a free road, {s.ways[2]:,} of them from a slow start: one lesson in {a.ways} is about these" if s.ways else "")
+        + (f". People went {len(s.ways[0]):,} ways to the net on a free road, {s.ways[3]:,} of them from a slow start: one lesson in {a.ways} is about these" if s.ways else "")
         + (". Our own shooter goes with every brain" if part else ""))
     def knows():
         """CLAUDE-DOUBTER's number. When it stands still, nobody has to wait for a shot."""

@@ -84,22 +84,31 @@ class Ways(unittest.TestCase):
             many += len(whole) and len(whole) < T
         self.assertGreater(many, 1)
 
-    def test_half_of_the_windows_begin_from_a_slow_start(self):
-        from research.brain import free_road as ways, learn
+    def test_the_man_on_the_road_speaks_as_our_teacher(self):
+        """Half of the windows begin from a slow start. The words of the man count under our two names while he has the puck, all others keep theirs."""
+        from research.brain import free_road as ways, learn, net
         tracks = [track(5), track(5), track(5), track(5), np.concatenate([track(0, 20), track(6, 180)])]
         b, _ = book(tracks)
+        b.owner[b.start[4] + 90:b.stop[4]] = 6                  # there the other team gets it after three seconds
         found = ways.good(b)
-        self.assertEqual((len(found[0]), found[2], int(found[1][0])), (5, 1, 4))
-        seen = []
-        b.window = lambda at, s, weight, T, flip: seen.append((at, s, weight, T)) or SimpleNamespace()
-        old, learn.unpack = learn.unpack, lambda x: x
+        self.assertEqual((len(found[0]), found[3], int(found[1][0])), (5, 1, 4))
+        n, T, seen = 4000, 48, []
+        b.window = lambda at, s, weight, T, flip: seen.append((at, s, weight))
+        old, learn.unpack = learn.unpack, lambda _: SimpleNamespace(mask=torch.ones(T, 2 * n, 4, dtype=torch.bool), who=torch.full((2 * n, 4), 7), luck=1)
         try:
-            ways.lesson(b, found, 4000, 48, np.random.default_rng(1))
+            x = ways.lesson(b, found, n, T, np.random.default_rng(1))
         finally:
             learn.unpack = old
-        at, s, weight, T = seen[0]
+        at, s, weight = seen[0]
         self.assertAlmostEqual(float((s == 4).float().mean()), .6, delta=.03)
         self.assertTrue(bool((at >= b.start[s] + 3).all() and (at + T <= b.stop[s]).all() and (weight == 1).all()))
+        his, ours = x.who[::2, 0], [net.WHO.index("Brain") + 3 * net.LUCK, net.WHO.index("teacher")]
+        self.assertEqual(sorted(set(his.tolist())), sorted(ours))
+        self.assertAlmostEqual(float((his == ours[0]).float().mean()), .5, delta=.03)
+        self.assertTrue(bool((x.who[1::2] == 7).all() and (x.who[::2, 1:] == 7).all() and x.luck is None))
+        mask, tick = x.mask[:, ::2, 0].T, at[:, None] + torch.arange(T)
+        self.assertTrue(bool((mask == ((s[:, None] < 4) | (tick - b.start[4] < 90))).all()))
+        self.assertTrue(bool(x.mask[:, 1::2].all() and x.mask[:, ::2, 1:].all()))
 
 
 if __name__ == "__main__":

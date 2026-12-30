@@ -12,6 +12,9 @@ goal (CLAUDE-REFEREE, DUET-1). So his words there are no lesson any more (stale.
 
 A window lies between the first moment of the free road and five seconds after it, so that the end of the way is in some of them too, a shot for example. Only ways
 that worked, by RIVAL's rule: two seconds after the road has been free for half a second the puck is six metres closer, and they did not get it.
+
+A man plays under a name, and learns what stands under this name. So the words of the man with the road stand under the two names under which our brain plays, as
+long as he has the puck. All others in the window keep the names of people, as in every lesson from their games.
 """
 import numpy as np
 
@@ -63,21 +66,26 @@ def find(book, room=48):
 
 
 def good(book, room=48):
-    """What lesson() takes: ticks and stretches of the ways that worked, first those from a slow start, and how many these are."""
+    """What lesson() takes: ticks, stretches and men of the ways that worked, first those from a slow start, and how many these are."""
     import torch
-    at, s, _, ok, speed = find(book, room)
+    at, s, who, ok, speed = find(book, room)
     order = torch.cat([torch.nonzero(ok & q)[:, 0] for q in (speed < SLOW, speed >= SLOW)])
-    return at[order], s[order], int((ok & (speed < SLOW)).sum())
+    return at[order], s[order], who[order], int((ok & (speed < SLOW)).sum())
 
 
 def lesson(book, ways, n, T, rng):
     """n windows as learn.unpack gives them. ways: see good."""
     import torch
-    from . import corpus, learn
-    put = lambda a: torch.from_numpy(a).to(book.device)
-    many, slow = len(ways[0]), ways[2]
+    from . import corpus, learn, net
+    put, one = lambda a: torch.from_numpy(a).to(book.device), torch.arange(n, device=book.device)
+    many, slow = len(ways[0]), ways[3]
     k = put(np.where((rng.random(n) < .5) & (slow > 0), rng.integers(max(1, slow), size=n), rng.integers(many, size=n)))
-    at, s = ways[0][k], ways[1][k]
+    at, s, who = (w[k] for w in ways[:3])
     at = at - HALF + 1 + put(rng.integers(0, max(1, WAY + HALF - T), n))
     at = torch.minimum(torch.maximum(at, book.start[s] + corpus.LAG), book.stop[s] - T)
-    return learn.unpack(book.window(at, s, torch.ones(n, device=book.device), T, put(rng.random(n) < .5)))
+    x = learn.unpack(book.window(at, s, torch.ones(n, device=book.device), T, put(rng.random(n) < .5)))
+    tick, line, seat = at + torch.arange(T, device=book.device)[:, None], 2 * one + who // 5, who % 5
+    x.mask[:, line, seat] &= (book.holder(tick, book.start[s].expand(T, n)) == who) & (tick - book.last[tick] <= HALF)
+    x.who[line, seat] = torch.where(put(rng.random(n) < .5), net.WHO.index("Brain") + 3 * net.LUCK, net.WHO.index("teacher"))     # as in swing.lesson
+    x.luck = None                               # it would be added to the name, which has its own
+    return x
