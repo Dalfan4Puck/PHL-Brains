@@ -215,6 +215,15 @@ class Guest:
     def shooting(self):
         return self.name != "lines" and self.memory is not None and self.memory[31] > 0
 
+    def hold(self, aim):
+        """Somebody else holds this stick, he only says what he would do. As long as no shot of his runs, his next order begins where the stick really is."""
+        if self.memory[31] == 0:
+            mind = list(self.memory)
+            mind[29], mind[30], mind[33] = map(float, aim)
+            self.memory = tuple(mind)
+            if self.name == "pickup":
+                self.player.player.mem = self.memory
+
 
 class Ours:
     """Our own brain for a whole team. It thinks along all the time, and it remembers the orders that its seats really got (as in helper.py)."""
@@ -350,6 +359,39 @@ class Line(hook.Shift):
         self.past.append((body, flag))
         self.n += 1
         return out, path
+
+
+def better(tape, play, orders, busy, ticks, who="link"):
+    """A better teacher for team play than the house player alone: at every loose puck Link's word for the nearest man of each team, until he has had it for 0.3 s.
+
+    In the real game this gave the house team the puck after 3 s in 23 of 100 cases more (LEVEL-1). It works for any shift, whoever has played it.
+    tape: f, b and extra. orders T,10,12 and busy T,10: what the house player would have done. ticks: how long the shift was meant to be.
+    Gives orders and busy with Link's word in its places, and these places, T,10 true or false. The orders for them count even in a swing of the house player."""
+    from research.brain.see import compact
+    roles, T, word = np.asarray(play.roles), len(orders), np.array(orders)
+    out, his, busy, where = word.copy(), np.array(busy), np.array(busy), np.zeros((T, 10), bool)
+    b, first = np.concatenate([play.b[-4:-1], tape["b"][:T]]), compact(play.b)
+    body, flag, _ = compact(b)
+    for side in (0, 1):
+        switch, guest, sat = Dice(only(who)), Guest(who), -1
+        switch.begin(side, roles, (play.f[:-1, 4:10], first[0][:-1], first[1][:-1]))
+        for t in range(T):
+            puck = tape["f"][t, 4:10]
+            now = switch.decide(t, puck, body[t + 3], flag[t + 3], body[t], flag[t], his[t], lambda seat, name: guest.shooting())
+            if not now:
+                sat = -1
+                continue
+            seat, aim = now[0], (*tape["extra"][t, now[0], :2], tape["b"][t, now[0], 35])
+            x = seen(tape["b"][t], b[t], puck, roles, seat, word[t, seat], t, ticks)
+            if sat != seat:
+                guest.sit(x, aim)
+                sat = seat
+            else:
+                guest.hold(aim)
+            for key, v in guest.step(x).items():
+                out[t, seat, CONTROLS.index(key)] = v
+            busy[t, seat], where[t, seat] = 6 if guest.shooting() else 1, True
+    return out, busy, where
 
 
 @contextmanager

@@ -382,6 +382,23 @@ class TheLine(unittest.TestCase):
         self.assertTrue((aim <= (14.1, 27.1)).all(), aim)
         self.assertEqual({k: len(v) for k, v in s.items() if k in ("puck", "body", "who", "commands")}, dict(puck=31, body=31, who=30, commands=30))
 
+    def test_the_better_teacher_says_what_link_did_when_he_had_the_seat(self):
+        from research.brain import level
+        opening = level.deck()("2v2", 7)
+        with tempfile.TemporaryDirectory() as d:
+            _, one, tape = level.leg(Path(d) / "x", opening, 3, level.Dice(level.only("link")), level.Dice(level.only("link")), False)
+        T = len(tape["commands"])
+        house, busy = tape["orders"][:T], tape["busy"][:T]
+        orders, now, where = level.better(tape, opening, house, busy, 90)
+        both = where & (one.who[:T] == level.BOX.index("link"))
+        self.assertGreater(both.sum(), 30)
+        self.assertGreater(both.sum(), .95 * max(where.sum(), (one.who[:T] > 0).sum()))     # they agree when a puck is loose and whose it is
+        off = np.abs(orders[..., :8] - tape["commands"][..., :8])[both]                     # his stick is not quite where he had told it to be
+        self.assertTrue((off <= [0, 0, 0, 0, 0, 1, .5, .5]).all(), off.max(0))              # so the roll may be a step off and the angles half a degree
+        self.assertGreater((off.max(-1) < .5).mean(), .9)
+        self.assertTrue((orders[~where] == house[~where]).all() and (now[~where] == busy[~where]).all())
+        self.assertGreater((np.abs(orders[..., :8] - house[..., :8]).max(-1) > .01)[where].mean(), .5)      # and it is not what the house player would do
+
     def test_our_brain_thinks_along_and_hears_what_its_seats_really_did(self):
         from research.brain import level, net
         brain, heard, hear = net.Brain(d=32, layers=1, heads=2, wide=2, cells=16).eval(), [], level.Ours.hear
