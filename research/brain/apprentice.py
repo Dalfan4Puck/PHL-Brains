@@ -837,9 +837,7 @@ def teacher(a):
     s.shelf = Shelf(dict(advice=[*(q / n for q in earlier(a) for n in ("answers", "advice")), a.folder / "advice"], comments=[*(q / "comments" for q in earlier(a)), a.folder / "comments"]),
                     s.device, counted, a.seed + s.now["step"], a.pond or a.smoke, home=a.folder, out=[*(["loose"] if a.loose == "link" else []), *([] if a.road else ["roads"])])
     s.stored, s.asked = swing.stored(s.book, never=("stock-",), T=a.length), swing.quiz(s.exam)
-    if a.ways and a.people:
-        found = free_road.good(s.book, a.length)
-        s.ways = found if len(found[0]) else None
+    s.ways = free_road.good(s.book, a.length) if a.ways else None
     s.news()
     here, begin = base, time.time()             # reading all these files was no learning, also not after a stop (CLAUDE-BREAKER)
     if a.numb:                                  # since when he has to do without the feeling of his stick

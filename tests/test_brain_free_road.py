@@ -43,7 +43,7 @@ class Ways(unittest.TestCase):
         np.testing.assert_allclose(speed.numpy(), [5, 0, .5], atol=.01)
 
     def test_a_man_on_the_line_or_a_lost_puck_is_no_free_road(self):
-        from research.brain import free_road as ways
+        from research.brain import free_road as ways, learn
         b, _ = book([track(5)])
         b.body[:, 5, 1] = 34                                    # he stands on the line
         self.assertEqual(len(ways.find(b)[0]), 0)
@@ -52,6 +52,8 @@ class Ways(unittest.TestCase):
         self.assertEqual(ways.find(b)[3].tolist(), [False])
         b, _ = book([track(5)], people=(False,))                # a bot's game
         self.assertEqual(len(ways.find(b)[0]), 0)
+        self.assertIsNone(ways.good(b))
+        self.assertIsNone(ways.good(learn.Toy()))               # a small test without any game
 
     def test_blue_goes_the_other_way(self):
         from research.brain import free_road as ways

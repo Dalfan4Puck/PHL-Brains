@@ -66,9 +66,13 @@ def find(book, room=48):
 
 
 def good(book, room=48):
-    """What lesson() takes: ticks, stretches and men of the ways that worked, first those from a slow start, and how many these are."""
+    """What lesson() takes: ticks, stretches and men of the ways that worked, first those from a slow start, and how many these are. None without any."""
     import torch
+    if not hasattr(book, "stretch"):            # learn.Toy, no games at all
+        return None
     at, s, who, ok, speed = find(book, room)
+    if not ok.any():
+        return None
     order = torch.cat([torch.nonzero(ok & q)[:, 0] for q in (speed < SLOW, speed >= SLOW)])
     return at[order], s[order], who[order], int((ok & (speed < SLOW)).sum())
 
