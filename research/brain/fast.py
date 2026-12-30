@@ -77,8 +77,9 @@ def library(source):
 
 
 def source(rink, more):
-    """The whole text for the compiler. more: a second file that stands behind rink.cpp and uses its laws, for instance imagine.cpp."""
-    return header(rink) + "".join(p.read_text(encoding="utf-8") for p in (SOURCE, *([more] if more else [])))
+    """The whole text for the compiler. more: files, or texts, that stand behind rink.cpp and use its laws, for instance link.text() and imagine.cpp."""
+    more = more if isinstance(more, (list, tuple)) else [more] if more else []
+    return header(rink) + "\n".join(p if isinstance(p, str) else p.read_text(encoding="utf-8") for p in (SOURCE, *more))
 
 
 def plain(a):
@@ -97,9 +98,9 @@ class Processor:
         self.pool = None
 
     def run(self, name, row, other, *more):
-        R, k, f, more = len(row), min(torch.get_num_threads(), max(1, len(row) // 64)), getattr(self.lib, name), [plain(a) for a in more]
-        f.restype = None
-        part = lambda i: f(plain(row), plain(other), R * i // k, R * (i + 1) // k, *more)
+        R, k, f = len(row), min(torch.get_num_threads(), max(1, len(row) // 64)), getattr(self.lib, name)
+        f.restype, values = None, [plain(a) for a in more]              # more stays alive until the end: a tensor that nobody else holds would be gone before f reads it
+        part = lambda i: f(plain(row), plain(other), R * i // k, R * (i + 1) // k, *values)
         if k == 1:
             return part(0)
         self.pool = self.pool or ThreadPoolExecutor(torch.get_num_threads())
