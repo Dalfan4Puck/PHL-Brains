@@ -20,6 +20,7 @@ import tempfile
 from threading import Thread
 import time
 import unittest
+import zipfile
 
 from phl_brains.ctu import assets
 
@@ -178,6 +179,37 @@ class Night(Plugs):
     def test_a_plug_and_then_a_window_that_stands_still(self):
         """A click into a Windows console stops everything that wants to write into it. The night goes on without its words."""
         self.deaf("full", before=[("learn", .5)])
+
+    def test_a_plug_in_the_middle_of_the_packing(self):
+        """Half a package never has the name of a whole one, and the next start makes a whole one."""
+        import numpy as np
+        noise, target, hit = np.random.default_rng(1), self.folder / "night-1.zip", []
+        half, line = target.with_name(target.name + ".part"), ("research.brain.apprentice", "--part", "pack", "--pond", "--lessons", "toy")
+        (self.folder / "advice").mkdir(parents=True)
+        for k in range(20):
+            np.savez(self.folder / "advice" / f"{k:04d}.npz", x=noise.integers(0, 256, 3_000_000, dtype=np.uint8))
+        for old, size in ((False, 1), (False, 20e6), (True, 1), (True, 5e6), (True, 40e6)):     # an older package is there, bytes of the new one so far
+            if old:
+                self.assertEqual(self.start(*line).wait(120), 0, self.told.read_text(encoding="utf-8", errors="replace")[-2000:])
+                before = target.read_bytes()
+            p = self.start(*line)
+            while p.poll() is None:
+                try:
+                    if half.stat().st_size >= size:
+                        break
+                except OSError:
+                    pass
+                time.sleep(.001)
+            hit.append(p.poll() is None)
+            self.pull(p, True)
+            self.assertEqual(target.exists() and target.read_bytes(), old and before, "half a package has the name of a whole one")
+        self.assertEqual(hit, [True] * 5, "the plug came too late")
+        self.assertTrue(half.exists())
+        self.assertEqual(self.start(*line).wait(120), 0, self.told.read_text(encoding="utf-8", errors="replace")[-2000:])
+        with zipfile.ZipFile(target) as z:
+            self.assertIsNone(z.testzip())
+            self.assertEqual(len([n for n in z.namelist() if n.startswith("advice/")]), 20)
+        self.assertFalse(half.exists())
 
 
 @unittest.skipIf(torch is None, "needs PyTorch")
