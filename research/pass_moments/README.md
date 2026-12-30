@@ -70,23 +70,27 @@ Two small nets with 16,559 numbers. In: the four rows of senses of our side. Out
 | G105 to G112, afterwards | 8.5% | 1.7% | 5.0 | +2.1 [+0.6, +3.2] |
 | The house player from start D06 | 35% | 7.9% | 4.4 |  |
 
+**It was too sure that a pass arrives.** It names the best of six speeds, and the best looks better than it is: it said 52%, and 39 to 47% was true in three groups of unseen games. Now the number is lowered by what 906 passes of G090 to G104 showed. On G105 to G112 it then says 42% and 47% is true, on the house player's tapes 64% and 67%. The chance and the worth of a pass are not touched by this.
+
 A second version also learned from goals on the tapes and from strokes that failed. It was not better on G105 to G112 (4.8 times, 1.4 [0.2, 2.7] more), so the first one stays.
 
 ## In our rink
 
 120 moments of G090 to G095, five a side, five seconds each. Our brain of loop 2 in our four seats, the house player as the rival. Every moment is played twice and alike until then: one pass at once, or none. 60 moments are drawn by the part, 60 by lot with a mate by lot. Our brain has no stroke for a pass, so another hand makes it.
 
-| Stroke | Moments | Begun | Left the stick | Came to the mate | Turned away by | Worth after 3 s, pass minus none |
+| Stroke | Moments | Begun | Left as a pass | Came to the mate | Beside the wish | Worth after 3 s, pass minus none |
 |---|---|--:|--:|--:|--:|--:|
 | his launch model, feet as they were | by the part | 35 | 20 | 11 | 11° | +1.3 [−1.2, +3.8] |
 | his launch model, feet as they were | by lot | 29 | 15 | 5 | 10° | −0.5 [−3.7, +2.7] |
 | the same, feet held | by the part | 15 | 8 | 3 | 24° | −3.1 [−5.8, −0.6] |
 | the same, feet held | by lot | 13 | 10 | 3 | 10° | +0.5 [−2.5, +3.9] |
+| the same, and its spread counted | by the part | 43 | 35 | 12 | 8° | +2.0 [−1.7, +7.1] |
+| the same, and its spread counted | by lot | 35 | 26 | 8 | 9° | +0.7 [−1.6, +3.1] |
 
-- **No gain is shown, neither by the part nor against the lot.** A pass that came to the mate was worth 3.6 goals per hundred after three seconds, one that did not cost 1.3.
-- **The stroke is the weak part.** Of 92 begun passes 42 left within 12 degrees of the wish and faster than 7 m/s. 22 of these came to the mate, of the other 50 only 5.
-- **This rink is harder than the game.** The part had said 65%, close to the house player's own share in the game. In the same moments 4 of his own 15 passes arrived.
-- I had forecast that half of the part's passes arrive. It was a third.
+- **No gain is shown, neither by the part nor against the lot.** A pass that came to the mate was worth 2.2 goals per hundred after three seconds, one that did not 0.1.
+- **Straight is not enough.** Of 170 begun passes 96 left within 12 degrees of the wish and faster than 7 m/s. 47 of these came to the mate, of the other 74 only 6. With the better aim more of them were straight, 54 of 78 after 42 of 92, and still only every second straight pass came to the mate. A rival had 34 of the 96 first.
+- **This rink is harder than the game.** In the same moments 4 of the house player's own 15 passes arrived. In the game it is 71% of those that leave.
+- My forecasts were too high: 50% of the part's passes should arrive with the first stroke and 45% with the better aim. It was 31% and 28%.
 
 ## One failure to look at
 

@@ -36,6 +36,7 @@ LATE = .1                                           # a skater sees everybody el
 SELF, EACH = 44, 12
 SHORT, LONG = 3., 45.                               # metres to a mate
 PACES = np.array([9., 12., 15., 18., 22., 26.])     # speeds that it can ask for
+SURE = .44                                          # it names the best of six speeds, and the best looks better than it is. So much, on 906 passes of G090 to G104
 FILE = Path(__file__).with_name("passer.npz")
 
 
@@ -188,7 +189,7 @@ def judge(z, him, mate, how, ok, game=1.):
     score = np.concatenate([keep[:, :1], np.where(ok, out[..., 0], -30)], 1)
     score = np.exp(score - score.max(1, keepdims=True))
     soon = (score / score.sum(1, keepdims=True))[:, 1:] * ok
-    return soon, np.where(ok, 1 / (1 + np.exp(-top)), 0.), np.where(ok, 10 * (out[..., 1] - keep[:, 1:2]), -99.), best
+    return soon, np.where(ok, 1 / (1 + np.exp(SURE - top)), 0.), np.where(ok, 10 * (out[..., 1] - keep[:, 1:2]), -99.), best
 
 
 def many(obs, held=None, z=None, least=0.):

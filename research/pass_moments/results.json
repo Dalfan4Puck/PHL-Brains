@@ -512,13 +512,41 @@
     -2.5,
     3.9
    ]
+  },
+  {
+   "stroke": "the same, and its spread counted",
+   "moments": "part",
+   "begun": 43,
+   "left": 35,
+   "arrived": 12,
+   "said": 65,
+   "turn": 8,
+   "worth": [
+    2.0,
+    -1.7,
+    7.1
+   ]
+  },
+  {
+   "stroke": "the same, and its spread counted",
+   "moments": "lot",
+   "begun": 35,
+   "left": 26,
+   "arrived": 8,
+   "said": 68,
+   "turn": 9,
+   "worth": [
+    0.7,
+    -1.6,
+    3.1
+   ]
   }
  ],
  "straight": {
-  "begun": 92,
-  "straight": 42,
-  "came": 22,
-  "others_came": 5
+  "begun": 170,
+  "straight": 96,
+  "came": 47,
+  "others_came": 6
  },
  "unread_later": {
   "games": "G105 to G112",
@@ -532,5 +560,40 @@
    0.6,
    3.2
   ]
+ },
+ "too_sure": {
+  "learned_on": {
+   "games": "G090 to G104",
+   "passes": 906,
+   "shift": 0.44
+  },
+  "said_before": {
+   "G090 to G095": [
+    52,
+    39
+   ],
+   "G096 to G104": [
+    53,
+    45
+   ],
+   "G105 to G112": [
+    52,
+    47
+   ],
+   "tapes": [
+    72,
+    67
+   ]
+  },
+  "says_now": {
+   "G105 to G112": [
+    42,
+    47
+   ],
+   "tapes": [
+    64,
+    67
+   ]
+  }
  }
 }
