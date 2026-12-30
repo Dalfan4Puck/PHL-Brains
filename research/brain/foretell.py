@@ -7,14 +7,16 @@
 --part 1/4 plays a quarter of the shifts, so four calls can share the work. Finished shifts are kept. Needs NumPy and PyTorch, no game and no card.
 
 Two corrections stand in this file before the first brain was played, because we know where the rink is wrong:
-* Yardstick. The same house teams have played 120 shifts in the game and in this rink. Every number of the brain is multiplied by game / rink.
+* Yardstick. The same house teams have played 120 shifts in the game and in this rink. Every number is multiplied by game / rink: the house
+  player's by what he did himself, the brain's by both sides together, because nobody knows whom it resembles.
 * Near the net the rink is too kind. In 468 attacks of 29 December, a skater nearer than 9 m lost the puck twice as fast in the game. So
-  a shot or a goal after t seconds with the puck in there counts only exp(-KIND * t), and so does the time with the puck.
+  a shot or a goal after t seconds with the puck in there counts only exp(-KIND * t), and so does the time with the puck. The yardstick is
+  counted in the same way, or this mistake would be corrected twice.
 """
 
 import argparse
+import hashlib
 import json
-from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +27,8 @@ from phl_brains.ctu.protocol import Frame, angles, timing
 
 from . import slow
 
+HERE = Path(__file__).parent
+FEW = 42 / 455                                  # goals for each counted shot in the game
 KIND, NEARER = .28, 9.                          # more losses per second than in the rink, for a skater nearer than so many metres
 SECONDS = 30
 STOCK = "1v1", "2v1", "2v2", "3v1", "3v2", "3v3", "4v1", "4v2", "4v3", "5v5"
@@ -86,7 +90,8 @@ class Shift:
         extra[:, 2:10] = people[-1, :, 50:58]
         raw = np.zeros((m, 623), "f4")
         raw[:, 0] = raw[:, 2] = t + 1
-        raw[:, 4:10], raw[:, 11], raw[:, 12:19] = film["path"][:, :6], film["path"][:, 8], spin
+        scored = np.maximum.accumulate(film["path"][:, 8] != 0)         # a goal in the first 10 ms still counts at the end of the decision
+        raw[:, 4:10], raw[:, 11], raw[:, 12:19] = film["path"][:, :6], goal * scored, spin
         raw[:, 19:619], raw[:, 619] = people.reshape(m, 600), film["iron"]
         self.frames.append(Frame(f, spin, b, extra))
         self.raw.append(raw)
@@ -145,12 +150,12 @@ def carried(owner, puck, people):
     return out, soft
 
 
-def exam_shifts(brain, seeds, seconds=SECONDS):
-    """The 56 shifts of exam.py. Red has the extra men."""
-    from .exam import GAMES
+def exam_shifts(brain, seeds, seconds=SECONDS, way="odd"):
+    """The 56 shifts of exam.py, in one of its ways to play. Red has the extra men."""
+    from .exam import GAMES, WAYS
     from .player import factory
     from research.teamplay import Shift as Hook
-    make = {h: factory(brain, hide=h) for h in (False, True)}
+    make = {h: factory(brain, **({"hide": h} | WAYS[way])) for h in (False, True)}
     out = []
     for seed in seeds:
         for name, n in GAMES:
@@ -189,10 +194,11 @@ def run(jobs, out, laws="new", batch=8, seconds=SECONDS, says=print):
     import torch
     from benchmarks.pond.pond import quick_cross, teams
     torch.set_num_threads(1)
-    jobs = [j for j in jobs if not (out / (j[0] + ".json")).exists()]
     out.mkdir(parents=True, exist_ok=True)
     for a in range(0, len(jobs), batch):
         some = jobs[a:a + batch]
+        if all((out / (j[0] + ".json")).exists() for j in some):        # a batch that was broken off is played again as a whole, with the same dice
+            continue
         rink = slow.Rink(len(some), seed=some[0][4] * 1000 + a, laws=laws)
         with torch.inference_mode(), quick_cross():
             shifts = [Shift(code, name, team, hook, rink, k) for k, ((_, name, code, _, _, hook), team) in enumerate(zip(some, teams(len(some))))]
@@ -207,94 +213,102 @@ def run(jobs, out, laws="new", batch=8, seconds=SECONDS, says=print):
                 if not open_.any():
                     break
         for (label, name, _, side, seed, _), s in zip(some, shifts):
+            np.savez_compressed(out / (label + ".npz"), f=np.stack([v.f for v in s.frames]), b=np.stack([v.b for v in s.frames]).astype("f2"), commands=np.stack(s.commands).astype("f4"))
             r = s.result(side) | dict(name=name, seed=seed, laws=laws)
             (out / (label + ".json")).write_text(json.dumps(r, default=float), encoding="utf-8")
-            np.savez_compressed(out / (label + ".npz"), f=np.stack([v.f for v in s.frames]), b=np.stack([v.b for v in s.frames]).astype("f2"), commands=np.stack(s.commands).astype("f4"))
             says(f"{label:24s} goal {r['goal']:+d}  shots {r['teams'][side]['shots']}-{r['teams'][1 - side]['shots']}  puck {r['teams'][side]['controlTicks'] / 100:.1f}-{r['teams'][1 - side]['controlTicks'] / 100:.1f} s", flush=True)
-
-
-# the same shifts in the game, both teams together: research/teamplay/STOCK.md. Custody in seconds
-GAME = {"1v1": (0, 76.62, 0, 10, 4), "2v1": (0, 98.95, 2, 10, 6), "2v2": (1, 93.84, 7, 7, 3), "3v1": (0, 106.83, 4, 8, 5), "3v2": (2, 57.71, 13, 9, 5), "3v3": (1, 97.33, 14, 11, 5),
-        "4v1": (0, 109.67, 9, 6, 3), "4v2": (0, 80.65, 25, 8, 4), "4v3": (1, 99.11, 21, 12, 5), "5v5": (1, 87.71, 25, 13, 4)}
-COLUMNS = "goals", "controlTicks", "transfers", "shots", "targets"
 
 
 def load(folder, kind):
     return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(Path(folder).glob(f"{kind}-*.json"))]
 
 
-def yardstick(folder, says=print, draws=0, rng=None):
-    """Game / rink for custody, passes and shots of the same house teams. draws: that many samples by whole starts, for the ranges."""
-    rows, out = load(folder, "stock"), {}
-    if says:
-        says(f"\n{len(rows)} of 120 stock shifts in the rink. Both teams together, game / rink\n\n| Line-up | Goals | Puck, s | Passes | Shots | On target |\n|---|--:|--:|--:|--:|--:|")
-    total = Counter()
-    for name in STOCK:
-        some = [r for r in rows if r["name"] == name]
-        share = len(some) / 12
-        c = Counter()
-        for r in some:
-            for s in (0, 1):
-                c.update({k: r["teams"][s].get(k, 0) for k in COLUMNS[1:]})
-            c["goals"] += r["goal"] != 0
-        g = dict(zip(COLUMNS, (v * share for v in GAME[name])))
-        g["controlTicks"] *= 100
-        total.update({("game", k): g[k] for k in COLUMNS} | {("rink", k): c[k] for k in COLUMNS})
-        if says and some:
-            says(f"| {name} | " + " | ".join(f"{g[k] / (100 if k == 'controlTicks' else 1):.0f} / {c[k] / (100 if k == 'controlTicks' else 1):.0f}" for k in COLUMNS) + " |")
-    ratio = {k: total["game", k] / max(1, total["rink", k]) for k in COLUMNS}
-    if says:
-        says("| **all** | " + " | ".join(f"{total['game', k] / (100 if k == 'controlTicks' else 1):.0f} / {total['rink', k] / (100 if k == 'controlTicks' else 1):.0f}" for k in COLUMNS) + " |")
-    return ratio, total
+# what is counted in the game, and the same in the rink after the correction near the net
+SAME = dict(controlTicks="soft_control", shots="soft_shots", targets="soft_targets", transfers="transfers", gf="soft_chances", jam="jam")
+
+
+class Yardstick:
+    """The 120 recorded shifts of house teams (zero.json) and the same shifts in the rink, pair by pair."""
+
+    def __init__(self, folder):
+        zero = {(r["lineup"], r["start"], r["side"]): r for r in json.loads((HERE / "zero.json").read_text(encoding="utf-8"))}
+        rows = [(zero[r["name"], r["start"], r["side"]], r) for r in load(folder, "stock")]
+        self.names = [r["name"] for _, r in rows]
+        # pair, side (0 the house team, 1 the line with Gather's or Cradle's hands), number, game or rink
+        self.x = np.array([[[(g[("mine", "theirs")[s]][k], r["teams"][r["side"] if s == 0 else 1 - r["side"]].get(v, 0)) for k, v in SAME.items()] for s in (0, 1)] for g, r in rows], float)
+
+    def ratio(self, what, sides, pick=None):
+        """Game / rink. pick: which pairs, for a draw by whole shifts."""
+        x = self.x[:, sides, list(SAME).index(what)] if pick is None else self.x[pick][:, sides, list(SAME).index(what)]
+        return x[..., 0].sum() / max(1e-9, x[..., 1].sum())
+
+    def show(self, says, rng):
+        says(f"\n{len(self.x)} of 120 stock shifts. Game / rink, the ratio, and its range of 8 in 10 by whole shifts\n\n| | House team | Gather or Cradle Lines | Both |\n|---|--:|--:|--:|")
+        picks = rng.integers(len(self.x), size=(1000, len(self.x)))
+        for k, word in zip(SAME, ("Puck, s", "Shots", "On target", "Passes", "Goals (rink: from chances)", "Stuck, s")):
+            cells, j, unit = [], list(SAME).index(k), 100 if k == "controlTicks" else 1
+            for sides in ([0], [1], [0, 1]):
+                g, r = self.x[:, sides, j, 0].sum() / unit, self.x[:, sides, j, 1].sum() / unit
+                q = [self.ratio(k, sides, p) for p in picks]
+                cells.append(f"{g:.0f} / {r:.{0 if r > 20 else 1}f} = {g / max(r, 1e-9):.2f} ({np.quantile(q, .1):.2f} to {np.quantile(q, .9):.2f})")
+            says(f"| {word} | " + " | ".join(cells) + " |")
 
 
 def forecast(folder, stock=None, n=4000, says=print):
     """What the exam in the game will show: the mean and the range of 8 in 10, after the two corrections."""
-    ratio, total = yardstick(stock or folder, says)
-    rows, rng = load(folder, "exam"), np.random.default_rng(0)
-    by = {}
+    yard, rows, rng = Yardstick(stock or folder), load(folder, "exam"), np.random.default_rng(0)
+    if says:
+        yard.show(says, rng)
+    by, out = {}, {}
     for r in rows:
         by.setdefault((r["name"], r["start"], r["side"]), []).append(r)
-    keys = sorted(by)
-    out = {}
+    BOTH, HOUSE = [0, 1], [0]
 
-    def ask(label, some, who, field, per=None, soft=None, poisson=True, scale=None):
-        """who: 0 our brain, 1 the others. per: seconds a minute of play for each skater of that side, or None for counts."""
-        k = [q for q in keys if q[0] in some[0] and (some[1] is None or q[2] == some[1])]
-        if not k:
+    def ask(label, some, what, who=0, per=None, scale=None, sides=None):
+        """some: which shifts. who: 0 our brain, 1 the house player against it. per: None counts, "team" or "man" for seconds a minute."""
+        keys = [k for k in sorted(by) if some(*k)]
+        if not keys:
             return
-        pull = lambda r, f: float(r["teams"][r["side"] if who == 0 else 1 - r["side"]].get(f, 0))
-        scale = scale or 1
+        side = lambda r: r["side"] if who == 0 else 1 - r["side"]
+        men = lambda r: sum(x > 0 for x in r["roles"][5 * side(r):][:4]) if per == "man" else 1
+        pull = lambda r, f: float(r["teams"][side(r)].get(f, 0)) / (100 if what == "controlTicks" else 1)
+        clock = lambda r: r["frames"] / 1800 * men(r) if per else 0.
+        sides = sides or (HOUSE if who else BOTH)
         sums = []
         for _ in range(n):
-            a = [by[q][rng.integers(len(by[q]))] for q in k]
-            wide = np.exp(rng.normal(0, .2)) * scale                    # the yardstick itself is known to about a fifth
-            v = sum(pull(r, soft or field) for r in a) * wide
-            minutes = sum(r["frames"] for r in a) / 1800
-            men = np.mean([sum(x > 0 for x in r["roles"][5 * (r["side"] if who == 0 else 1 - r["side"]):][:4]) for r in a])
-            sums.append(v / minutes / (men if per == "man" else 1) if per else rng.poisson(v) if poisson else v)
-        raw = sum(np.mean([pull(r, field) for r in by[q]]) for q in k)
-        raw /= (sum(np.mean([r["frames"] for r in by[q]]) for q in k) / 1800 * (men if per == "man" else 1)) if per else 1
-        raw /= 100 if field == "controlTicks" else 1
-        out[label] = dict(mean=round(float(np.mean(sums)), 2), low=round(float(np.quantile(sums, .1)), 2), high=round(float(np.quantile(sums, .9)), 2), rink=round(float(raw), 2), shifts=len(k))
+            a = [by[k][rng.integers(len(by[k]))] for k in (keys[i] for i in rng.integers(len(keys), size=len(keys)))]
+            wide = yard.ratio(scale or what, sides, rng.integers(len(yard.x), size=len(yard.x))) * np.exp(rng.normal(0, .2))    # a new brain is not a house player
+            v = sum(pull(r, SAME[what]) for r in a)
+            if not per:                                                 # that no shot fell in the rink does not mean that none can fall
+                v += rng.gamma(.5) * (FEW if what == "gf" else 1)
+            v *= wide
+            sums.append(v / sum(map(clock, a)) if per else rng.poisson(v))
+        plain = {"gf": "chances", "controlTicks": "controlTicks", "shots": "shots"}.get(what, what)
+        raw = sum(np.mean([pull(r, plain) for r in by[k]]) for k in keys) / (sum(np.mean([clock(r) for r in by[k]]) for k in keys) if per else 1)
+        out[label] = dict(mean=round(float(np.mean(sums)), 2), middle=round(float(np.median(sums)), 2), low=round(float(np.quantile(sums, .1)), 2), high=round(float(np.quantile(sums, .9)), 2), rink=round(float(raw), 2), shifts=len(keys))
 
-    many, one, every = (("4v1", "3v1"), 0), (("4v1", "3v1"), 1), (STOCK, None)
-    hold = ratio["controlTicks"] / 100
-    ask("goals with four or three against one", many, 0, "soft_chances", scale=ratio["shots"])
-    ask("shots there", many, 0, "shots", soft="soft_shots", scale=ratio["shots"])
-    ask("puck there, s a minute", many, 0, "controlTicks", per="team", soft="soft_control", scale=hold)
-    ask("puck as the one against three or four, s a minute", one, 0, "controlTicks", per="team", soft="soft_control", scale=hold)
-    ask("puck in 5v5, s a minute", (("5v5",), None), 0, "controlTicks", per="team", soft="soft_control", scale=hold)
-    ask("stuck, s a minute for each skater", every, 0, "jam", per="man", scale=1)
-    ask("goals for, all shifts", every, 0, "soft_chances", scale=ratio["shots"])
-    ask("goals against, all shifts", every, 1, "soft_chances", scale=ratio["shots"])
-    ask("shots for, all shifts", every, 0, "shots", soft="soft_shots", scale=ratio["shots"])
-    ask("shots against, all shifts", every, 1, "shots", soft="soft_shots", scale=ratio["shots"])
+    many = lambda name, start, side: name in ("4v1", "3v1") and side == 0
+    one = lambda name, start, side: name in ("4v1", "3v1") and side == 1
+    full, every = (lambda name, start, side: name == "5v5"), (lambda name, start, side: True)
+    ask("goals with four or three against one", many, "gf", scale="shots")
+    ask("shots there", many, "shots")
+    ask("puck there, s a minute", many, "controlTicks", per="team")
+    ask("puck as the one against three or four, s a minute", one, "controlTicks", per="team")
+    ask("puck in 5v5, s a minute", full, "controlTicks", per="team")
+    ask("stuck, s a minute for each skater", every, "jam", per="man")
+    ask("stuck where he sees his last order (D02, D04, D06)", lambda name, start, side: int(start[1:]) % 2 == 0, "jam", per="man")
+    ask("stuck where he does not (D01, D03, D05)", lambda name, start, side: int(start[1:]) % 2 == 1, "jam", per="man")
+    ask("goals for, all shifts", every, "gf", scale="shots")
+    ask("goals against, all shifts", every, "gf", who=1, scale="shots")
+    ask("shots for, all shifts", every, "shots")
+    ask("shots against, all shifts", every, "shots", who=1)
+    ask("puck for, all shifts, s a minute", every, "controlTicks", per="team")
+    ask("puck against, all shifts, s a minute", every, "controlTicks", who=1, per="team")
     if says:
         says(f"\n{len(rows)} shifts of the brain in the rink\n\n| | Rink alone | Forecast for the game | 8 of 10 |\n|---|--:|--:|--:|")
         for k, v in out.items():
             says(f"| {k} | {v['rink']} | {v['mean']} | {v['low']} to {v['high']} |")
-    return dict(ratio=ratio, lines=out, shifts=len(rows))
+    return dict(lines=out, shifts=len(rows), stock=len(yard.x), ratio={k: {w: round(float(yard.ratio(k, s)), 3) for w, s in (("house", HOUSE), ("both", BOTH))} for k in SAME})
 
 
 def main():
@@ -306,14 +320,18 @@ def main():
     ask.add_argument("--part", default="1/1")
     ask.add_argument("--batch", type=int, default=8)
     ask.add_argument("--laws", default="new", choices=("new", "old"))
+    ask.add_argument("--way", default="odd", help="How the brain plays its exam, a name in exam.WAYS. Run 1 left with odd")
     ask.add_argument("--only", nargs="*", help="Only these line-ups")
     ask.add_argument("--seconds", type=int, default=SECONDS)
     ask.add_argument("--stock", type=Path, help="Folder with the stock shifts, for the table")
     a = ask.parse_args()
     if a.what == "table":
-        (a.out / "forecast.json").write_text(json.dumps(forecast(a.out, a.stock), indent=1) + "\n", encoding="utf-8")
+        said = forecast(a.out, a.stock)
+        sums = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (a.brain, Path(slow.__file__), Path(__file__)) if p}
+        played = hashlib.sha256(b"".join(p.read_bytes() for p in sorted(a.out.glob("exam-*.json")))).hexdigest()
+        (a.out / "forecast.json").write_text(json.dumps(said | dict(sha256=sums | {"the shifts in the rink": played}), indent=1) + "\n", encoding="utf-8")
         return
-    jobs = exam_shifts(a.brain, a.seeds, a.seconds) if a.what == "exam" else stock_shifts(a.seeds, a.seconds)
+    jobs = exam_shifts(a.brain, a.seeds, a.seconds, a.way) if a.what == "exam" else stock_shifts(a.seeds, a.seconds)
     if a.only:
         jobs = [j for j in jobs if j[1] in a.only]
     i, n = map(int, a.part.split("/"))
