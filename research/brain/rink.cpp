@@ -715,55 +715,68 @@ FN void other(const Seen *a, real x, real z, real fx, real fz, real *o) {
     o[8] = a->reach; o[9] = a->away; o[10] = a->fallen; o[11] = a->first;
 }
 
-FN void view(const Rink &s, real *o) {                                  // 8 skaters, 152 numbers each
-    Seen seen[MEN];
-    V x = vec(s.x), v = vec(s.v);
+FN void glance(const Rink &s, Seen *seen) {                             // all ten as they were three decisions ago, and how far their sticks are from the puck now
+    const V x = vec(s.x);
     for (int p = 0; p < MEN; p++) if (s.here[p] > 0) {
         const real *b = s.film[0][p];
         Seen &a = seen[p];
         a.x = b[0]; a.z = b[1]; a.vx = b[2]; a.vz = b[3]; a.tx = b[7]; a.tz = b[9]; a.speed = hyp(b[2], b[3]);
         a.reach = size(vec(b[7], b[8], b[9]) - x); a.away = hyp(b[0] - x.x, b[1] - x.z); a.fallen = b[13]; a.first = s.who[p] == 1;
     }
+}
+
+// the 152 numbers of one skater. few: only the 44 about himself, the puck and the rink, and the distances of the nearest mate, the nearest rival and both goalies
+FN void sight(const Rink &s, const Seen *seen, int p, bool few, real *o) {
+    const V x = vec(s.x), v = vec(s.v);
+    const int home = p < 5 ? 0 : 5;
+    const real *b = s.now[p], side = p < 5 ? R(1) : R(-1), long_ = hi(hyp(b[4], b[5]), R(1e-4)), fx = b[4] / long_, fz = b[5] / long_;
+    const real vx = b[2], vz = b[3], dx = x.x - b[0], dz = x.z - b[1], far = hyp(dx, dz), tx = b[7] - b[0], tz = b[9] - b[1];
+    real nx, nz, near = 120, theirs = 120, ours = 120, clear = wall(b[0], b[1], nx, nz);
+    const real gap = size(vec(x.x - b[7], x.y - b[8], x.z - b[9])), slip = hyp(vx - v.x, vz - v.z);
+    // mates and rivals, the nearest first
+    int order[2][4], many[2] = {0, 0};
+    real at[2][4];
+    for (int q = 0; q < MEN; q++) {
+        if (q == p || q % 5 == 4 || !(s.here[q] > 0)) continue;
+        int foe = (q < 5) != (p < 5), k = many[foe]++;
+        real d = hyp(seen[q].x - b[0], seen[q].z - b[1]);
+        for (; k > 0 && at[foe][k - 1] > d; k--) { at[foe][k] = at[foe][k - 1]; order[foe][k] = order[foe][k - 1]; }
+        at[foe][k] = d; order[foe][k] = q;
+        if (foe) { near = lo(near, d); theirs = lo(theirs, seen[q].reach); } else ours = lo(ours, seen[q].reach);
+    }
+    int k = 0;
+    o[k++] = s.time; o[k++] = s.remaining; o[k++] = hyp(vx, vz); o[k++] = vx * fz - vz * fx; o[k++] = vx * fx + vz * fz; o[k++] = b[6];
+    o[k++] = s.keys[2][p]; o[k++] = s.keys[3][p]; o[k++] = s.keys[4][p]; o[k++] = b[13]; o[k++] = s.hand[p];
+    o[k++] = b[0] * side; o[k++] = b[1] * side; o[k++] = -fx * side; o[k++] = fz * side;
+    o[k++] = dx * fz - dz * fx; o[k++] = dx * fx + dz * fz; o[k++] = far; o[k++] = x.y; o[k++] = v.x * fz - v.z * fx; o[k++] = v.x * fx + v.z * fz; o[k++] = v.y;
+    o[k++] = hyp(v.x, v.z); o[k++] = (dx * (vx - v.x) + dz * (vz - v.z)) / hi(far, R(.05));
+    o[k++] = tx * fz - tz * fx; o[k++] = tx * fx + tz * fz; o[k++] = b[8]; o[k++] = b[10] * fz - b[12] * fx; o[k++] = b[10] * fx + b[12] * fz; o[k++] = gap;
+    for (int way = 1; way >= -1; way -= 2) {
+        real gx = -b[0], gz = way * side * R(40.25924) - b[1];
+        o[k++] = gx * fz - gz * fx; o[k++] = gx * fx + gz * fz; o[k++] = hyp(gx, gz);
+    }
+    o[k++] = clear; o[k++] = nx * fz - nz * fx; o[k++] = nx * fx + nz * fz; o[k++] = vx * nx + vz * nz;
+    o[k++] = gap < R(.88) && slip < 8 && x.y < R(.5); o[k++] = near; o[k++] = theirs; o[k++] = ours;
+    if (few) {
+        const int keep = 9 - home, own = 4 + home;
+        o[46] = many[0] ? at[0][0] : R(120); o[82] = near;
+        o[130] = s.here[keep] > 0 ? hyp(seen[keep].x - b[0], seen[keep].z - b[1]) : R(120); o[142] = s.here[own] > 0 ? hyp(seen[own].x - b[0], seen[own].z - b[1]) : R(120);
+        return;
+    }
+    for (int j = 0; j < 3; j++, k += 12) other(j < many[0] ? seen + order[0][j] : 0, b[0], b[1], fx, fz, o + k);
+    for (int j = 0; j < 4; j++, k += 12) other(j < many[1] ? seen + order[1][j] : 0, b[0], b[1], fx, fz, o + k);
+    for (int j = 0; j < 2; j++, k += 12) {
+        int q = j == 0 ? 9 - home : 4 + home;
+        other(s.here[q] > 0 ? seen + q : 0, b[0], b[1], fx, fz, o + k);
+    }
+}
+
+FN void view(const Rink &s, real *o) {                                  // 8 skaters, 152 numbers each
+    Seen seen[MEN];
+    glance(s, seen);
     for (int seat = 0; seat < 8; seat++, o += 152) {
-        const int p = seat < 4 ? seat : seat + 1, home = p < 5 ? 0 : 5;
-        if (!(s.here[p] > 0)) {
-            for (int k = 0; k < 152; k++) o[k] = 0;
-            continue;
-        }
-        const real *b = s.now[p], side = p < 5 ? R(1) : R(-1), long_ = hi(hyp(b[4], b[5]), R(1e-4)), fx = b[4] / long_, fz = b[5] / long_;
-        const real vx = b[2], vz = b[3], dx = x.x - b[0], dz = x.z - b[1], far = hyp(dx, dz), tx = b[7] - b[0], tz = b[9] - b[1];
-        real nx, nz, near = 120, theirs = 120, ours = 120, clear = wall(b[0], b[1], nx, nz);
-        const real gap = size(vec(x.x - b[7], x.y - b[8], x.z - b[9])), slip = hyp(vx - v.x, vz - v.z);
-        // mates and rivals, the nearest first
-        int order[2][4], many[2] = {0, 0};
-        real at[2][4];
-        for (int q = 0; q < MEN; q++) {
-            if (q == p || q % 5 == 4 || !(s.here[q] > 0)) continue;
-            int foe = (q < 5) != (p < 5), k = many[foe]++;
-            real d = hyp(seen[q].x - b[0], seen[q].z - b[1]);
-            for (; k > 0 && at[foe][k - 1] > d; k--) { at[foe][k] = at[foe][k - 1]; order[foe][k] = order[foe][k - 1]; }
-            at[foe][k] = d; order[foe][k] = q;
-            if (foe) { near = lo(near, d); theirs = lo(theirs, seen[q].reach); } else ours = lo(ours, seen[q].reach);
-        }
-        int k = 0;
-        o[k++] = s.time; o[k++] = s.remaining; o[k++] = hyp(vx, vz); o[k++] = vx * fz - vz * fx; o[k++] = vx * fx + vz * fz; o[k++] = b[6];
-        o[k++] = s.keys[2][p]; o[k++] = s.keys[3][p]; o[k++] = s.keys[4][p]; o[k++] = b[13]; o[k++] = s.hand[p];
-        o[k++] = b[0] * side; o[k++] = b[1] * side; o[k++] = -fx * side; o[k++] = fz * side;
-        o[k++] = dx * fz - dz * fx; o[k++] = dx * fx + dz * fz; o[k++] = far; o[k++] = x.y; o[k++] = v.x * fz - v.z * fx; o[k++] = v.x * fx + v.z * fz; o[k++] = v.y;
-        o[k++] = hyp(v.x, v.z); o[k++] = (dx * (vx - v.x) + dz * (vz - v.z)) / hi(far, R(.05));
-        o[k++] = tx * fz - tz * fx; o[k++] = tx * fx + tz * fz; o[k++] = b[8]; o[k++] = b[10] * fz - b[12] * fx; o[k++] = b[10] * fx + b[12] * fz; o[k++] = gap;
-        for (int way = 1; way >= -1; way -= 2) {
-            real gx = -b[0], gz = way * side * R(40.25924) - b[1];
-            o[k++] = gx * fz - gz * fx; o[k++] = gx * fx + gz * fz; o[k++] = hyp(gx, gz);
-        }
-        o[k++] = clear; o[k++] = nx * fz - nz * fx; o[k++] = nx * fx + nz * fz; o[k++] = vx * nx + vz * nz;
-        o[k++] = gap < R(.88) && slip < 8 && x.y < R(.5); o[k++] = near; o[k++] = theirs; o[k++] = ours;
-        for (int j = 0; j < 3; j++, k += 12) other(j < many[0] ? seen + order[0][j] : 0, b[0], b[1], fx, fz, o + k);
-        for (int j = 0; j < 4; j++, k += 12) other(j < many[1] ? seen + order[1][j] : 0, b[0], b[1], fx, fz, o + k);
-        for (int j = 0; j < 2; j++, k += 12) {
-            int q = j == 0 ? 9 - home : 4 + home;
-            other(s.here[q] > 0 ? seen + q : 0, b[0], b[1], fx, fz, o + k);
-        }
+        const int p = seat < 4 ? seat : seat + 1;
+        if (s.here[p] > 0) sight(s, seen, p, false, o); else for (int k = 0; k < 152; k++) o[k] = 0;
     }
 }
 
