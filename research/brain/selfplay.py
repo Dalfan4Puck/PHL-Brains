@@ -182,10 +182,10 @@ def cool(brain, heat):
 class Bench:
     """One network and the sides that it plays. Side 2 r is red in rink r, side 2 r + 1 is blue."""
 
-    def __init__(self, net, sides, hold=1, style=None, hide=False, numb=False):
-        """hide: he does not know his last order. numb: he does not feel his own stick either, so he has to decide where it goes (net.py)."""
-        self.net, self.sides, self.hold, self.style, self.thought = net, sides, hold, style, None
-        self.more = {**({"hide": True} if hide else {}), **({"numb": True} if numb else {})}
+    def __init__(self, net, sides, hold=1, style=None, hide=False, numb=False, heat=1.):
+        """hide: he does not know his last order. numb: he does not feel his own stick on the way to the puck, see net.numbed."""
+        self.net, self.sides, self.hold, self.style, self.thought, self.heat = net, sides, hold, style, None, heat
+        self.more = {**({"hide": True} if hide else {}), **({"numb": numb} if numb else {})}
         self.memory = net.start(len(sides), sides.device)
         self.tokens = torch.zeros(len(sides), 4, TOKENS, dtype=torch.long, device=sides.device)
 
@@ -195,7 +195,7 @@ class Bench:
         held[..., 0] = (clock[self.sides // 2] % self.hold != 0)[:, None]
         keep = (held, self.tokens) if self.hold > 1 else None
         orders, self.tokens, logp, value, self.memory = self.net.act(
-            obs[self.sides], roles, self.memory, self.style, 1., rng, keep, **self.more)
+            obs[self.sides], roles, self.memory, self.style, self.heat, rng, keep, **self.more)
         there = roles > 0
         return orders, logp, mean(value, there), there[..., None] & ~held
 
@@ -947,10 +947,10 @@ def free(ask, r, near=0.):
 
 
 @torch.no_grad()
-def quiz(plan, brain, rival, make, drills, shifts=48, lines=QUIZ, device="cpu", seed=88, seconds=8., numb=(False, False)):
+def quiz(plan, brain, rival, make, drills, shifts=48, lines=QUIZ, device="cpu", seed=88, seconds=8., numb=(False, False), heat=(1., 1.)):
     """Who gets the loose pucks? The shifts begin with one, so that his clock and his memory begin together as in the game, and they go on: every
     later loose puck with the nearest skater 1.5 m away or more is a question too. brain is red and blue in turn, rival plays the other side.
-    numb: who of the two does not feel his stick. Returns {line-up: [yes of brain, yes of rival, questions, the same three for the questions
+    numb: who of the two does not feel his stick. heat: how freely each of them picks. Returns {line-up: [yes of brain, yes of rival, questions, the same three for the questions
     after the first 3 s, seconds to the yes of brain, metres of brain's second man to the puck]}."""
     out = {}
     for mine, theirs in lines:
@@ -958,8 +958,8 @@ def quiz(plan, brain, rival, make, drills, shifts=48, lines=QUIZ, device="cpu", 
         rink, ask, side, clock = make(shifts, device, seed), QUESTIONS[plan.question](shifts, device), rows % 2, torch.zeros_like(rows)
         line = torch.stack((torch.where(side == 0, mine, theirs), torch.where(side == 0, theirs, mine)), -1)
         rink.reset(rows, dict(drills(line, rows >= 0, rng), remaining=torch.full((shifts,), 30., device=device)))
-        benches = [Bench(brain, 2 * rows + side, plan.hold, None, plan.calm, numb[0])]
-        benches += [Bench(rival, 2 * rows + 1 - side, plan.hold, None, plan.calm, numb[1])] if theirs else []
+        benches = [Bench(brain, 2 * rows + side, plan.hold, None, plan.calm, numb[0], heat[0])]
+        benches += [Bench(rival, 2 * rows + 1 - side, plan.hold, None, plan.calm, numb[1], heat[1])] if theirs else []
         on, since, play, late, sign = rows >= 0, torch.zeros_like(rows), rows >= 0, rows < 0, 1 - 2 * side
         tally, when, far = torch.zeros(6, device=device), [], []
         tally[2] += shifts

@@ -9,9 +9,8 @@ from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
-import numpy as np
-
 try:
+    import numpy as np
     import torch
     from research.brain import selfplay, toy
 except ImportError:
