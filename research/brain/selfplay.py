@@ -71,6 +71,7 @@ class Plan:
     styles: tuple = ()          # for the people's bench, numbers of net.py
     question: str = ""          # a name in QUESTIONS: short tasks with a yes or no instead of whole shifts
     drill: float = .75          # share of the rinks that get the question. In the others he plays whole shifts and nothing pays: there he only
+    reach: float = 8.           # the nearest skater is at most so many metres from the puck when a question begins. The quiz always has 8
     rest: float = 20.           # has to stay as he was, and the price of being unlike his first version is so many times higher
     calm: int = 0               # 1: he plays in the way `calm` of exam.py, without a look at his last order and with cooler dice
     heads: int = 0              # 1: only the last layers learn, those that turn thoughts into keys and angles. Needs calm=1. His thoughts are
@@ -145,6 +146,14 @@ class Loose:
         self.miss = torch.where(wait, self.miss + 1, 0)
         got = (self.run >= self.held).view(-1, 2, 4).any(-1).long()
         return got[:, 0] - got[:, 1]
+
+    @staticmethod
+    def fits(s, reach=8.):
+        """Which starts are such a question: the puck lies or slides slower than 8 m/s (the rule of research/weak_spots), it is not in the air,
+        and the nearest skater is 1.5 m to `reach` away. NumPy arrays of starts.py."""
+        far = np.linalg.norm(s["body"][:, SKATERS, :2] - s["puck"][:, None, [0, 2]], axis=-1)
+        far = np.where(s["roles"][:, SKATERS] > 0, far, FAR).min(1)
+        return (far > 1.5) & (far < reach) & (np.linalg.norm(s["puck"][:, 3:], axis=1) < 8) & (s["puck"][:, 1] < .5)
 
     @staticmethod
     def near(puck, body, roles):
@@ -863,13 +872,13 @@ def pool(path, *more):
 
 class Openings:
     """Starts from people's games (starts.py), a pool of `each` for every line-up. Half of them as often as in play, the other half
-    near a net or with the puck on a stick, because goals are rare. With a question: moments of its kind with a skater 1.5 m to 8 m from
-    the puck. Games with a number that five divides are only for its quiz (test=True), no lesson sees them.
+    near a net or with the puck on a stick, because goals are rare. With a question: moments that fit it.
+    Games with a number that five divides are only for its quiz (test=True), no lesson sees them.
     Starts that score by themselves are thrown out: they teach only noise."""
 
     HOT = {"rush": 3, "breakaway": 3, "carry": 2, "loose front": 2, "rebound": 2, "shot": 2, "battle": 1, "pass": 1, "loose open": 1}
 
-    def __init__(self, device, each=1024, seed=0, folder=None, question=None, test=False, make=None, lines=None):
+    def __init__(self, device, each=1024, seed=0, folder=None, question=None, test=False, make=None, lines=None, reach=8.):
         from research.brain import starts as book
         self.each, more, pools, dice = each, {} if folder is None else {"folder": folder}, [], np.random.default_rng(seed)
         self.at = torch.full((5, 5), -1, dtype=torch.long, device=device)
@@ -883,9 +892,7 @@ class Openings:
                     got = got if red else [book.turned(s) for s in got]
                     pool = {k: np.concatenate([s[k] for s in got]) for k in (*keys, "game")}
                     if question:
-                        far = np.linalg.norm(pool["body"][:, SKATERS, :2] - pool["puck"][:, None, [0, 2]], axis=-1)
-                        far = np.where(pool["roles"][:, SKATERS] > 0, far, FAR).min(1)
-                        good = np.flatnonzero((far > 1.5) & (far < 8) & ((pool["game"] % 5 == 0) == test))
+                        good = np.flatnonzero(QUESTIONS[question].fits(pool, reach) & ((pool["game"] % 5 == 0) == test))
                         if len(good) < 20:
                             raise ValueError(f"Only {len(good)} starts of {question} for {name}")
                         good = good[:each] if len(good) >= each else dice.choice(good, each)
@@ -1051,7 +1058,7 @@ def main(argv=None):
             book.build(Path(a.starts or book.DEFAULT))
         starts = pool(out / "pool-play.npz", a.device, each, plan.seed, a.starts, None, False, make) if not plan.question or plan.drill < 1 else None
         if plan.question:
-            drills = pool(out / "pool-learn.npz", a.device, 2 * each, plan.seed, a.starts, plan.question, False, make)
+            drills = pool(out / "pool-learn.npz", a.device, 2 * each, plan.seed, a.starts, plan.question, False, make, None, plan.reach)
             tests = pool(out / "pool-quiz.npz", a.device, each, plan.seed + 1, a.starts, plan.question, True, make)
         plan = plan if a.start else replace(plan, price=0.)             # nobody to stay close to
     t = Training(out, plan, brain, make, starts, device=a.device, drills=drills)

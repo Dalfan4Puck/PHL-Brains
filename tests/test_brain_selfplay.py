@@ -219,6 +219,14 @@ class SelfplayTests(unittest.TestCase):
         self.assertIsNone(ask(puck=(0., .8, 0.)))                       # in the air
         self.assertIsNone(ask(until=13))                                # not long enough
 
+    def test_a_flying_puck_is_no_question(self):
+        """The first pool had pucks 11 m high and pucks at 30 m/s in it. Nobody can take those, so they teach and measure nothing."""
+        start = dict(puck=np.zeros((4, 6)), body=np.zeros((4, 10, 13)), roles=np.ones((4, 10), int))
+        start["body"][:, :, 0] = 20.
+        start["body"][:, 0, 0] = 4.
+        start["puck"][1, 1], start["puck"][2, 3], start["body"][3, 0, 0] = 2., 20., 12.
+        self.assertEqual(selfplay.Loose.fits(start).tolist(), [True, False, False, False])
+
     def test_cool_plays_like_the_old_one_at_that_heat(self):
         """The network with cooler scores at heat 1 draws the same orders as the old one at those heats."""
         from research.brain import net
