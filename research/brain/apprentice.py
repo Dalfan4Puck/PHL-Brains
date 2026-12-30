@@ -44,6 +44,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import time
 import traceback
 
@@ -277,7 +278,7 @@ def player(a):
         while True:
             while (a.folder / "shifts" / f"{k + 1:04d}.json").exists() or broken.count(k) > 1:
                 k += a.of
-            if k >= a.shifts or time.time() + 1.2 * longest > a.until:
+            if k >= a.shifts or time.time() + 1.2 * longest > a.quit:
                 break
             alive()
             (name, j, places, way), r = plan(k, ways), k // size + 1
@@ -388,13 +389,16 @@ class Shelf:
         self.size[kind] = np.append(self.size[kind], len(s["puck"]))
         self.done[kind] = np.append(self.done[kind], self.old.get(kind, {}).get(name, 0))
 
-    def look(self):
+    def look(self, most=4000):
         """Read what is new. Returns how many parts each kind has got, they are the last ones of their lists."""
         before = {k: len(v) for k, v in self.parts.items()}
         for kind, folders in self.folders.items():
-            for path in (p for folder in folders for p in sorted(Path(folder).glob("*.npz"))):
-                if path in self.known:
-                    continue
+            paths = [p for folder in folders for p in sorted(Path(folder).glob("*.npz")) if p not in self.known]
+            if kind == "comments" and len(paths) > most:       # after a stop there are thousands of them. The newest are enough
+                paths = sorted(paths, key=lambda p: p.stat().st_mtime)
+                self.known |= set(paths[:-most])
+                paths = paths[-most:]
+            for path in paths:
                 self.known.add(path)
                 s, name = self.open(path, kind), f"{path.parent.name}/{path.stem}"
                 if isinstance(s, str):
@@ -428,7 +432,6 @@ class Shelf:
         import numpy as np
         import torch
         from . import learn, net
-        from .house import SEATS
         w = self.left(kind, length) if only is None else np.where(self.size[kind] >= length, np.isin(np.arange(len(self.size[kind])), only), 0).astype(float)
         if not w.sum():
             return None
@@ -446,9 +449,6 @@ class Shelf:
             for k in ("hand", "roles"):
                 rows[k].append(np.broadcast_to(s[k], (length, 10)))
             rows["controls"].append(s["played" if deeds else "controls"][t:t + length])
-            if kind == "comments":              # CLAUDE-HANDS: with the puck on the blade people lose it two to three times less often than the house player.
-                gap = np.linalg.norm(rows["body"][-1][:, SEATS][..., 7:10] - rows["puck"][-1][:, None, None, :3], axis=-1)      # So there the man teaches the stick
-                rows["controls"][-1] = np.where((gap < .88)[..., None] & (np.arange(8) > 4), rows["played"][-1], rows["controls"][-1])
             rows["mask"].append(np.broadcast_to(s["ours"], (length, 2, 4)) if deeds else s["mask"][t:t + length])
             rows["before"].append(s["played"][t - 1] if t else 0 * s["played"][0]), rows["first"].append(t == 0)
         b = {k: torch.from_numpy(np.stack(v)).to(self.device) for k, v in rows.items()}
@@ -492,7 +492,7 @@ def teacher(a):
             if young is not None:
                 self.rate = YOUNG * (.02 + .49 * (1 + math.cos(math.pi * min(1., young))))
                 return
-            up, down = min(1., (time.time() - begin) / 300), min(1., max(left, 0) / max(60., min(2400., .2 * (a.until - begin))))
+            up, down = min(1., (self.now["spent"] - self.now["began"]) / 300), min(1., max(left, 0) / max(60., min(2400., .2 * (a.until - begin))))
             self.rate = self.goal * (up if not a.smoke else 1.) * (.05 + .95 * down)
 
         def lesson(self, n):
@@ -647,7 +647,7 @@ def teacher(a):
         s.now["windows"] = s.now["fit"] = holds
     kept, mark, alive, idle = time.time(), (time.time(), s.now["read"]), watch(a), 0
     while True:
-        end = time.time() >= a.until or (a.folder / "stop").exists()
+        end = time.time() >= a.quit or (a.folder / "stop").exists()
         try:
             if not end and s.sated():
                 time.sleep(2)
@@ -837,6 +837,19 @@ def pack(a):
     return 0
 
 
+def life(a):
+    """One line that says when each part last finished something."""
+    def ago(paths):
+        at = max((p.stat().st_mtime for p in paths if p.exists()), default=None)
+        return "never" if at is None else f"{max(0, time.time() - at):,.0f} s ago"
+
+    shifts = sorted((a.folder / "shifts").glob("[0-9]*.json"))
+    games = ", ".join(ago(p for p in shifts if (int(p.stem) - 1) % a.of == i) for i in range(a.of))
+    comments = list((a.folder / "comments").glob("*.npz"))
+    return (f"ALIVE: learner {ago([a.folder / 'newest.npz'])}, step {read(a.folder / 'verdict.json').get('last')} | {len(shifts)} shifts, last one of each game {games} | "
+            f"{len(comments):,} comments, {ago(comments[-50:])} | {shutil.disk_usage(a.folder).free / 1e9:.0f} GB free")
+
+
 def together(a):
     """Starts everything, starts again what fell over, writes the tables, and ends with the clock."""
     try:
@@ -866,7 +879,8 @@ def together(a):
         say(f"SUMMARY ONLY {free:.0f} GB ARE FREE on this disk. A night writes about 6 GB")
     spent, a.until, quit_, trouble = read(clock).get("minutes", 0.), time.monotonic() + 1e6, [], []
     halt.unlink(missing_ok=True)
-    begin, names = time.monotonic(), tonight.secrets()
+    begin, names, complaint = time.monotonic(), tonight.secrets(), ""
+    told = begin
     wrong = tonight.run(a, "check", ["research.brain.tonight", "--part", "check", "--folder", a.shown], 8)
     found = read(a.folder / "found-check.json")
     if not a.pond and "card" in found and "game" not in found:
@@ -967,8 +981,16 @@ def together(a):
             for _ in range(1 if a.smoke else 20):
                 if any(t.is_alive() for t in (learner, *players)):
                     time.sleep(1)
-            rounds(a, say)
-            write(clock, dict(minutes=round(spent + (time.monotonic() - begin) / 60, 2)))
+            try:
+                write(clock, dict(minutes=round(spent + (time.monotonic() - begin) / 60, 2)))
+                rounds(a, say)
+                if time.monotonic() - told > (300 if time.monotonic() - begin < 1500 else 900):
+                    told = time.monotonic()
+                    say(life(a))
+            except Exception as e:              # a full disk, or somebody holds a file. The others work on
+                if repr(e) != complaint:
+                    complaint = repr(e)
+                    say(f"SUMMARY THE TABLES CANNOT BE WRITTEN, the rest goes on: {tonight.clean(complaint, names)[:200]}")
             if not any(t.is_alive() for t in players) and not halt.exists() and all((a.folder / "shifts" / f"{k + 1:04d}.json").exists() for k in range(a.shifts)):
                 say("All shifts are played")
                 halt.touch()
@@ -1016,6 +1038,9 @@ def last(a):
 
 
 def main(argv=None):
+    for out in (sys.stdout, sys.stderr):        # an old Windows window does not know every character
+        if hasattr(out, "reconfigure"):
+            out.reconfigure(errors="replace")
     p = ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--folder", "--out", dest="folder", type=Path, default=Path("local/night"))
     p.add_argument("--limit-minutes", type=float, default=480, help="for everything together, also over several starts")
@@ -1058,7 +1083,8 @@ def main(argv=None):
     a.folder.mkdir(parents=True, exist_ok=True)
     if not a.part:
         return together(a)
-    a.until, a.of = a.until or time.time() + 60 * (a.minutes or 1e6), a.of or 1
+    a.quit = min(a.until or 1e18, time.time() + 60 * (a.minutes or 1e6))         # the end of this process. until: the end of the learning, before the exam
+    a.until, a.of = a.until or a.quit, a.of or 1
     if a.part in ("play", "learn", "exam"):
         import torch
         torch.set_num_threads(1)
