@@ -394,7 +394,7 @@ class Yardstick:
         ours, house = ~stock & [True, False], np.where(stock, [True, False], [False, True])
         few = np.array([[k[1] in ("4v1", "3v1") and (k[3] if s == 0 else 1 - k[3]) == 1 for s in (0, 1)] for k in self.keys])
         some = np.array([[k[1] in ("4v1", "3v1")] * 2 for k in self.keys])
-        self.seats = dict(house=house, hands=~ours & ~house, all=house | ~house, ours=ours | stock, one=few, many=some & ~few) | {
+        self.seats = dict(house=house, hands=~ours & ~house, all=house | ~house, ours=ours | stock, brains=ours, one=few, many=some & ~few) | {
             name: np.array([[k[0] == name, False] for k in self.keys]) for name in self.brains}
 
     def ratio(self, what, seats, pick=None):
@@ -458,7 +458,7 @@ SHIFTS = dict(many=lambda name, start, side: name in ("4v1", "3v1") and side == 
 ASKED = [("goals with four or three against one", "many", "gf", {}), ("shots there", "many", "shots", {}),       # what, in which shifts, which number, and how
          ("puck there, s a minute", "many", "controlTicks", dict(per="team", seats="many")),
          ("puck as the one against three or four, s a minute", "one", "controlTicks", dict(per="team", seats="one")),
-         ("puck in 5v5, s a minute", "full", "controlTicks", dict(per="team")), ("stuck, s a minute for each skater", "every", "jam", dict(per="man")),
+         ("puck in 5v5, s a minute", "full", "controlTicks", dict(per="team")), ("stuck, s a minute for each skater", "every", "jam", dict(per="man", seats="brains")),
          ("goals for, all shifts", "every", "gf", {}), ("goals against, all shifts", "every", "gf", dict(who=1)),
          ("goals for, D01 and D02", "exam", "gf", {}), ("goals against, D01 and D02", "exam", "gf", dict(who=1)),
          ("shots for, all shifts", "every", "shots", {}), ("shots against, all shifts", "every", "shots", dict(who=1)),
@@ -485,6 +485,7 @@ def forecast(folder, stock=None, known=(), n=4000, says=print):
         pull = lambda r, f: float(r["teams"][side(r)].get(f, 0)) / (100 if what == "controlTicks" else 1)
         clock = lambda r: r["frames"] / 1800 * men(r) if per else 0.
         seats = seats or ("all" if what == "gf" else "house" if who else "ours")       # goals are so few that everybody's count
+        seats = seats if yard.seats[seats].any() else "ours"                        # the house player gets stuck in another way than a brain that carries the puck, see run 2
         sums = []
         for _ in range(n):
             a = [by[k][rng.integers(len(by[k]))] for k in (keys[i] for i in rng.integers(len(keys), size=len(keys)))]
@@ -505,7 +506,7 @@ def forecast(folder, stock=None, known=(), n=4000, says=print):
         says(f"\n{len(rows)} shifts of the brain in the rink\n\n| | Rink alone | Forecast for the game | 8 of 10 |\n|---|--:|--:|--:|")
         for k, v in out.items():
             says(f"| {k} | {v['rink']} | {v['mean']} | {v['low']} to {v['high']} |")
-    return dict(lines=out, shifts=len(rows), pairs=len(yard.x), ratio={k: {w: round(float(yard.ratio(k, w)), 3) for w in ("house", "ours", *yard.brains, "all", "one", "many")} for k in SAME})
+    return dict(lines=out, shifts=len(rows), pairs=len(yard.x), ratio={k: {w: round(float(yard.ratio(k, w)), 3) for w in ("house", "ours", *yard.brains, "brains", "all", "one", "many")} for k in SAME})
 
 
 def small_tape(ticks):
