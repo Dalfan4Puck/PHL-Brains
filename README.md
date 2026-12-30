@@ -20,7 +20,7 @@
 
 ## Where we stand
 
-**30 December, 15:00 UTC: the new brain wins the puck and keeps it, twice as long as its opponent. It has never shot.** Its opponent in all ten line-ups is the house player:
+**30 December, 16:20 UTC: the new brain wins the puck and keeps it, twice as long as its opponent. By itself it has never shot, with a small helper network of its own it does.** Its opponent in all ten line-ups is the house player:
 
 | 56 matches of up to 30 seconds, new brain : house player | Run 1, after one hour of learning | Run 2, after 418 practice matches more | **Run 3, after 318 more** |
 |---|--:|--:|--:|
@@ -33,7 +33,7 @@
 - **What works:** it plays every line-up, it is hardly ever stuck, and its stick finds the puck. In run 3 it hit 39 of the 68 loose pucks that it came near with no opponent around, the house player 48 of 79. In run 1 it was 25 of 81.
 - **What does not:** it never shoots, not once in these 168 matches. In 23 of the 56 matches of run 2 it had the puck less than 15 metres in front of the other net, and no shot came.
 - **Why:** it has seen too few whole shots to know how one goes on, and it never decides to begin one. **With help** there are shots: when the house player finished the shots and passes that he would have begun in its place, its team shot 21 times, as often as the other one, and still lost 1 to 3. 19 of these shots and the goal were his. [More about both](research/brain/README.md#why-nobody-shoots)
-- **What comes next:** in the fourth run, which is learning now, one lesson in six is a whole shot or pass. And a small part that only decides when to shoot plays its [first matches in the real game](https://github.com/Dalfan4Puck/PHL-Brains/issues/26#issuecomment-8224319741). [All runs](research/brain/README.md#the-runs-so-far)
+- **What comes next:** a small network beside the brain that only decides when to shoot, and how. [In 50 new matches](https://github.com/Dalfan4Puck/PHL-Brains/issues/26#issuecomment-8226554168) the brain of run 3 shot 9 times with it, the house player 13 times. Without it that was 0 and 17. It costs 2 seconds with the puck a minute, and it is no proof yet that the team plays better. In the fourth run one lesson in six was a whole shot or pass, its exam is being counted. The fifth run learns with the small network tonight. [All runs](research/brain/README.md#the-runs-so-far)
 
 **Two older bots show what it must learn.** Short matches again, the seconds are all matches added up:
 

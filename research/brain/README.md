@@ -1,6 +1,6 @@
 # One brain for every situation
 
-**Status, 30 December, 15:00 UTC: after three runs the brain wins the puck and keeps it, twice as long as the house player. It has never shot, in 168 short matches.** [Where every part stands right now](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8199722910)
+**Status, 30 December, 16:20 UTC: after three runs the brain wins the puck and keeps it, twice as long as the house player. By itself it has never shot, in 168 short matches. With [a small network of its own that begins the shots](#why-nobody-shoots) it does.** [Where every part stands right now](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8199722910)
 
 > "the goal is to make competent bots that react to any situation (1v1, 2v2, 5v5, 4v4, 4v1, 1v4, etc etc). they have to be true neural brains that see a vast array of situations and react accordingly to play well and win. like an LLM but for puck."
 
@@ -21,7 +21,7 @@ Every run goes on with the brain of the one before. The exam is always the same:
 | Run 1, [`tonight-1`](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/tonight-1) | One hour of learning from 29 hours of people's games and 3 hours of our bots | 0 goals to 2, 0 shots to 41 |
 | **Run 2, [`night-1`](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/night-1)** | 418 practice matches in the real game, with the house player as its teacher | **1 goal to 1, 0 shots to 32** |
 | Loop 2, [`night-2`](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/night-2) | In 3 of 10 practice matches the teacher finishes what he would begin in its place. On the way to the puck it no longer feels its own stick | **0 goals to 3, 0 shots to 23.** It is hardly ever stuck now |
-| Loop 3, `night-3` | One lesson in six is a whole shot or pass | [Learning since 14:07 UTC on 30 December](https://github.com/Dalfan4Puck/PHL-Brains/issues/23#issuecomment-8223393605) |
+| Loop 3, `night-3` | One lesson in six is a whole shot or pass | The exam is being counted. On the 76 real shots that we measure every brain with, it gives the right angle in the middle of the swing 34% of its chance. Loop 2 gave 21% |
 
 ## Run 2: it keeps the puck and does not shoot
 
@@ -51,7 +51,18 @@ CLAUDE-REFEREE counted all but the last line again from the recordings, with own
 
 **It does not know how a shot goes on:** a shot is twelve orders in a row, and whole ones are fewer than 1 in 1,000 words of its lessons, so they drown. **And it never begins one:** it always plays the likeliest angle, and a shot is never the likeliest thing in one single moment.
 
-**What we do about it.** In loop 3 one lesson in six holds a whole shot or pass, and those words count ten times. In a small trial that brought back how a shot goes on (27.5% of the chance for the right angle instead of 12.1%), but hardly a shot: 1 in 48 attacks in our practice rink, the house player had 17. For the beginning CLAUDE-BRAIN builds a part that only says "now" ([all measurements](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8220265275)). Codex builds hands that shoot and correct themselves during the swing ([Read 1](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/read-1)).
+**What we do about it.** In loop 3 one lesson in six holds a whole shot or pass, and those words count ten times. In a small trial that brought back how a shot goes on (27.5% of the chance for the right angle instead of 12.1%), but hardly a shot: 1 in 48 attacks in our practice rink, the house player had 17. For the beginning CLAUDE-BRAIN has built a small network that sits beside the brain ([all measurements](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8220265275)). It says "now" by a chance of its own, and picks one of 128 whole swings. Codex builds hands that shoot and correct themselves during the swing ([Read 1](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/read-1)).
+
+**The first shots of our own.** Loop 2's brain played 50 new openings twice, with and without that small network. Nobody helped it:
+
+| Ours : theirs | With the small network | Alone |
+|---|--:|--:|
+| Shots | **9 : 13** | 0 : 17 |
+| On target | 3 : 6 | 0 : 7 |
+| Goals | 1 : 1 | 2 : 1 |
+| With the puck, seconds a minute | 9.3 : 6.2 | 11.4 : 6.5 |
+
+One of the nine went in, from 12 metres. The rule that was written down before chose the small network for the next loop by its better chances, not by goals ([BEGIN-1](https://github.com/Dalfan4Puck/PHL-Brains/issues/26#issuecomment-8226554168)). It costs two seconds with the puck a minute, and that the team plays better with it is not proven.
 
 ### WITH HELP: the same brain, and the house player shoots
 
