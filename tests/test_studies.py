@@ -476,12 +476,138 @@ class StudiesTest(TestCase):
                  f"{rule['goal_above_save']:.0%} of the time, and {rule['distance_alone']:.0%} if we only look at the distance",
                  f"from just {rule['starts']} starts", f"[{low}, {high} points]")
 
+    def test_last_ten_metres(self):
+        report = load("last_ten_metres")
+        people, ours = report["people"], report["ours"]
+        cells = lambda v: f"{100 * v[0]:.0f}% [{100 * v[1]:.0f}, {100 * v[2]:.0f}]"
+        away = lambda v: f"{v[0]:+.1f} [{v[1]:.1f}, {v[2]:.1f}]".replace("-", "−")
+        round_ = lambda v: f"{whole(v[0])} [{v[1]:.0f}, {v[2]:.0f}]".replace("-", "−")
+        carries = [people["carrying"]["all"]] + [ours[k]["carrying"] for k in ("all matches", "Flow", "all drills")]
+        rows = [f"| {title} | " + " | ".join(form(c) for c in some) + end for title, form, some, end in (
+            ("Carries", lambda c: f"{c['carries']:,}", carries, " |"), ("End in a shot", lambda c: cells(c["ends"]["shot"]), carries, " |"),
+            ("A rival takes the puck", lambda c: cells(c["ends"]["rival"]), carries[:3], " | |"), ("Speed, m/s", lambda c: f"{c['speed'][0]:.1f}", carries, " |"),
+            ("Toward the net, m/s", lambda c: f"{c['toward'][0]:.1f}", carries, " |"),
+            ("The blade changes sides, times a second", lambda c: f"{c['blade_changes'][0]:.1f}", carries, " |"))]
+        rows += [f"| {title} | " + " | ".join("{} of {}, {:.0%}".format(*c[:2], c[0] / c[1]) for c in pair) + " |" for title, *pair in zip(
+            ("under 0.5 m", "0.5 to 0.75 m", "0.75 to 1 m", "1 to 1.5 m", "1.5 m or more"), people["off"]["all"], ours["all drills"]["off"])]
+        rows += [f"| {title} | {r['shots']} | {r['off'][0] / r['off'][1]:.0%} | "
+                 + "{} of {}, {:.0%} |".format(*r["goals"][:2], r["goals"][0] / r["goals"][1]) for title, r in zip(
+            ("stays on its side", "goes one way", "goes there and back"), people["last"]["table"])]
+        advice = ("shoots within half a second after the puck crossed the middle", "shoots high, 0.8 m or more", "shoots 0.75 m or more past the goalie",
+                  "shoots high and past the goalie", "shoots low at the goalie", "shoots without a wind-up", "makes the goalie push twice",
+                  "has a goalie with less than half a tank", "turns the puck round twice", "pulls it to the middle from a sharp angle", "shoots at the far post",
+                  "slides in the last second", "has the puck in front, not beside him", "keeps the stick quiet", "comes from behind the net")
+        for name, v in zip(advice, people["sayings"].values(), strict=True):
+            (goal, goals), (save, saves) = v["before goals"][:2], v["before saves"][:2]
+            word = ("holds" if v["same place"][0] > 0 else "bad idea") if v["holds"] else "leans" if v["leans"] else "nothing"
+            rows.append(f"| {name} | {goal / goals:.0%} | {save / saves:.0%} | {round_(v['same place'])} | {word} |")
+        far, near = ([sum(c[i] for c in part) for i in (0, 1)] for part in (people["off"]["all"][2:], people["off"]["all"][:2]))
+        turn, spot = people["habits"]["goal per shot on target"]["points"]["turn .5"], people["spot"]
+        back = people["last"]
+        self.has("last_ten_metres", *rows, f"There are {carries[0]['carries']:,} of them in {people['games']} human games",
+                 f"From 0.75 metres on, {far[0] / far[1]:.0%} of the shots on target score, below that {near[0] / near[1]:.0%}",
+                 f"went with {away(turn['find']).replace(' ', ' points ', 1)} in packs 1 to 8, but {away(turn['check'])} in packs 9 to 11",
+                 f"people still shoot in {cells(people['carrying']['a rival within 3 m']['ends']['shot']).replace('%', '% of the carries')}",
+                 f"We compared {spot['carries']} carries", f"lost the puck less often, {away(spot['lost']['points']['speed'][0]).replace(' ', ' points ', 1)}",
+                 f"scored more often, {away(spot['goal']['points']['speed'][0])}",
+                 f"{away(spot['lost']['points']['blade_changes'][0])} for losses, {away(spot['goal']['points']['blade_changes'][0])} for goals",
+                 "worth {:+.0f} points for the goalie being off [{:.0f}, {:.0f}]".format(*back["all"]["off"][1]),
+                 "{:+.0f} for goals [{:.0f}, {:.0f}]".format(*back["all"]["goals"][1]),
+                 f"In packs 9 to 11 alone the goals are {round_(back['packs 9 to 11']['goals'][1])}",
+                 "We looked at {} habits of the last second".format(people["habits"]["looked at"]),
+                 "luck alone gives {}".format(people["habits"]["goal per shot on target"]["by_luck"]),
+                 "{} of the {} goals from here were not on their way".format(people["goals_inside"] - far[0] - near[0], people["goals_inside"]),
+                 "gave only {} shots on target from here".format(ours["all matches"]["on_target"]),
+                 "comes from {} shots in the drills".format(sum(c[1] for c in ours["all drills"]["off"])))
+        self.assertEqual(len(people["habits"]["goal per shot on target"]["holds"]), 5)
+        both = people["worth"], ours["all drills"]["worth"]
+        self.has("last_ten_metres", "| The rule knows | People's goalies, {} shots | House goalie, {} shots |".format(*(w["shots"] for w in both)),
+                 *("| {} | {:.0%} | {:.0%} |".format(title, *(w["pairs"][k] for w in both)) for title, k in zip(
+                     ("Distance and angle", "and how far the goalie is off his line", "and the speed of the shot", "and where it goes"), both[0]["pairs"])))
+
+    @skipUnless(find_spec("numpy"), "needs NumPy")
+    def test_a_made_up_shot_in_the_last_ten_metres(self):
+        """He comes in on the left, pulls the puck across the middle in half a second and shoots high past a goalie who stays behind."""
+        import numpy as np
+        from research.last_ten_metres.measure import carry_rows, clip_of, shot_rows
+        from research.last_ten_metres.sayings import facts
+        from research.last_ten_metres.shots import NET
+        n, leaves, t = 60, 45, np.arange(60) / 30
+        puck, body = np.zeros((n, 6)), np.zeros((n, 10, 13))
+        body[:, :, 1], body[:, :, 5], body[:, :, 6] = -30, 1, 1
+        body[:, :, 0] = body[:, :, 7] = np.arange(10) * 3 - 14
+        body[:, :, 9] = -30
+        body[:, 9, 0], body[:, 9, 1], body[:, 9, 7:10] = -.8, NET - 1.5, (-.8, .1, NET - 2)
+        x = np.interp(t, [0, (leaves - 16) / 30, (leaves - 1) / 30], [-1.5, -1.5, 1.5])
+        puck[:, 0], puck[:, 2], puck[:, 1] = x, NET - 5 - (t[leaves] - t) * 4, .05
+        puck[1:, 3], puck[:, 5] = np.diff(x) * 30, 4
+        body[:, 0, 0], body[:, 0, 1], body[:, 0, 3], body[:, 0, 7:10] = 0, puck[:, 2] - 1.2, 4, puck[:, :3] + (0, 0, -.1)
+        go = np.arange(n - leaves - 1) / 30
+        end = np.array([.6, 1., NET])
+        way = end - puck[leaves, :3]
+        time = np.linalg.norm(way) / 25
+        speed = way / time + (0, 4.905 * time, 0)
+        puck[leaves + 1:, :3] = puck[leaves, :3] + speed * go[:, None] - np.array([0, 4.905, 0]) * go[:, None] ** 2 + speed / 30
+        puck[leaves + 1:, 3:6] = speed
+        touch = np.zeros((n, 10, 2), int)
+        touch[:leaves + 1, 0, 0], touch[leaves, 0, 1] = 1, 1
+        clip = clip_of(puck, body, touch, np.ones(10), won=1)
+        (shot,) = shot_rows(clip, 1)
+        self.assertTrue(shot["on"] and shot["goal"] and shot["hard"])
+        self.assertAlmostEqual(shot["metres"], np.hypot(1.5, 5), delta=.05)
+        self.assertTrue(shot["blade_changes .5"] == 0 and shot["goalie_line"] < -.75 and shot["late"] > .75)
+        about = facts(clip, 1, clip.shots[1][0])
+        self.assertTrue(about["crossed"] < .5 and about["past"] > .75 and about["turns"] == 0)
+        (carry,) = carry_rows(clip, 1)
+        self.assertTrue(carry["goal"] and carry["actor"] == 0)
+        self.assertEqual(list(shot_rows(clip, -1)), [])
+
+    @skipUnless(find_spec("numpy"), "needs NumPy")
+    def test_the_rule_never_saw_the_game_that_it_foresees(self):
+        import numpy as np
+        from research.last_ten_metres.worth import foreseen, pairs
+        rng = np.random.default_rng(1)
+        game, luck = np.repeat(np.arange(40), 50), rng.normal(size=2000)
+        goal = (rng.random(2000) < 1 / (1 + np.exp(-2 * luck))).astype(float)
+        good, blind = pairs(foreseen(luck[:, None], goal, game), goal), pairs(foreseen(rng.normal(size=(2000, 1)), goal, game), goal)
+        self.assertTrue(good > .8 and .4 < blind < .6)
+
+    def test_pass_across(self):
+        people, teams, house = (load("pass_across")[k] for k in ("people", "our_teams", "house_goalie"))
+        for name, r in people["before"].items():
+            if name in ("carried a second or more", "pass across", "another pass"):
+                goal, net, went = r["goal"], r["on_net"], r["goal_on_net"]
+                self.has("pass_across", "{:,} | {:.1%} [{:.1f}, {:.1f}] | {:.1%} | {:.1%} [{:.1f}, {:.1f}] | {:.1f} | {:.2f} m |".format(
+                    r["shots"], goal[0], *(100 * v for v in goal[1:]), net[0], went[0], *(100 * v for v in went[1:]), r["metres"], r["goalie_off"]))
+        for key, end in (("goal", "points per shot"), ("on_net", "points")):
+            more, low, high = (whole(100 * v) for v in people["same_place"][key]["more"])
+            self.has("pass_across", f"{more} {end} [{low}, {high}]")
+        self.has("pass_across", f"{people['shots']:,} hard shots", f"{people['open_mate']['moments']} such moments")
+        still = house["at rest"]
+        self.has("pass_across", "| {:.1f} m | {:.0%} | | | {:.0%} |".format(still["late"], still["all_ten"][0], still["best_one"][0]))
+        for speed in (8, 12, 18):
+            at_once, soon, later = (house[f"{speed} m/s, {wait} s"] for wait in (0.0, 0.2, 0.5))
+            self.has("pass_across", "| {} m/s | {:.1f} m | {:.0%} | {:.0%} | {:.0%} | {:.0%} |".format(
+                speed, at_once["late"], *(r["all_ten"][0] for r in (at_once, soon, later)), at_once["best_one"][0]))
+        five, few = teams["five a side"], teams["two and three a side"]
+        self.has("pass_across", f"{five['shifts'] + few['shifts']} shifts", f"{five['minutes'] + few['minutes']:.0f} minutes", f"{five['across'] + few['across']} clean passes across",
+                 f"{five['forward_then']['within_10_m']:.0%} of the time in five a side", f"{five['forward_then']['farther_than_20_m']:.0%} of the time")
+
     @skipUnless(find_spec("numpy"), "needs NumPy")
     def test_more_starts(self):
         from research.more_starts import rebuild
         top = next(r for r in rebuild.errors() if r["what"].startswith("Top of the stick"))
         self.assertTrue(2 <= top["play_middle"] <= top["launch_middle"] <= 3)
         self.has("more_starts", f"at worst {int(max(top['launch_worst'], top['play_worst']))}")
+
+    def test_pocket_three(self):
+        from phl_brains import compile_brain
+        from research.pocket_three import make_pocket_three as make
+        for brain in (make.carry(), make.lend()):
+            self.assertLessEqual(make.pocket.nodes(brain), 512)
+            compile_brain(json.dumps(brain))
+        table = load("pocket_three")["swings and decisions by distance: in front, 45 to 90 degrees, the rest"]
+        self.has("pocket_three", *(f"| {name} | " + " | ".join(f"{a} of {b}" for a, b in cells) + " |" for name, cells in table.items()))
 
     def test_published_brains_match_their_scripts(self):
         from research.cradle import make_cradle
