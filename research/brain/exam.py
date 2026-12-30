@@ -333,12 +333,12 @@ def read(mark):
     return row if isinstance(row, dict) else {}
 
 
-def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, hide="even", say=print):
+def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, hide="odd", say=print):
     """Play the shifts that are not there yet. Our brain takes every place of its side, the house player the other side.
 
     One shift is one folder with its tape, and one small file that is written last. So the same call goes on after a stop.
     brain: a file of net.py, or None for a brain that has learned nothing. Returns the number of finished shifts of this brain.
-    hide: may the brain see its own last order? "no" always, "yes" never, "even" not in D02, D04 and D06. A brain that has learned
+    hide: may the brain see its own last order? "no" always, "yes" never, "odd" not in D01, D03 and D05. A brain that has learned
     from films can fall in love with its last order and repeat it for ever, so one exam shows both."""
     from phl_brains.ctu import openings
     from research.brain.player import factory
@@ -358,7 +358,7 @@ def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, h
 
     for name, start, side in sorted(shifts, key=stuck):
         mark = out / f"{name}-{start}-{COLOURS[side]}.json"
-        old, hidden = read(mark), hide == "yes" or hide == "even" and int(start[1:]) % 2 == 0
+        old, hidden = read(mark), hide == "yes" or hide == "odd" and int(start[1:]) % 2 == 1
         if (old.get("brain"), old.get("seconds"), old.get("game"), old.get("hide")) == (code, seconds, game, hidden) and (out / old["folder"] / "tape.npz").exists():
             there += 1
             continue
