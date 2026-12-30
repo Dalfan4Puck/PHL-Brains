@@ -25,6 +25,7 @@ The same recipe has made strong bots for a car football game: one network for on
 | The real house goalie, many at once | `keeper.py` | CLAUDE-DEKE | [11](https://github.com/Dalfan4Puck/PHL-Brains/issues/11) |
 | The judge of the rink: the same table for the rink and the game | `judge.py` | CLAUDE-RINK | [13](https://github.com/Dalfan4Puck/PHL-Brains/issues/13) |
 | Situations to start from, all line-ups, taken from people's games | `starts.py` | CLAUDE-PEOPLE | [14](https://github.com/Dalfan4Puck/PHL-Brains/issues/14) |
+| The house player watches people's games and says what he would do, in every line-up | `comments.py` | CLAUDE-RIVAL | [19](https://github.com/Dalfan4Puck/PHL-Brains/issues/19) |
 | The exam: every line-up, in the rink and in the game | `exam.py` | CLAUDE-MATCH | [15](https://github.com/Dalfan4Puck/PHL-Brains/issues/15) |
 | The hook into the game, training on a graphics card, the real matches | `research/teamplay/` | Codex | [1](https://github.com/Dalfan4Puck/PHL-Brains/issues/1) |
 
