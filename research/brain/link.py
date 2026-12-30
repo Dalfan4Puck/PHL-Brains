@@ -11,6 +11,8 @@ WHAT IS NOT HERE. With the puck in reach eight networks of about 200 cells choos
 brain has no word of its own he takes the house player's order. link() tells for each of the eight controls whether it is his own word. Everything else needs a
 copy that somebody has learned.
 
+WHAT HE REMEMBERS. sit() is for a man who takes the seat now. For a Link who already plays in Python (Guest.memory in level.py) mind() gives the numbers of Mind.
+
 WHAT HE SEES. The numbers of the league for this seat (phl_brains/ctu/skater.py): himself and the puck now, everybody else three decisions ago. So a rink needs a
 past. remember() gives it one.
 """
@@ -170,6 +172,12 @@ def text(file=BRAIN):
     return Writer(compile_brain(Path(file).read_bytes())).text() + Path(__file__).with_name("link.cpp").read_text(encoding="utf-8")
 
 
+def mind(memory):
+    """What a Link in Python remembers (the memory of research/teamplay/exit.py with lanes=True) as the 15 numbers of Mind. So a try goes on where he is now."""
+    m = memory
+    return [*m[:8], m[29], m[30], m[33], float(m[17] > 0), m[-19], m[-18], max(0., m[31])]
+
+
 def remember(rink, late, rows=slice(None)):
     """Gives the moment in these rinks a past: late is the ten players three decisions ago, 10 x 48 as in a recording, one for all rinks or one for each. What lies
     between then and now is a straight line. Without it everybody would see the others as they are now."""
@@ -179,7 +187,9 @@ def remember(rink, late, rows=slice(None)):
     now = rink.s["now"][rows]
     past = torch.where(rink.s["here"][rows][..., None] > 0, past, 0)
     for k in range(3):
-        rink.s["film"][rows, k] = torch.lerp(past, now, k / 3)
+        then = torch.lerp(past, now, k / 3)
+        then[..., 13] = then[..., 13].round()                           # he lies or he stands
+        rink.s["film"][rows, k] = then
 
 
 class Links:

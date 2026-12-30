@@ -12,7 +12,7 @@ BOTH = 1, 1, 0, 0, 3, 1, 1, 0, 0, 3
 
 
 def moments(n, seed):
-    """n rinks with two against two round a loose puck, some of it near the boards and the nets, and a second of play with random keys."""
+    """n rinks with two against two round a loose puck, a third of them near the boards. In the last four a red man comes at the goal with the puck."""
     from research.brain.imagine import small
     rng, rink = np.random.default_rng(seed), Rink(n, dtype=torch.float64, seed=seed)
     b, puck, aim, _ = small()
@@ -25,6 +25,11 @@ def moments(n, seed):
         b[:, i, [22, 24]] += b[:, i, [4, 6]] - small()[0][i, [4, 6]]
     puck[:, [0, 2]] += move
     puck[:, [3, 5]] = rng.normal(0, 5, (n, 2)) * (rng.random((n, 1)) < .7)
+    for r in range(n - 4, n):
+        to = np.array([rng.uniform(-4, 4), rng.uniform(22, 30)])
+        b[r, 0, [22, 24]] += to - b[r, 0, [4, 6]]
+        b[r, 0, [4, 6]], b[r, 0, [11, 13]] = to, (0, 5)
+        puck[r] = b[r, 0, 22] + .1, .05, to[1] + 1.4, 0, 0, 5
     t = lambda a: torch.as_tensor(np.asarray(a, "f4")).double()
     frame = np.zeros((n, 12), "f4")
     frame[:, 4:10] = puck
@@ -67,7 +72,7 @@ class Player(unittest.TestCase):
         """Two men in each of 12 rinks for 40 decisions. What Python's Link orders is played, so both go on from the same moment."""
         from examples.flow.player import CARRY, SHOT, STEERING
         from research.brain.level import Guest
-        from research.brain.link import Links
+        from research.brain.link import Links, mind
         from research.teamplay.exit import ESCAPE
         try:
             rng, rink = moments(12, 3)
@@ -75,39 +80,42 @@ class Player(unittest.TestCase):
         except Unavailable as e:
             self.skipTest(str(e))
         seats = [(r, i) for r in range(12) for i in (0, 5)]
-        link, minds, parts, words = Guest("link"), {}, np.zeros(4, int), np.zeros(8, int)
+        link, minds, parts, words = Guest("link"), {}, np.zeros(5, int), np.zeros(8, int)
         base = np.zeros((12, 10, 8))
         for t in range(40):
             if t % 8 == 0:
                 base[..., :2], base[..., 2:5], base[..., 5] = rng.integers(-1, 2, (12, 10, 2)), rng.random((12, 10, 3)) < .2, rng.integers(-2, 3, (12, 10))
                 base[..., 6:] = rng.uniform((10, -60), (60, 60), (12, 10, 2))
-            x, true, shot = rink.look().reshape(12, 8, 152).numpy(), base.copy(), np.zeros((12, 10))
-            spoke = {}
+            x, true, spoke = rink.look().reshape(12, 8, 152).numpy(), base.copy(), {}
             for r, i in seats:
                 row = dict(zip(FIELDS, map(float, np.r_[x[r, i - i // 5], base[r, i]])))
                 if t == 0:
                     link.sit(row, (*rink.s["aim"][r, i].tolist(), rink.s["keys"][r, 5, i].item()))
                     minds[r, i] = link.memory
                 said = link.player.step(row, minds[r, i])
-                minds[r, i], spoke[r, i] = said.memory, [k in said.fired for k in (CARRY, STEERING, ESCAPE)]
-                true[r, i], shot[r, i] = [said.controls[k] if k in said.assigned else base[r, i, j] for j, k in enumerate(CONTROLS)], SHOT in said.fired
-            men.minds[..., 14] = torch.as_tensor(shot)
+                begins = SHOT in said.fired and not minds[r, i][31] > 0
+                minds[r, i], spoke[r, i] = said.memory, [k in said.fired for k in (CARRY, STEERING, ESCAPE, SHOT)]
+                true[r, i] = [said.controls[k] if k in said.assigned else base[r, i, j] for j, k in enumerate(CONTROLS)]
+                if begins:                                                      # he begins no shot himself
+                    men.minds[r, i, 14] = 1
             his = np.zeros((12, 10), bool)
             his[tuple(np.array(seats).T)] = True
             orders, own = (a.numpy() for a in men.step(base, his, his & (t == 0)))
             for r, i in seats:
                 k = own[r, i]
                 np.testing.assert_allclose(orders[r, i, :8][k], true[r, i][k], atol=1e-6, err_msg=f"decision {t}, rink {r}, seat {i}")
-                if not shot[r, i]:
-                    self.assertEqual([bool(men.said[r, i] & b) for b in (256, 512, 1024)], spoke[r, i], f"decision {t}, rink {r}, seat {i}")
+                self.assertEqual([bool(men.said[r, i] & b) for b in (256, 512, 1024, 2048)], spoke[r, i], f"decision {t}, rink {r}, seat {i}")
                 parts += [*spoke[r, i], not any(spoke[r, i])]
                 words += k
             men.told(torch.as_tensor(true))
+            for r, i in seats:                                                  # and he remembers the same
+                np.testing.assert_allclose(men.minds[r, i], mind(minds[r, i]), atol=1e-6, err_msg=f"decision {t}, rink {r}, seat {i}")
             jump = torch.zeros(12, 10)
             jump[:, [0, 5]] = 1
             u = torch.as_tensor(true).view(12, 2, 5, 8)[:, :, :4]
             rink.step(u, jump=jump)
-        self.assertTrue((parts[[0, 3]] > 100).all() and parts[1] > 0, parts)                                   # all of this was really there
+        print("wrist, route, escape, shot, alone:", parts)
+        self.assertTrue((parts[[0, 4]] > 100).all() and parts[1] > 0 and parts[3] >= 14, parts)                 # all of this was really there
         self.assertTrue((words[:5] > 400).all() and (words[5:] > 30).all(), words)
 
     def test_remember(self):
