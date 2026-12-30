@@ -13,6 +13,12 @@ MIXED = "Expected all tensors to be on the same device, but found at least two d
 # The place of the first tensor decides, and the others may be elsewhere
 ACROSS = {"copy_", "expand_as", "view_as", "reshape_as", "_has_compatible_shallow_copy_type", "is_same_size", "result_type", "can_cast"}
 INPLACE = {f"__i{k}__" for k in ("add", "sub", "mul", "truediv", "floordiv", "mod", "pow", "and", "or", "xor", "lshift", "rshift")}
+# Under autocast a card does these with 32 bits, whatever comes in. The list is in the documentation of torch.amp
+FULL = set("""__pow__ __rdiv__ __rpow__ __rtruediv__ acos asin binary_cross_entropy_with_logits cosh cosine_embedding_loss cdist cosine_similarity
+    cross_entropy cumprod cumsum dist erfinv exp expm1 group_norm hinge_embedding_loss huber_loss kl_div l1_loss layer_norm log log10 log_softmax log1p
+    log2 logsumexp margin_ranking_loss mse_loss multilabel_margin_loss multi_margin_loss nll_loss norm normalize pdist poisson_nll_loss pow prod
+    reciprocal rsqrt sinh smooth_l1_loss soft_margin_loss softmax softmin softplus sum renorm tan triplet_margin_loss vector_norm""".split())
+HALF = torch.bfloat16, torch.float16
 # These want even a single number to be on the card. Most others take one from the processor
 STRICT = {"stack", "cat", "concat", "concatenate", "hstack", "vstack", "dstack", "column_stack"}
 saved, loaded = set(), set()                    # where the numbers of marked tensors are, while a file is written or read
@@ -83,6 +89,27 @@ def tensors(x):
     elif isinstance(x, dict):
         for y in x.values():
             yield from tensors(y)
+
+
+def full(x):
+    """Half precision becomes 32 bits."""
+    if isinstance(x, torch.Tensor):
+        return x.float() if x.dtype in HALF else x
+    return type(x)(full(y) for y in x) if isinstance(x, (tuple, list)) else x
+
+
+def rows(func, args, name):
+    """A recurrent layer. The library for the card wants one precision everywhere, and learns only in training mode."""
+    kinds = {t.dtype for t in tensors(args) if t.is_floating_point()}
+    if len(kinds) > 1:
+        raise RuntimeError(f"Input and parameter tensors are not the same dtype, found {', '.join(sorted(map(str, kinds)))} (in {name})")
+    out = func(*args)
+    if len(args) > 6 and args[6] is False and out[0].requires_grad:
+
+        def stop(_):
+            raise RuntimeError("cudnn RNN backward can only be called in training mode")
+        out[0].register_hook(stop)
+    return mark(out)
 
 
 def move(x, args, kwargs):
@@ -190,6 +217,13 @@ def _act(func, args, kwargs):
     if dice is not None and getattr(dice, "on_card", False) != place:
         kind = ("cpu", "cuda") if place else ("cuda", "cpu")
         raise RuntimeError(f"Expected a '{kind[1]}' device type for generator but found '{kind[0]}'")
+    if place and name in ("gru", "lstm", "rnn_tanh", "rnn_relu"):
+        return rows(func, args, name)
+    if cards and torch.is_autocast_enabled("cpu"):
+        if name == "binary_cross_entropy":
+            raise RuntimeError("torch.nn.functional.binary_cross_entropy and torch.nn.BCELoss are unsafe to autocast")
+        if name in FULL:
+            args, kwargs = full(args), {k: full(v) for k, v in kwargs.items()}
     out = func(*args, **kwargs)
     if name == "__iter__":
         return iter([mark(x) for x in out]) if on else out

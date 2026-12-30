@@ -27,6 +27,10 @@ STOPS = {
     "torch.rand(3, generator=torch.Generator('cuda'))": "generator", "torch.zeros(3, device='cuda:1')": "ordinal",
     "b = io.BytesIO(); torch.save(torch.get_rng_state(), b); b.seek(0); torch.set_rng_state(torch.load(b, map_location='cuda'))": "RNG state",
     "torch.cuda.set_per_process_memory_fraction(1)": "float", "f = lambda: c + h; t = threading.Thread(target=f); t.start(); t.join(); f()": "same device",
+    # In half precision some results have 32 bits on a card and 16 on a processor
+    "with torch.autocast('cuda', torch.bfloat16): x = net.to('cuda')(c); x[index] = x.softmax(1)[index]": "dtype",
+    "with torch.autocast('cuda', torch.bfloat16): nn.GRU(2, 5).to('cuda')(net.to('cuda')(c)[None])": "same dtype",
+    "nn.GRU(4, 5).to('cuda').eval()(c[None])[0].sum().backward()": "training mode",
 }
 WORKS = """
 assert torch.cuda.is_available() and str(c.device) == "cuda:0" and c.is_cuda and not h.is_cuda
