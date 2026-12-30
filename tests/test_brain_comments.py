@@ -1,7 +1,9 @@
 """The house player's comments on people's games: the right men, the right orders, and nothing from a game that tests somebody."""
 
 import json
+import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -119,13 +121,31 @@ class CommentsTest(unittest.TestCase):
         self.assertTrue(np.isin(orders[first:, 0, :2], (-1, 0, 1)).all() and np.isin(orders[first:, 0, 2:5], (0, 1)).all())
         self.assertTrue(np.isin(busy[first:, 0], (1, 6)).all() and np.isfinite(orders).all())
         self.assertFalse(orders[:, 1:, :5].any() or busy[:, 1:].any())      # the others keep the house player
+        calm = busy[first + 1:, 0] == 1             # he turns the blade from where it is in the film, not from where he had it in mind
+        self.assertLessEqual(np.abs(orders[first + 1:, 0, 5] - t["b"][first + 1:, 0, 35])[calm].max(initial=0), 1)
 
     def test_no_comment_on_a_game_that_tests_somebody(self):
         shut = {f"G{i:03d}" for i in (*range(85, 90), *range(105, 151))}
         self.assertFalse(shut & set(comments.GAMES))
-        with tempfile.TemporaryDirectory() as folder:
+        calls = []
+        with tempfile.TemporaryDirectory() as folder, mock.patch("phl_brains.ctu.cli.numerics", lambda: calls.append("numerics")), \
+                mock.patch.object(comments, "low", lambda: calls.append("low")):
             (Path(folder) / "G086.npz").write_bytes(b"")
             self.assertEqual(comments.watch(Path(folder) / "out", folder, say=lambda text: None)[0], 0)
+        self.assertEqual(calls, ["numerics", "low"])        # numerics() asks Windows for the class of the game, low() has the last word
+
+    def test_he_ends_with_the_loop_that_started_him(self):
+        with tempfile.TemporaryDirectory() as folder:
+            clock = Path(folder) / "clock.json"
+            self.assertFalse(comments.gone(Path(folder) / "comments"))      # started by hand
+            clock.write_text("{}", encoding="utf-8")
+            self.assertFalse(comments.gone(Path(folder) / "comments"))
+            os.utime(clock, (time.time() - 400,) * 2)
+            self.assertTrue(comments.gone(Path(folder) / "comments"))
+
+    def test_a_file_is_long_enough_for_a_long_lesson(self):
+        from research.brain import learn
+        self.assertGreaterEqual(comments.COUNT, 4 * learn.T)
 
     @unittest.skipUnless(torch and weights(), "The house weights are not installed")
     def test_he_speaks(self):
