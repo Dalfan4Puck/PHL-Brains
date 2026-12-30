@@ -249,6 +249,16 @@ def plan(games=GAMES):
     return [(name, f"D{k:02d}", side) for name, n in games for k in range(1, n + 1) for side in (0, 1)]
 
 
+def place(name, start):
+    """The opening and its dice: D01 to D06 of the game, always with the same dice, or a shift out of a list of fixed.py by its id."""
+    if start[1:].isdigit():
+        from phl_brains.ctu import openings
+        return openings.schedule([start], mode(name))[0], 0
+    from research.brain.fixed import find
+    number, *_, opening = find(start)
+    return opening, number
+
+
 def jammed(tape, roles):
     """Seconds of jams of the red and of the blue skaters together, from the orders that were given."""
     n, b = len(tape["commands"]), tape["b"]
@@ -374,8 +384,6 @@ def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, h
     from films can fall in love with its last order and repeat it for ever, so one exam shows both.
     way: a name in WAYS or options of player.Player. It stands in every mark, and a folder keeps to one way for each brain.
     rule: something else than a brain, as (its name, a function that plays one shift), see bar.py."""
-    from phl_brains.ctu import openings
-
     way = json.loads(json.dumps(dict(name=way, **WAYS[way]) if isinstance(way, str) else way))
     if rule is None:
         from research.brain.player import factory
@@ -399,7 +407,7 @@ def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, h
 
     for name, start, side in sorted(shifts, key=stuck):
         mark = out / f"{name}-{start}-{COLOURS[side]}.json"
-        old, hidden = read(mark), bool(way.get("hide", hide == "yes" or hide == "odd" and int(start[1:]) % 2 == 1))
+        old, hidden = read(mark), bool(way.get("hide", hide == "yes" or hide == "odd" and start[1:].isdigit() and int(start[1:]) % 2 == 1))
         if [old.get(k) for k in ("brain", "seconds", "game", "hide")] == [code, seconds, game, hidden] and (out / old["folder"] / "tape.npz").exists():
             there += 1
             continue
@@ -413,11 +421,13 @@ def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, h
             where = next(p for k in range(1, 1000) if not (p := out / f"{mark.stem}-{k}").exists())
             clock = time.monotonic()
             try:
-                opening = openings.schedule([start], mode(name))[0]
+                opening, dice = place(name, start)
                 if rule:
                     result = rule[1](where, opening, side, seconds, game)
                 else:
                     line = make[hidden]()
+                    if dice:
+                        line.seed = dice
                     result = leg(where, opening, seconds, *((None, line) if side else (line, None)))
                 with np.load(where / "tape.npz", allow_pickle=False) as t:
                     tape = {k: t[k] for k in ("b", "commands")}
@@ -445,7 +455,7 @@ def play(out, brain=None, shifts=None, *, seconds=30, minutes=None, game=True, h
 
 def marks(path):
     """The small files of an exam, in the order of the plan."""
-    rows = [read(p) for p in Path(path).glob("*-D*-*.json")]
+    rows = [read(p) for p in Path(path).glob("*-*-*.json")]
     order = [name for name, _ in GAMES]
     return sorted((r for r in rows if r.get("format") == FORMAT and {"lineup", "start", "side", "mine"} <= set(r)), key=lambda r: (order.index(r["lineup"]), r["start"], r["side"]))
 
