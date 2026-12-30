@@ -154,7 +154,7 @@ class TheSwing(unittest.TestCase):
             self.assertEqual(a.main(line), 0)
             later = json.loads(torch.load(Path(d) / "night-2" / "brain" / "state.pt", weights_only=True)["now"])
             told = json.loads((Path(d) / "night-2" / "others.json").read_text())["line"]
-        self.assertRegex(told, r"swing: the right yaw in the middle of the teacher's shots \d+\.\d% \(2 shots that he has never read\)\. He learns from 2 whole shots and passes")
+        self.assertRegex(told, r"swing: the right yaw in the middle of the teacher's shots \d+\.\d% \(2 shots that he has never read\)\. He learns from 2 whole shots and passes, 0 of the house player against us, 0 in our seats, 2 published, each read \d+ times")
         self.assertEqual(now["swung"], 2 * now["lessons"]["swings"])
         self.assertAlmostEqual(now["lessons"]["swings"], now["step"] / 6, delta=2)
         self.assertGreater(later["step"], now["step"])

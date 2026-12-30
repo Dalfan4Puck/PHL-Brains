@@ -185,8 +185,8 @@ def lone(t, play, orders, busy, first, clock):
     return sides
 
 
-def comment(team, w):
-    """What he would have done in this window: a file as a dict, without the facts."""
+def comment(team, w, loose="house"):
+    """What he would have done in this window: a file as a dict, without the facts. loose: whose word counts for the nearest man at a loose puck, see level.better."""
     from phl_brains.ctu.openings import Opening
     from research.brain import house
     t, first, roles = tape(w), PAST - 1, np.asarray(w["roles"], "i4")
@@ -195,6 +195,9 @@ def comment(team, w):
     play = Opening("film", "film", int(np.flatnonzero(roles)[0]), f, t["b"][:PAST].copy(), roles, t["spin"][0].copy())
     orders, busy = house.answers(team, t, play, first)
     links = lone(t, play, orders, busy, first, round(30 * float(w["time"][w["lead"]])) - LEAD)
+    if loose == "link":
+        from research.brain import level
+        orders[first:], busy[first:], _ = level.better({k: t[k][first:] for k in ("f", "b", "extra")}, play, orders[first:], busy[first:], SHIFT)
     s = house.sheet(t, play, orders, busy, first)
     now, a = slice(first + LEAD, None), w["lead"]
     out = {k: s[k][now] for k in ("controls", "mask", "busy")} | {k: w[k][a:].astype("f4") for k in ("puck", "body", "flag", "time", "remaining")}
@@ -202,7 +205,7 @@ def comment(team, w):
                played=w["controls"][a:].astype("f4"))
     out["here"] = w["mask"][a:]
     out["mask"] = out["mask"] & out["here"]
-    out["link"] = links
+    out["link"], out["loose_word"] = links, loose
     return out
 
 
@@ -214,7 +217,7 @@ KEEP = "puck", "body", "flag", "hand", "roles", "time", "remaining", "body_past"
 
 
 def write(path, s, w):
-    facts = dict(comment=True, game=w["game"], tick=w["tick"], lineup=lineup(w["roles"]), cut=bool(w["cut"]), link=s["link"], **share(s))
+    facts = dict(comment=True, game=w["game"], tick=w["tick"], lineup=lineup(w["roles"]), cut=bool(w["cut"]), link=s["link"], loose_word=s["loose_word"], **share(s))
     if not all(np.isfinite(s[k]).all() for k in KEEP):
         raise ValueError("a number is missing")
     with tonight.part(path).open("wb") as f:
@@ -236,7 +239,7 @@ def gone(out):
         return False
 
 
-def watch(out, lessons, turn=0, of=1, until=None, seed=0, small=SMALL, most=None, games=None, say=print):
+def watch(out, lessons, turn=0, of=1, until=None, seed=0, small=SMALL, most=None, games=None, say=print, loose="house"):
     """One process: windows from its part of the games until the time is up. Returns the moments and the seconds."""
     from phl_brains.ctu import cli, house
     from research.brain.corpus import Corpus
@@ -264,7 +267,7 @@ def watch(out, lessons, turn=0, of=1, until=None, seed=0, small=SMALL, most=None
         if w is None:
             continue
         try:
-            write(path, comment(team, w), w)
+            write(path, comment(team, w, loose), w)
         except Exception as error:              # one strange moment does not stop the others
             broken += 1
             say(f"SUMMARY comments: window {k - 1} went wrong, {type(error).__name__} {error}")
@@ -307,6 +310,7 @@ def main():
     p.add_argument("--of", type=int, default=1)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--windows", type=int, help="Stop after so many windows")
+    p.add_argument("--loose", choices=("link", "house"), default="house", help="whose word counts for the nearest man at a loose puck")
     p.add_argument("--table", action="store_true")
     p.add_argument("--smoke", action="store_true")
     a = p.parse_args()
@@ -318,7 +322,7 @@ def main():
         return smoke(a, say)
     until = a.until or time.time() + 60 * a.minutes
     if a.turn is not None or a.processes < 2:
-        watch(a.out, a.lessons, a.turn or 0, a.of, until, a.seed, most=a.windows, say=say)
+        watch(a.out, a.lessons, a.turn or 0, a.of, until, a.seed, most=a.windows, say=say, loose=a.loose)
         return 0
     line = [sys.executable, "-m", "research.brain.comments", "--out", str(a.out), "--lessons", str(a.lessons), "--until", str(until), "--seed", str(a.seed), "--of", str(a.processes)]
     some = ["--windows", str(-(-a.windows // a.processes))] if a.windows else []

@@ -14,7 +14,6 @@ its chance, loop 2's brain 11.8% after 101,855 steps: it knew how a shot begins 
 import numpy as np
 
 HEAVY, BEFORE, AFTER, TURN = 10., 9, 3, 30.     # so much more do the words count from 9 before the release to 2 after it. A swing turns the stick by 30 degrees
-READ = 100                                      # so often is every swing read on average, then only one lesson in four of these goes on
 
 
 def mend(mask, busy=None):
@@ -38,13 +37,55 @@ def taught(s):
     The stick was his at least from five words before the release. In our seats it is ours until he begins, seven words before a shot leaves."""
     from . import exam
     events = exam.count(exam.Shift("", "", 0, s["puck"], s["body"], s["flag"], s["roles"], 0, ""))[1]
-    his, yaw, out = np.abs(s["played"] - s["controls"]).max(-1) < 1e-2, s["controls"][..., 7], []
+    his, yaw, out = np.abs(s["played"] - s["controls"])[..., 5:].max(-1) < 1e-2, s["controls"][..., 7], []
     for e in events:
         t, side, j = int(e["sample"]), e["slot"] // 5, e["slot"] % 5
         if (e["kind"] in ("shot", "pass") and j < 4 and BEFORE + 1 < t < len(yaw) - 4 and s["mask"][t - BEFORE:t + AFTER, side, j].all() and his[t - 5:t + AFTER, side, j].all()
                 and np.abs(np.diff(yaw[t - BEFORE - 1:t + AFTER, side, j])).sum() >= TURN):
             out.append((t, side, j))
     return out
+
+
+OWN = 3                                         # the mark of an order that the shooter beside our brain gave (shooter.py), as in GAVE of helper.py
+
+
+def mine(agents, gave):
+    """Marks the swings of our own shooters in gave (T,2,4), where the teacher did not have the seat. agents: who played red and blue."""
+    from .shooter import SWING
+    gave = gave.copy()
+    for side, agent in enumerate(agents):
+        for b in getattr(getattr(agent, "hands", None), "began", ()):
+            piece = gave[b["t"]:b["t"] + SWING, side, b["who"]]
+            if not piece.any():                 # the teacher took the stick away
+                piece[:] = OWN
+    return gave
+
+
+def pieces(gave, mark=OWN):
+    """side, seat, first and last decision of every piece with this mark."""
+    for side, j in np.argwhere((gave == mark).any(0)):
+        cut = np.flatnonzero(np.diff(np.concatenate([[0], gave[:, side, j] == mark, [0]])))
+        yield from ((int(side), int(j), int(a), int(b)) for a, b in zip(cut[::2], cut[1::2]))
+
+
+def became(s, gave):
+    """What came of the swings of our own shooter: his pieces, and for each one the shot or the pass that left his stick, or nothing."""
+    own = list(pieces(gave))
+    if not own:
+        return []
+    from . import exam
+    events = [e for e in exam.count(exam.Shift("", "", 0, s["puck"], s["body"], s["flag"], s["roles"], 0, ""))[1] if e["kind"] in ("shot", "pass")]
+    return [(p, next((e for e in events if e["slot"] == 5 * p[0] + p[1] and p[2] <= e["sample"] <= p[3] + 2), None)) for p in own]
+
+
+def own(s, gave):
+    """Our own shooter's orders become lessons (in s): where a shot or a pass came of a swing, its stick is the word to learn. Where nothing came of it, nobody learns
+    from the teacher there either, because he spoke about a stick that was in the middle of a swing."""
+    for (side, j, a, b), e in became(s, gave):
+        if e:
+            s["controls"][a:b, side, j, 5:] = s["played"][a:b, side, j, 5:]
+        else:
+            s["mask"][a:b, side, j] = False
 
 
 def begins(s, seats):
