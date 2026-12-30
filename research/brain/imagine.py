@@ -14,17 +14,21 @@ WHAT HE TRIES. Every third decision the moment goes into the fast rink (rink.py)
 times other keys, and a stick that stays on the puck, a little beside it or ahead of it. Everybody else goes on as he is: the mates with the keys and the
 aim that the house player has just given them, the rivals with the keys and the aim that were seen last. A third of the tries are his last plan with small
 changes. Best is the try in which he has the puck soonest: a real hit and then 0.35 s of control (Loose). Worst is the one in which a rival has it.
-Whoever is more than 12 m from the puck is left out, which halves the work.
+Whoever is more than 12 m from the puck is left out, which halves the work. A try is played and judged in imagine.cpp, without Python in between.
 
-    python -m research.brain.imagine            how long a plan takes on this machine
+    python -m research.brain.imagine            does it work on this machine, and how long does a plan take?
+
+It needs a C++ compiler (g++ or clang++) or a graphics card with PyTorch for CUDA. Nothing else has to be installed.
 """
+from functools import cache
 from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
 import torch
 
-from .rink import AHEAD, LENGTH, NET, OFF, TIMING, TOP, Rink
+from .fast import Unavailable, engine
+from .rink import AHEAD, LENGTH, NET, OFF, TOP, Rink
 
 HZ, SKATERS = 30, [0, 1, 2, 3, 5, 6, 7, 8]
 FEET = [(s, d, f, 0, b) for s in (-1, 0, 1) for d, f, b in ((1, 0, 0), (1, 1, 0), (0, 0, 0), (0, 0, 1), (-1, 0, 0))]         # strafe, drive, sprint, slide, stop
@@ -74,16 +78,37 @@ def stick(rink, seat, off, lead):
     return torch.rad2deg(aim).clamp(rink.low, rink.high)
 
 
+@cache
+def place():
+    """Where the tries are played: on the processor if there is a compiler, else on the graphics card."""
+    why = []
+    for device in ("cpu", "cuda"):
+        try:
+            Rink(1, device)
+            return device
+        except (RuntimeError, AssertionError) as e:         # without a card PyTorch says one or the other
+            why.append(f"{device}: {str(e).splitlines()[0]}")
+    raise Unavailable("The man who imagines needs a C++ compiler (g++ or clang++) or a graphics card with PyTorch for CUDA. " + ". ".join(why))
+
+
+@cache
+def rinks(tries, device):
+    """One rink for the moment and `tries` rinks for the tries. To build them takes some seconds, so all planners of a program share them."""
+    main, many = Rink(1, device), Rink(tries, device)
+    many.engine = engine(many, Path(__file__).with_name("imagine.cpp"), ("imagine",))
+    return main, many
+
+
 class Planner:
     FAR = 12.                                   # metres from the puck. Who is farther away is left out of the tries
     PARTS = 3                                   # his feet may do three different things in the time ahead
-    METRE = .1                                  # what a metre nearer to the puck is worth. To have the puck is worth 1 to 2
 
-    def __init__(self, tries=128, ahead=27, every=3, seed=0, device="cpu"):
-        self.tries, self.ahead, self.every, self.device = tries, ahead, every, device
-        self.main, self.rink = Rink(1, device, seed), Rink(tries, device, seed + 1)
-        self.rng, self.feet, self.last = torch.Generator(device).manual_seed(seed), torch.tensor(FEET, dtype=torch.float32, device=device), None
-        self.digest = sha256(b"".join(Path(__file__).with_name(f).read_bytes() for f in ("imagine.py", "rink.py", "rink.cpp")) + str((tries, ahead, every)).encode()).hexdigest()
+    def __init__(self, tries=128, ahead=27, every=3, seed=0, device=None):
+        self.tries, self.ahead, self.every, self.seed, self.device = tries, ahead, every, seed, device or place()
+        self.main, self.rink = rinks(tries, self.device)
+        self.rng, self.feet, self.last = torch.Generator(self.device).manual_seed(seed), torch.tensor(FEET, dtype=torch.float32, device=self.device), None
+        files = "imagine.py", "imagine.cpp", "rink.py", "rink.cpp"
+        self.digest = sha256(b"".join(Path(__file__).with_name(f).read_bytes() for f in files) + str((tries, ahead, every)).encode()).hexdigest()
 
     def shooting(self):
         """He is never in the middle of a shot (level.py asks every guest)."""
@@ -141,34 +166,16 @@ class Planner:
         K, r, dev = self.tries, self.rink, self.device
         feet, off, lead, roll = tried = self.plans(seat)
         r.row.copy_(self.main.row.expand(K, -1))
-        r.t = self.main.t
         near = (r.body[0, :, :2] - r.puck[0, [0, 2]]).norm(dim=-1) <= self.FAR
         near[seat] = True
         r.s["here"][:] *= near
-        q = Loose(K, dev)
-        q.run, q.miss, q.hit = (v.expand(K, -1) for v in (self.ask.run, self.ask.miss, self.ask.hit))
-        orders = torch.zeros(K, 10, 13, device=dev)                                       # what rink.cpp reads: the last number is 1 where a wrist is at once where it is wanted, as in level.py
-        orders[:, q.men, :8], orders[:, seat, 5], orders[:, seat, 12] = others, roll, 1
-        orders[:, r.net, :12] = self.main.keeper.act(self.main.puck, self.main.body, self.main.flag, self.main.s["hand"], self.main.roles)      # the goalies go on as they begin
-        orders *= r.s["here"][..., None]
-        side, keys, man, part = seat // 5, self.feet[feet], r.s["now"][:, seat], -1
-        worth, got, best = torch.zeros(K, device=dev), torch.zeros(K, dtype=torch.bool, device=dev), torch.full((K,), 9., device=dev)
-        for h in range(self.ahead):
-            if h * self.PARTS // self.ahead != part:
-                part += 1
-                orders[:, seat, :5] = keys[:, part]
-            orders[:, seat, 6:8] = stick(r, seat, off, lead)
-            r.engine.step(r.row, orders, TIMING[r.t % 3], r.t, r.seed, r.noise, r.bump)
-            r.t += 1
-            said = q(r) * (1 - 2 * side)        # goals pay nothing here
-            worth += torch.where(got, 0., said * (2. - h / self.ahead))
-            got |= said != 0
-            x, v = r.s["x"], r.s["v"]
-            miss = (man[:, 7:10] - x).norm(dim=-1) + .04 * torch.hypot(man[:, 2] - v[:, 0], man[:, 3] - v[:, 2])
-            best = torch.minimum(best, miss)
-        # nobody has it yet: near is good, control that has begun is better, and from far away every metre counts a little
-        run = q.run[:, SKATERS.index(seat)].float() / q.HELD
-        worth += torch.where(got, 0., .3 * torch.exp(-best) + .5 * torch.exp(-miss) + .7 * run - self.METRE * miss.clamp(max=9.))
+        # the orders of the others as rink.cpp reads them: 13 numbers for each of the ten. The goalies go on as they begin
+        all_ = torch.zeros(10, 13, device=dev)
+        all_[SKATERS, :8] = others
+        all_[r.net, :12] = self.main.keeper.act(self.main.puck, self.main.body, self.main.flag, self.main.s["hand"], self.main.roles)[0]
+        plans, worth = torch.cat((self.feet[feet].flatten(1), off, lead[:, None], roll[:, None]), 1), torch.empty(K, device=dev)
+        ask = torch.cat((self.ask.run, self.ask.miss, self.ask.hit), 1).float()
+        r.engine.run("imagine", r.row, all_, plans, ask, worth, seat, self.PARTS, self.ahead, self.main.t, self.seed + 1, r.noise, r.bump)
         pick = int(worth.argmax())
         self.last, self.sure = [x[pick].clone() for x in tried], float(worth[pick])
 
@@ -195,15 +202,15 @@ def main():
     import time
     torch.set_num_threads(1)
     b, puck, aim, roles = small()
-    device = "cpu"
-    for tries in (128, 64, 32):
-        for ahead in (27, 18):
-            man, took = Planner(tries, ahead, every=1, device=device), []
+    print(f"The tries are played on: {place()}", flush=True)
+    for tries in (32, 64, 128, 512):
+        for ahead in (18, 27):
+            man, took = Planner(tries, ahead, every=1), []
             for n in range(40):
                 begin = time.perf_counter()
                 man.step(n, b, b, puck, aim, np.zeros(10), roles, 0, np.zeros((10, 12)), n == 0)
                 took.append(1000 * (time.perf_counter() - begin))
-            print(f"{tries} tries, {ahead} decisions ahead: {np.median(took[5:]):.0f} ms in the middle, {np.quantile(took[5:], .95):.0f} ms for the slowest of twenty. {man.device}, one thread")
+            print(f"{tries} tries, {ahead} decisions ahead: {np.median(took[5:]):.1f} ms in the middle, {np.quantile(took[5:], .95):.1f} ms for the slowest of twenty", flush=True)
 
 
 if __name__ == "__main__":

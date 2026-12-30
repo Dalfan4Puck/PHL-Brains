@@ -21,6 +21,31 @@ def ice():
     return True
 
 
+def by_hand(man, seat, all_, plans, ask, seed):
+    """The tries once more, decision by decision in PyTorch. So he was judged in the slow rink, before imagine.cpp was there."""
+    from research.brain.imagine import SKATERS, Loose, stick
+    from research.brain.rink import TIMING
+    r, K = man.rink, man.tries
+    q, side = Loose(K), seat // 5
+    q.run, q.miss, q.hit = (v.long().expand(K, -1) for v in ask.view(3, 8))
+    orders = all_.expand(K, -1, -1).clone()
+    orders[:, seat, 5], orders[:, seat, 12] = plans[:, 18], 1
+    worth, got, best = torch.zeros(K), torch.zeros(K, dtype=torch.bool), torch.full((K,), 9.)
+    for h in range(man.ahead):
+        part = h * 3 // man.ahead
+        orders[:, seat, :5] = plans[:, 5 * part:5 * part + 5]
+        orders[:, seat, 6:8] = stick(r, seat, plans[:, 15:17], plans[:, 17])
+        r.engine.step(r.row, orders, TIMING[(man.main.t + h) % 3], man.main.t + h, seed, r.noise, r.bump)
+        said = q(r) * (1 - 2 * side)
+        worth += torch.where(got, 0., said * (2. - h / man.ahead))
+        got |= said != 0
+        him, x, v = r.s["now"][:, seat], r.s["x"], r.s["v"]
+        miss = (him[:, 7:10] - x).norm(dim=-1) + .04 * torch.hypot(him[:, 2] - v[:, 0], him[:, 3] - v[:, 2])
+        best = torch.minimum(best, miss)
+    run = q.run[:, SKATERS.index(seat)].float() / q.HELD
+    return worth + torch.where(got, 0., .3 * torch.exp(-best) + .5 * torch.exp(-miss) + .7 * run - .1 * miss.clamp(max=9.))
+
+
 @unittest.skipUnless(ice(), "needs PyTorch and a C++ compiler")
 class ManWhoImagines(unittest.TestCase):
     def setUp(self):
@@ -58,6 +83,28 @@ class ManWhoImagines(unittest.TestCase):
                 if held == 12:
                     break
         self.assertEqual(held, 12, "He did not get a free puck five metres away within two seconds")
+
+    def test_the_compiled_tries_are_those_that_were_judged(self):
+        from research.brain.imagine import Planner
+        man, near, seen = Planner(64, seed=3), 0, []
+        run = man.rink.engine.run
+
+        def both(name, row, all_, plans, ask, worth, seat, parts, ahead, t, seed, noise, bump):
+            begin = row.clone()
+            run(name, row, all_, plans, ask, worth, seat, parts, ahead, t, seed, noise, bump)
+            row.copy_(begin)
+            seen.append((worth.clone(), by_hand(man, seat, all_, plans, ask, seed)))
+
+        with mock.patch.object(man.rink.engine, "run", lambda name, *a: both(name, *a) if name == "imagine" else run(name, *a)):
+            for k, (x, z, seat) in enumerate([(.5, .8, 0), (.2, -2.6, 0), (1., 3.4, 5), (3., -6.6, 1), (.4, 3.6, 5), (0., -2.2, 0)]):
+                puck = np.array([x, .05, z, 1., 0., -2. + k % 3], "f4")
+                for n in range(k, k + 2):
+                    man.step(n, self.b, self.b, puck, self.aim, np.zeros(10), self.roles, seat, self.calm, True)
+        a, b = (torch.cat(v) for v in zip(*seen))
+        self.assertGreater(float((b > .9).float().mean()), .02)            # some of them get it, and most do not
+        self.assertGreater(float((b < .5).float().mean()), .05)
+        self.assertGreater(float(((a - b).abs() < .002).float().mean()), .95)
+        self.assertLess(abs(float((a - b).mean())), .01)
 
     def test_the_same_seed_gives_the_same_orders(self):
         from research.brain.imagine import Planner

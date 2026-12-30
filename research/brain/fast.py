@@ -76,31 +76,41 @@ def library(source):
     return ctypes.CDLL(str(path))
 
 
-class Processor:
-    """step() and look() for the rows of a rink on a processor. With more than one thread of PyTorch the rinks are shared out."""
+def source(rink, more):
+    """The whole text for the compiler. more: a second file that stands behind rink.cpp and uses its laws, for instance imagine.cpp."""
+    return header(rink) + "".join(p.read_text(encoding="utf-8") for p in (SOURCE, *([more] if more else [])))
 
-    def __init__(self, rink):
-        self.lib = library(header(rink) + SOURCE.read_text(encoding="utf-8"))
+
+def plain(a):
+    """What a compiled function gets: the place of a tensor, or a whole number."""
+    return ctypes.c_void_p(a.data_ptr()) if torch.is_tensor(a) else ctypes.c_int(a)
+
+
+class Processor:
+    """step() and look() for the rows of a rink on a processor. With more than one thread of PyTorch the rinks are shared out.
+    run() calls any function of the compiled text: its rows, one more array, from, to, and then whatever it wants."""
+
+    def __init__(self, rink, more=None):
+        self.lib = library(source(rink, more))
         if self.lib.size_of_rink() != rink.row.shape[1]:
             raise Unavailable("rink.cpp and STATE in rink.py differ")
-        for f, more in ((self.lib.play, 7), (self.lib.look, 2)):
-            f.argtypes, f.restype = [ctypes.c_void_p] * 2 + [ctypes.c_int] * more, None
         self.pool = None
 
-    def run(self, f, row, other, *more):
-        R, k = len(row), min(torch.get_num_threads(), max(1, len(row) // 64))
-        part = lambda i: f(row.data_ptr(), other.data_ptr(), R * i // k, R * (i + 1) // k, *more)
+    def run(self, name, row, other, *more):
+        R, k, f, more = len(row), min(torch.get_num_threads(), max(1, len(row) // 64)), getattr(self.lib, name), [plain(a) for a in more]
+        f.restype = None
+        part = lambda i: f(plain(row), plain(other), R * i // k, R * (i + 1) // k, *more)
         if k == 1:
             return part(0)
         self.pool = self.pool or ThreadPoolExecutor(torch.get_num_threads())
         list(self.pool.map(part, range(k)))
 
     def step(self, row, u, *more):
-        self.run(self.lib.play, row, u, *more)
+        self.run("play", row, u, *more)
 
     def look(self, row):
         out = torch.empty(len(row), 2, 4, 152, dtype=row.dtype)
-        self.run(self.lib.look, row, out)
+        self.run("look", row, out)
         return out
 
 
@@ -153,21 +163,21 @@ def program(source, chip):
 
 
 class Card:
-    """step() and look() for the rows of a rink on a graphics card: one call for all rinks."""
+    """step() and look() for the rows of a rink on a graphics card: one call for all rinks. names: the functions of a second file, see source()."""
     BLOCK = 64
 
-    def __init__(self, rink):
+    def __init__(self, rink, more=None, names=()):
         self.device = torch.device(rink.device)
         with torch.cuda.device(self.device):
             torch.zeros(1, device=self.device)                          # PyTorch opens the card, and what follows uses the same context
             about = torch.cuda.get_device_properties(torch.cuda.current_device())
-            code = program(header(rink) + SOURCE.read_text(encoding="utf-8"), f"{about.major}{about.minor}")
+            code = program(source(rink, more), f"{about.major}{about.minor}")
             self.driver = lib = ctypes.CDLL("nvcuda.dll" if sys.platform == "win32" else "libcuda.so.1")
             p, i = ctypes.c_void_p, ctypes.c_uint
             lib.cuModuleLoadData.argtypes = [ctypes.POINTER(p), ctypes.c_char_p]
             lib.cuModuleGetFunction.argtypes = [ctypes.POINTER(p), p, ctypes.c_char_p]
             lib.cuLaunchKernel.argtypes = [p, i, i, i, i, i, i, i, p, ctypes.POINTER(p), ctypes.POINTER(p)]
-            self.module, self.kernels = p(), {k: p() for k in ("play", "look")}
+            self.module, self.kernels = p(), {k: p() for k in ("play", "look", *names)}
             self.check(lib.cuModuleLoadData(ctypes.byref(self.module), code))
             for name, kernel in self.kernels.items():
                 self.check(lib.cuModuleGetFunction(ctypes.byref(kernel), self.module, name.encode()))
@@ -186,16 +196,16 @@ class Card:
         return out
 
     def run(self, name, row, other, *more):
-        values = [ctypes.c_void_p(row.data_ptr()), ctypes.c_void_p(other.data_ptr()), *map(ctypes.c_int, (0, len(row), *more))]
+        values = [plain(a) for a in (row, other, 0, len(row), *more)]
         args = (ctypes.c_void_p * len(values))(*(ctypes.addressof(v) for v in values))
         with torch.cuda.device(self.device):
             stream = torch.cuda.current_stream(self.device).cuda_stream
             self.check(self.driver.cuLaunchKernel(self.kernels[name], -(-len(row) // self.BLOCK), 1, 1, self.BLOCK, 1, 1, 0, stream, args, None))
 
 
-def engine(rink):
+def engine(rink, more=None, names=()):
     """The compiled step for this rink. Raises Unavailable where there is none."""
     try:
-        return Card(rink) if rink.device.type == "cuda" else Processor(rink) if rink.device.type == "cpu" else None
+        return Card(rink, more, names) if rink.device.type == "cuda" else Processor(rink, more) if rink.device.type == "cpu" else None
     except (OSError, AttributeError, RuntimeError) as e:
         raise Unavailable(str(e)) from e
