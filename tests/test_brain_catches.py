@@ -103,7 +103,7 @@ class Catches(unittest.TestCase):
                 (Path(d) / "night" / "brain").mkdir(parents=True)
                 net.save(net.Brain(d=32, layers=1, heads=2, wide=2, cells=16), Path(d) / "night" / "brain" / "brain.npz")
                 line = ["--part", "learn", "--folder", str(Path(d) / "night-2"), "--tonight", str(Path(d) / "night"), "--pond", "--lessons", TheSwing.box.name, "--device", "cpu", "--windows", "2",
-                        "--length", "48", "--every", "4", "--minutes", ".2", "--warm", "0", "--more", d]
+                        "--length", "48", "--every", "4", "--minutes", ".2", "--warm", "0", "--catches", "6", "--more", d]
                 with patch.object(matches, "PACKS", self.pack(d)), patch.object(catches, "CHECK", 2):
                     self.assertEqual(a.main(line), 0)
                 now = json.loads(torch.load(Path(d) / "night-2" / "brain" / "state.pt", weights_only=True)["now"])
