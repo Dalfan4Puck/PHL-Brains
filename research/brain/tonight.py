@@ -137,7 +137,7 @@ def run(a, name, argv, minutes):
 def me(a, part):
     """The call of one part of this file."""
     return ["research.brain.tonight", "--part", part, "--folder", a.shown, "--memory-gb", a.memory_gb,
-            *(["--smoke"] if a.smoke else []), *(["--no-game"] if a.no_game else [])]
+            "--way", a.way, *(["--smoke"] if a.smoke else []), *(["--no-game"] if a.no_game else [])]
 
 
 # ---- the parts, as the first process sees them ---------------------------------------------------------------
@@ -399,9 +399,13 @@ def find_exam(a):
         shifts.append(("2v2", "D01", 0))
     elif brain:
         shifts = exam.plan()
-    out = dict(brain=exam.sha(brain), of=len(shifts), played=0)
+    out = dict(brain=exam.sha(brain), of=len(shifts), played=0, asked=a.way)
+    begun = [r.get("way", dict(name="odd")) for r in exam.marks(a.folder / "exam") if r.get("brain") == out["brain"]] if (a.folder / "exam").exists() else []
+    out["way"] = begun[0] if begun else dict(name=a.way, **exam.WAYS[a.way])        # an exam keeps to one way, so a folder goes on as it has begun
+    if out["way"].get("name") != a.way:
+        say(f"SUMMARY This exam has begun in the way {out['way'].get('name')}, so it goes on like that and not {a.way}")
     write(a.folder / "found-exam.json", out)
-    out["played"] = exam.play(a.folder / "exam", brain, shifts, seconds=seconds, minutes=LIMIT["exam"] - 15, game=not a.no_game)
+    out["played"] = exam.play(a.folder / "exam", brain, shifts, seconds=seconds, minutes=LIMIT["exam"] - 15, game=not a.no_game, way=out["way"])
     write(a.folder / "found-exam.json", out)
     if out["played"] < len(shifts):
         raise SystemExit(f"{out['played']} of {len(shifts)} shifts")
@@ -515,6 +519,7 @@ def summary(a, names):
 
     parts = {name: read(a.folder / f"{k}-{name}.json") for k, name in enumerate(PARTS, 1) if name != "pack"}
     rows = [r for r in exam.marks(a.folder / "exam") if r.get("brain") == parts["exam"].get("brain")] if (a.folder / "exam").exists() else []
+    way, asked = rows[0].get("way", dict(name="odd")) if rows else dict(name="odd"), parts["exam"].get("asked", "odd")
 
     def state(name, r):
         more = (f" {r['games']} games and {r.get('bots', 0)} series of bots" if "games" in r else f" {r.get('played', 0)} of {r['of']} shifts" if "of" in r
@@ -546,6 +551,10 @@ def summary(a, names):
         ms = sorted(r["ms"][0] for r in rows)
         yield (("exam: the brain" if newest(a) else "exam: A BRAIN THAT KNOWS NOTHING")
                + f" in every place of its side against the house player. One decision for a line takes {ms[len(ms) // 2]:.1f} ms")
+        if way.get("name") != "odd" or asked != "odd":
+            yield (f"way to play: {way.get('name')}, " + (f"it never sees its last order, dice {' '.join(f'{h:g}' for h in way.get('heat', (1, .5, .5, .5)))}" if way.get("hide")
+                                                         else "half of the starts hide its last order, dice as learned")
+                   + ("" if way.get("name") == asked else f". {asked} was asked for, but this exam had begun like that"))
         yield from exam.told(rows)
 
     def orders():
@@ -570,7 +579,7 @@ def summary(a, names):
     def foretold():
         if rows:
             told = [f"{what}: {middle} ({wide}), came {now}" for (what, middle, wide), now in zip(FORECAST, came(rows))]
-            yield from ("forecast: " + " | ".join(told[k:k + 2]) for k in range(0, len(told), 2))
+            yield from ("forecast" + (": " if way.get("name") == "odd" else " for the way odd: ") + " | ".join(told[k:k + 2]) for k in range(0, len(told), 2))
 
     def wrong():
         yield from [f"WENT WRONG in {name}: {' '.join(t.split())}" for name, r in parts.items() for t in r.get("trouble", [])[-1:] if t][:5]
@@ -672,6 +681,8 @@ def main():
     p.add_argument("--smoke", action="store_true", help="everything in small, also on a processor")
     p.add_argument("--no-game", action="store_true", help="a rehearsal of the wires in place of the game")
     p.add_argument("--allow-cpu", action="store_true", help="go on without a card")
+    p.add_argument("--way", choices=("odd", "calm"), default="odd", help="how the brain plays its exam. odd: half of the starts hide its last order. "
+                   "calm: all of them, with milder dice for the feet. An exam that has begun keeps its way")
     p.add_argument("--part", choices=("check", "hook", "rink", "lessons", "exam", "pack"), help=SUPPRESS)
     a = p.parse_args()
 
