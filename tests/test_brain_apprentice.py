@@ -200,6 +200,11 @@ class TheApprentice(unittest.TestCase):
             third.folder.mkdir()
             a.beginning(third)
             self.assertEqual(third.skip, 3)
+            with redirect_stdout(StringIO()) as said:           # a typing error does not begin a brain from nothing
+                self.assertEqual(a.main(["--folder", str(Path(d) / "night-4"), "--tonight", str(Path(d) / "nite"), "--pond", "--limit-minutes", "1"]), 1)
+            self.assertIn("NOTHING WAS STARTED. There is no brain in --tonight nite", said.getvalue())
+            new = SimpleNamespace(folder=Path(d) / "night-3", of=2, warm=5, first=45)
+            self.assertIn("Nobody plays yet, he learns first: 5 minutes", a.life(new))
         names = [SimpleNamespace(folder=Path(x)) for x in ("local/night", "local/night-2")]
         self.assertEqual([(a.label(q), a.home(q).name) for q in names], [("night-1", "night-1-brain.npz"), ("night-2", "night-2-brain.npz")])
 
@@ -537,8 +542,8 @@ class TheApprentice(unittest.TestCase):
         from research.brain import apprentice as a, exam
         self.assertEqual(a.draws(0), (a.CALM, a.OLD))
         self.assertEqual(exam.WAYS["calm"], a.CALM)
-        now, control = a.draws(.75)                             # a night without the feeling of the stick is measured against run 2's way
-        self.assertEqual((now["hide"], bool(now["numb"]), control), (True, True, a.CALM))
+        now, control = a.draws(.9)                              # the control feels his stick, and nothing else is different
+        self.assertEqual((now["hide"], bool(now["numb"]), control), (True, True, {**now, "numb": False}))
         self.assertEqual(sum(k % a.CONTROL == a.CONTROL - 1 for k in range(80)), 10)
 
     def test_turns_of_the_drive_key(self):

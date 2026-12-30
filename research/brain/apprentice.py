@@ -130,8 +130,8 @@ def plan(k, ways=2):
 
 
 def draws(numb):
-    """The way of this night to draw his orders, and that of the control shifts. A night with --numb is measured against run 2's way."""
-    return (NIGHT, CALM) if numb else (CALM, OLD)
+    """The way of this night to draw his orders, and that of the control shifts. With --numb they differ in the feeling of the stick and in nothing else."""
+    return (NIGHT, {**NIGHT, "numb": False}) if numb else (CALM, OLD)
 
 
 def helped(k, ways=2):
@@ -823,7 +823,7 @@ def teacher(a):
             if ready:
                 s.publish()
                 write(a.folder / "others.json", dict(step=s.now["step"], line=others(s)))
-            elif not new:                       # a stop in the first minutes does not cost them
+            else:                               # a stop in the first minutes does not cost them, and life() sees that he learns
                 s.now.update(shelf=s.shelf.remember(), goal=s.goal)
                 s.keep()
             s.news()
@@ -1043,7 +1043,7 @@ def summary(a, names):
                 f"In this exam he never sees his last order{', does not feel his own stick on the way to the puck' * bool(now.get('numb'))} "
                 f"and draws his keys at heat {now['heat'][0]}, as in the night. " + (
                     "" if len(ways) != 1 else "In run 1 it was heat 1, and he saw it in D02, D04 and D06" if ways == {"odd"} else "In the run before it was the same" if ways == {"blind" if now is NIGHT else "calm"}
-                    else "In the run before he felt his stick, and the keys were drawn the same way" if ways == {"calm"} else ""),
+                    else f"In the run before he felt his stick, and drew its angles at heat {CALM['heat'][1]}, not {now['heat'][1]:g}" if ways == {"calm"} else ""),
                 *exam.told(marks)]
     try:
         from . import bar
@@ -1107,8 +1107,10 @@ def life(a):
 
     shifts = sorted((a.folder / "shifts").glob("[0-9]*.json"))
     games = ", ".join(ago(p for p in shifts if (int(p.stem) - 1) % a.of == i) for i in range(a.of))
-    comments = list((a.folder / "comments").glob("*.npz"))
-    return (f"ALIVE: learner {ago([a.folder / 'newest.npz'])}, step {read(a.folder / 'verdict.json').get('last')} | {len(shifts)} shifts, last one of each game {games} | "
+    comments, own = list((a.folder / "comments").glob("*.npz")), a.folder / "brain" / "brain.npz"
+    step = read(a.folder / "verdict.json").get("last") or own.exists() and steps(own)
+    wait = "" if (a.folder / "newest.npz").exists() else f". Nobody plays yet, he learns first: {a.warm:g} minutes, or {a.first:g} if he begins from nothing"
+    return (f"ALIVE: learner {ago([a.folder / 'newest.npz', a.folder / 'brain' / 'state.pt'])}, step {step or 'unknown'}{wait} | {len(shifts)} shifts, last one of each game {games} | "
             f"{len(comments):,} comments, {ago(comments[-50:])} | {shutil.disk_usage(a.folder).free / 1e9:.0f} GB free")
 
 
@@ -1211,6 +1213,9 @@ def together(a):
         if a.smoke:                             # a machine without the game has no house player either
             print(f"SUMMARY {error} So nobody can teach or play here, and nothing was tried")
             return 0
+    if not (a.smoke or a.tonight == (ROOT / "local/tonight").resolve() or any((q / "brain" / n).exists() for q in (a.folder, a.tonight) for n in ("state.pt", "brain.npz"))):
+        print(f"SUMMARY NOTHING WAS STARTED. There is no brain in --tonight {a.tonight.name} (brain/state.pt or brain/brain.npz). Is this the name of the folder of the last night?")
+        return 1
     if not a.smoke and (a.tonight / "lock").exists():
         try:
             tonight.lock(a.tonight).close()
