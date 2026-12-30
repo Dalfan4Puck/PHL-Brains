@@ -14,7 +14,8 @@ A puck is loose. Each team throws a die for its nearest man: who plays him until
             hears which orders its seats really got, and its own orders count only where and as long as the die says so
 
 When the man has had the puck for 0.3 s, or somebody else has it, the house player is back. Then we look what came of it: a real pickup (control
-and a hit of the blade), whose puck it is after 3 s, and the chances for minus against within 5 s. One die is one lesson, and both teams throw.
+and a hit of the blade), who was the last to get the puck within 3 s (he may have lost it again), who has it on his blade exactly 3 s after the die,
+the seconds with the puck until then, and the chances for minus against within 5 s. One die is one lesson, and both teams throw.
 A team sees its own men now and the others 0.1 s late, like every brain here. No lesson begins at D01 or D02 or at an opening of an exam, and the
 last twelve openings of every line-up are kept for a test (TEST).
 
@@ -382,7 +383,7 @@ def better(tape, play, orders, busy, ticks, sides=None, who="link"):
     was meant to be. sides: the teams, 0 and 1. Without it those with two skaters or more, because teach() has Link for a man who is alone anyway.
     Gives orders and busy with Link's word in its places, and these places, T,10 true or false. Everywhere else both are what they were.
 
-    WHEN. The rule that was measured in the real game (LEVEL-1: the puck after 3 s in 23 of 100 cases more), by the same code, Eyes and Dice:
+    WHEN. The rule that was measured in the real game (LEVEL-1: within 3 s the last to get the puck in 23 of 100 cases more), by the same code, Eyes and Dice:
     begin   nobody has had the puck for 5 decisions, it is slower than 9 m/s, lower than 1 m and not at a goalie, no pass and no shot of ours is on its way.
             Then our man on his feet who is nearest to where it will be in 0.3 s, if that is less than 12 m. When a mate is 2 m nearer for 3 decisions, he goes
     end     he has had it for 9 decisions (0.3 s), a mate or a rival for 5, it is gone (faster than 12 m/s and 3 m away) or at a goalie, or 5 s are over.
@@ -608,6 +609,31 @@ def match(k, choose, brain=None, stay=None):
     return (*plan(k // 2), [Dice(seed=[k, side], choose=choose, brain=brain, stay=stay) if side == ours else None for side in (0, 1)], ours)
 
 
+def begun(folder, cast):
+    """The first start writes what plays into cast.json. Gives the names of what is different now, or None for a folder with shifts and no such file.
+    As long as nothing was played, the next start writes it anew: the first one may have ended at a wrong file. The parts of --rink begin together, so not there."""
+    from contextlib import suppress
+    from research.brain.exam import read, write
+    file, some = folder / "cast.json", any((folder / "shifts").glob("[0-9]*.json"))
+    if some and not read(file):
+        return None
+    if not read(file) or not some and not (folder / "proof.json").exists() and not read(file).get("rink"):
+        with suppress(FileNotFoundError):       # another part of --rink has written it in the same moment
+            write(file, cast)
+    first = read(file)
+    return [k for k in cast if first.get(k) != cast[k]]
+
+
+def small(folder):
+    """May --smoke begin anew here? Only where nothing is lost: no shifts, no proof and no archive, or those of a small run."""
+    from research.brain.exam import read
+    marks = list((folder / "shifts").glob("[0-9]*.json"))
+    facts = [read(p) for p in (folder / "cast.json", *marks) if p.exists()]
+    if not any((folder / name).exists() for name in ("shifts", "proof.json", f"{folder.name}.zip")):
+        return True
+    return bool(facts) and len(marks) <= 3 and all(f.get("seconds") == 3 and not f.get("game", True) for f in facts)
+
+
 def keep(folder, k, name, opening, seconds, where, ours, switches, result, one, tape, took):
     """Write shift number k down: its arrays first, then its facts, which say that it is done."""
     from research.brain.exam import write
@@ -692,7 +718,8 @@ def play(folder, *, game=True, seconds=30, minutes=None, shifts=10 ** 6, cast=di
 
 # ---- what came of it -----------------------------------------------------------------------------------------------
 
-WHAT = dict(one="pickup 1 s", two="pickup 2 s", puck="puck 3 s", chance="chances 5 s", risk="danger 5 s")      # a real pickup, whose puck it is then, chances and danger until then
+# A real pickup, who was the last to get the puck within 3 s, who has it on his blade at 3 s, the seconds with it within 3 s, chances and danger until then
+WHAT = dict(one="pickup 1 s", two="pickup 2 s", puck="last to get it in 3 s", blade="on a blade at 3 s", held="seconds with it in 3 s", chance="chances 5 s", risk="danger 5 s")
 
 
 def load(folder):
@@ -730,12 +757,16 @@ def came(facts, s):
         scored = 0 if not goal else 1 if (goal > 0) == (side == 0) else -1
         known = lambda w: t + w <= T or goal
         first = lambda w: next((us(i) for a, i in real if t <= a < t + w), 0) if known(w) else None
-        last = [us(i) for a, _, i in runs if t <= a < t + 90]
+        # A man who has the puck at his die may simply keep it, so there the spell that is going on counts too. At a loose die only a spell that begins
+        # after it is an answer: one that is going on is a rival's, whom this team sees 0.1 s late. The published numbers count like this.
+        last = [us(i) for a, b, i in runs if a < t + 90 and (a >= t or d.get("kind") == "his" and b >= t)]
         end = goal and t + 90 > T
+        held = sum(us(i) * max(0, min(b, t + 90) - max(a, t)) for a, b, i in runs) + (scored * (t + 90 - T) if end else 0)
         yield dict(shift=facts["shift"], kind=d.get("kind", "loose"), depth=float((1 - 2 * side) * s["puck"][t, 2]), lineup=facts["lineup"], side=side, who=d["who"], odds=d["odds"], why=d["why"], n=t,
                    brain=facts.get("brains", (None, None))[side], risk=float((1 - 2 * side) * (risk[min(t + 150, T)] - risk[t])) if known(150) else None,
                    ours=int((roles[5 * side:5 * side + 4] > 0).sum()), theirs=int((roles[5 - 5 * side:9 - 5 * side] > 0).sum()), reach=d["reach"], rival=d["rival"], speed=d["speed"],
                    one=first(30), two=first(60), puck=None if not known(90) else scored if end else last[-1] if last else 0,
+                   blade=None if not known(90) else scored if end else next((us(i) for a, b, i in runs if a <= t + 89 < b), 0), held=held / HZ if known(90) else None,
                    chance=sum(us(i) * c for a, i, c in shots if t <= a < t + 150) if known(150) else None, goal=(scored if t + 150 > T else 0) if known(150) else None,
                    way=float((puck[t + 89, 2] - puck[max(t - 1, 0), 2]) * (1 - 2 * side)) if t + 90 <= T else None)
 
@@ -792,12 +823,12 @@ def told(folder):
         out.append(f"proof: two shifts of {proof['decisions']} decisions, the plain house player and the switch on house player. "
                    + ("Every number of both films is the same" if proof["same"] else f"First difference {proof['first']}"))
     out.append(f"{sum(m['his'] for m in marks):,} decisions of a seat by the house player, every order and stick path exactly his. {sum(m['guest'] for m in marks):,} by a guest")
-    out.append("per 100 loose pucks, ours minus theirs. In brackets the 90% range of the difference to the house player, whole shifts drawn again")
-    for label, fits, part in [(*g, table) for g in GROUPS] + [(*g, after) for g in PLAYS_ON]:
-        part = [r for r in part if fits(r)]
+    out.append("per 100 dice, ours minus theirs. In brackets the 90% range of the difference to the house player, whole shifts drawn again")
+    for label, fits, whole in [(*g, table) for g in GROUPS] + [(*g, after) for g in PLAYS_ON]:
+        part = [r for r in whole if fits(r)]
         for who in BOX[1:]:
             count = Counter(r["who"] for r in part)
-            cells = {k: against(part, who, k) for k in WHAT if part is table or k not in ("one", "two")}
+            cells = {k: against(part, who, k) for k in WHAT if label == "all" or k not in ("one", "two")}
             if min(count[who], count["house"]) < 5 or None in cells.values():
                 continue
             out.append(f"{label:18} {who:5} {count[who]:3} : house {count['house']:3} | " + " | ".join(
@@ -992,28 +1023,34 @@ def learn(table, arms=("link", "pickup"), what="pay", hidden=12, nets=20, stiff=
 
 
 def played(folder):
-    """The table of a match: what our team did more than theirs in a shift, with the 90% range from drawing the openings anew."""
+    """The table of a match: what our team did more than theirs in a shift, with the 90% range from drawing the openings anew. In the uneven line-ups the
+    first shift of an opening has our switch on the bigger side, so an opening counts only when both of its shifts are there."""
     from research.danger.danger import AHEAD, SCALE
     got, facts = {}, []
     for f, s in load(folder):
         x, c = moments(f, s)
         sign, us = 1 - 2 * f["ours"], f["teams"][f["ours"]]
         them = f["teams"][1 - f["ours"]]
-        got.setdefault((f["lineup"], f["start"]), []).append([us["controlTicks"] / 100 - them["controlTicks"] / 100, us["shots"] - them["shots"], sign * c.sum(),
-                                                              sign * x[:, 2].sum() * SCALE / HZ / AHEAD, us["gf"] - them["gf"], us["transfers"] - them["transfers"]])
+        got.setdefault((f["lineup"], f["start"]), {})[f["ours"]] = [us["controlTicks"] / 100 - them["controlTicks"] / 100, us["shots"] - them["shots"], sign * c.sum(),
+                                                                   sign * x[:, 2].sum() * SCALE / HZ / AHEAD, us["gf"] - them["gf"], us["transfers"] - them["transfers"]]
         facts.append(f)
     if not facts:
         return ["no shift is there yet"]
-    names, pairs = ("seconds with the puck", "shots", "chances", "danger", "goals", "passes"), np.array([np.mean(v, 0) for v in got.values()])
+    names, both = ("seconds with the puck", "shots", "chances", "danger", "goals", "passes"), {m: np.mean(list(v.values()), 0) for m, v in got.items() if len(v) == 2}
+    sums = [sum(f["teams"][f["ours"] if ours else 1 - f["ours"]][k] for f in facts) for k in ("gf", "shots", "targets", "transfers", "controlTicks") for ours in (True, False)]
+    out = [f"the switch against the house player: {len(facts)} shifts from {len(got)} openings where no die of ours has fallen, {sum(f['frames'] for f in facts) / HZ / 60:.0f} minutes, "
+           f"{sum(d.get('kind', 'loose') == 'loose' for f in facts for d in f['dice'])} dice at loose pucks, a guest at {sum(d['who'] != 'house' for f in facts for d in f['dice'] if d.get('kind', 'loose') == 'loose')}",
+           "ours:theirs goals {}:{}, shots {}:{}, on target {}:{}, passes {}:{}, seconds with the puck {:.0f}:{:.0f}".format(*sums[:8], sums[8] / 100, sums[9] / 100)]
+    if len(both) < len(got):
+        out.append(f"openings that were played from one side only: {len(got) - len(both)} of {len(got)}. They are left out of the comparison below")
+    if not both:
+        return out
+    pairs = np.array(list(both.values()))
     draw = pairs[np.random.default_rng(0).integers(0, len(pairs), (4000, len(pairs)))].mean(1)
     low, high = np.quantile(draw, [.05, .95], 0)
-    sums = [sum(f["teams"][f["ours"] if ours else 1 - f["ours"]][k] for f in facts) for k in ("gf", "shots", "targets", "transfers", "controlTicks") for ours in (True, False)]
-    out = [f"the switch against the house player: {len(facts)} shifts from {len(pairs)} openings where no die of ours has fallen, {sum(f['frames'] for f in facts) / HZ / 60:.0f} minutes, "
-           f"{sum(d.get('kind', 'loose') == 'loose' for f in facts for d in f['dice'])} loose pucks, a guest at {sum(d['who'] != 'house' for f in facts for d in f['dice'] if d.get('kind', 'loose') == 'loose')}",
-           "ours:theirs goals {}:{}, shots {}:{}, on target {}:{}, passes {}:{}, seconds with the puck {:.0f}:{:.0f}".format(*sums[:8], sums[8] / 100, sums[9] / 100)]
     out += [f"more than they in a shift of {facts[0]['seconds']} s, {n}: {m:+.3f} ({a:+.3f} to {b:+.3f})" for n, m, a, b in zip(names, pairs.mean(0), low, high)]
-    for k in sorted({m[0] for m in got}):
-        part = np.array([np.mean(v, 0) for m, v in got.items() if m[0] == k])
+    for k in sorted({m[0] for m in both}):
+        part = np.array([v for m, v in both.items() if m[0] == k])
         out.append(f"  {k}: " + ", ".join(f"{n} {m:+.2f}" for n, m in zip(names, part.mean(0))))
     who = sorted({f"{q} {v}" for f in facts for q, v in f.get("players", {}).items()})
     out.append("who sat down: " + (", ".join(who) or "nobody") + f". {sum(f.get('guest', 0) for f in facts):,} decisions of a seat by a guest, {sum(f.get('his', 0) for f in facts):,} by the house player, every order and stick path of these exactly his")
@@ -1046,7 +1083,7 @@ def main(argv=None):
         if hasattr(s, "reconfigure"):
             s.reconfigure(errors="replace")
     p = ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("folder", type=Path, nargs="?", help="where everything goes. Only the small run may leave it out")
+    p.add_argument("folder", type=Path, nargs="?", help="where everything goes. Only the small run may leave it out, and it never deletes a longer run")
     p.add_argument("--limit-minutes", type=float, default=75, help="of playing, over all starts together")
     p.add_argument("--seconds", type=int, default=30, help="length of a shift")
     p.add_argument("--shifts", type=int, default=10 ** 6)
@@ -1068,9 +1105,11 @@ def main(argv=None):
     if a.smoke:
         a.no_game, a.seconds, a.shifts, a.folder = True, 3, min(a.shifts, 3), a.folder or Path("local/level-smoke")
     folder = (ROOT / a.folder).resolve()
-    if a.smoke:
-        shutil.rmtree(folder / "shifts", ignore_errors=True)
-        (folder / "proof.json").unlink(missing_ok=True)
+    if a.smoke and not a.table and not small(folder):
+        print(f"{folder.name} holds more than a small run, so the small run goes to local/level-smoke")
+        folder = (ROOT / "local/level-smoke").resolve()
+        if not small(folder):
+            p.error("local/level-smoke holds more than a small run too. Give --smoke a new folder")
     if a.table:
         print("\n".join(f"SUMMARY {x}" for x in told(folder)))
         return 0
@@ -1103,7 +1142,23 @@ def main(argv=None):
 
     try:
         cli.numerics()
-        game, spent = not (a.no_game or a.rink), 0 if a.rink else sum(read(m).get("took", 0) for m in (folder / "shifts").glob("[0-9]*.json")) / 60
+        if a.smoke:
+            shutil.rmtree(folder / "shifts", ignore_errors=True)
+            for name in ("proof.json", "cast.json"):
+                (folder / name).unlink(missing_ok=True)
+        game = not (a.no_game or a.rink)
+        files = [str(b).partition("@") for b in a.brain]
+        name_of = lambda file: sha256(Path(file).read_bytes()).hexdigest()
+        other = begun(folder, dict(match=name_of(a.match) if a.match and a.match.endswith(".json") else a.match,
+                                   brains=[name_of(file) + at + way for file, at, way in files], odds=list(a.odds), stay=a.stay, seconds=a.seconds, game=game, rink=a.rink))
+        if other is None:
+            say("This folder was begun before level.py wrote down who plays. It goes on, but nobody checks that these are the same players")
+        elif other:
+            say(f"SUMMARY This folder was begun with other values for {', '.join(other)}. "
+                "Two ways never mix, so give this one a folder of its own. Nothing was played")
+            held.close()
+            return 1
+        spent = 0 if a.rink else sum(read(m).get("took", 0) for m in (folder / "shifts").glob("[0-9]*.json")) / 60
         if not a.rink and not (folder / "proof.json").exists():
             proof = tries(folder, deck(), game, 1 if a.smoke else 4, a.brain[0] if a.brain else None)
             write(folder / "proof.json", proof)

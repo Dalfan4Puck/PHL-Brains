@@ -174,6 +174,25 @@ class WhatCameOfIt(unittest.TestCase):
         self.assertEqual((r["one"], r["two"], r["puck"]), (1, 1, -1))       # won, and lost again
         self.assertEqual(self.shift(holder=((70, 110, 0),))["one"], 0)
 
+    def test_who_has_it_at_three_seconds_and_for_how_long(self):
+        r = self.shift()                                                    # the last to get it, but he has lost it long before
+        self.assertEqual((r["puck"], r["blade"]), (1, 0))
+        self.assertAlmostEqual(r["held"], 40 / 30)
+        r = self.shift(holder=((40, 60, 0), (75, 130, 6)))
+        self.assertEqual((r["puck"], r["blade"]), (-1, -1))
+        self.assertAlmostEqual(r["held"], (20 - 45) / 30)
+        for end, blade in ((119, 0), (120, 1)):                             # the last decision of the three seconds is number 119
+            self.assertEqual(self.shift(holder=((40, end, 0),))["blade"], blade, end)
+        r = self.shift(T=100, goal=-1)                                      # after a goal the rest belongs to those who scored
+        self.assertEqual(r["blade"], -1)
+        self.assertAlmostEqual(r["held"], (40 - 20) / 30)
+        r = self.shift(T=100)
+        self.assertEqual((r["blade"], r["held"]), (None, None))
+
+    def test_a_man_who_simply_keeps_the_puck_has_it(self):
+        for holder, loose, his in ((((10, 150, 0),), 0, 1), (((10, 50, 0),), 0, 1), (((10, 50, 0), (60, 90, 6)), -1, -1), (((5, 20, 0),), 0, 0)):
+            self.assertEqual([self.shift(holder=holder, kind=kind)["puck"] for kind in ("loose", "his")], [loose, his], holder)
+
     def test_the_pickup_is_there_when_control_and_the_hit_are_both_there(self):
         from research.brain import level
         for hit, one, two in ((30, 1, 1), (62, 0, 1), (100, 0, 0)):         # control from 40 on. Decision of the die: 30
@@ -311,9 +330,61 @@ class TheRun(unittest.TestCase):
         with mock.patch.object(level, "load", lambda _: [shift(ours, start) for start in "abc" for ours in (0, 1)]), mock.patch.object(level, "moments", lambda *_: numbers):
             out = level.played("x")
         self.assertIn("6 shifts from 3 openings", out[0])
-        self.assertIn("12 loose pucks, a guest at 6", out[0])
+        self.assertIn("12 dice at loose pucks, a guest at 6", out[0])
         self.assertIn("goals 0:6, shots 18:6, on target 6:0, passes 12:6, seconds with the puck 54:18", out[1])
         self.assertIn("seconds with the puck: +6.000 (+6.000 to +6.000)", out[2])
+
+    def test_an_opening_from_one_side_only_does_not_count_in_the_comparison(self):
+        from research.brain import level
+        team = lambda ticks: dict(gf=0, shots=0, targets=0, transfers=0, controlTicks=ticks)
+        shift = lambda ours, start, more: (dict(ours=ours, lineup="4v1", start=start, seconds=30, frames=900, teams=[team(500 + more), team(500)][::1 - 2 * ours], dice=[]), None)
+        shifts = [shift(0, "a", 300), shift(1, "a", -100), shift(0, "b", 900)]
+        with mock.patch.object(level, "load", lambda _: shifts), mock.patch.object(level, "moments", lambda *_: (np.zeros((900, 5)), np.zeros(900))):
+            out = level.played("x")
+            del shifts[1]
+            alone = level.played("x")
+        self.assertIn("3 shifts from 2 openings", out[0])
+        self.assertIn("openings that were played from one side only: 1 of 2.", out[2])
+        self.assertIn("seconds with the puck: +1.000 (+1.000 to +1.000)", out[3])
+        self.assertIn("from one side only: 2 of 2.", alone[-1])
+
+    def test_the_table_has_the_pickups_for_all_dice(self):
+        from research.brain import level
+        row = dict(kind="loose", ours=2, theirs=2, reach=3., rival=4., why="his", goal=0, odds=list(level.ODDS), **{k: 1 for k in level.WHAT})
+        facts = dict(start="x", frames=900, game=True, his=1, guest=1, ms=None, teams=[dict(gf=0, shots=0, targets=0, transfers=0, controlTicks=0)] * 2)
+        table = [dict(row, shift=k, who=who) for k in range(6) for who in ("link", "house")]
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(level, "load", lambda _: [(facts, None)]), mock.patch.object(level, "came", lambda *_: table):
+            out = [x for x in level.told(Path(d)) if " : house " in x]
+        self.assertTrue(out[0].startswith("all ") and all(name in out[0] for name in level.WHAT.values()), out[0])
+        self.assertFalse([x for x in out[1:] if "pickup 1 s" in x])
+
+    def test_a_folder_keeps_to_what_it_was_begun_with(self):
+        from research.brain import level
+        from research.brain.exam import write
+        cast = dict(match=None, brains=["ab"], odds=list(level.ODDS), stay=None, seconds=30, game=True, rink=False)
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual([level.begun(Path(d), cast) for _ in range(2)], [[], []])
+            self.assertEqual([level.begun(Path(d), c) for c in (dict(cast, brains=["cd"]), cast)], [[], []])     # nothing was played, so nothing is lost
+            write(Path(d) / "proof.json", dict(same=True))
+            self.assertEqual(level.begun(Path(d), dict(cast, brains=["cd"], seconds=5)), ["brains", "seconds"])
+            (Path(d) / "cast.json").unlink()                                # a folder from before
+            (Path(d) / "shifts").mkdir()
+            write(Path(d) / "shifts" / "0001.json", dict(format=level.FORMAT))
+            self.assertIsNone(level.begun(Path(d), cast))
+            self.assertFalse((Path(d) / "cast.json").exists())
+
+    def test_the_small_run_begins_anew_only_where_nothing_is_lost(self):
+        from research.brain import level
+        from research.brain.exam import write
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d) / "level-1"
+            self.assertTrue(level.small(folder))
+            (folder / "shifts").mkdir(parents=True)
+            self.assertFalse(level.small(folder))                           # nobody knows whose they are
+            for k, facts, small in ((1, dict(seconds=3, game=False), True), (2, dict(seconds=3, game=True), False), (2, dict(seconds=30, game=False), False),
+                                    (2, {}, False), (2, dict(seconds=3, game=False), True), (3, dict(seconds=3, game=False), True), (4, dict(seconds=3, game=False), False)):
+                write(folder / "shifts" / f"{k:04d}.json", facts)
+                self.assertEqual(level.small(folder), small, (k, facts))
 
     def test_no_lesson_begins_where_a_test_or_an_exam_begins(self):
         from research.brain import level, openings
@@ -498,6 +569,33 @@ class TheLine(unittest.TestCase):
             self.assertFalse(s["other"][s["who"] == 0].any())       # the house player's seats get his orders
         self.assertTrue((out[0][1].who[:, :5] > 0).any())
         self.assertFalse(out[0][1].who[:, 5:].any())
+
+    def test_the_whole_command_stops_at_other_values_and_the_small_run_deletes_no_real_shift(self):
+        """In our pond, where a shift of the small run is three seconds long."""
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from research.brain import level
+        small = level.tries
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(level, "ROOT", Path(d).resolve()), mock.patch.object(level, "tries", lambda *a: small(*a[:3], 1, *a[4:])), \
+                redirect_stdout(StringIO()) as said:
+            folder, count = Path(d) / "level-1", lambda: {p.name: p.read_bytes() for p in (Path(d) / "level-1").rglob("*") if p.suffix in (".json", ".npz", ".zip")}
+            line = ["level-1", "--no-game", "--seconds", "1", "--shifts"]
+            self.assertEqual(level.main([*line, "1"]), 0, said.getvalue())
+            before = count()
+            self.assertEqual(sorted(before), ["0001.json", "0001.npz", "cast.json", "level-1.zip", "proof.json"])
+            self.assertEqual(level.main([*line, "2", "--odds", *"10000"]), 1)
+            self.assertEqual(level.main([*line, "2", "--rink"]), 1)
+            self.assertEqual(said.getvalue().count("SUMMARY This folder was begun with other values for "), 2)
+            self.assertIn("other values for odds.", said.getvalue())
+            self.assertEqual(level.main(["level-1", "--smoke", "--shifts", "1"]), 0, said.getvalue())
+            self.assertEqual(level.main(["level-1", "--smoke", "--table"]), 0)
+            self.assertEqual(count(), before)
+            self.assertTrue((Path(d) / "local" / "level-smoke" / "shifts" / "0001.npz").exists())
+            self.assertEqual(level.main(["--smoke", "--shifts", "1", "--odds", *"10000"]), 0, said.getvalue())      # a small run always begins anew
+            (folder / "cast.json").unlink()
+            self.assertEqual(level.main([*line, "2"]), 0, said.getvalue())      # a folder from before goes on
+            self.assertEqual(said.getvalue().count("This folder was begun before"), 1)
+            self.assertTrue((folder / "shifts" / "0002.npz").exists())
 
     def test_the_whole_command_with_a_rink_of_paper(self):
         """As CODEX types it, with research.teamplay.play and the real house player. Only the game itself is missing."""

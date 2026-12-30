@@ -10,6 +10,8 @@ Afterwards it starts the rink half a second before every pick-up, pass and shot.
 
 A rink that is not the game loses the puck sooner here than with a player who looks: the recorded hands answer the recorded
 puck. So read these numbers as a comparison of rinks. How a rink does with players who look stands in research/attack_rink.
+
+The laws of the slow rink were measured on all 180 shifts, so the 100 shifts that are called the exam here are no exam for it.
 """
 import argparse
 import importlib
@@ -437,6 +439,8 @@ def main():
             a.film.parent.mkdir(parents=True, exist_ok=True)
             np.savez_compressed(a.film, **rink)
     result = judge(game, rink)
+    if a.rink == "slow":
+        print("The laws of the slow rink were measured on all 180 shifts, so the shifts that are called the exam are no exam for it.\n")
     show(result)
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
