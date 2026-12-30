@@ -70,7 +70,8 @@ class Plan:
     short: float = .5           # share of the shifts that end earlier, at any time after a fifth of it
     styles: tuple = ()          # for the people's bench, numbers of net.py
     question: str = ""          # a name in QUESTIONS: short tasks with a yes or no instead of whole shifts
-    drill: float = 1.           # share of the rinks that get the question. The others play whole shifts, so that nothing else is forgotten
+    drill: float = .75          # share of the rinks that get the question. In the others he plays whole shifts and nothing pays: there he only
+    rest: float = 20.           # has to stay as he was, and the price of being unlike his first version is so many times higher
     calm: int = 0               # 1: he plays in the way `calm` of exam.py, without a look at his last order and with cooler dice
     heads: int = 0              # 1: only the last layers learn, those that turn thoughts into keys and angles. Needs calm=1. His thoughts are
                                 # then the same in the lesson as in play, so they are kept and a lesson costs almost nothing
@@ -116,7 +117,8 @@ class Loose:
 
     kinds = ("loose open", "loose boards", "loose corner", "loose behind", "loose front")
     seconds, held, blow, half_life = 3., 11, .001, 2.
-    often = {(1, 0): 3., (1, 1): 2., (2, 1): 1., (1, 2): 1., (2, 2): 1., (3, 2): .3, (2, 3): .3, (3, 3): .3, (4, 1): .3, (1, 4): .3, (4, 4): .3}
+    often = {(1, 0): 1., (1, 1): 1.5, (2, 1): 1., (1, 2): 1., (2, 2): 1., (3, 1): .3, (1, 3): .3, (3, 2): .5, (2, 3): .5, (3, 3): .7,
+             (4, 1): .5, (1, 4): .5, (4, 2): .2, (2, 4): .2, (4, 3): .3, (3, 4): .3, (4, 4): .7}
 
     def __init__(self, n, device):
         self.run, self.miss, self.hit = (torch.zeros(n, 8, dtype=torch.long, device=device) for _ in range(3))
@@ -339,6 +341,10 @@ class Arena:
         d = SimpleNamespace(**{k: torch.stack(v) for k, v in d.items()}, memory=begin)
         d.gain = gains(d.reward, d.value, mean(last, roles[me.sides] > 0), d.over, gamma[rows] if torch.is_tensor(gamma) else gamma, self.plan.lam)
         d.back, d.team = d.gain + d.value, (d.roles > 0).any(-1)
+        d.strict = torch.ones(len(rows), device=self.device)
+        if self.question is not None:
+            d.strict[~self.asked[rows]] = self.plan.rest
+            d.mute = ~self.asked[rows]
         return d
 
     def watch(self, over, answer):
@@ -445,7 +451,7 @@ class Teacher:
         curious = torch.stack([-(z.exp() * z).sum(-1) for z in tables], -1) * drawn
         away = torch.zeros_like(play)
         if q is not None:
-            away = (torch.stack([(z.exp() * (z - o[:, j])).sum(-1) for z, o in zip(tables, q)], -1) * drawn).sum(-1)
+            away = (torch.stack([(z.exp() * (z - o[:, j])).sum(-1) for z, o in zip(tables, q)], -1) * drawn).sum(-1) * d.strict[j][:, None]
         wrong = (value - d.back[:, j, None]).square() * there
         total = (play.sum() - p.entropy * curious.sum() + price * away.sum()) / d.men + p.value * wrong.sum() / d.all
         info = torch.stack((*(curious.sum((0, 1, 2)) / d.men), away.sum() / d.men, wrong.sum() / d.all,
@@ -465,6 +471,7 @@ class Teacher:
         curious, away = torch.stack([-(t.exp() * t).sum(-1) for t in tables], -1) * drawn, torch.zeros_like(play)
         if q is not None:
             away = (torch.stack([(t.exp() * (t - o[:, j][at])).sum(-1) for t, o in zip(tables, q)], -1) * drawn).sum(-1)
+            away = away * d.strict[j][None, :, None].expand(at.shape)[at]
         wrong = (value - back).square()
         total = (play.sum() - p.entropy * curious.sum() + price * away.sum()) / d.men + p.value * wrong.sum() / d.all
         info = torch.stack((*(curious.sum(0) / d.men), away.sum() / d.men, wrong.sum() / d.all,
@@ -479,6 +486,8 @@ class Teacher:
         gain, back = d.gain[team], d.back[team]
         trust = 1 - gain.square().mean() / (back - back.mean()).square().mean().clamp(min=1e-9)
         d.gain = (d.gain - gain.mean()) / (gain.std() + 1e-6)
+        if hasattr(d, "mute"):                                          # whole shifts next to a question: nothing to win there
+            d.gain = d.gain * ~d.mute
         q = self.like_people(d) if price > 0 and self.people is not None else None
         infos = []
         for _ in range(p.epochs):
@@ -836,6 +845,16 @@ def table(tables, alone, names=("brain", "first")):
     return "\n".join(lines), total
 
 
+def pool(path, *more):
+    """Openings, made once and then read from a file."""
+    if not path.exists():
+        one = Openings(*more)
+        write(path, dict(all=one.all, at=one.at, each=one.each, gifts=one.gifts))
+    one, got = Openings.__new__(Openings), read(path, more[0])
+    one.all, one.at, one.each, one.gifts = got["all"], got["at"], int(got["each"]), int(got["gifts"])
+    return one
+
+
 class Openings:
     """Starts from people's games (starts.py), a pool of `each` for every line-up. Half of them as often as in play, the other half
     near a net or with the puck on a stick, because goals are rare. With a question: moments of its kind with a skater 1.5 m to 8 m from
@@ -898,8 +917,11 @@ class Openings:
         return out
 
 
+QUIZ = (1, 0), (1, 1), (2, 1), (1, 2), (2, 2), (3, 3), (4, 1), (1, 4), (4, 4)      # with goalies: 4 against 4 is the 5v5 of the game
+
+
 @torch.no_grad()
-def quiz(plan, brain, rival, make, drills, shifts=128, lines=((1, 0), (1, 1), (2, 1), (1, 2), (2, 2), (3, 3)), device="cpu", seed=88):
+def quiz(plan, brain, rival, make, drills, shifts=128, lines=QUIZ, device="cpu", seed=88):
     """The question, so often for every line-up. brain is red and blue in turn, rival plays the other side and learns nothing either.
     Returns {line-up: [times that brain got a yes, times that rival did, shifts, seconds to the yes of brain]}."""
     out = {}
@@ -937,11 +959,16 @@ def finish(t, make, starts, rinks, decisions, name="brain.npz", note="", drills=
     was, text, total = t.brain.training, [], 0
     t.brain.eval()
     if ask and t.plan.question:
-        ask = [quiz(t.plan, brain, t.first, make, drills, rinks, device=t.device) for brain in (t.first, t.brain)]
+        known = t.out / f"quiz-first-{rinks}.json"                      # the first version against itself is always the same
+        if not known.exists():
+            known.write_text(json.dumps(quiz(t.plan, t.first, t.first, make, drills, rinks, device=t.device)), encoding="utf-8")
+        ask = [json.loads(known.read_text(encoding="utf-8")), quiz(t.plan, t.brain, t.first, make, drills, rinks, device=t.device)]
         text.append(f"The question `{t.plan.question}`, with starts from games that no lesson has seen. Yes for the one : yes for the other\n{marks(*ask)}")
         total = sum(q[0] - q[1] for q in ask[1].values())
+        share = [sum(q[0] for q in one.values()) / sum(q[2] for q in one.values()) for one in ask]
+        text.append(f"All line-ups together: {share[0]:.1%} yes before, {share[1]:.1%} after")
         (t.out / "quiz.json").write_text(json.dumps(dict(minutes=t.minutes, before=ask[0], after=ask[1])), encoding="utf-8")
-    if ask and starts is not None:
+    if ask and starts is not None and not t.plan.question:
         lines, total = table(*exam(replace(t.plan, question=""), t.brain, t.first, make, starts, rinks, decisions, t.device))
         text.append(f"The exam in the practice rink: the brain against its own first version, counted for both sides of every line-up\n{lines}")
     text = "\n".join(text)
@@ -1010,10 +1037,12 @@ def main(argv=None):
         from research.brain import net
         make = ice()
         brain = net.load(a.start, a.device) if a.start else net.Brain(**net.SHAPES[a.shape])
-        brain, each = cool(brain, CALM) if plan.calm else brain, 64 if a.smoke else 2048
-        starts = Openings(a.device, each, plan.seed, a.starts, make=make) if not plan.question or plan.drill < 1 else None
+        brain, each = cool(brain, CALM) if plan.calm else brain, 64 if a.smoke else 256 if a.device == "cpu" else 2048
+        out.mkdir(parents=True, exist_ok=True)
+        starts = pool(out / "pool-play.npz", a.device, each, plan.seed, a.starts, None, False, make) if not plan.question or plan.drill < 1 else None
         if plan.question:
-            drills, tests = (Openings(a.device, each // (1 + 3 * k), plan.seed + k, a.starts, plan.question, bool(k), make) for k in (0, 1))
+            drills = pool(out / "pool-learn.npz", a.device, 2 * each, plan.seed, a.starts, plan.question, False, make)
+            tests = pool(out / "pool-quiz.npz", a.device, each, plan.seed + 1, a.starts, plan.question, True, make)
         plan = plan if a.start else replace(plan, price=0.)             # nobody to stay close to
     t = Training(out, plan, brain, make, starts, device=a.device, drills=drills)
     if (out / "state.npz").exists():
