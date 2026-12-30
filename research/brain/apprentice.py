@@ -387,7 +387,7 @@ def player(a):
             how = draws(a.numb)[old]
             file, begin, code = a.folder / "rounds" / f"round-{r:03d}.npz", time.time(), "no opening"
             try:
-                opening = start(name, j, a.road and road(k, ways))
+                opening = start(name, j, road(k, ways))
                 code, seconds, free = opening.id, a.seconds, opening.kind == "road"
                 if free:                        # our brain on the side of the man with the puck. The answer comes after two seconds
                     places, seconds = PLACES[opening.focus // 5], min(ROAD, seconds)
@@ -1572,7 +1572,7 @@ def main(argv=None):
     p.add_argument("--numb", type=float, default=.9, help="the part of the lessons in which he does not feel his own stick on the way to the puck. He then plays that way too. 0: as in run 2")
     p.add_argument("--rest", type=float, default=.5, help="the part of those lessons in which his hidden blade seems to be at rest. 0: always where it ought to be, as in play")
     p.add_argument("--loose", choices=("link", "house"), default="link", help="whose word counts for the nearest man at a loose puck. link: 23 of 100 more pucks in the real game (LEVEL-1)")
-    p.add_argument("--road", action="store_true", help="one opening in four at a free road to the net, the house player takes the seat there and his words are lessons. Without it none of the three")
+    p.add_argument("--road", action="store_true", help="the house player takes the seat of our man at every free road to the net, and his words there are lessons. Without it he has the way only in the shifts that begin with such a road, and people are the teacher (free_road.py)")
     p.add_argument("--shooter", action="store_true", help="the small part that begins shots by itself (shooter.py) goes into every brain file, so it plays in practice and in the exam")
     p.add_argument("--read", type=int, default=100, help="so often is every whole swing read on average, then only one lesson in four of these goes on")
     p.add_argument("--swings", type=int, default=6, help="every so many lessons one with a whole shot or pass in each window, see swing.py. 0: none")

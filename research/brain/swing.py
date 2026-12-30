@@ -82,8 +82,9 @@ def own(s, gave):
     """Our own shooter's orders become lessons (in s): where a shot or a pass came of a swing, its stick is the word to learn. Where nothing came of it, nobody learns
     from the teacher there either, because he spoke about a stick that was in the middle of a swing."""
     for (side, j, a, b), e in became(s, gave):
-        if e:
-            s["controls"][a:b, side, j, 5:] = s["played"][a:b, side, j, 5:]
+        if e:                                   # the house player holds the keys of his feet through a whole swing (CLAUDE-BRAIN). Where they were held here, they are the word too
+            k = 0 if (s["played"][a:b, side, j, :5] == s["played"][a, side, j, :5]).all() else 5
+            s["controls"][a:b, side, j, k:] = s["played"][a:b, side, j, k:]
         else:
             s["mask"][a:b, side, j] = False
 

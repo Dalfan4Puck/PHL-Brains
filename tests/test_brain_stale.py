@@ -90,11 +90,22 @@ class OldWords(unittest.TestCase):
 
 
 @unittest.skipUnless(torch, "PyTorch is not installed")
+class TheRoad(unittest.TestCase):
+    def test_his_help_at_a_start_with_a_free_road_does_not_hang_on_the_road_in_play(self):
+        from research.brain import helper
+        from research.teamplay import play as stage
+        with mock.patch.object(helper, "Helping") as made, helper.lent(3, road=False):
+            stage.Shift("play", 10)
+        self.assertEqual(made.call_args, mock.call("play", 10, first=3, everybody=False, road=False))
+
+
+@unittest.skipUnless(torch, "PyTorch is not installed")
 class TheShooter(unittest.TestCase):
     def test_his_own_swing_is_a_lesson_when_a_shot_came_of_it(self):
         from research.brain import swing
         T = 80
         s = dict(controls=np.zeros((T, 2, 4, 8), "f4"), played=np.ones((T, 2, 4, 8), "f4"), mask=np.ones((T, 2, 4), bool))
+        s["played"][15:, 1, 1, 1] = 0                               # he turns in the middle of his swing
         hands = SimpleNamespace(began=[dict(t=10, who=1), dict(t=40, who=1), dict(t=60, who=2)])
         gave = np.zeros((T, 2, 4), "i1")
         gave[65:70, 1, 2] = 1                                       # there the teacher had the stick
@@ -104,6 +115,10 @@ class TheShooter(unittest.TestCase):
             swing.own(s, gave)
         self.assertTrue((s["controls"][10:22, 1, 1, 5:] == 1).all())
         self.assertEqual((s["controls"].sum(), s["mask"][40:52, 1, 1].any(), (~s["mask"]).sum()), (36, False, 12))        # only the stick, and nothing else changed
+        s["controls"][:], s["played"][15:, 1, 1, 1] = 0, 1          # his feet hold their keys, as the house player's do
+        with mock.patch.object(swing, "became", lambda s, gave: [((1, 1, 10, 22), dict(kind="shot"))]):
+            swing.own(s, gave)
+        self.assertEqual((s["controls"].sum(), (s["controls"][10:22, 1, 1] == 1).all()), (96, True))
 
     def test_it_goes_into_every_file_and_into_no_lesson(self):
         from research.brain import apprentice as a, corpus, net

@@ -125,12 +125,13 @@ class Helping(Shift):
 @contextmanager
 def lent(first=None, everybody=False, road=True):
     """Shifts of research.teamplay.play.leg inside of this are played with help. The list that it gives gets the hook of each of them.
-    road: he also takes the seat of a man with a free road to the net. The loop does without since DUET-1: his ways ended where they began."""
+    road: he also takes the seat of every man who gets a free road to the net in play. The loop does without since DUET-1: those ways ended where they began.
+    first: the man of a shift that begins with a ready free road. There his help brought 12 shots and 3 goals in 29 shifts of 10 s (CLAUDE-REFEREE, loop 2)."""
     from research.teamplay import play as stage
     shift, hooks = stage.Shift, []
 
     def hook(*args, **more):
-        hooks.append(Helping(*args, first=first if road else None, everybody=everybody, road=road, **more))
+        hooks.append(Helping(*args, first=first, everybody=everybody, road=road, **more))
         return hooks[-1]
 
     stage.Shift = hook
