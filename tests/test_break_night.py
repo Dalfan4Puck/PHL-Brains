@@ -72,7 +72,7 @@ class Night(unittest.TestCase):
             os.killpg(p.pid, signal.SIGKILL)
         p.wait(60)
 
-    def night(self, plugs, module, *more, minutes=8):
+    def night(self, plugs, module, *more, minutes=8, look=None):
         """plugs: the name of a log, how long after its first word, and whether everybody dies or only the first process."""
         for name, wait, everybody in plugs:
             p, log = self.start(module, *more), self.folder / "logs" / f"{name}.txt"
@@ -98,6 +98,8 @@ class Night(unittest.TestCase):
         self.assertIn("SUMMARY", text)
         self.assertNotIn("Traceback", text)
         self.assertEqual(damaged(self.folder), [], self.story)
+        if look:
+            look(text)
         for _ in range(60):                     # nobody is left who still holds a file
             shutil.rmtree(self.folder, ignore_errors=True)
             if not self.folder.exists():
@@ -108,15 +110,16 @@ class Night(unittest.TestCase):
     def test_the_first_run_goes_on(self):
         self.night([("5-learn", .5, False), ("6-exam", 1, True)], "research.brain.tonight", "--smoke")
 
-    def loop(self, plugs, *more):
+    def loop(self, plugs, *more, **options):
         """The line of the night with small numbers and without the game. --smoke would begin from nothing at every start."""
-        self.night(plugs, "research.brain.apprentice", *self.SMALL, "--tonight", self.home / "nothing", *more)
+        self.night(plugs, "research.brain.apprentice", *self.SMALL, "--tonight", self.home / "nothing", *more, **options)
 
     def test_the_loop_of_the_night_goes_on(self):
         self.loop([("learn", 4, False), ("play-0", 2, True)], "--no-exam", "--limit-minutes", 30)
 
-    def deaf(self, way, minutes=5):
-        """The loop writes into a pipe. After its first words nobody reads any more (full), or the other end is gone (closed)."""
+    def deaf(self, way, minutes=5, key=True):
+        """The loop writes into a pipe. After its first words nobody reads any more (full), or the other end is gone (closed).
+        key: when everything is done somebody presses a key in the window, and it shows what has waited."""
         folder, (ear, mouth) = self.home / way, os.pipe()
         begin, p = time.time(), subprocess.Popen([sys.executable, "-m", "research.brain.apprentice", "--folder", str(folder), *map(str, self.SMALL), "--tonight", str(self.home / "nothing"),
                                                   "--no-exam", "--limit-minutes", "30"], cwd=ROOT, stdin=subprocess.DEVNULL, stdout=mouth, stderr=subprocess.STDOUT,
@@ -138,11 +141,11 @@ class Night(unittest.TestCase):
                 if (folder / "clock.json").exists():
                     oldest = max(oldest, time.time() - (folder / "clock.json").stat().st_mtime)
             done, took = there(), time.time() - begin
-            if stuff:                           # somebody presses a key, and everything that has waited is written
+            if stuff and key:
                 over.append(True)
                 Thread(target=lambda: [None for _ in iter(lambda: os.read(ear, 65536), b"")], daemon=True).start()
             try:
-                code = p.wait(60)
+                code = p.wait(60 if key else 200)
             except subprocess.TimeoutExpired:
                 code = "no end"
             played = len(list((folder / "shifts").glob("[0-9]*.json")))
@@ -162,10 +165,24 @@ class Night(unittest.TestCase):
     def test_the_window_is_gone(self):
         self.deaf("closed")
 
-    def experiment_many_stops(self):
+    def test_nobody_ever_presses_a_key(self):
+        """An experiment for one evening, not for every check."""
+        self.deaf("full", key=False)
+
+    def test_many_stops(self):
         """An experiment for one evening, not for every check."""
         self.loop([("try-learn", 1, False), ("try-0", .5, True), ("learn", .1, True), ("learn", 5, False), ("play-1", 1, False), ("play-0", 1.5, True), ("play-1", 4, False), ("learn", 9, True),
-                   ("exam-0", .5, False), ("exam-1", 3, True), ("8-pack", .1, False)], "--limit-minutes", 25)
+                   ("exam-0", .5, False), ("exam-1", 3, True), ("8-pack", .1, False)], "--limit-minutes", 40, look=self.exams)
+
+    def exams(self, text):
+        """After stops in the middle of an exam there is one whole exam of the brain that goes home, and no other shift counts."""
+        from research.brain import exam, tonight
+        step, halls = tonight.learned(self.folder / "night-1-brain.npz"), {q.name: exam.marks(q) for q in self.folder.glob("exam-*")}
+        print("exams: " + ", ".join(f"{name} {len(rows)} shifts of {len({r['brain'] for r in rows})} brain" for name, rows in halls.items()) + f". The brain that goes home has step {step}", flush=True)
+        self.assertEqual({r["brain"] for r in halls[f"exam-{step}"]}, {exam.sha(self.folder / "night-1-brain.npz")})
+        self.assertEqual(len(halls[f"exam-{step}"]), len(exam.plan()), text[-1500:])
+        self.assertNotIn("EXAM HAS ONLY", text)
+        self.assertNotIn("MIXED", text)
 
 
 if __name__ == "__main__":
