@@ -107,7 +107,7 @@ def leg(pair, number, weights):
         with bar.solo(Duel):
             result = play(where, opening, seconds, *((second, first) if side else (first, second)))
         if hasattr(first, "events"):                    # what Read tried, for his maker
-            exam.write(where / "tries.json", json.dumps(first.events))
+            exam.write(where / "tries.json", json.dumps(first.events, default=lambda v: v.tolist() if hasattr(v, "tolist") else str(v)))
         return result
     return shift
 
