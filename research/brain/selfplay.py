@@ -689,6 +689,12 @@ class Training:
         lately = [i["change"] for i in self.recent[-10:]]
         if len(lately) == 10 and min(lately) > 20 * self.plan.change:
             raise Explosion(f"ten lessons in a row changed the play by more than {min(lately):.2f}")
+        if self.lessons % 50 == 0 and len(self.history) > 2:            # what nobody can do is a hole in the rink or in the pay
+            t = sum(self.history[-5:])[:, :, :].sum((0, 1, 2))
+            goals = t[:, 2].sum() / max(t[0, 1], 1e-9)
+            yes = (t[:, 11].sum() / t[0, 10]) if t[0, 10] > 1000 else 0.
+            if t[0, 1] > 100 and goals > 4 or yes > .98:
+                raise Explosion(f"too good to be true: {goals:.1f} goals a minute, {yes:.0%} of the questions end with a yes. Look at his films before you believe it")
 
     # numbers for people
 
@@ -1039,6 +1045,10 @@ def main(argv=None):
         brain = net.load(a.start, a.device) if a.start else net.Brain(**net.SHAPES[a.shape])
         brain, each = cool(brain, CALM) if plan.calm else brain, 64 if a.smoke else 256 if a.device == "cpu" else 2048
         out.mkdir(parents=True, exist_ok=True)
+        from research.brain import starts as book
+        if not (Path(a.starts or book.DEFAULT) / "moments.npz").exists():
+            print("The library of starts is not there yet. I build it once, that takes about four minutes", flush=True)
+            book.build(Path(a.starts or book.DEFAULT))
         starts = pool(out / "pool-play.npz", a.device, each, plan.seed, a.starts, None, False, make) if not plan.question or plan.drill < 1 else None
         if plan.question:
             drills = pool(out / "pool-learn.npz", a.device, 2 * each, plan.seed, a.starts, plan.question, False, make)

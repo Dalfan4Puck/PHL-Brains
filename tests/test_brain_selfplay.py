@@ -1,11 +1,13 @@
 """The learning code of research/brain/selfplay.py, on the toy rink: does it do what it says, and does it learn?"""
 
 import contextlib
+import copy
 import io
 import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -63,7 +65,7 @@ class SelfplayTests(unittest.TestCase):
             self.assertGreater(int(d.over.sum()), 5)
             logp, _, value = brain.evaluate(d.obs, d.roles, d.memory, d.tokens, d.fresh)
             ratio = ((logp - d.logp) * d.drawn).sum(-1).exp()
-            self.assertLess(float((ratio - 1).abs().max()), 1e-4)
+            self.assertLess(float((ratio - 1).detach().abs().max()), 1e-4)
             self.assertLess(float((selfplay.mean(value, d.roles > 0) - d.value).abs().max()), 1e-5)
             if hold == 3:                                               # held feet stay the same and do not count
                 held = d.drawn.logical_not()[..., 0] & (d.roles > 0)
@@ -190,6 +192,48 @@ class SelfplayTests(unittest.TestCase):
                 t.brain.mix.weight[0, 0] = float("nan")
             with self.assertRaisesRegex(selfplay.Explosion, "not a number"):
                 t.turn()
+
+    def test_the_loose_puck_pays_only_after_a_hit(self):
+        """What the question pays, case by case. Red's first skater holds his blade at the puck for a second."""
+        def ask(hit=True, puck=(0., .08, 0.), rival=5., mate_hits=False, slip=0., until=30, blue=False):
+            q, body, told = selfplay.Loose(1, "cpu"), torch.zeros(1, 10, 13), []
+            me, him = (5, 0) if blue else (0, 5)
+            body[..., 5] = 1
+            body[0, :, 7:10] = torch.tensor(puck) + torch.tensor((9., 0., 0.))
+            body[0, me, 7:10] = torch.tensor(puck) + torch.tensor((.2, 0., 0.))
+            body[0, him, 7:10] = torch.tensor(puck) + torch.tensor((rival, 0., 0.))
+            body[0, me, 3] = slip
+            for t in range(until):
+                touch = torch.zeros(1, 10)
+                touch[0, me] = .1 * (hit and t == 3)
+                touch[0, him] = .1 * (mate_hits and t == 5)
+                told.append(int(q(SimpleNamespace(puck=torch.tensor([[*puck, 0., 0., 0.]]), body=body, flag=torch.zeros(1, 10, 7), roles=torch.ones(1, 10).long(), touch=touch))))
+            return next(((t, a) for t, a in enumerate(told) if a), None)
+        self.assertEqual(ask(), (13, 1))                                # hit in decision 3, then eleven decisions of control
+        self.assertEqual(ask(blue=True), (13, -1))
+        self.assertIsNone(ask(hit=False))                               # near the puck for a second without a hit
+        self.assertIsNone(ask(rival=.25))                               # the rival's blade is as near
+        self.assertIsNone(ask(slip=9.))                                 # he flies past
+        self.assertIsNone(ask(puck=(0., .08, selfplay.NET + .5)))             # in the net
+        self.assertIsNone(ask(puck=(0., 1.3, selfplay.NET + .5)))             # on its roof
+        self.assertIsNone(ask(puck=(0., .8, 0.)))                       # in the air
+        self.assertIsNone(ask(until=13))                                # not long enough
+
+    def test_cool_plays_like_the_old_one_at_that_heat(self):
+        """The network with cooler scores at heat 1 draws the same orders as the old one at those heats."""
+        from research.brain import net
+        torch.manual_seed(5)
+        old = net.Brain(**net.SHAPES["small"]).eval()
+        for part in old.pick:
+            torch.nn.init.normal_(part[-1].weight, std=.3)
+        new = selfplay.cool(copy.deepcopy(old), selfplay.CALM)
+        obs, roles, draw = torch.randn(6, 4, 152), torch.ones(6, 4).long(), lambda: torch.Generator().manual_seed(2)
+        a = old.act(obs, roles, old.start(6), None, selfplay.CALM, draw(), hide=True)
+        b = new.act(obs, roles, new.start(6), None, 1., draw(), hide=True)
+        self.assertTrue(torch.equal(a[1], b[1]))
+        again = selfplay.cool(new, [1 / h for h in selfplay.CALM])
+        with torch.no_grad():
+            self.assertLess(max(float((x - y).abs().max()) for x, y in zip(old.parameters(), again.parameters())), 1e-6)
 
     def test_it_learns_to_score_alone(self):
         """1v0, the puck on a stick in front of the net. Some seconds of learning must bring many more goals."""
