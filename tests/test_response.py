@@ -138,3 +138,42 @@ class ResponseTests(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 paired(a, bad)
+
+    def test_loose_race_requires_first_control(self):
+        import numpy as np
+
+        from research.response.__main__ import loose
+        from research.response.pickups import opening
+
+        self.assertEqual(len(loose()), 15)
+        self.assertEqual(opening(np.array([-1, 5, 5, -1, 0, 0, 0]), 0), ("theirs", 1, 2))
+        self.assertEqual(opening(np.r_[np.full(200, -1), 5], 5), ("loose", None, 0))
+        self.assertEqual(opening(np.r_[-1, np.zeros(50)], 0), ("ours", 1, 50))
+
+    def test_recovery_uses_two_coordinates(self):
+        import numpy as np
+        import torch
+
+        from research.response import CHECKSUMS, RECOVERY, skater
+        from research.response.__main__ import rushes
+        from research.teamplay import observe
+
+        folder = Path("local/response")
+        if not all((folder / name).is_file() for name in CHECKSUMS | RECOVERY):
+            self.skipTest("optional recovery files absent")
+        self.addCleanup(torch.set_num_threads, torch.get_num_threads())
+        torch.set_num_threads(1)
+        q = next(q for q in rushes() if q.id == "1v1-G102-13974")
+        o, r = observe(q.b[-1], q.b[-4], q.f[-1, 4:10], q.roles, 0, 0, 480)
+        # Place the puck against the measured blade so the forecast runs.
+        o[0, 15:17] = o[0, 24:26]
+        o[0, 17] = np.linalg.norm(o[0, 15:17])
+        o[0, 18] = 0.08
+        o[0, 29] = 0.10
+        o[0, 9] = 0
+        a = skater(folder, "teacher", 907, "recovery")
+        a.reset()
+        for _ in range(6):
+            a.step(o, r)
+        self.assertEqual(np.shape(a.pupil.goal), (2,))
+        self.assertTrue(np.isfinite(a.pupil.goal).all())

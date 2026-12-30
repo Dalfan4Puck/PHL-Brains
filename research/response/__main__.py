@@ -18,6 +18,10 @@ def rushes():
     return [q for q in situations() if q.kind in ("rush", "carry")]
 
 
+def loose():
+    return [q for q in situations() if q.kind.startswith("loose ")]
+
+
 def play(folder, weights, opening, seat, seconds, seed, style, variant):
     import torch
 
@@ -80,11 +84,12 @@ def main():
         action="store_true",
         help="play the same nine 1v1 rushes and carries as the development run",
     )
+    todo.add_argument("--loose", action="store_true", help="play all fifteen 7-second races to a loose puck")
     arg.add_argument("--side", choices=["red", "blue", "focus"], default="focus")
     arg.add_argument("--seconds", type=int, default=16, choices=range(1, 31), metavar="1..30")
     arg.add_argument("--seed", type=int, default=904)
     arg.add_argument("--style", choices=["good", "teacher"], default="teacher")
-    arg.add_argument("--variant", choices=["pupil", "carry", "full"], default="full")
+    arg.add_argument("--variant", choices=["pupil", "carry", "full", "recovery"], default="full")
     arg.add_argument("--weights", type=Path, default=Path("local/response"))
     arg.add_argument("--out", type=Path, help="a fresh folder, e.g. local/first")
     a = arg.parse_args()
@@ -97,11 +102,12 @@ def main():
         arg.error("Choose a new output folder with --out")
     if a.out.exists():
         arg.error("Use a new output folder. Nothing will be replaced.")
-    if a.rushes:
+    if a.rushes or a.loose:
         results = []
-        for i, o in enumerate(rushes()):
+        suite, seconds, seed = (loose(), 7, 950) if a.loose else (rushes(), 16, 900)
+        for i, o in enumerate(suite):
             path = a.out / o.id
-            results.append(play(path, a.weights, o, "focus", 16, 900 + i, "teacher", a.variant))
+            results.append(play(path, a.weights, o, "focus", seconds, seed + i, "teacher", a.variant))
         with (a.out / "series.json").open("x", encoding="utf8") as f:
             json.dump(results, f, indent=2, allow_nan=False)
         print(

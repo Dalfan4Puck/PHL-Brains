@@ -11,9 +11,13 @@ CHECKSUMS = {
 }
 
 
-def verify(folder):
+RECOVERY = {"grip2.npz": "1c2f171b9138097ff42cc81a5658504c3383f3c5a0fa1895b59e3cc30636b8fe"}
+
+
+def verify(folder, recovery=False):
     folder = Path(folder)
-    for name, expected in CHECKSUMS.items():
+    files = CHECKSUMS | RECOVERY if recovery else CHECKSUMS
+    for name, expected in files.items():
         path = folder / name
         if not path.is_file():
             raise FileNotFoundError(f"Missing {path}. See research/response/README.md")
@@ -30,9 +34,9 @@ def skater(folder, style="teacher", seed=900, variant="full"):
     from .finish import Finish
     from .hands import Guide
 
-    if variant not in ("full", "carry", "pupil"):
-        raise ValueError("Expected full, carry or pupil")
-    root = verify(folder)
+    if variant not in ("full", "carry", "pupil", "recovery"):
+        raise ValueError("Expected full, carry, recovery or pupil")
+    root = verify(folder, variant == "recovery")
     base = player.Player(
         root / "pupil-b-brain.npz",
         seed=seed,
@@ -43,5 +47,9 @@ def skater(folder, style="teacher", seed=900, variant="full"):
     )
     if variant == "pupil":
         return base
+    if variant == "recovery":
+        from .recovery import Gather
+
+        return Finish(Gather(Cover(base), root), root)
     control = Guide(Cover(base), root)
     return Finish(control, root) if variant == "full" else control

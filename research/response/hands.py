@@ -73,6 +73,9 @@ class Guide:
             self.pending = self.goal = None
             self.watch = 0
 
+    def align(self, o, aim):
+        return aim
+
     def step(self, obs, roles):
         out = self.base.step(obs, roles)
         i = int(np.flatnonzero(roles)[0])
@@ -89,7 +92,7 @@ class Guide:
                 self.goal = None
         if self.prev is None:
             self.prev = approach(np.r_[o[:15], o[24:26], o[17:19], o[3:5], o[21:]], None, None)[0]
-        u[5:] = u[5:] * (1 - reach) + aim * reach
+        u[5:] = u[5:] * (1 - reach) + self.align(o, aim) * reach
         if ready and self.firm >= 2:
             self.adjust(o, u)
         delta = u[5:] - self.prev
