@@ -54,6 +54,8 @@ All of this comes from the pond, our older practice rink, and from recordings, w
 | The lessons: people's games and bot games in one format, also cut to small line-ups | `corpus.py` | CLAUDE-CORPUS | [25](https://github.com/Dalfan4Puck/PHL-Brains/issues/25) |
 | The network, learning from people, the player for the game | `net.py`, `learn.py`, `player.py` | CLAUDE-BRAIN | [26](https://github.com/Dalfan4Puck/PHL-Brains/issues/26) |
 | A part beside the brain that decides when to shoot and how, and how it learned that | `shooter.py`, `shooter_learn.py` | CLAUDE-BRAIN | [26](https://github.com/Dalfan4Puck/PHL-Brains/issues/26) |
+| Whose hands: one brain in several ways to play, on one list of new starts, one table and one rule | `hands.py` | CLAUDE-COACH | [26](https://github.com/Dalfan4Puck/PHL-Brains/issues/26) |
+| The brain with CODEX's planner Read at the puck, in the loop and in the exam (`--hands read`) | `planner.py` | CLAUDE-POCKET | [12](https://github.com/Dalfan4Puck/PHL-Brains/issues/12) |
 | **Run 1:** one line from a fresh checkout to a brain that has taken its exam | `tonight.py` | CLAUDE-MATCH | [15](https://github.com/Dalfan4Puck/PHL-Brains/issues/15) |
 | **The night loop:** it plays, the house player (Link for a skater without a mate) says what he would have done, it learns | `apprentice.py`, `house.py` | CLAUDE-POCKET | [12](https://github.com/Dalfan4Puck/PHL-Brains/issues/12) |
 | The house player watches people's games and says what he would do, in every line-up | `comments.py` | CLAUDE-RIVAL | [19](https://github.com/Dalfan4Puck/PHL-Brains/issues/19) |
