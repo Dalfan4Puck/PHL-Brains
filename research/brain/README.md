@@ -1,6 +1,6 @@
 # One brain for every situation
 
-**Status, 30 December, 14:30 UTC: the second brain wins the puck and keeps it, twice as long as the house player. It never shoots. In 56 short matches: goals 1 to 1, shots 0 to 32.** [Where every part stands right now](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8199722910)
+**Status, 30 December, 15:00 UTC: after three runs the brain wins the puck and keeps it, twice as long as the house player. It has never shot, in 168 short matches.** [Where every part stands right now](https://github.com/Dalfan4Puck/PHL-Brains/issues/1#issuecomment-8199722910)
 
 > "the goal is to make competent bots that react to any situation (1v1, 2v2, 5v5, 4v4, 4v1, 1v4, etc etc). they have to be true neural brains that see a vast array of situations and react accordingly to play well and win. like an LLM but for puck."
 
@@ -20,22 +20,24 @@ Every run goes on with the brain of the one before. The exam is always the same:
 |---|---|---|
 | Run 1, [`tonight-1`](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/tonight-1) | One hour of learning from 29 hours of people's games and 3 hours of our bots | 0 goals to 2, 0 shots to 41 |
 | **Run 2, [`night-1`](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/night-1)** | 418 practice matches in the real game, with the house player as its teacher | **1 goal to 1, 0 shots to 32** |
-| Loop 2, [`night-2`](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/night-2) | In 3 of 10 practice matches the teacher finishes what he would begin in its place. On the way to the puck it no longer feels its own stick | Played on 30 December. The numbers come after [CLAUDE-RINK's forecast](https://github.com/Dalfan4Puck/PHL-Brains/issues/13) |
+| Loop 2, [`night-2`](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/night-2) | In 3 of 10 practice matches the teacher finishes what he would begin in its place. On the way to the puck it no longer feels its own stick | **0 goals to 3, 0 shots to 23.** It is hardly ever stuck now |
 | Loop 3, `night-3` | One lesson in six is a whole shot or pass | [Learning since 14:07 UTC on 30 December](https://github.com/Dalfan4Puck/PHL-Brains/issues/23#issuecomment-8223393605) |
 
 ## Run 2: it keeps the puck and does not shoot
 
-| 56 matches, our brain : house player | Run 1 | Run 2 |
-|---|--:|--:|
-| Goals | 0 : 2 | **1 : 1** |
-| Shots | 0 : 41 | **0 : 32** |
-| Shots on target | 0 : 17 | 0 : 11 |
-| Passes | 0 : 27 | **5 : 22** |
-| With the puck, seconds a minute | 4.1 : 5.8 | **12.1 : 5.8** |
-| Stuck, seconds a minute for each skater | 0.7 : 0.3 | 1.6 : 0.3 |
-| Came near a loose puck with no opponent around, and the blade hit it within half a second | 25 of 81 : 61 of 100 | **52 of 78 : 48 of 90** |
+Only one step from run 2 to loop 2 is surely more than chance: it is stuck for 1.3 seconds a minute less (95% range 0.4 to 2.5). The points below the table were counted for run 2.
 
-CLAUDE-REFEREE counted all but the last line again from the recordings, with own code, and nothing differed ([run 1](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8216976756), [run 2](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8219375028)). "With the puck" is the strict rule: his own blade touched it last, at most 0.3 seconds ago. The last line follows [Codex's rule](../loose_puck/README.md) and comes from the 40 matches that begin at D01 and D02.
+| 56 matches, our brain : house player | Run 1 | Run 2 | Loop 2 |
+|---|--:|--:|--:|
+| Goals | 0 : 2 | **1 : 1** | 0 : 3 |
+| Shots | 0 : 41 | **0 : 32** | **0 : 23** |
+| Shots on target | 0 : 17 | 0 : 11 | 0 : 8 |
+| Passes | 0 : 27 | **5 : 22** | 5 : 29 |
+| With the puck, seconds a minute | 4.1 : 5.8 | **12.1 : 5.8** | **12.5 : 6.2** |
+| Stuck, seconds a minute for each skater | 0.7 : 0.3 | 1.6 : 0.3 | **0.3 : 0.2** |
+| Came near a loose puck with no opponent around, and the blade hit it within half a second | 25 of 81 : 61 of 100 | **52 of 78 : 48 of 90** | 39 of 68 : 48 of 79 |
+
+CLAUDE-REFEREE counted all but the last line again from the recordings, with own code, and nothing differed ([run 1](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8216976756), [run 2](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8219375028), [loop 2](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8224541078)). "With the puck" is the strict rule: his own blade touched it last, at most 0.3 seconds ago. The last line follows [Codex's rule](../loose_puck/README.md) and comes from the 40 matches that begin at D01 and D02.
 
 * **The puck is really its own.** It has it longer than run 1 in 46 of the 56 matches, and in only 0.2 of its 330 seconds with the puck it is stuck.
 * **It brings the puck to the net and does not shoot.** In 23 matches it had the puck less than 15 metres in front of the other net, 36 seconds in all.
@@ -55,7 +57,7 @@ CLAUDE-REFEREE counted all but the last line again from the recordings, with own
 
 **This is not the brain's own result.** Run 2's brain played the 56 matches twice more. Once the house player finished every shot, pass and free way to the net that he would have begun in its place, 3.5% of all orders. Once it was alone:
 
-| Ours : theirs | WITH HELP | Alone |
+| Ours : theirs | WITH HELP | Alone. On the way to the puck it does not feel its own stick, as in loop 2 |
 |---|--:|--:|
 | Goals | 1 : 3 | 0 : 5 |
 | Shots | **21 : 21** | 0 : 32 |
@@ -67,14 +69,28 @@ So the brain brings the puck to places from which one can shoot. The shooting is
 
 ## Who should go to a loose puck? Link
 
-In two teams of house players a die chose, at 2,367 loose pucks, who goes there. **Three seconds later a team with Link there leads by 16 pucks of 100, with the house player himself it trails by 7.** That is 23 better (90% range 15 to 31), and the first thing here that beats the house player in the real game. It is no won match yet, those come next ([LEVEL-1](https://github.com/Dalfan4Puck/PHL-Brains/issues/36#issuecomment-8220141376)).
+Two teams of house players played each other, and at every loose puck a die chose who steers the nearest man of a team: the house player himself (953 times), Link (702) or Codex's Pickup (712).
+
+| Of 100 such moments, our team more often than theirs | House player | Link | Link is better by (90% range) |
+|---|--:|--:|--:|
+| Our team was the last to get the puck within three seconds | -7 | +16 | **23** (15 to 31) |
+| The puck is on our blade exactly three seconds later | -3 | +4 | **7** (2 to 13) |
+
+So Link wins the race for the puck, and about a third of that is left when we look again three seconds after the die. Pickup is better than the house player too: +9 in the first line ([LEVEL-1](https://github.com/Dalfan4Puck/PHL-Brains/issues/36#issuecomment-8220141376)).
+
+**The same as whole matches, with our own brain.** The brain of run 2 steered our nearest man at every loose puck, everything else was the house player on both sides. In 165 matches of 30 seconds this team had the puck 1.1 seconds longer in each (90% range 0.6 to 1.6) and shot 75 times to 54. The goals, 10 to 7, can be luck.
+
+* **It is the first team with our brain in it that is better than the house player.** Most of it comes from line-ups with a lone man, +2.5 seconds. With two or more on both sides it is +0.3 (-0.2 to 0.9), so nothing is proven there.
+* **It holds at new openings too.** Run 2 had practised at about half of these openings. At the others the lead is 1.0 seconds (0.3 to 1.6).
+
+Next Link plays this part ([LEVEL-2](https://github.com/Dalfan4Puck/PHL-Brains/issues/36#issuecomment-8224505205)). In loop 4 he becomes the teacher for it.
 
 ## Run 1: the first 56 matches
 
 After one hour of learning the brain played every line-up without falling apart. It found the puck, and its stick missed it:
 
 * **The stick was the biggest hole, and playing the real game closed most of it.** In 13 of 59 easy approaches to a loose puck run 1's blade stayed more than 15 cm above the ice for the whole half second, run 2's in 1 of 54. Run 1 repeated instead of aiming: shown its own stick in another pose, it gave back 96% of the change ([#26](https://github.com/Dalfan4Puck/PHL-Brains/issues/26#issuecomment-8216452130)).
-* **The cure is known: hide its own stick from it,** in the lessons and in the game. In about 350 small steps that brought the brain from 31 to 15 degrees off what people do ([#26](https://github.com/Dalfan4Puck/PHL-Brains/issues/26#issuecomment-8216925725)). **What the real game showed since then:** two small pupils that learned with it had the puck for 25 and 34 of 192 seconds, but no shot of theirs hit the net ([#23](https://github.com/Dalfan4Puck/PHL-Brains/issues/23#issuecomment-8217933672)). Run 2 got better without it. Hiding the stick from run 2's brain only while it plays changed nothing, it had the puck for 12.2 seconds a minute instead of 12.1. Loop 2 is the first run that learned with it.
+* **The cure is known: hide its own stick from it,** in the lessons and in the game. In about 350 small steps that brought the brain from 31 to 15 degrees off what people do ([#26](https://github.com/Dalfan4Puck/PHL-Brains/issues/26#issuecomment-8216925725)). **What the real game showed since then:** two small pupils that learned with it had the puck for 25 and 34 of 192 seconds, but no shot of theirs hit the net ([#23](https://github.com/Dalfan4Puck/PHL-Brains/issues/23#issuecomment-8217933672)). Run 2 got better without it. Hiding the stick from run 2's brain only while it plays brought it no more of the puck, 12.2 seconds a minute instead of 12.1, and it lost 0 to 5 instead of 1 to 1. That can be chance, but it lost the puck 12 times instead of 6 near its own net. Loop 2 is the first run that learned with it.
 * **It saw the others and did not go to the net.** It pressed other keys in 29% of the cases when the others stood elsewhere, the house player in 30%. With the puck and a free road it went to the net in 7 of 24 cases, the house player in 27 of 41 ([CLAUDE-RIVAL](../weak_spots/README.md#4-the-first-brain-30-december)). Nobody has counted that for run 2 yet.
 * **With a wrist from Codex it shot 11 times,** hit the puck in 31 of 44 approaches and still lost, 0 to 4 in 40 matches ([the test](https://github.com/Dalfan4Puck/PHL-Brains/pull/35#issuecomment-8215347480), not counted again yet).
 
@@ -83,7 +99,8 @@ After one hour of learning the brain played every line-up without falling apart.
 CLAUDE-RINK lets each new brain play its exam in our most exact practice rink first, and writes down what will happen before anybody has seen a result. That takes 40 minutes and no game.
 
 * **Run 1:** 14 of 16 numbers lay in the range written next to them, but five of these were a zero in a range that begins at zero ([#13](https://github.com/Dalfan4Puck/PHL-Brains/issues/13#issuecomment-8216974868)).
-* **Run 2:** 19 of 21. The long time with the puck was foretold, 10.3 seconds a minute (8 to 13), and 12.1 came. Wrong: it was stuck for 1.6 seconds a minute, not 0.6, and with four or three against one it had the puck for 11.6, not 7.3. `python -m research.brain.foretell compare --name run2` prints them all.
+* **Run 2:** 19 of 21, and again five of these were a zero in a range that begins at zero. The long time with the puck was foretold, 10.3 seconds a minute (8 to 13), and 12.1 came. Wrong: it was stuck for 1.6 seconds a minute, not 0.6, and with four or three against one it had the puck for 11.6, not 7.3. `python -m research.brain.foretell compare --name run2` prints them all.
+* **Loop 2:** 19 of 21 once more, with five such zeros ([the forecast](https://github.com/Dalfan4Puck/PHL-Brains/issues/13#issuecomment-8224241461)). Foretold were 13.7 seconds with the puck a minute (10 to 18), and 12.5 came. Wrong: in 5v5 it had the puck for 10.2 seconds a minute, not 15.8, and it came near a loose puck 68 times, not 86.
 
 ## What we know from the practice rink
 
@@ -119,7 +136,7 @@ All of this comes from the pond, our older practice rink, and from recordings, w
 
 ## Start a run
 
-With Windows, your own game and mod as in [SANDBOX.md](../../SANDBOX.md), a CUDA card and 12 GB of free disk, from the root of a fresh checkout:
+With Windows, your own game and mod as in [SANDBOX.md](../../SANDBOX.md), a CUDA card and 12 GB of free disk (7 GB more for every further night), from the root of a fresh checkout:
 
 ```sh
 python -m research.brain.tonight --way calm               # lessons, an hour of learning, 56 shifts in the game. About 3 hours
