@@ -448,7 +448,9 @@ class TheApprentice(unittest.TestCase):
                 seats = np.isin(np.array(house.SEATS), free)
                 for commands, whole in ((tape["commands"], len(free)), (np.where(gave[..., None] > 0, tape["commands"] + 30, tape["commands"]), 0)):
                     tape["extra"][1:, :, :2] = commands[..., 6:8]                            # in the game a stick goes where it is told
-                    self.assertEqual(helper.swings(house.sheet(dict(tape, commands=commands), play, orders, busy, 0, 30), seats), [len(free), whole])
+                    lesson = house.sheet(dict(tape, commands=commands), play, orders, busy, 0, 30)
+                    self.assertEqual(helper.swings(lesson, seats), [len(free), whole])
+                    self.assertTrue((lesson["mask"][5:17][:, seats] == bool(whole)).all())       # all twelve words are a lesson or none, the first ones too
                 last = agents[0].memory[0, 0, brain.cells:brain.cells + 4] - 1               # he remembers what was given
                 self.assertEqual(last.long().tolist(), net.encode(torch.from_numpy(tape["commands"][-1, :1, :8].copy()))[0].tolist())
 

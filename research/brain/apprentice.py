@@ -18,6 +18,8 @@ a free road to the net (10 s, research/weak_spots/roads.py). A man alone on the 
 IN ABOUT THREE OF TEN SHIFTS THE TEACHER HELPS (helper.py): he finishes the passes and shots that he begins in our seats, and shows the way to
 the net when it is free. It is one of the two shifts of an opening, but not in the control, and nobody helps a man who is alone. These shifts are
 lessons only. Every number about how our brain plays comes from the others, and from the exam.
+ONE LESSON IN SIX IS ABOUT WHOLE SHOTS AND PASSES (swing.py, --swings): the house player's own ones in all our shifts, those that he finished in our
+seats, and those in the published shifts of bots. With every table the learner says whether he knows how a shot goes on.
 
 ON THE WAY TO THE PUCK HE DOES NOT FEEL HIS OWN STICK (--numb, CLAUDE-BRAIN), in nine of ten lessons and in play. The first brain gave back 96%
 of the pose in which it saw its stick. It repeated and did not decide. One opening in eight is played with the feeling, to compare. A brain that
@@ -470,18 +472,19 @@ class Shelf:
         home: the folder of this night. Files of other nights carry its name in front, so nobody takes them for our own new shifts."""
         import numpy as np
         self.folders, self.device, self.old, self.pond, self.home = folders, device, read or {}, pond, home
-        self.known, self.rng = set(), np.random.default_rng(seed)
+        self.known, self.rng, self.swings = set(), np.random.default_rng(seed), []       # swings: part, release, side, seat of every whole one
         self.parts, self.names = {k: [] for k in REUSE}, {k: [] for k in REUSE}
         self.size, self.done = {k: np.zeros(0) for k in REUSE}, {k: np.zeros(0) for k in REUSE}
 
     def open(self, path, kind):
         """One file, or the reason why nobody may learn from it."""
         import numpy as np
+        from . import swing
         from .house import CLEAN
         try:
             with path.open("rb") as f, np.load(f, allow_pickle=False) as z:
                 s, facts = {k: z[k] for k in (*STATE, *AFTER, "ours") if k in z.files}, json.loads(str(z["facts"]))
-                gave = z["gave"] if "gave" in z.files else None
+                gave, busy = (z[k] if k in z.files else None for k in ("gave", "busy"))
             T = len(s["puck"])
             fits = (s["controls"].shape == s["played"].shape == (T, 2, 4, 8) and s["mask"].shape == (T, 2, 4) and s["body"].shape == (T, 10, 13) and s["flag"].shape == (T, 10, 7)
                     and s["body_past"].shape == (3, 10, 13) and s["flag_past"].shape == (3, 10, 7) and s["hand"].shape == s["roles"].shape == (10,) and len(s["time"]) == len(s["remaining"]) == T)
@@ -496,13 +499,14 @@ class Shelf:
         game = facts.get("game")
         if kind == "comments" and not (isinstance(game, str) and game[1:].isdigit() and (int(game[1:]) < 85 or 90 <= int(game[1:]) <= 104)):
             return "comes from a game that nobody learns from here"
+        s["mask"] = swing.mend(s["mask"], busy)
         if "link" not in facts:                 # the house player spoke for everybody. Nobody learns to be alone from him
             from .helper import alone
-            s["mask"] = s["mask"].copy()
             for k in alone(s["roles"]):
                 s["mask"][:, k] = False
         if not s["mask"].any():
             return "has nothing to learn"
+        s["swings"] = swing.taught(s) if kind == "advice" else []
         s["body"], s["flag"] = np.concatenate([s.pop("body_past"), s["body"]]).astype("f4"), np.concatenate([s.pop("flag_past"), s["flag"]]).astype("i1")
         s["controls"], s["played"], s["helped"] = s["controls"].astype("f4"), s["played"].astype("f4"), bool(facts.get("helped"))
         if gave is not None and gave.shape == (T, 2, 4):
@@ -512,6 +516,8 @@ class Shelf:
 
     def add(self, kind, name, s):
         import numpy as np
+        if kind == "advice":
+            self.swings += [(len(self.parts[kind]), *e) for e in s.get("swings", ())]
         self.parts[kind].append(s)
         self.names[kind].append(name)
         self.size[kind] = np.append(self.size[kind], len(s["puck"]))
@@ -553,20 +559,21 @@ class Shelf:
         import numpy as np
         self.old, self.done = read, {k: np.array([float(read.get(k, {}).get(n, 0)) for n in names]) for k, names in self.names.items()}
 
-    def batch(self, kind, n, length, mirror=.5, only=None):
-        """n windows as unpack() of learn.py gives them, or nothing if there are none. only: these parts, and nobody counts it.
+    def batch(self, kind, n, length, mirror=.5, only=None, swings=False):
+        """n windows as unpack() of learn.py gives them, or nothing if there are none. only: these parts, and nobody counts it. swings: a whole swing in each.
 
         The last order is always the one that was really given. A teacher's word is learned under two names, half and half: as the
         teacher's, and as our own way when it ends well. Our own deeds are learned only under our name, with the mark of their end."""
         import numpy as np
         import torch
-        from . import learn, net
+        from . import learn, net, swing
         from .house import SEATS
-        w = self.left(kind, length) if only is None else np.where(self.size[kind] >= length, np.isin(np.arange(len(self.size[kind])), only), 0).astype(float)
+        w = np.bincount([q[0] for q in self.swings], minlength=len(self.size[kind])) * (self.size[kind] >= length) if swings else self.left(kind, length) if only is None else np.where(self.size[kind] >= length, np.isin(np.arange(len(self.size[kind])), only), 0).astype(float)
         if not w.sum():
             return None
         deeds = kind == "deeds"
         rows = {k: [] for k in ("puck", "body", "flag", "hand", "roles", "body3", "flag3", "time", "remaining", "controls", "mask", "played", "before", "first", *(AFTER if deeds else ()))}
+        words = []
         for j in self.rng.choice(len(w), n, p=w / w.sum()):
             s = self.parts[kind][j]
             most = len(s["puck"]) - length
@@ -574,7 +581,11 @@ class Shelf:
             if s.get("shown") and self.rng.random() < .5:       # half of the windows from such a shift have in them what the teacher has shown (CODEX)
                 begin, end = s["shown"][self.rng.integers(len(s["shown"]))]
                 t = int(np.clip(self.rng.integers(min(begin, end - length), max(begin, end - length) + 1), 0, most))
-            if only is None:
+            if swings:                          # the release stands between the first quarter and the last four words
+                a, side, seat = s["swings"][self.rng.integers(len(s["swings"]))]
+                t = int(np.clip(a - self.rng.integers(length // 4, length - 4), 0, most))
+                words.append((a - t, side, seat))
+            elif only is None:
                 self.done[kind][j] += length
             for k in ("puck", "time", "remaining", "played", *(AFTER if deeds else ())):
                 rows[k].append(s[k][t:t + length])
@@ -602,6 +613,8 @@ class Shelf:
         else:
             mine = torch.from_numpy(self.rng.random(2 * n) < .5).to(self.device)
             x.who = torch.where(mine, style("good"), style("teacher"))[:, None].expand(-1, 4)
+        if swings:
+            x.heavy = learn.team(torch.from_numpy(swing.heavy(length, words, n)).to(self.device))
         return x
 
 
@@ -620,7 +633,7 @@ def teacher(a):
     """The process that learns. It never waits for a game."""
     import math
     import torch
-    from . import learn, net
+    from . import learn, net, swing
 
     class School(learn.School):
         shelf, goal, new_best = None, a.rate, False
@@ -641,7 +654,12 @@ def teacher(a):
             long = n >= 8 and self.now["step"] % 4 == 3
             size = (n // 4, 4 * self.length) if long else (n, self.length)
             x, there = None, dict(people=a.people, deeds=a.deeds)
-            kinds = {k: w for k, w in shares((self.now["spent"] - self.now["began"]) / 3600).items() if there.get(k, True) and (k == "people" or self.shelf.left(k, size[1]).any())}
+            many = len(self.shelf.swings), len(self.stored[0]) if self.stored else 0
+            if a.swings and self.now["step"] % a.swings == 0 and self.now.get("swung", 0) < REUSE["advice"] * sum(many):     # a lesson of whole swings
+                size, own = (n, self.length), self.shelf.rng.random() < many[0] / sum(many)
+                x = self.shelf.batch("advice", *size, swings=True) if own else swing.lesson(self.book, self.stored, *size, self.shelf.rng)
+                self.now["swung"], self.now["lessons"]["swings"] = self.now.get("swung", 0) + n, self.now["lessons"].get("swings", 0) + 1
+            kinds = {} if x else {k: w for k, w in shares((self.now["spent"] - self.now["began"]) / 3600).items() if there.get(k, True) and (k == "people" or self.shelf.left(k, size[1]).any())}
             if kinds:
                 kind = str(self.shelf.rng.choice(list(kinds), p=[w / sum(kinds.values()) for w in kinds.values()]))
                 x = None if kind == "people" else self.shelf.batch(kind, *size)
@@ -780,7 +798,7 @@ def teacher(a):
     if not s.cuda and not a.smoke:              # a card checks more moments than this
         s.quiz = [s.exam.batch(8, a.length) for _ in range(6)]
     if came or read(out / "came.json").get("step", -1) == s.now["step"]:        # another night has taught this brain. Here its lessons, its best state and its speed begin anew
-        for k in ("lessons", "fresh", "shelf", "began", "goal", "best", "bad", "worse", "back", "skipped"):
+        for k in ("lessons", "fresh", "shelf", "began", "goal", "best", "bad", "worse", "back", "skipped", "swung"):
             s.now.pop(k, None)
     s.now = dict(lessons={}, fresh=[], shelf={}, began=s.now["spent"], goal=a.rate) | s.now
     s.goal, base = s.now["goal"], s.now["spent"]
@@ -788,6 +806,7 @@ def teacher(a):
     counted = {k: {f"{a.tonight.name}-{n}" if n.startswith("answers/") else n: d for n, d in v.items()} for k, v in s.now["shelf"].items()}   # the older names
     s.shelf = Shelf(dict(advice=[*(q / n for q in earlier(a) for n in ("answers", "advice")), a.folder / "advice"], comments=[*(q / "comments" for q in earlier(a)), a.folder / "comments"]),
                     s.device, counted, a.seed + s.now["step"], a.pond or a.smoke, home=a.folder)
+    s.stored, s.asked = swing.stored(s.book, never=("stock-",)), swing.quiz(s.exam)
     s.news()
     here = base + time.time() - begin           # reading all these files was no learning
     if a.numb:                                  # since when he has to do without the feeling of his stick
@@ -797,6 +816,16 @@ def teacher(a):
     say(f"The brain has learned {s.now['step']} steps. {came}" + ("It can play" if ready else f"It learns {(begins - here) / 60:.0f} min before it plays")
         + (f". In {a.numb:.0%} of its lessons it does not feel its own stick on the way to the puck, and it plays that way too" if a.numb else "")
         + (f". In {a.rest:.0%} of these lessons the hidden blade seems to be at rest" if a.numb and a.rest else ""))
+    def knows():
+        """CLAUDE-DOUBTER's number. When it stands still, nobody has to wait for a shot."""
+        if not s.asked:
+            return ""
+        with s.amp():
+            text = (f"swing: the right yaw in the middle of the teacher's shots {swing.knows(s.slow, s.asked, a.numb > 0):.1%} ({len(s.asked[1]) // 3} shots that he has never read). "
+                    f"He learns from {len(s.shelf.swings) + (len(s.stored[0]) if s.stored else 0)} whole shots and passes")
+        say(text)
+        return ". " + text
+
     if not new:
         small()
     elif holds:
@@ -829,7 +858,7 @@ def teacher(a):
             s.judge()
             if ready:
                 s.publish()
-                write(a.folder / "others.json", dict(step=s.now["step"], line=others(s)))
+                write(a.folder / "others.json", dict(step=s.now["step"], line=others(s) + knows()))
             else:                               # a stop in the first minutes does not cost them, and life() sees that he learns
                 s.now.update(shelf=s.shelf.remember(), goal=s.goal)
                 s.keep()
@@ -845,9 +874,14 @@ def teacher(a):
 
 
 def earlier(a):
-    """The folders of the runs before: the one that this night begins with, and the first run, which lies beside it."""
-    first = a.tonight.parent / "tonight"
-    return [a.tonight, *([first] if (a.tonight / "advice").exists() and first != a.tonight else [])]
+    """The folders of the runs before: the one that this night begins with, the one that that night began with, and so on, and the first run, which lies beside them."""
+    out = [a.tonight]
+    while (out[-1] / "advice").exists():
+        before = out[-1].parent / (read(out[-1] / "start.json").get("before") or "tonight")
+        if before in out:
+            break
+        out.append(before)
+    return out
 
 
 def others(s):
@@ -1292,7 +1326,7 @@ def together(a):
     end = time.time() + 60 * left
     common = ["--folder", a.shown, "--tonight", a.tonight, "--lessons", a.lessons_shown, "--memory-gb", a.memory_gb, "--windows", a.windows, "--length", a.length, "--rate", a.rate,
               "--seed", a.seed, "--shifts", a.shifts, "--seconds", a.seconds, "--every", a.every, "--first", a.first, "--until", f"{end:.0f}",
-              "--numb", a.numb, "--rest", a.rest, "--warm", a.warm, "--skip", a.skip,
+              "--numb", a.numb, "--rest", a.rest, "--warm", a.warm, "--skip", a.skip, "--swings", a.swings,
               *(f"--{k}" for k in ("pond", "smoke") if getattr(a, k)), *([] if a.deeds else ["--no-deeds"]), *([] if a.help else ["--no-help"]), *(["--device", a.device] if a.device else []), *(["--size", a.size] if a.size else [])]
     me = lambda part, *more: ["research.brain.apprentice", "--part", part, *more, *([] if "--games" in more else ["--games", a.of]), *common]
 
@@ -1492,6 +1526,7 @@ def main(argv=None):
     p.add_argument("--no-help", dest="help", action="store_false", help="the teacher never takes a seat of our brain (helper.py)")
     p.add_argument("--numb", type=float, default=.9, help="the part of the lessons in which he does not feel his own stick on the way to the puck. He then plays that way too. 0: as in run 2")
     p.add_argument("--rest", type=float, default=.5, help="the part of those lessons in which his hidden blade seems to be at rest. 0: always where it ought to be, as in play")
+    p.add_argument("--swings", type=int, default=6, help="every so many lessons one with a whole shot or pass in each window, see swing.py. 0: none")
     p.add_argument("--warm", type=float, default=5, help="minutes of learning before a brain plays that has to do without that feeling for the first time")
     p.add_argument("--no-deeds", dest="deeds", action="store_false", help="learn only from others, not from our brain's own deeds, and play only as the teacher would")
     p.add_argument("--comments", type=int, default=-1, help="processes that comment on people's games. Without it all processors but four, eight at most")

@@ -295,6 +295,8 @@ def sheet(tape, play, orders, busy, first=0, duration=None):
     lost = np.zeros((T, 10), bool)
     for t in range(1, T):
         lost[t] = goes_on[t] & (lost[t - 1] | (apart[t] > FOLLOW))
+    for t in range(T - 2, -1, -1):                  # and nobody learns from him how one begins that does not go on (CLAUDE-DOUBTER)
+        lost[t] |= lost[t + 1] & goes_on[t + 1]
     sure = there & ~lost & (np.arange(T)[:, None] >= first)
     body, flag, hand = compact(tape["b"][:T])
     past = compact(play.b[-4:-1]) if not first else [np.repeat(q[:1], 3, 0) for q in (body, flag)]
