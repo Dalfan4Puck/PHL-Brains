@@ -150,7 +150,7 @@ def carried(owner, puck, people):
     return out, soft
 
 
-def exam_shifts(brain, seeds, seconds=SECONDS, way="odd"):
+def exam_shifts(brain, seeds, seconds=SECONDS, way="calm"):
     """The 56 shifts of exam.py, in one of its ways to play. Red has the extra men."""
     from .exam import GAMES, WAYS
     from .player import factory
@@ -320,7 +320,7 @@ def main():
     ask.add_argument("--part", default="1/1")
     ask.add_argument("--batch", type=int, default=8)
     ask.add_argument("--laws", default="new", choices=("new", "old"))
-    ask.add_argument("--way", default="odd", help="How the brain plays its exam, a name in exam.WAYS. Run 1 left with odd")
+    ask.add_argument("--way", default="calm", help="How the brain plays its exam, a name in exam.WAYS. Run 1 plays calm")
     ask.add_argument("--only", nargs="*", help="Only these line-ups")
     ask.add_argument("--seconds", type=int, default=SECONDS)
     ask.add_argument("--stock", type=Path, help="Folder with the stock shifts, for the table")
