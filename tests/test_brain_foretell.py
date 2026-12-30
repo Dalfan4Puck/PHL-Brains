@@ -62,6 +62,13 @@ class Starts(unittest.TestCase):
         self.assertEqual({(name, side) for name, _, side in some[:20]}, {(name, side) for name in foretell.STOCK for side in (0, 1)})
         self.assertFalse([p.id for _, p, _ in some if p.id.startswith(("EXAM", "D0"))])
 
+    def test_run_1_beside_its_forecast(self):
+        said = []
+        game, fits = foretell.compare("run1", said.append)
+        self.assertEqual([k for k, v in fits.items() if not v], ["puck as the one against three or four, s a minute", "goals against, all shifts"])
+        self.assertEqual((game["shots against, all shifts"], game["goals against, all shifts"]), (41, 2))
+        self.assertIn("56 shifts in the game. 12 of 14 numbers", said[0])
+
     def test_the_table_beside_the_reference(self):
         known = json.loads((foretell.HERE / "stick-reference.json").read_text(encoding="utf-8"))
         for kind, n in (("way", 200), ("whole", 40)):
