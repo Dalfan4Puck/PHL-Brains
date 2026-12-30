@@ -17,6 +17,8 @@ Everything outside of this file speaks in the eight controls of the contract. re
 import hashlib
 import json
 import math
+import os
+import time
 from pathlib import Path
 
 import numpy as np
@@ -285,14 +287,26 @@ class Brain(nn.Module):
         return (*out, tables) if full else out
 
 
+def swap(part, path):
+    """The finished file takes the place of the old one. Windows may hold that one for a moment, so try again for ten seconds."""
+    for k in range(40):
+        try:
+            return os.replace(part, path)
+        except PermissionError:
+            time.sleep(.25)
+    os.replace(part, path)
+
+
 def save(brain, path, **notes):
     """Plain numbers, no pickle. The settings are a line of text stored as bytes. Returns the SHA-256 of the file."""
     text = json.dumps(dict(format="phl.brain.net.v1", config={**brain.config, "style": brain.style}, who=WHO, notes=notes), sort_keys=True)
     arrays = {k: v.detach().float().cpu().numpy() for k, v in brain.state_dict().items()}
-    path = Path(path)
-    with path.open("wb") as f:
+    part = Path(path).with_name(Path(path).name + ".part")
+    with part.open("wb") as f:
         np.savez(f, settings=np.frombuffer(text.encode(), "u1"), **arrays)
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    sha = hashlib.sha256(part.read_bytes()).hexdigest()
+    swap(part, path)
+    return sha
 
 
 def load(path, device="cpu"):

@@ -32,11 +32,6 @@ def missing():
         card = torch.cuda.is_available()
     if not card:
         here["a graphics card"] = ("graphics card", "CUDA"), "They run on the training machine"
-    try:
-        from phl_brains.ctu import assets
-        assets.weights()
-    except (ImportError, OSError, ValueError):
-        here["the house player"] = ("house weights",), "They run where python -m phl_brains match setup has run"
     if not Path("local").exists():
         here["the games in local/"] = ("local/",), "They run on a machine with the games"
     if not (assets.CACHE / assets.NAME).exists():

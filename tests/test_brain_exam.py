@@ -80,6 +80,15 @@ class ExamTest(unittest.TestCase):
         tonight.find_pack(a)
         with zipfile.ZipFile(self.folder / "tonight-1.zip") as z:
             self.assertEqual(sorted(z.namelist()), ["4-lessons.json", "SUMMARY.md", "logs/4-lessons.txt"])
+        shift = self.folder / "exam" / "4v1-D01-red-1"      # then a power cut leaves a broken tape and an empty result
+        shift.mkdir(parents=True)
+        (shift / "tape.npz").write_bytes(b"half a tape")
+        (self.folder / "exam" / "4v1-D01-blue.json").write_bytes(b"")
+        (self.folder / "exam" / "4v1-D01-red.json").write_text('{"format": "phl.brain.exam.v1", "folder": "4v1-D01-red-1"}', encoding="utf-8")
+        tonight.find_pack(a)
+        with zipfile.ZipFile(self.folder / "tonight-1.zip") as z:
+            self.assertIn("exam/4v1-D01-red.json", z.namelist())
+        self.assertIn("SUMMARY send back", (self.folder / "SUMMARY.md").read_text(encoding="utf-8"))
         told = (self.folder / "SUMMARY.md").read_text(encoding="utf-8").splitlines()
         self.assertTrue(all(line.startswith("SUMMARY ") for line in told))
         self.assertTrue(any("WENT WRONG in lessons: no net" in line for line in told))

@@ -1,9 +1,11 @@
 """The school book tells the truth: states, orders and mirrors against a small made-up game. No download."""
 
+import json
 import os
 import shutil
 import tempfile
 import unittest
+from dataclasses import fields
 from pathlib import Path
 from unittest import mock
 
@@ -14,7 +16,6 @@ try:
     from research.replays import Game
 except ImportError:
     torch = None
-
 
 
 def made_up(rng, lengths=(200, 40, 330)):
@@ -72,7 +73,7 @@ class CorpusTests(unittest.TestCase):
         with mock.patch("research.replays.load", lambda name, folder: cls.game), mock.patch.object(corpus, "wrists", lambda: None):
             for name in ("G001", "G085"):
                 corpus.save(Path(cls.box.name) / f"{name}.npz", corpus.person(name, "elite", None))
-        cls.lessons = corpus.Corpus(cls.box.name, seed=3)
+        cls.lessons = corpus.Corpus(cls.box.name, seed=3, small=0)
 
     def source(self, b, T):
         """The ticks of the recording that a batch says it shows."""
@@ -115,7 +116,7 @@ class CorpusTests(unittest.TestCase):
         """With wrists.py its angles and its doubts go into the lessons, and older files are made again."""
         class Part:
             __file__ = __file__
-            infer = staticmethod(lambda body, flag, hand, roles: (np.full((*body.shape[:2], 2), 12.34), body[..., 6] > .5, None))
+            infer = staticmethod(lambda body, flag, hand, roles, start: (np.full((*body.shape[:2], 2), 12.34), body[..., 6] > .5, None))
         with tempfile.TemporaryDirectory() as box, mock.patch("research.replays.load", lambda name, folder: self.game):
             path = Path(box) / "G001.npz"
             with mock.patch.object(corpus, "wrists", lambda: None):
@@ -125,7 +126,7 @@ class CorpusTests(unittest.TestCase):
                 self.assertFalse(corpus.done(path))
                 corpus.save(path, corpus.person("G001", "elite", None))
                 self.assertTrue(corpus.done(path))
-            b = corpus.Corpus(box).batch(50, 4, mirror=0)
+            b = corpus.Corpus(box, small=0).batch(50, 4, mirror=0)
         self.assertTrue(torch.allclose(b.controls[..., 6:], torch.tensor(12.34)))
         full = b.body[:, :, corpus.SKATERS, 6].view(b.mask.shape) > .5
         self.assertTrue(torch.equal(b.sure, b.mask & full) and 0 < b.sure.float().mean() < b.mask.float().mean())
@@ -150,7 +151,7 @@ class CorpusTests(unittest.TestCase):
         b = self.lessons.batch(20000, 8)
         self.assertAlmostEqual(float(b.weight.mean()), 1, delta=.05)
         self.assertGreater(float(b.weight.max() / b.weight.min()), 1.5)
-        again = corpus.Corpus(self.box.name, seed=3)
+        again = corpus.Corpus(self.box.name, seed=3)              # with small line-ups too
         first, second = again.batch(5, 8), corpus.Corpus(self.box.name, seed=3).batch(5, 8)
         self.assertTrue(torch.equal(first.puck, second.puck) and torch.equal(first.controls, second.controls))
         self.assertEqual(self.lessons.names, ["G001"])
@@ -174,6 +175,66 @@ class CorpusTests(unittest.TestCase):
         self.assertEqual(b.receiver[:, 0].tolist(), [1, 1, -1, -1, -1])
         self.assertTrue(torch.allclose(b.pass_in[:2], (leaves - t[:2]) / 30, atol=.04) and (b.pass_in[2:] == 99).all())
         self.assertTrue((b.shot[:, 0] == 1).all() and torch.allclose(b.shot_in, (shoots - t) / 30, atol=.04))
+
+    def test_small_line_ups(self):
+        """Who has no part in the play goes: two reds far behind the puck, two blues who are beaten. Nothing changes for the others."""
+        with tempfile.TemporaryDirectory() as box, mock.patch("research.replays.load", lambda name, folder: rehearsed()):
+            corpus.save(Path(box) / "G002.npz", corpus.person("G002", "ranked", None))
+            lessons = corpus.Corpus(box)
+        at, s, one, no = torch.tensor([3, 65]), torch.zeros(2, dtype=torch.long), torch.ones(2), torch.zeros(2, dtype=torch.bool)
+        gone = lessons.idle(at, s, 6)
+        self.assertEqual([torch.nonzero(g).flatten().tolist() for g in gone], [[], [2, 3, 7, 8]])
+        full, cut = lessons.window(at, s, one, 6, no), lessons.window(at, s, one, 6, no, gone)
+        self.assertEqual((full.cut.tolist(), cut.cut.tolist()), ([False, False], [False, True]))
+        self.assertEqual(cut.roles[1, 0].tolist(), [r * (k not in (2, 3, 7, 8)) for k, r in enumerate(full.roles[1, 0].tolist())])
+        away = gone[1]
+        for a, b in ((full.body, cut.body), (full.flag, cut.flag), (full.body3, cut.body3)):
+            self.assertTrue(torch.equal(a[1][:, ~away], b[1][:, ~away]) and not b[1][:, away].any() and torch.equal(a[0], b[0]))
+        there = ~away[list(corpus.SKATERS)].view(2, 4)
+        self.assertTrue(torch.equal(cut.controls[1][:, there], full.controls[1][:, there]) and not cut.controls[1][:, ~there].any())
+        self.assertTrue(cut.mask[1][:, there].all() and not cut.mask[1][:, ~there].any() and not cut.who[1][~there].any())
+        self.assertEqual((cut.shot[1, 0].item(), cut.held[1, 0].item()), (1, 1))
+        gone[1, 1] = True                                               # now the shooter himself: nobody can know who shoots
+        blind = lessons.window(at, s, one, 6, no, gone)
+        self.assertEqual((blind.shot[1, 0].item(), blind.held[1, 0].item()), (-2, -2))
+
+    def test_small_only_cuts(self):
+        """The same windows with and without small line-ups. Whole ones are the same bit for bit. Only "train" cuts by itself."""
+        with tempfile.TemporaryDirectory() as box, mock.patch("research.replays.load", lambda name, folder: rehearsed()):
+            for name in ("G002", "G085"):
+                corpus.save(Path(box) / f"{name}.npz", corpus.person(name, "ranked", None))
+            off, on, check, every = (corpus.Corpus(box, seed=5, games=g, small=k) for g, k in (("train", 0), ("train", None), ("check", None), ("check", 1)))
+        for _ in range(3):
+            a, b = off.batch(90, 6), on.batch(90, 6)
+            self.assertFalse(a.cut.any() or check.batch(90, 6).cut.any())
+            self.assertTrue(b.cut.any() and every.batch(90, 6).cut.any())
+            for f in fields(a):
+                if f.name != "cut":
+                    self.assertTrue(torch.equal(getattr(a, f.name)[~b.cut], getattr(b, f.name)[~b.cut]), f.name)
+            self.assertTrue(torch.equal(a.puck, b.puck) and torch.equal(a.weight, b.weight))
+
+    def test_cut_is_like_a_real_shift(self):
+        """A cut window is, bit for bit, a shift in which these seats were empty from the start: state, orders, masks and what is seen."""
+        from phl_brains.ctu import openings, verify
+        with np.load(Path(verify.__file__).with_name("reference.npz"), allow_pickle=False) as z:
+            tape = {k: z[k][:120] for k in ("b", "f")} | {"commands": z["commands"][:119]}
+        roles, away = openings.schedule(["D03"])[0].roles.copy(), [1, 3, 6, 7, 8]
+        empty = dict(tape, b=tape["b"].copy(), commands=tape["commands"].copy())
+        empty["b"][:, away] = empty["commands"][:, away] = 0
+        fewer = np.where(np.isin(np.arange(10), away), 0, roles)
+        with tempfile.TemporaryDirectory() as box:
+            for name, t, r in (("full", tape, roles), ("real", empty, fewer)):
+                corpus.save(Path(box) / f"{name}.npz", corpus.parted(name, [("D03", corpus.shift(t, r, "house", "house"))])[name])
+            full, real = (corpus.Corpus(box, games=[name], seed=2) for name in ("full", "real"))
+        at, s, flip = torch.arange(3, 83, 8), torch.zeros(10, dtype=torch.long), torch.arange(10) % 2 > 0
+        gone = torch.zeros(10, 10, dtype=torch.bool)
+        gone[:, away] = True
+        a, b = full.window(at, s, torch.ones(10), 32, flip, gone), real.window(at, s, torch.ones(10), 32, flip)
+        for name in ("puck", "body", "flag", "hand", "roles", "body3", "flag3", "controls", "before", "mask", "sure", "who"):
+            self.assertTrue(torch.equal(getattr(a, name), getattr(b, name)), name)
+        self.assertTrue(torch.equal(a.look(), b.look()))
+        seats = torch.tensor([k in away for k in corpus.SKATERS]).view(2, 4)
+        self.assertFalse(a.mask[:, :, seats].any() or a.controls[:, :, seats].any() or a.before[:, seats].any())
 
     def test_roles(self):
         b = self.lessons.batch(4, 8)
@@ -234,6 +295,43 @@ class CorpusTests(unittest.TestCase):
             self.assertEqual(lessons.batch(4, 8).controls.shape, (4, 8, 2, 4, 8))
             self.assertEqual([corpus.done(box / f"{n}.npz") for n in ("G007", "G008", "G009", "G010", "G011", "G113")], [False] * 6)
 
+    def test_the_exam_stays_unseen(self):
+        """No shift from D01 or D02 is in a lesson, counted from the finished files. They only check. The colours stay right."""
+        from phl_brains.ctu import openings, verify
+        with np.load(Path(verify.__file__).with_name("reference.npz"), allow_pickle=False) as z:
+            r = {k: z[k][:60] for k in ("b", "f", "commands")}
+        roles = openings.schedule(["D01"])[0].roles.tolist()
+
+        def read(folder):
+            for j in range(1, 13):
+                yield j, dict(start=f"D{(j + 1) // 2:02d}", roles=roles, goal=0), {k: a[:40 + j + (k != "commands")] for k, a in r.items()}
+
+        def facts(name):
+            with np.load(out / f"{name}.npz", allow_pickle=False) as z:
+                return json.loads(str(z["info"]))["starts"], [corpus.WHO[k] for k in z["who"][:, 0]], np.diff(z["start"]).tolist()
+
+        with tempfile.TemporaryDirectory() as box, mock.patch.object(corpus, "series", lambda: {"duels": ("Drive", "Rush", read)}), mock.patch("builtins.print"):
+            out = Path(box)
+            corpus.build(out, only=["duels"])
+            self.assertEqual(sorted(p.stem for p in out.iterdir()), ["duels", "held-duels"])
+            self.assertEqual(facts("duels"), (["D03", "D03", "D04", "D04", "D05", "D05", "D06", "D06"], ["Drive", "Rush"] * 4, [*range(45, 53)]))
+            self.assertEqual(facts("held-duels"), (["D01", "D01", "D02", "D02"], ["Drive", "Rush"] * 2, [*range(41, 45)]))
+            first = (out / "duels.npz").stat().st_mtime_ns
+            corpus.build(out, only=["duels"])
+            self.assertEqual(first, (out / "duels.npz").stat().st_mtime_ns, "Finished files were made again")
+            (out / "held-duels.npz").unlink()
+            corpus.build(out, only=["duels"])
+            self.assertTrue((out / "held-duels.npz").exists())
+            # an older file with every start in it, and one that does not say where its shifts begin
+            shifts = [(leg["start"], corpus.shift(tape, roles, "house", "house")) for _, leg, tape in read(None)]
+            with mock.patch.object(corpus, "HELD", ()):
+                corpus.save(out / "old.npz", corpus.parted("old", shifts)["old"])
+            corpus.save(out / "older.npz", corpus.lesson("older", [s for _, s in shifts], source="bots"))
+            self.assertEqual({word: corpus.choose(out, word) for word in ("train", "bots", "held", "check")},
+                             dict(train=["duels"], bots=["duels"], held=["held-duels", "old"], check=["held-duels", "old"]))
+            with self.assertRaises(KeyError):
+                corpus.bots("duels", box, ("Drive", "Rush", lambda folder: ((j, {"roles": roles, "goal": 0}, tape) for j, _, tape in read(None))))
+
     def test_same_as_the_hook(self):
         """The bundled shifts of bots: the picture is the one that the hook gives in the game, the orders are the real ones."""
         from phl_brains.ctu import openings, verify
@@ -242,13 +340,16 @@ class CorpusTests(unittest.TestCase):
             b, f, orders, ends = (z[k] for k in ("b", "f", "commands", "ends"))
         role = openings.schedule(["D01"])[0].roles
         with tempfile.TemporaryDirectory() as box:
-            corpus.save(Path(box) / "T01.npz", corpus.bundled())
-            lessons = corpus.Corpus(box)
+            for name, arrays in corpus.bundled().items():
+                corpus.save(Path(box) / f"{name}.npz", arrays)
+            lessons = corpus.Corpus(box, games="all")
+        place = [k for info in lessons.info for k in info["starts"]]
+        self.assertEqual(sorted(place), list(openings.DEV))
         rng, at = np.random.default_rng(0), []
         for k, (a, z) in enumerate(zip([0, *ends], ends)):
             at += [(k, a, t) for t in rng.choice(np.arange(3, z - a - 1), 5, replace=False)]
-        first = torch.tensor([a - k + t for k, a, t in at])             # each shift is one tick shorter in the lessons
-        w = lessons.window(first, torch.tensor([k for k, *_ in at]), torch.ones(30), 1, torch.zeros(30, dtype=bool))
+        s = torch.tensor([place.index(openings.DEV[k]) for k, *_ in at])
+        w = lessons.window(lessons.start[s] + torch.tensor([t for *_, t in at]), s, torch.ones(30), 1, torch.zeros(30, dtype=bool))
         w.time = torch.tensor([[t / 30] for *_, t in at])
         w.remaining = 30 - w.time
         want = np.array([[observe(b[a + t], b[a + t - 3], f[a + t, 4:10], role, side, t, 900)[0] for side in (0, 1)] for _, a, t in at])

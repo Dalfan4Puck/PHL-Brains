@@ -8,7 +8,7 @@ bots' shifts. After a stop, type it again: finished files stay. --out FOLDER, --
 the disk, --limit-minutes 40, --only G061 stock-4v1.
 
     from research.brain.corpus import Corpus
-    lessons = Corpus("local/lessons", "cuda")             # games="train", "people", "bots", "check" or a list of names
+    lessons = Corpus("local/lessons", "cuda")             # games="train", "people", "bots", "check", "held" or a list of names
     b = lessons.batch(256, 32)                            # n = 256 windows of T = 32 ticks, 30 ticks a second
     obs = b.look()                                        # n, T, 2, 4, 152: what the eight skaters see
 
@@ -25,14 +25,20 @@ THE SHAPES, float32 if nothing else is said. [2, 4] are red slots 0 to 3 and blu
     who               n, 2, 4 int64   who played: an index into WHO
     weight            n               the chance of this window under fair drawing, divided by its real chance
     game, tick        n int64         where the window starts: lessons.names[game], and the tick in that file
+    cut               n bool          a small line-up, made of a full one: who had no part in the play was taken off the ice
 
-WHAT CAME AFTER, n, T each. Labels to learn from, never something that a skater sees. A slot is 0 to 9, -1 is nobody.
+WHAT CAME AFTER, n, T each. Labels to learn from, never something that a skater sees. A slot is 0 to 9, -1 is nobody, -2 is
+not known: the recording ends before, or it is somebody who was taken off the ice. Its seconds say nothing then.
 
     owner             int64   the skater who controls the puck now, by the rules of phl_brains/ctu/tracking.py
-    held, later       int64   the last one who controlled it, now and 2 s later. -2: the recording ends before
+    held, later       int64   the last one who controlled it, now and 2 s later
     goal, goal_in     1 red or -1 blue scores next, 0 the recording ends without a goal. Seconds until then
     shot, shot_in     int64   who shoots next at a net. Seconds until then, 99 if nobody does before the recording ends
     passer, receiver, pass_in the next pass that arrives, and the seconds until it leaves the stick
+
+SMALL LINE-UPS. People always play four against four and two goalies. So in one window of three everybody who has no part in the
+play is taken off the ice, and people teach 3v2, 2v1 and 1v1 too. Only games="train" does that. Corpus(..., small=0) turns
+it off, small=1 does it in every window where it is possible. All other windows are the same with and without it.
 
 HOW EXACT. A state is stored in whole numbers of 16 bits. A place is at most 1 mm off, a speed 1.25 mm/s. The recordings
 themselves are rounded to 1 mm. Half precision floats would have steps of 3 cm at 40 m.
@@ -41,6 +47,8 @@ THE CONTROLS. A bot's tape has every order, also the stick angles. In people's r
 the roll are the ones that show one tick later. On the tapes, where both are written down, that rule finds them all.
 People's "sprint" is the sprint that really happened: a key held with an empty tank does not show. Their two stick angles
 are not recorded, see angles(). Bots' shifts begin with the 4th tick, because see.look needs the state three ticks earlier.
+
+WHAT NOBODY LEARNS FROM. The games G085 to G089, and every bots' shift that begins at D01 or D02: there the exam begins.
 """
 
 import hashlib
@@ -51,6 +59,7 @@ from argparse import ArgumentParser
 from dataclasses import dataclass, fields
 from http.client import HTTPException
 from pathlib import Path
+from types import SimpleNamespace
 from zipfile import ZipFile
 
 import numpy as np
@@ -59,13 +68,16 @@ FORMAT, MADE = 1, 3                                     # the layout that the lo
 FOLDER, TRIAL, PACKS, TAPES = Path("local/lessons"), Path("local/lessons-smoke"), Path("local/replays"), Path("local")
 PEOPLE = tuple(f"G{i:03d}" for i in range(1, 113))      # G113 to G120 stay closed, pack 13 is for checks, 14 and 15 are never opened
 CHECK = (*(f"G{i:03d}" for i in range(85, 90)), "E08")   # never in "train"
+HELD = "D01", "D02"                                     # no shift from these starts is ever learned from: the exam of the brain begins there
 SMOKE = dict(E01="train", E02="train", E08="dev", T01="tape")    # what lies in the checkout: clips of people, one tape
+SMALL = 1 / 3                                           # so many windows of people's full lines become small line-ups, see Corpus.idle
 ORDER = (9, 8, 7, 10, 11, 6, 4, 1, 2, 5, 3, 12)         # packs: the newest build of the game first, then those with top games
 ENOUGH = 10                                             # games that make the lessons worth training on
 WHO = ("nobody", "elite", "ranked", "house",            # only ever add at the end. A person in a top game, in a ranked game,
        "Rush", "Edge", "Stride", "Gather", "Gather Lines", "Cradle", "Cradle Lines", "Route", "Bend", "Advance", "Tempo",
        "Patient", "Craft", "Pocket", "Pocket Two", "Drive", "Setup", "Flow", "Active", "Course", "Coach", "Snap", "Finish",
-       "Exit", "Lanes", "Feet", "Link")                 # the house player (Outlet), and the featured forwards of our matches
+       "Exit", "Lanes", "Feet", "Link",                 # the house player (Outlet), and the featured forwards of our matches
+       "Brain", "teacher")                              # our own brain's deeds, and what the teacher of a place says (apprentice.py)
 SKATERS = (0, 1, 2, 3, 5, 6, 7, 8)
 SHIFT = 30.0                                            # seconds of a shift in the game with bots
 LAG = 3                                                 # a skater sees everybody else three ticks late
@@ -117,14 +129,21 @@ def wrists():
         return None
 
 
-def edition():
+def human(name):
+    """Is this a game of people? The other files are shifts of bots."""
+    return name[0] in "GE" and name[1:].isdigit()
+
+
+def edition(name):
     """What a finished file was made with. When one of these changes, build makes the file again."""
+    if not human(name):
+        return f"{MADE} without {' '.join(HELD)}"
     part = wrists()
     return f"{MADE} " + (hashlib.sha256(Path(part.__file__).read_bytes()).hexdigest()[:12] if part else "stand-in")
 
 
-def angles(body, flag, hand, roles):
-    """Pitch and yaw that each player gave at each tick of one stretch, and where they can be trusted. T, 10, 2 and T, 10.
+def angles(body, flag, hand, start):
+    """Pitch and yaw that each player gave at each tick of a recording, and where they can be trusted. T, 10, 2 and T, 10.
 
     wrists.py turns the rule of the stick round. Without it there is a stand-in: the aim that puts the stick where the
     blade is two ticks later. On the tapes of bots, where the aim is known, that is 1.7 degrees off in pitch and 0.8 in
@@ -132,8 +151,8 @@ def angles(body, flag, hand, roles):
     """
     part = wrists()
     if part:
-        return part.infer(body.astype("f4"), flag, hand, np.asarray(roles))[:2]
-    b = body[np.minimum(np.arange(len(body)) + 2, len(body) - 1)]
+        return part.infer(body.astype("f4"), flag, hand, np.array([1, 1, 2, 2, 3] * 2), start)[:2]
+    b = body[np.minimum(np.arange(len(body)) + 2, np.repeat(start[1:], np.diff(start)) - 1)]
     front = b[..., 4:6] / np.maximum(np.linalg.norm(b[..., 4:6], axis=-1, keepdims=True), 1e-4)
     right = np.stack((front[..., 1], -front[..., 0]), -1) * hand[..., None]
     tip = b[..., [7, 9]] - b[..., :2]
@@ -171,37 +190,37 @@ def lesson(name, stretches, **info):
         passes=np.array([(a + i, j, b + i, k) for i, e in zip(start, events) for a, j, b, k in e[1]], "i4").reshape(-1, 4),
         shots=np.array([(a + i, j, on) for i, e in zip(start, events) for a, j, on in e[2]], "i4").reshape(-1, 3),
         **{k: np.array([s[k] for s in stretches], "i1") for k in ("hand", "roles", "who", "goal")},
-        info=np.array(json.dumps(dict(name=name, format=FORMAT, made=edition(), **info))))
+        info=np.array(json.dumps(dict(name=name, format=FORMAT, made=edition(name), **info))))
 
 
-def stretch(puck, body, flag, hand, tick, who, goal=0):
-    """One unbroken piece of a recording. The orders of its last ticks are not known, so they go."""
-    up = body[:, :, 1] * np.where(np.arange(10) < 5, 1, -1)
-    roles = [*positions(up[:, :4]), 3, *positions(up[:, 5:9]), 3]
-    aim, sure = angles(body, flag, np.broadcast_to(hand, body.shape[:2]).astype("f4"), roles)
-    return dict(puck=puck[:-END], body=body[:-END], flag=flag[:-END], order=flag[1:1 - END], aim=aim[:-END], sure=sure[:-END],
-                tick=tick[:-END], hand=hand, who=[WHO.index(who)] * 10, roles=roles, goal=goal)
+def recording(puck, body, flag, hand, start, tick, who, goal):
+    """The unbroken stretches of a recording of people, with their orders. Those of the last ticks are not known, so they go."""
+    aim, sure = angles(body, flag, np.repeat(hand, np.diff(start), 0).astype("f4"), start)
+    out = []
+    for k, (a, z) in enumerate(zip(start, start[1:] - END)):
+        if z - a >= 30:
+            up = body[a:z, :, 1] * np.where(np.arange(10) < 5, 1, -1)
+            out.append(dict(puck=puck[a:z], body=body[a:z], flag=flag[a:z], order=flag[a + 1:z + 1], aim=aim[a:z], sure=sure[a:z], tick=tick[a:z],
+                            hand=hand[k], who=[WHO.index(who)] * 10, roles=[*positions(up[:, :4]), 3, *positions(up[:, 5:9]), 3], goal=goal[k]))
+    return out
 
 
 def person(name, tier, packs):
     """A full game of people."""
     from research.danger.run import scorers
     from research.replays import load
-    g = load(name, packs)
-    goal = scorers(g)                                   # the recording has no goal event: the puck enters a net at the very end
-    pieces = [stretch(g.puck[s], g.body[s], g.flag[s], g.hand[k], g.offset[s], tier, goal[k])
-              for k, s in enumerate(g.stretches()) if s.stop - s.start >= 30 + END]
-    return lesson(name, pieces, source="people", build=g.build, tier=tier)
+    g = load(name, packs)                               # it has no goal event, scorers sees the puck enter a net at the very end
+    return lesson(name, recording(g.puck, g.body, g.flag, g.hand, g.start, g.offset, tier, scorers(g)), source="people", build=g.build, tier=tier)
 
 
 def sample(name, split):
     """The short clips of one bundled game, for a test without a download."""
     from phl_brains.challenge.data import clips
-    pieces = []
-    for c in clips(split, "all", game=name):
-        puck, rows = np.array([f[0] for f in c.packed]) / 1000, np.array([f[1:] for f in c.packed])
-        pieces.append(stretch(puck, rows[..., :13] / 1000, rows[..., 16:23], np.array(c.hands), np.arange(len(puck)), "elite"))
-    return lesson(name, pieces, source="clips", build="1572", tier="elite")
+    parts = list(clips(split, "all", game=name))
+    puck, rows = np.array([f[0] for c in parts for f in c.packed]) / 1000, np.array([f[1:] for c in parts for f in c.packed])
+    size = [len(c.packed) for c in parts]
+    return lesson(name, recording(puck, rows[..., :13] / 1000, rows[..., 16:23], np.array([c.hands for c in parts]), np.cumsum([0, *size]),
+                                  np.concatenate([np.arange(n) for n in size]), "elite", [0] * len(parts)), source="clips", build="1572", tier="elite")
 
 
 def shift(tape, roles, red, blue, goal=0):
@@ -259,24 +278,30 @@ def series():
     return out
 
 
+def parted(name, shifts):
+    """The files of a series: the lessons, and under held-NAME the shifts from the starts of the exam, which only check. shifts: start, shift."""
+    parts = {name: [q for q in shifts if q[0] not in HELD], f"held-{name}": [q for q in shifts if q[0] in HELD]}
+    return {n: lesson(n, [s for _, s in part], source="bots", build="1692", tier="", starts=[k for k, _ in part], of=sorted(k for k in parts if parts[k]))
+            for n, part in parts.items() if part}
+
+
 def bots(name, folder, how=None):
-    """All shifts of one series. The featured player wears red in every other shift."""
+    """The files of one series. The featured player wears red in every other shift."""
     a, b, read = how or series()[name]
-    out = [shift(tape, leg["roles"], *((a, b) if j % 2 else (b, a)), leg["goal"]) for j, leg, tape, *_ in read(Path(folder))]
-    return lesson(name, out, source="bots", build="1692", tier="")
+    return parted(name, [(leg["start"], shift(tape, leg["roles"], *((a, b) if j % 2 else (b, a)), leg["goal"])) for j, leg, tape, *_ in read(Path(folder))])
 
 
 def bundled():
-    """The six shifts of full lines, 56 s, that lie in the checkout. The house player in every seat."""
+    """The six shifts of full lines, 56 s, that lie in the checkout: D01 to D06, the house player in every seat."""
     from phl_brains.ctu import openings
     from phl_brains.ctu.verify import __file__ as here
     with np.load(Path(here).with_name("reference.npz"), allow_pickle=False) as z:
         r = {k: z[k] for k in ("b", "f", "commands", "ends")}
     out = []
-    for a, b in zip([0, *r["ends"]], r["ends"]):
+    for start, a, b in zip(openings.DEV, [0, *r["ends"]], r["ends"]):
         tape = {k: r[k][a:b] for k in ("b", "f")} | {"commands": r["commands"][a:b - 1]}
-        out.append(shift(tape, openings.schedule(["D01"])[0].roles.tolist(), "house", "house"))
-    return lesson("T01", out, source="bots", build="1692", tier="")
+        out.append((start, shift(tape, openings.schedule([start])[0].roles.tolist(), "house", "house")))
+    return parted("T01", out)
 
 
 def save(path, arrays):
@@ -288,21 +313,21 @@ def save(path, arrays):
 
 
 def made(path):
-    """What a file was made with, see edition(). None if the loader cannot use it: missing, cut off, damaged or too old."""
+    """The facts about a file. None if the loader cannot use it: missing, cut off, damaged or too old."""
     try:
         with ZipFile(path) as z:
             if z.testzip():                             # reads everything and compares the check sums, a second for all games
                 return None
         with np.load(path, allow_pickle=False) as z:
             info = json.loads(str(z["info"]))
-            return info["made"] if info["format"] == FORMAT and set(NEEDED) <= set(z.files) else None
+            return info if info["format"] == FORMAT and set(NEEDED) <= set(z.files) and (info["source"] != "bots" or "starts" in info) else None
     except Exception:                                   # random bytes can break in any way
         return None
 
 
 def done(path):
     """True if this file was finished by this version. The others are made again."""
-    return made(path) == edition()
+    return (made(path) or {}).get("made") == edition(path.stem)
 
 
 def stubborn(what, job, tries=3):
@@ -328,15 +353,20 @@ def build(out=FOLDER, packs=PACKS, limit=None, only=None, smoke=False, tapes=TAP
     def make(name, job):
         if limit and spent() > limit:
             return missing.append(name)
-        a = job()
-        save(out / f"{name}.npz", a)
-        print(f"{name:18} {len(a['puck']) / 1800:5.1f} min of play, after {spent():5.1f} min", flush=True)
+        for n, a in job().items():
+            save(out / f"{n}.npz", a)
+            print(f"{n:22} {len(a['puck']) / 1800:5.1f} min of play, after {spent():5.1f} min", flush=True)
+
+    def wanted(name):
+        """A series of bots can have two files, see parted. Each of them knows the names of both."""
+        info = made(out / f"{name}.npz") or made(out / f"held-{name}.npz") or {}
+        return (not only or name in only) and not all(done(out / f"{n}.npz") for n in info.get("of", [name]))
 
     if smoke:
         for name, split in SMOKE.items():
-            make(name, bundled if split == "tape" else lambda: sample(name, split))
+            make(name, bundled if split == "tape" else lambda: {name: sample(name, split)})
         return len(SMOKE), []
-    parts, wanted = {p["pack"]: p for p in catalog()["packs"]}, lambda name: (not only or name in only) and not done(out / f"{name}.npz")
+    parts = {p["pack"]: p for p in catalog()["packs"]}
     for number in ORDER:
         todo = [g for g in parts[number]["games"] if g["id"] in PEOPLE and wanted(g["id"])]
         try:
@@ -344,7 +374,7 @@ def build(out=FOLDER, packs=PACKS, limit=None, only=None, smoke=False, tapes=TAP
                 print(f"Pack {number}: {parts[number]['bytes'] / 1e6:.0f} MB, fetching or checking", flush=True)
                 stubborn(f"pack {number}", lambda: fetch(number, packs))
             for g in todo:
-                make(g["id"], lambda: person(g["id"], g["tier"], packs))
+                make(g["id"], lambda: {g["id"]: person(g["id"], g["tier"], packs)})
         except (OSError, ValueError, HTTPException) as e:                # the other packs can still be used
             print(f"Pack {number} is left out: {e}", flush=True)
             missing += [g["id"] for g in todo if not done(out / f"{g['id']}.npz")]
@@ -391,6 +421,7 @@ class Batch:
     weight: "torch.Tensor"
     game: "torch.Tensor"
     tick: "torch.Tensor"
+    cut: "torch.Tensor"
     owner: "torch.Tensor"
     held: "torch.Tensor"
     later: "torch.Tensor"
@@ -411,29 +442,33 @@ class Batch:
 
 
 def choose(folder, word):
-    """The names behind "train", "people", "bots", "check" and "all". A file that cannot be read is left out.
+    """The names behind "train", "people", "bots", "check", "held" and "all". A file that cannot be read is left out.
 
-    Without any check game (their pack did not arrive) the last games of people take the place: a quarter, at most five.
-    They are then in no training batch either.
+    "check" are the check games of people and the held shifts of bots, "held" the shifts alone. Without any check game (their
+    pack did not arrive) the last games of people take the place: a quarter, at most five. They are in no training batch either.
     """
-    there = sorted(Path(folder).glob("*.npz"))
-    good = [p.stem for p in there if made(p)]
-    if len(good) < len(there):
-        print("SUMMARY lessons: broken or too old, so left out: " + " ".join(p.stem for p in there if p.stem not in good), flush=True)
-    human = [n for n in good if n[0] in "GE" and n[1:].isdigit()]
-    check = [n for n in human if n in CHECK]
-    if not check and len(human) > 1 and word != "bots":
-        check = human[-min(5, max(1, len(human) // 4)):]
+    facts = {p.stem: made(p) for p in sorted(Path(folder).glob("*.npz"))}
+    good = [n for n in facts if facts[n]]
+    if len(good) < len(facts):
+        print("SUMMARY lessons: broken or too old, so left out: " + " ".join(n for n in facts if n not in good), flush=True)
+    held = [n for n in good if set(HELD) & set(facts[n].get("starts", ()))]             # by what is in it, not by its name
+    games = [n for n in good if human(n)]
+    check = [n for n in games if n in CHECK]
+    if not check and len(games) > 1 and word not in ("bots", "held"):
+        check = games[-min(5, max(1, len(games) // 4)):]
         print("SUMMARY lessons: no check game is there. Nobody learns from these, they check instead: " + " ".join(check), flush=True)
-    return dict(all=good, check=check, train=[n for n in good if n not in check], bots=[n for n in good if n not in human],
-                people=[n for n in human if n not in check])[word]
+    train = [n for n in good if n not in check and n not in held]
+    return dict(all=good, train=train, check=check + held, held=held, people=[n for n in train if human(n)], bots=[n for n in train if not human(n)])[word]
 
 
 class Corpus:
     """All lessons in the memory of the device, about 340 bytes a tick. Whole games are kept apart."""
 
-    def __init__(self, folder=FOLDER, device="cpu", games="train", seed=0):
+    def __init__(self, folder=FOLDER, device="cpu", games="train", seed=0, small=None):
+        """small: the part of the windows out of people's games that is cut to a small line-up, see idle. Without it one
+        in three for "train" and none for everything else. The windows are the same with and without it."""
         folder, self.device = Path(folder), torch.device(device)
+        self.small = (SMALL if games == "train" else 0) if small is None else small
         names = choose(folder, games) if isinstance(games, str) else list(games)
         if not names:
             raise ValueError(f"No lessons in {folder}. Make them with python -m research.brain.corpus build")
@@ -462,6 +497,7 @@ class Corpus:
         self.hand, self.roles, self.who, self.goal = (put(np.concatenate(rows[k]), torch.long) for k in ("hand", "roles", "who", "goal"))
         self.shots, self.passes = (put(np.concatenate(rows[k]), torch.long).T.contiguous() for k in ("shots", "passes"))
         self.first, self.ticks = put(first), N
+        self.people = put(np.concatenate([np.full(len(s) - 1, i["source"] != "bots") for s, i in zip(starts, self.info)]))
         edges = np.concatenate([s[:-1] + f for s, f in zip(starts, first)] + [[N]])
         self.start, self.stop = put(edges[:-1]), put(edges[1:])
         self.stretch = torch.repeat_interleave(torch.arange(len(edges) - 1, device=self.device), self.stop - self.start)
@@ -475,8 +511,9 @@ class Corpus:
             s[1, list(MIRROR[k])] = -1
             self.signs[k] = put(s)
         self.seats = put(SKATERS)
-        self.random = torch.Generator(self.device).manual_seed(seed)
-        self.heat = self.interest()
+        self.random, self.knife = (torch.Generator(self.device).manual_seed(k) for k in (seed, seed + 1))
+        self.bits = 2 ** torch.arange(8, device=self.device)
+        self.heat, self.play = self.interest()
         self.tables = {}
 
     def holder(self, tick, begin):
@@ -485,7 +522,7 @@ class Corpus:
         return torch.where(last >= begin, self.owner[last.clamp(min=0)].long(), -1)
 
     def moments(self, a, z):
-        """What goes on at the ticks a to z, as yes or no: the names of RARE. And the numbers of an attack, see rush."""
+        """What goes on at the ticks a to z, as yes or no: the names of RARE. And the facts behind it, for the table."""
         t = torch.arange(a, z, device=self.device)
         s = self.stretch[a:z]
         begin, end = self.start[s], self.stop[s]
@@ -512,21 +549,29 @@ class Corpus:
         ours = (torch.arange(8, device=self.device) < 4)[None] == (held < 5)[:, None]
         attackers = (ours & there & (up > deep[:, None] - 6)).sum(1)
         defenders = (~ours & there & (up > deep[:, None] - 1)).sum(1)
-        going = (held >= 0) & (t - self.last[a:z] <= 30) & (deep > -14) & (deep < 34) & (p[:, 5] * side > 2)
+        fresh = (held >= 0) & (t - self.last[a:z] <= 30)
+        going = fresh & (deep > -14) & (deep < 34) & (p[:, 5] * side > 2)
+        # in the play, by the rule of starts.py: near the puck in half a second, up with it, or between it and his own net
+        way = b[..., :2] - p[:, None, [0, 2]]
+        far, soon = way.norm(dim=-1), (way + (b[..., 2:4] - p[:, None, [3, 5]]) / 2).norm(dim=-1) < 14
+        with_it, against = soon | (up > deep[:, None].clamp(min=0)), (up > deep[:, None] - 1) | (soon & (far < 8))
+        play = there & torch.where(fresh[:, None], torch.where(ours, with_it, against), soon)
         return dict(near=torch.minimum(red, blue) < 1.5, fight=torch.maximum(red, blue) < 2.5, shot=due(self.shots, 1),
                     net=torch.hypot(p[:, 0], 40.26 - p[:, 2].abs()) < 14, passing=due(self.passes, .7) | (flying.cumsum(0)[:-1] > 0),
                     lost=(before >= 0) & (after >= 0) & (before // 5 != after // 5), rush=going & (attackers > defenders),
-                    goal=(self.goal[s] != 0) & (end - t <= 120)), (held, attackers, defenders, going)
+                    goal=(self.goal[s] != 0) & (end - t <= 120)), SimpleNamespace(held=held, fresh=fresh, deep=deep, ours=ours, play=play)
 
     def interest(self):
-        """How often a tick should be shown: 1 far from everything, more when something goes on (RARE)."""
-        out = torch.empty(self.ticks, device=self.device)
+        """How often a tick should be shown: 1 far from everything, more when something goes on (RARE). And who is in the play, 8 bits."""
+        heat, play = torch.empty(self.ticks, device=self.device), torch.empty(self.ticks, dtype=torch.uint8, device=self.device)
         for a in range(0, self.ticks, 200_000):
             z = min(a + 200_000, self.ticks)
-            out[a:z] = 1 + sum(RARE[k] * v.float() for k, v in self.moments(a, z)[0].items())
-        return out
+            on, facts = self.moments(a, z)
+            heat[a:z] = 1 + sum(RARE[k] * v.float() for k, v in on.items())
+            play[a:z] = (facts.play * self.bits).sum(1)
+        return heat, play
 
-    def table(self, T):
+    def sums(self, T):
         """The running sum of the weights of all ticks that lie in a stretch with room for T ticks."""
         if T not in self.tables:
             room = (self.stop - self.start)[self.stretch] >= T + LAG
@@ -537,7 +582,7 @@ class Corpus:
 
     def draw(self, n, T):
         """The first tick of n windows. An important tick lands anywhere in its window."""
-        total, fair = self.table(T)
+        total, fair = self.sums(T)
         pick = torch.rand(n, generator=self.random, device=self.device, dtype=torch.double) * total[-1]
         tick = torch.searchsorted(total, pick, right=True).clamp(max=self.ticks - 1)
         s = self.stretch[tick]
@@ -546,16 +591,30 @@ class Corpus:
         heat = (total[at + T - 1] - total[at - 1]) / T
         return at, s, (total[-1] / fair / heat).float()
 
-    def batch(self, n, length, mirror=.5):
-        at, s, weight = self.draw(n, length)
-        return self.window(at, s, weight, length, torch.rand(n, generator=self.random, device=self.device) < mirror)
+    def idle(self, at, s, T):
+        """n, 10: who can be left out. Skaters in people's games who have no part in the play (see moments) from the first tick of
+        the window until a second after its last. Nobody goes if nobody would be left. Goalies stay."""
+        ticks = torch.minimum(at[:, None] + torch.arange(T + 30, device=self.device), self.stop[s][:, None] - 1)
+        busy = (self.play[ticks][..., None].long() & self.bits > 0).any(1)
+        out = torch.zeros(len(at), 10, dtype=torch.bool, device=self.device)
+        out[:, self.seats] = ~busy & (self.people[s] & busy.any(1))[:, None]
+        return out
 
-    def window(self, at, s, weight, T, flip):
-        """The windows that start at the ticks `at` of the stretches `s`. flip: n, bool, seen in a mirror."""
+    def batch(self, n, length, mirror=.5, small=None):
+        """n windows of so many ticks. In the part `mirror` left and right change places. In the part `small` everybody who has no
+        part in the play is taken off the ice. That gives line-ups like 3v2 out of full games, and b.cut says which windows."""
+        at, s, weight = self.draw(n, length)
+        flip = torch.rand(n, generator=self.random, device=self.device) < mirror
+        cut = torch.rand(n, generator=self.knife, device=self.device) < (self.small if small is None else small)
+        return self.window(at, s, weight, length, flip, self.idle(at, s, length) & cut[:, None])
+
+    def window(self, at, s, weight, T, flip, gone=None):
+        """The windows that start at the ticks `at` of the stretches `s`. flip: n, seen in a mirror. gone: n, 10, not on the ice."""
         n, f = len(at), flip.long()
         ticks = at[:, None] + torch.arange(-LAG, T, device=self.device)
         sign = {k: v[f] for k, v in self.signs.items()}
-        roles = self.roles[s]
+        gone = torch.zeros(n, 10, dtype=torch.bool, device=self.device) if gone is None else gone
+        roles, who = self.roles[s].masked_fill(gone, 0), self.who[s].masked_fill(gone, 0)
         there = (roles > 0)[:, None, :, None]
         puck = self.puck[ticks[:, LAG:]].float() * self.steps["puck"] * sign["puck"][:, None]
         body = self.body[ticks].float() * self.steps["body"] * sign["body"][:, None, None] * there
@@ -580,13 +639,15 @@ class Corpus:
             here = (k < events.shape[1]) & (due < end)
             return *(torch.where(here, events[c][k.clamp(max=events.shape[1] - 1)], -1) for c in columns), torch.where(here, (due - now) / 30, 99.)
 
+        known = lambda slot: torch.where((slot >= 0) & gone.gather(1, slot.clamp(min=0)), -2, slot)      # not about somebody who is gone
         soon = now + 60
-        later = torch.where(soon < end, self.holder(torch.minimum(soon, end - 1), begin), -2)
-        return Batch(puck, body[:, LAG:], flag[:, LAG:], wide(self.hand[s].float() * (1 - 2 * f[:, None])), wide(roles), body[:, :-LAG], flag[:, :-LAG],
+        later = known(torch.where(soon < end, self.holder(torch.minimum(soon, end - 1), begin), -2))
+        (shot, shot_in), (passer, receiver, pass_in) = upcoming(self.shots, 1), upcoming(self.passes, 1, 3)
+        return Batch(puck, body[:, LAG:], flag[:, LAG:], wide(self.hand[s].masked_fill(gone, 0).float() * (1 - 2 * f[:, None])), wide(roles), body[:, :-LAG], flag[:, :-LAG],
                      clock, SHIFT - clock, controls[:, 1:].reshape(n, T, 2, 4, 8), controls[:, 0].reshape(n, 2, 4, 8),
-                     fit.view(n, T, 2, 4), (fit & (orders[:, 1:] >> 12 & 1 > 0)).view(n, T, 2, 4), self.who[s][:, self.seats].view(n, 2, 4), weight, game, at - self.first[game],
-                     self.owner[now].long(), self.holder(now, begin), later, self.goal[s][:, None].expand(n, T), (end - now) / 30,
-                     *upcoming(self.shots, 1), *upcoming(self.passes, 1, 3))
+                     fit.view(n, T, 2, 4), (fit & (orders[:, 1:] >> 12 & 1 > 0)).view(n, T, 2, 4), who[:, self.seats].view(n, 2, 4), weight, game, at - self.first[game], gone.any(1),
+                     self.owner[now].long(), known(self.holder(now, begin)), later, self.goal[s][:, None].expand(n, T), (end - now) / 30,
+                     known(shot), shot_in, known(passer), known(receiver), pass_in)
 
 
 def main():
@@ -614,11 +675,12 @@ def main():
         for f in fields(b):
             print(f"  {f.name:10} {tuple(getattr(b, f.name).shape)}")
         print(f"  look()     {tuple(seen.shape)}")
-    size, ticks = sum((a.out / f"{n}.npz").stat().st_size for n in names), 0
+    size, hours, check = sum((a.out / f"{n}.npz").stat().st_size for n in names), dict(people=0, bots=0, checks=0), choose(a.out, "check")
     for n in names:
         with np.load(a.out / f"{n}.npz", allow_pickle=False) as z:
-            ticks += int(z["start"][-1])
-    print(f"SUMMARY lessons: {len(names)} files, {ticks / 108000:.1f} hours of play, {size / 1e6:.0f} MB in {a.out.as_posix()}")
+            hours["checks" if n in check else "people" if human(n) else "bots"] += int(z["start"][-1]) / 108000
+    print(f"SUMMARY lessons: {len(names)} files, {size / 1e6:.0f} MB in {a.out.as_posix()}. Hours of play: {hours['people']:.1f} of people, "
+          f"{hours['bots']:.1f} of bots, {hours['checks']:.1f} only for checks")
     print(f"SUMMARY lessons: a batch of 16 windows of 32 ticks was drawn and seen, {time.perf_counter() - clock:.1f} s with reading")
     if missing:
         print(f"SUMMARY lessons: {len(missing)} files are still missing. The same line again goes on")

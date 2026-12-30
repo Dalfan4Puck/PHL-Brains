@@ -77,7 +77,8 @@ class Toy:
                  flag3=flag[:, e], time=clock[..., 0].expand(n, L)[:, s], remaining=30 - clock[..., 0].expand(n, L)[:, s],
                  controls=order[:, s][:, :, mine].view(n, length, 2, 4, 8), before=order[:, 3][:, mine].view(n, 2, 4, 8),
                  mask=(roles[:, None, mine] > 0).expand(n, length, 8).reshape(n, length, 2, 4), who=torch.ones(n, 2, 4, dtype=torch.long),
-                 ahead=torch.tanh(ice[:, s, 1] / 20))
+                 goal=ice[:, s, 1].sign().long(), goal_in=(40 - ice[:, s, 1].abs()).clamp(min=0) / 4,
+                 shot=torch.where(ice[:, s, 1] > 0, 0, 5), shot_in=(20 - ice[:, s, 1].abs()).clamp(min=0) / 4, later=torch.where(ice[:, s, 1] > 0, 1, 6))
         b = SimpleNamespace(**{k: a.to(self.device) for k, a in b.items()})
         b.look = lambda: look(b)
         return b
@@ -89,16 +90,26 @@ def look(b):
     return see.look(*(flat(a) for a in (b.puck, b.body, b.flag, b.hand, b.roles, b.body3, b.flag3, b.time, b.remaining))).view(n, t, 2, 4, -1)
 
 
-def lessons(folder, device, games):
+def lessons(folder, device, games, seed=0):
     if str(folder) == "toy":
-        return Toy(None, device, games)
+        return Toy(None, device, games, seed + (games == "check") + 7)
     from .corpus import Corpus
-    return Corpus(folder, device, games=games)
+    return Corpus(folder, device, games=games, seed=seed)
 
 
 def team(a):
     """n, T, 2, 4, ... of a rink as T, 2n, 4, ... of teams."""
     return a.transpose(0, 1).reshape(a.shape[1], -1, *a.shape[3:])
+
+
+def after(b):
+    """What came of it, for each team at each moment, T, 2n. Goals for minus goals against, each worth half after 5 s.
+    And in one word for the mark of the lesson: 1 bad, 2 even, 3 good, from the next goal, a shot within 4 s and who has the puck in 2 s."""
+    side = lambda slot: (slot >= 0).float() - 2 * (slot >= 5).float()
+    goal = b.goal * .5 ** (b.goal_in / 5)
+    went = goal + .4 * side(b.shot) * (b.shot_in < 4) + .2 * side(b.later)
+    goal, went = (torch.stack((a, -a), 2).transpose(0, 1).reshape(a.shape[1], -1) for a in (goal, went))
+    return goal, torch.where(went > .3, 3, torch.where(went < -.3, 1, 2))
 
 
 def unpack(b, flip=None):
@@ -111,16 +122,12 @@ def unpack(b, flip=None):
     roles = b.roles[:, 0][:, list(SKATERS)].reshape(-1, 4)
     tokens = net.encode(c)
     out = SimpleNamespace(obs=obs, roles=roles, controls=c, tokens=tokens, mask=team(b.mask) & (roles > 0), who=b.who.reshape(-1, 4).long(),
-                          last=torch.cat((net.encode(before)[None], tokens[:-1])) + 1, ahead=None, sure=None)
-    if getattr(b, "ahead", None) is not None:          # goals for red minus blue in the next seconds
-        out.ahead = torch.stack((b.ahead, -b.ahead), 2).transpose(0, 1).reshape(len(obs), -1)
-    if getattr(b, "sure", None) is not None:
+                          last=torch.cat((net.encode(before)[None], tokens[:-1])) + 1, ahead=None, luck=None, sure=None)
+    if getattr(b, "goal", None) is not None:
+        out.ahead, out.luck = after(b)
+    if getattr(b, "sure", None) is not None:           # false where the stick angle is only a guess
         out.sure = team(b.sure)
     return out
-
-
-def luck(ahead):
-    return torch.where(ahead > .15, 3, torch.where(ahead < -.15, 1, 2))
 
 
 def near(p, angle, low):
@@ -137,8 +144,8 @@ def loss(brain, x, g=None):
     hide = (r(1, B, 4) < .5).expand(steps, B, 4)
     who = torch.where(r(B, 4) < .15, 0, x.who)
     style = who.expand(steps, B, 4)
-    if x.ahead is not None:
-        style = style + net.LUCK * (luck(x.ahead) * (r(B) < .5))[..., None]
+    if getattr(x, "luck", None) is not None:
+        style = style + net.LUCK * (x.luck * (r(B) < .5))[..., None]
     last = x.last.clone()
     last[0] *= (r(B, 4, 1) > .1)
     z, _ = brain(x.obs, x.roles, brain.start(B, dev), last, None, style, hide)
@@ -180,7 +187,7 @@ def check(brain, batches, amp, by=False):
             c = tables[1].argmax(1, keepdim=True)
             q = tables[1].exp() * ((step - c).abs() <= 3)
             off = ((q * step).sum(1) / q.sum(1) * net.STEP - 92.5 - true[:, 7]).abs()
-            close = x.obs[m][:, 29] < 1.5
+            close = (x.obs[m][:, 29] < 1.5) & (True if x.sure is None else x.sure[m])
             put = lambda k, v, w: sums.__setitem__(k, sums.get(k, 0) + torch.stack((v[w].sum(), w.sum())).double())
             every = torch.ones_like(new)
             for k, v in rows.items():
@@ -222,7 +229,7 @@ def without(obs, who):
         o[..., 41], o[..., 42] = see.FAR, see.FAR
     elif who == "one rival left":
         them[..., 4:7, :] = blank
-        o[..., 42] = them[..., 3, 9]
+        o[..., 42] = them[..., 3, 8]                   # threat: his blade to the puck
     elif who == "rivals on the other side":
         them[..., 3:7, 0] *= -1
         them[..., 3:7, 4] *= -1
@@ -270,17 +277,20 @@ def pieces(brain, rate):
 
 
 def card(device, limit, say):
-    """The kind of half precision and the limit for the memory of the card."""
+    """The kind of half precision, and the limit for the memory of the card: what was asked for, but never more than what is free now."""
     torch.set_float32_matmul_precision("high")
-    whole = torch.cuda.get_device_properties(device).total_memory / 2 ** 30
+    free, whole = (v / 2 ** 30 for v in torch.cuda.mem_get_info(device))
+    if free < 3:
+        raise MemoryError(f"Only {free:.1f} of {whole:.1f} GB on the card are free. Another program needs it, or use --device cpu")
+    limit = min(limit, .9 * free)
     torch.cuda.set_per_process_memory_fraction(min(1., limit / whole), device)
     try:
         real = torch.cuda.is_bf16_supported(including_emulation=False)
     except TypeError:
         real = torch.cuda.is_bf16_supported()
     kind = torch.bfloat16 if real else torch.float16
-    say(f"{torch.cuda.get_device_name(device)}, {whole:.1f} GB, limit {limit:g} GB, {str(kind)[6:]}", flush=True)
-    return kind
+    say(f"{torch.cuda.get_device_name(device)}, {whole:.1f} GB, {free:.1f} GB free, limit {limit:.1f} GB, {str(kind)[6:]}", flush=True)
+    return kind, limit
 
 
 class School:
@@ -291,40 +301,58 @@ class School:
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.out, self.total, self.memory, self.length, self.rate, self.say = Path(out), minutes * 60, memory, length, rate, say
         self.out.mkdir(parents=True, exist_ok=True)
-        self.cuda = self.device.startswith("cuda")
-        torch.manual_seed(seed)
+        self.cuda, self.state = self.device.startswith("cuda"), self.out / "state.pt"
+        self.full, self.heard, self.lots = 0, {}, 0                            # full cards in a row, and what the lessons cost since the last line
         if self.cuda:
-            self.kind = card(self.device, memory, say)
-        scale = getattr(torch.amp, "GradScaler", None)
-        half = self.cuda and self.kind == torch.float16
-        self.scaler = scale("cuda", enabled=half) if scale else torch.cuda.amp.GradScaler(enabled=half)
-        self.book, self.exam = lessons(folder, self.device, "train"), lessons(folder, self.device, "check")
+            self.kind, self.memory = card(self.device, memory, say)
         size = size or ("middle" if self.cuda else "small")
-        self.brain = net.Brain(**(net.SHAPES[size] if isinstance(size, str) else size)).to(self.device)
-        self.opt = pieces(self.brain, rate)
-        self.slow = copy.deepcopy(self.brain).eval().requires_grad_(False)     # the average of the last thousand steps. This is what we keep
-        self.slow.gru.flatten_parameters()
-        self.now = dict(step=0, spent=0., read=0, windows=windows, skipped=0, luck=False, done=False, log=[])
-        self.state = self.out / "state.pt"
-        if self.state.exists():
-            s = torch.load(self.state, map_location=self.device, weights_only=True)
-            for k in ("brain", "slow", "opt", "scaler"):
-                getattr(self, k).load_state_dict(s[k])
-            self.now = json.loads(s["now"])
-            torch.manual_seed(seed + self.now["step"])
+        self.shape = net.SHAPES[size] if isinstance(size, str) else size
+        try:
+            old = self._begin(windows, True)
+        except (torch.cuda.OutOfMemoryError, PermissionError):
+            raise                                                              # nothing is wrong with the file
+        except Exception as e:                                                 # half a file, or the state of another network
+            net.swap(self.state, self.out / "state.bad.pt")
+            say(f"SUMMARY state.pt cannot be used ({type(e).__name__}: {str(e)[:80]!r}). It is now state.bad.pt, and the training begins anew", flush=True)
+            old = self._begin(windows, False)
+        if old:
             say(f"going on from step {self.now['step']}, {self.now['spent'] / 60:.1f} minutes done", flush=True)
+        seed = seed * 1_000_003 + self.now["step"]                             # other windows after a stop, not the first ones again
+        torch.manual_seed(seed)
+        self.book, self.exam = lessons(folder, self.device, "train", seed), lessons(folder, self.device, "check")
         if not self.now["windows"]:
-            self.now["windows"] = self.fit() if self.cuda else 8
+            self.now["windows"] = self.now["fit"] = self.fit() if self.cuda else 8
             say(f"{self.now['windows']} windows of {length} decisions in a batch", flush=True)
         self.quiz = [self.exam.batch(24 if self.cuda else 2, length) for _ in range(8 if self.cuda else 2)]
         self.lazy = repeat(self.quiz)
         say(f"check games. Repeating the last order: feet {self.lazy['right']:.1%} right, 0% at a change, stick {self.lazy['off']:.2f} degrees off", flush=True)
 
+    def _begin(self, windows, old):
+        """A new network, or the one in state.pt. Returns whether there was one."""
+        scale = getattr(torch.amp, "GradScaler", None)
+        half = self.cuda and self.kind == torch.float16
+        self.scaler = scale("cuda", enabled=half) if scale else torch.cuda.amp.GradScaler(enabled=half)
+        torch.manual_seed(0)
+        self.brain = net.Brain(**self.shape).to(self.device)
+        self.opt = pieces(self.brain, self.rate)
+        self.slow = copy.deepcopy(self.brain).eval().requires_grad_(False)     # the average of the last thousand steps. This is what we keep
+        self.slow.gru.flatten_parameters()
+        self.now = dict(step=0, spent=0., read=0, windows=windows, fit=windows, skipped=0, luck=False, done=False, log=[])
+        if not (old and self.state.exists()):
+            return False
+        s = torch.load(self.state, map_location="cpu", weights_only=True)
+        for k in ("brain", "slow", "opt", "scaler"):
+            getattr(self, k).load_state_dict(s[k])
+        self.now |= json.loads(s["now"])
+        return True
+
     def amp(self):
         return torch.autocast("cuda", self.kind) if self.cuda else torch.autocast("cpu", enabled=False)
 
     def lesson(self, n):
-        x = unpack(self.book.batch(n, self.length))
+        """n windows. One lesson in four has windows four times as long and a quarter of them, so that an old memory is nothing new."""
+        long = n >= 8 and self.now["step"] % 4 == 3
+        x = unpack(self.book.batch(n // 4, 4 * self.length) if long else self.book.batch(n, self.length))
         with self.amp():
             value, parts = loss(self.brain, x)
         self.scaler.scale(value).backward()
@@ -360,15 +388,20 @@ class School:
         if parts is None:
             self.opt.zero_grad(set_to_none=True)
             torch.cuda.empty_cache()
+            self.full = self.full + 1 if now["windows"] == 4 else 0
+            if self.full >= 20:
+                raise MemoryError("The card is full even with 4 windows. Another program needs it")
             now["windows"] = max(4, int(now["windows"] * .8))
             self.say(f"the card was full, now {now['windows']} windows", flush=True)
             return False
+        self.full = 0
         self.scaler.unscale_(self.opt)
         size = torch.nn.utils.clip_grad_norm_(self.brain.parameters(), 1.)
-        good = self.scaler.is_enabled() or bool(torch.isfinite(size))
+        good, scale = self.scaler.is_enabled() or bool(torch.isfinite(size)), self.scaler.get_scale()
         if good:
             self.scaler.step(self.opt)
         self.scaler.update()
+        good &= self.scaler.get_scale() >= scale       # the scale fell: the numbers were too big for half precision, and the step was left out
         self.opt.zero_grad(set_to_none=True)
         if not good:
             now["skipped"] += 1
@@ -377,7 +410,9 @@ class School:
             return False
         now["step"] += 1
         now["read"] += count
-        now["luck"] |= "good" in parts
+        if now["step"] % 500 == 0 and now["windows"] < now["fit"]:             # maybe the other program is gone
+            now["windows"] = min(now["fit"], int(now["windows"] * 1.25) + 1)
+        now["luck"] |= "good" in parts                  # the lessons say what came after, so the mark for a good end means something
         w = min(.999, (1 + now["step"]) / (10 + now["step"]))
         with torch.no_grad():
             torch._foreach_lerp_(list(self.slow.parameters()), list(self.brain.parameters()), 1 - w)
@@ -402,11 +437,12 @@ class School:
     def run(self, stop=None, pause=None):
         """stop: end after so many steps of this call, as if somebody pulled the plug. pause: the same after so many minutes."""
         now = self.now
-        begin, base, first = time.perf_counter(), now["spent"], now["step"]
-        said, saved, self.heard, self.lots, mark = base, base, {}, 0, (begin, now["read"])
+        clock, base, first = time.perf_counter(), now["spent"], now["step"]
+        said, saved, self.heard, self.lots, mark = base, base, {}, 0, (clock, now["read"])
         while now["spent"] < self.total and (stop is None or now["step"] - first < stop) and (pause is None or now["spent"] - base < 60 * pause):
             self.step()
-            now["spent"] = base + time.perf_counter() - begin
+            old, clock = clock, time.perf_counter()
+            now["spent"] += min(60, clock - old)                # a machine that has slept has not learned
             if now["spent"] - said >= EVERY:
                 self.line((now["read"] - mark[1]) / (time.perf_counter() - mark[0]))
                 self.heard, self.lots, said, mark = {}, 0, now["spent"], (time.perf_counter(), now["read"])
@@ -421,7 +457,7 @@ class School:
         part = self.state.with_suffix(".part")
         torch.save(dict(brain=self.brain.state_dict(), slow=self.slow.state_dict(), opt=self.opt.state_dict(), scaler=self.scaler.state_dict(),
                         now=json.dumps(self.now)), part)
-        part.replace(self.state)
+        net.swap(part, self.state)
         self.slow.style = 1 + net.LUCK * 3 * self.now["luck"]          # play like a person in a top game when it went well
         self.sha = net.save(self.slow, self.out / "brain.npz", step=self.now["step"], minutes=round(self.now["spent"] / 60, 1), decisions=self.now["read"])
         self.write()
@@ -432,7 +468,7 @@ class School:
                                repeat=self.lazy, **now, **more, log=self.now["log"]), indent=1)
         part = self.out / "learn.part"
         part.write_text(text, encoding="utf-8")
-        part.replace(self.out / "learn.json")
+        net.swap(part, self.out / "learn.json")
 
     def report(self):
         """The big check at the end and the lines that can be pasted."""
@@ -468,7 +504,8 @@ def speed(size, school, seconds=4.):
             return int(x.mask.sum())
 
         x, teams = unpack(b), 8192 if cuda else 64
-        obs, roles = x.obs[0].repeat(teams, 1, 1)[:teams], x.roles.repeat(teams, 1)[:teams]
+        many = teams // len(x.roles) + 1
+        obs, roles = x.obs[0].repeat(many, 1, 1)[:teams], x.roles.repeat(many, 1)[:teams]
         memory = brain.start(teams)
 
         def play():
@@ -522,7 +559,8 @@ def main(argv=None):
     if a.smoke:
         for old in ("state.pt", "brain.npz", "learn.json"):
             (a.out / old).unlink(missing_ok=True)
-        school = School("toy", a.out, 60, a.memory_gb, a.device, windows=4, length=16, seed=a.seed, size=a.size or "middle")
+        card = (a.device or "cuda" if torch.cuda.is_available() else "cpu").startswith("cuda")
+        school = School("toy", a.out, 60, a.memory_gb, a.device, windows=0 if card else 4, length=T if card else 16, seed=a.seed, size=a.size or "middle")
         school.run(stop=3)
         ok = playable(a.out)
         for size in net.SHAPES if school.cuda else ("small",):
@@ -543,6 +581,9 @@ def main(argv=None):
     except Exception as e:                              # a night must not be lost because the last part fails: the newest brain is on the disk
         traceback.print_exc()
         print(f"SUMMARY learn ended early: {type(e).__name__}: {str(e)[:200]}", flush=True)
+    if not school or not school.now["step"]:
+        print("SUMMARY nothing was learned", flush=True)
+        return 1
     try:
         return 0 if playable(a.out) else 1
     except (OSError, ValueError, KeyError):
