@@ -2,6 +2,7 @@
 
     python -m research.brain.level local/level-1 --limit-minutes 75   # dice at every loose puck, in the real game (Windows). The same line goes on after a stop
     python -m research.brain.level local/level-1 --table              # what came of it, without playing
+    python -m research.brain.level local/level-4 --first 134 --odds 0 1 0 0 0 --stay .5 .5 0 0 0    # Link takes every loose puck, a second die says who plays on
     python -m research.brain.level --smoke                            # everything in small, without the game
 
 A puck is loose. Each team throws a die for its nearest man: who plays him until he has the puck? In the box are
@@ -620,8 +621,8 @@ def begun(folder, cast):
     if not read(file) or not some and not (folder / "proof.json").exists() and not read(file).get("rink"):
         with suppress(FileNotFoundError):       # another part of --rink has written it in the same moment
             write(file, cast)
-    first = read(file)
-    return [k for k in cast if first.get(k) != cast[k]]
+    then = {"first": 0, **read(file)}           # an older file does not say with which number it began. It was 0
+    return [k for k in cast if then.get(k) != cast[k]]
 
 
 def small(folder):
@@ -1087,6 +1088,7 @@ def main(argv=None):
     p.add_argument("--limit-minutes", type=float, default=75, help="of playing, over all starts together")
     p.add_argument("--seconds", type=int, default=30, help="length of a shift")
     p.add_argument("--shifts", type=int, default=10 ** 6)
+    p.add_argument("--first", type=int, default=0, metavar="K", help="begin at number K of the openings and of the dice, for a second run that shall not repeat the first. Not for a match")
     p.add_argument("--odds", type=float, nargs=len(BOX), default=ODDS, metavar=BOX, help="how often each of them")
     p.add_argument("--stay", type=float, nargs=len(BOX), metavar=BOX, help="a second die, when a man has had the puck for 0.3 s: how often each of them plays on. Without it always the house player")
     p.add_argument("--match", metavar="NET", help="a match against the plain house player from the 108 openings of the test. A network (.json), or the name of a guest who always goes")
@@ -1099,6 +1101,8 @@ def main(argv=None):
     a = p.parse_args(argv)
     if a.folder is None and not a.smoke:
         p.error("the following arguments are required: folder")
+    if a.first and (a.match or a.first < 0):
+        p.error("--first is for the dice, a match has its own openings, and it counts from 0")
     if not a.brain and (a.odds[BOX.index("brain")] > 0 or a.match == "brain" or a.stay and a.stay[BOX.index("brain")] > 0):
         p.error("--brain FILE is missing")
     part, parts = (int(v) for v in a.part.split("/"))
@@ -1150,7 +1154,7 @@ def main(argv=None):
         files = [str(b).partition("@") for b in a.brain]
         name_of = lambda file: sha256(Path(file).read_bytes()).hexdigest()
         other = begun(folder, dict(match=name_of(a.match) if a.match and a.match.endswith(".json") else a.match,
-                                   brains=[name_of(file) + at + way for file, at, way in files], odds=list(a.odds), stay=a.stay, seconds=a.seconds, game=game, rink=a.rink))
+                                   brains=[name_of(file) + at + way for file, at, way in files], odds=list(a.odds), stay=a.stay, seconds=a.seconds, game=game, rink=a.rink, first=a.first))
         if other is None:
             say("This folder was begun before level.py wrote down who plays. It goes on, but nobody checks that these are the same players")
         elif other:
@@ -1164,7 +1168,7 @@ def main(argv=None):
             write(folder / "proof.json", proof)
             say(f"SUMMARY READY. {'The game' if game else 'The pond'} and all players work. {proof['decisions']} decisions of the plain house player and of the switch on house player: "
                 + ("every number is the same" if proof["same"] else f"first difference {proof['first']}") + f". Guests had {proof['guests']} decisions")
-        cast, start = lambda k: dice(k, a.odds, a.brain or (None,), a.stay), None
+        cast, start = lambda k: dice(k + a.first, a.odds, a.brain or (None,), a.stay), None
         if a.match:                             # against the plain house player from openings where no die of ours has fallen. A brain's own loop may have practised there
             choose = Chooser.load(a.match) if a.match.endswith(".json") else lambda eyes, seat, busy: only(a.match)
             cast, start = lambda k: match(k, choose, a.brain[0] if a.brain else None, a.stay), deck(True)
