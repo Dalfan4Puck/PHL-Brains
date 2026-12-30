@@ -1,6 +1,8 @@
 # Can one forward keep the puck while skating and still get a shot away?
 
-**[Run the mid-swing correction experiment](READ.md)** for the newest 1v1 skaters. Watch two versions start the same stroke, then compare the corrected goal with the high miss. The guide includes nine rushes and fourteen other practice starts.
+**[Try an incoming puck](INCOMING.md)** from both directions. You can compare the first decision on a CPU with no game installation. In local CTU the same skater takes each deflection with prompt and delayed puck information, then races the house skater in a separate match test.
+
+**[Run the mid-swing correction experiment](READ.md)** for the Read and Fixed 1v1 skaters. Watch two versions start the same stroke, then compare the corrected goal with the high miss. The guide includes nine rushes and fourteen other practice starts.
 
 **[Try the Joint reception experiment](JOINT.md)** to compare eight changed passes with a skater repeating its original inputs. It gets more moving control on passes but loses shots in 1v1. **[Recovery](RECOVERY.md)** remains the comparison skater.
 

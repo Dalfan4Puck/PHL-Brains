@@ -1,0 +1,76 @@
+"""Regression checks for loose-puck timing, eye-hand feedback, and public inference."""
+
+import tempfile
+import unittest
+from importlib.util import find_spec
+from pathlib import Path
+
+
+@unittest.skipUnless(find_spec("numpy"), "Uses NumPy")
+class Feedback(unittest.TestCase):
+    def test_no_contact_or_short_control(self):
+        import numpy as np
+
+        from research.response.deflections import summary
+
+        control = np.ones(120, bool)
+        speed = np.full(120, 5.0)
+        touch = np.zeros(120, bool)
+        self.assertEqual(summary(control, touch, speed)["hit"], 0)
+        touch[54] = True
+        self.assertEqual(summary(control, touch, speed)["clean"], 1)
+        control[103] = False
+        self.assertEqual(summary(control, touch, speed)["clean"], 0)
+        control[103] = True
+        touch[54] = False
+        touch[55] = True
+        self.assertEqual(summary(control, touch, speed)["clean"], 0)
+
+    def test_bad_start_rejected_before_loading(self):
+        from research.response.deflections import FILE, samples
+
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / FILE).write_bytes(b"other version")
+            with self.assertRaisesRegex(ValueError, "Wrong deflection"):
+                samples(tmp)
+
+    def test_handedness_and_velocity_matter(self):
+        import numpy as np
+
+        from research.response import meet
+
+        n = 18
+        p = np.array([0.0, 42.0, 10.0], "f")
+        foot = np.array([[0.0, 1.0, 1.0, 0.0, 0.0]], "f")
+        o = np.zeros(152, "f")
+        o[14] = 1.0
+        o[2] = o[4] = 6.0
+        o[15:19] = [0.12, 2.6, 2.61, 0.08]
+        o[24:27] = [-0.42, 1.62, 0.07]
+        paths = np.zeros((1, 5, 10), "f")
+        paths[0, :, 0] = np.arange(1, 6) * (0.4 / 3.0)
+        paths[0, :, 2] = 2.4 - np.arange(5) * 0.45
+        paths[0, :, 7] = 6.0
+        for hand in [1.0, -1.0]:
+            o[10] = hand
+            banks = []
+            for delta in [-2.0, 2.0]:
+                paths[0, :, 1] = delta * paths[0, :, 0] * hand
+                paths[0, :, 3] = delta * hand
+                o[19] = delta
+                bank = meet.plans(o, p, foot, paths, 0.2, n, np.random.default_rng(713))
+                banks.append(bank)
+
+                def repeat(x):
+                    return np.repeat(x[None], n, axis=0)
+
+                feats = meet.features(repeat(o), repeat(p), repeat(foot[0]), bank, 0.2, repeat(paths[0]))
+                self.assertEqual(feats.shape, (n, 230))
+                self.assertTrue(np.isfinite(feats).all())
+                change = np.diff(bank, axis=1, prepend=np.broadcast_to(p, (n, 1, 3)))
+                self.assertTrue(np.all(np.abs(change) <= [1.0001, 9.501, 16.801]))
+            self.assertGreater(float(np.mean(banks[1][:, 3, 2] - banks[0][:, 3, 2])), 0.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
