@@ -50,14 +50,15 @@ def damaged(folder):
 class Night(unittest.TestCase):
     def setUp(self):
         self.home = Path(tempfile.mkdtemp(prefix="night ü ")).resolve()
-        self.folder, self.starts, self.story = self.home / "run", 0, []
+        self.asked = self.folder = self.home / "run"
+        self.starts, self.story = 0, []
         self.addCleanup(shutil.rmtree, self.home, ignore_errors=True)
 
     def start(self, module):
         self.starts += 1
         self.born, self.told = time.time(), self.home / f"start-{self.starts}.txt"
         with self.told.open("wb") as out:
-            return subprocess.Popen([sys.executable, "-m", module, "--smoke", "--folder", str(self.folder)], cwd=ROOT, stdin=subprocess.DEVNULL, stdout=out,
+            return subprocess.Popen([sys.executable, "-m", module, "--smoke", "--folder", str(self.asked)], cwd=ROOT, stdin=subprocess.DEVNULL, stdout=out,
                                     stderr=subprocess.STDOUT, env={**os.environ, "CUDA_VISIBLE_DEVICES": ""}, start_new_session=not WINDOWS)
 
     def pull(self, p, everybody):
@@ -71,6 +72,8 @@ class Night(unittest.TestCase):
 
     def night(self, module, plugs, minutes=6):
         """plugs: the name of a log, how long after its first word, and whether everybody dies or only the first process."""
+        if module.endswith("apprentice"):       # a small loop writes beside the folder of a night, never into it
+            self.asked, self.folder = self.folder, self.folder.with_name("run-smoke")
         for name, wait, everybody in plugs:
             p, log = self.start(module), self.folder / "logs" / f"{name}.txt"
             while p.poll() is None and time.time() - self.born < 60 * minutes and not (log.exists() and log.stat().st_mtime > self.born and log.stat().st_size):
