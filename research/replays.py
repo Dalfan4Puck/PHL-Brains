@@ -5,11 +5,12 @@
         g.puck[:, :3]                 # metres, 30 Hz
 
 Only full-strength play is kept. The first read of a game takes a few seconds
-and leaves a small copy in local/arrays.
+and leaves a small copy in local/arrays. G113 to G120 are closed for new work, load() warns.
 """
 
 import os
 import time
+import warnings
 import zlib
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,6 +22,7 @@ from phl_brains.challenge.archive import DEFAULT, blocks, catalog
 
 ARRAYS = Path("local/arrays")
 RAW = ("ice", "skaters", "shift", "offset", "period", "start", "hand", "last")
+CLOSED = frozenset(f"G{n}" for n in range(113, 121))      # kept for the last test of our shooters
 
 
 @dataclass(frozen=True)
@@ -80,6 +82,8 @@ def read(name, folder=DEFAULT):
 
 
 def load(name, folder=DEFAULT):
+    if name in CLOSED:
+        warnings.warn(f"{name} is closed for new work, like all of G113 to G120. Read it to repeat an old page, not to teach or to choose.", stacklevel=2)
     path, raw = ARRAYS / f"{name}.npz", None
     if path.exists():
         try:

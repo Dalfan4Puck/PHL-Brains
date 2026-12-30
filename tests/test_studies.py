@@ -157,6 +157,18 @@ class StudiesTest(TestCase):
         r = compare(new > 0, old > 0, game)
         self.assertEqual([r[k] for k in ("count", "gained", "lost", "games")], [5, 1, 0, [1, 2, 0]])
 
+    def test_closed_games_warn(self):
+        import warnings
+        from unittest import mock
+        from research import replays
+        with mock.patch.object(replays, "ARRAYS", Path("nowhere")), mock.patch.object(replays, "read", side_effect=LookupError):
+            for name in ("G113", "G120"):
+                with self.assertWarnsRegex(UserWarning, name + " is closed"), self.assertRaises(LookupError):
+                    replays.load(name)
+            with warnings.catch_warnings(), self.assertRaises(LookupError):
+                warnings.simplefilter("error")
+                replays.load("G112")
+
     def test_the_check_games_never_teach(self):
         from research.approach.export import CHECK, FIT, group
         self.assertEqual([group(g) for g in (84, 85, 89, 90, 104)], [FIT, CHECK, CHECK, FIT, FIT])
