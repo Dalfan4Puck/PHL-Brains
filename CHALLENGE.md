@@ -79,7 +79,7 @@ A part is worth sharing even if it does not win matches yet. Say what you worked
 Until 29 December the goal was one forward that makes its team better. That work gave us [many bots](examples/README.md) and these lessons:
 
 - **More puck has not meant more goals.** Our bot Cradle had the puck more than twice as long as the older bot Gather and lost 1–2 in 36 matches.
-- **Time with the puck can flatter.** Our counter looks who is near the puck and moves with it. In [13 of 40 pickups](https://github.com/Dalfan4Puck/PHL-Brains/pull/35#issuecomment-8216338200) of the new brain the blade never touched it, in 12 of 65 of the house player.
+- **There are two rules for time with the puck, so say which one you mean.** The strict one asks for a touch of his own blade in the last 0.3 seconds. The other one only looks who is near the puck and moves with it, and that flatters: for the new brain and the house player it says 8.1 and 8.7 seconds a minute, the strict one 4.1 and 5.8. In [13 of 40 pickups](https://github.com/Dalfan4Puck/PHL-Brains/pull/35#issuecomment-8216338200) of the new brain the blade never touched it, in 12 of 65 of the house player.
 - **A bot that is good alone can hurt its team.** With [Link](research/teamplay/link/README.md) the team passed 9 times. The house team passed 26 times.
 - **A good score can be luck.** With our simple bot Edge the team outscored Rush's 4–1 over 36 shifts of 5v5, but [the chances were about even](research/danger/README.md).
 - **A test without the game can fool you.** Five bots won our old drill because its stick swings from the wrong side. [What went wrong](research/practice_skater/README.md)

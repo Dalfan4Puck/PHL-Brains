@@ -43,7 +43,7 @@
 - **No bot of ours is good alone and also with teammates.** The new brain has to be both.
 - **No bot of ours can use more players.** With four against one, none of them [scored in six minutes](research/teamplay/STOCK.md#team-totals).
 - **The house player is the zero line.** First the brain must be as good as it, then better. That is [a ladder of seven steps](CHALLENGE.md#milestones). One is done.
-- **How sure is this?** One goal can be luck. All of it was played on one computer, and nobody outside has checked it yet. The numbers of the new brain are the run's own, a second count is under way in [issue 18](https://github.com/Dalfan4Puck/PHL-Brains/issues/18).
+- **How sure is this?** One goal can be luck. All of it was played on one computer, and nobody outside has checked it yet. The numbers of the new brain were [counted a second time](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8216976756) from the recordings, by another bot with its own code. Nothing differed.
 
 ## Help us
 
