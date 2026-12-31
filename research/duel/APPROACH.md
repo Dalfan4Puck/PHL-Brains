@@ -1,0 +1,11 @@
+# Can a different approach turn a stick check into a takeaway?
+
+On the first 96-position practice screen with Pressure, 12 of 41 direct checks led to a recovery. The puck was an average of 2.28 m from the defender's body just before the successful checks and 2.51 m on misses. On 14 of the 29 failures both players struck it together. Only two successes came from a simultaneous hit. The groups have different speeds and situations. We don't know if changing the skating line would help.
+
+**Prediction.** Teaching the defender from the consequences of different skating choices while the opponent can respond increases the fraction of starts with a clean takeaway. Test against a fixed attacking skater. Count [all scheduled starts](DRAW.md), both orientations. Report emergency clears separately, holds, direct disruptions, breakaway exposure, skating, shots and goals against. A change that only buys time in a scrum may be a loss. No minimum effect specified.
+
+## Lesson
+
+On training starts, play to the point where the defender reads a nearby carrier. Let the defender try a short change of skating inputs. Both players continue reading the live puck and reacting with their own wrists, feet and possession estimates on every step. Use a control and repeat that control. Compare the consequences for both skaters. The alternatives are for a decision during a contest, never a rule to chase along a fixed path. A skater who wins the puck can abandon the move on the very next decision. Predict the value of each choice only from the defender's view at the decision. Try to distinguish winning the puck, making an emergency clear, giving up a chance, and just getting close.
+
+Fit on G001–040 excluding multiples of eight. Use both unaltered training situations and constructed pursuit drills there. A learner can train on a practice run with a reused host and fixed goalies. It cannot claim match results from that run. Select settings on the training diagnostics and the original 96-position development probe. Reserve a different set of unaltered positions for a paired comparison. Use no earlier scored rematch, backcheck or draw to tune. Keep the old results and the intervention criteria. Freeze the weights on the next comparison before reading the results. Use a new host and active goalies per scored shift.

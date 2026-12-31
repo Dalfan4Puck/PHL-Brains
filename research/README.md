@@ -21,6 +21,7 @@ What we tried, what we found and how far it has been checked. **Read the answers
 
 | Study | Answer | [Checked](../CONTRIBUTING.md#what-a-result-can-claim) |
 |---|---|---|
+| [Can a skater take the puck back?](duel/README.md) | 95 direct disruptions versus 82, but only 86 half-second recoveries versus 84 in the first 246 shifts. Protection and last-chance clears remain open | Self-reported |
 | [Can a skater turn with a loose puck?](carrier/README.md) | A 160-field local skater for pickup comparisons. One longer turn, one worse duel. Team value is open | Local run |
 | [One brain for every situation](brain/README.md) | One network that plays every line-up from 1v1 to full lines. After one hour of learning it lost 56 short matches 0 to 2: it finds the puck and sees the others, but never shoots or passes. The next run is under way | Running |
 | [Does the first shared brain pick up loose pucks?](loose_puck/README.md) | On 81 open approaches, 40 tracked pickups and 25 blade hits. Only 21 had both. In 11 of 24 easier misses after the opening second the blade stayed high throughout | Self-reported |
