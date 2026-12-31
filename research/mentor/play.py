@@ -10,7 +10,7 @@ NIGHT3 = "fb1832c3a18d1c218560aa6cde111050a6fa1ce806e726191f0e87ed96550989"
 
 
 def schedule(group):
-    if group in ("fresh", "challenge"):
+    if group in ("fresh", "challenge", "replication"):
         from .fresh import games, GROUPS
 
         for j, p in enumerate(games(group=group)):
@@ -95,7 +95,7 @@ def main():
     a.add_argument(
         "--groups",
         nargs="+",
-        choices=["loose", "rush", "transfer", "fresh", "challenge"],
+        choices=["loose", "rush", "transfer", "fresh", "challenge", "replication"],
         default=["loose", "rush"],
     )
     a.add_argument("--parts", type=int, default=1)

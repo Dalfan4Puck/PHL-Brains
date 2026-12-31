@@ -14,7 +14,7 @@ T = 60
 CLOCK = np.cumsum([0] + [timing(i) for i in range(90)])
 
 
-def prepare(q, opposed=False):
+def prepare(q, opposed=False, renewal=False):
     o = q["obs"]
     old, command, actual = q["ctrl"].transpose(1, 0, 2)
     n = q["cuts"]
@@ -95,6 +95,45 @@ def prepare(q, opposed=False):
         y = np.column_stack([y, effect]).astype("f")
         # Greater emphasis on the approach to the catch and examples of a stable carry.
         weight *= 1 + 0.9 * seen * (0.4 + 1.0 - away) + 0.55 * (o[:, 82] < 6)
+        if renewal:
+            # When a student actually renewed a controlled touch while carrying,
+            # preserve some of that response rather than erasing it with an imitation label.
+            pulse = (held > 0) & (tap > 0)
+            take = np.maximum.accumulate(np.where(pulse, np.arange(len(held)), -1000))
+            before = np.maximum(0, tick - 1)
+            safe = np.repeat(q["tcuts"][:-1], cuts)
+            elapsed = np.clip(np.where(take[before] >= safe, tick - take[before], 40), 0, 40) / 40.0
+            recent = np.where(tick > safe, elapsed, 1.0)
+            prior = np.where(tick > safe, held[before], 0.0)
+            new = fraction(10, 28)
+            follow = fraction(26, 52)
+            moving = fraction(6, 42)
+            keep = fraction(0, 40)[:, 0]
+            # These windows overlap at ticks 26 and 27. Activity in both can be one long touch.
+            repeat = (new[:, 1] > 0) & (follow[:, 1] > 0)
+            confirmed = (keep > 0.945) & (moving[:, 2] > 0.62) & repeat
+            reward = (
+                keep * 0.38
+                + moving[:, 2] * 0.29
+                + 0.22 * repeat
+                + 0.11 * ((roll[:, 3] > 0) & (roll[:, 4] > 0))
+            )
+            real = (actual[:, 5:8] * hand - prev) / SCALE
+            viable = (abs(real[:, 0]) < 1.05) & (abs(real[:, 1]) < 1.155) & (abs(real[:, 2]) < 1.14)
+            prefer = confirmed & (~logged) & viable
+            y[prefer, :3] = real[prefer]
+            y[prefer, 28] = np.rint(real[prefer, 0]) + 1
+            effect = 1.0 - reward
+            y[:, 29:32] = (
+                np.column_stack([np.clip((future_low[:, 29] - 0.42) / 0.55, 0, 1), ~repeat, effect])
+                * (seen * logged)[:, None]
+            )
+            y = np.column_stack(
+                [y, prior, recent, new[:, 1] > 0, follow[:, 1] > 0, keep, moving[:, 2], repeat, reward]
+            ).astype("f")
+            weight *= (
+                0.80 + reward * 1.3 + 0.65 * (prior * (recent > 0.25)) + 1.4 * (~logged) * (1.0 - keep)
+            )
     if not np.isfinite(x).all() or not np.isfinite(y).all():
         raise ValueError("Nonfinite data")
     info = np.column_stack(
@@ -111,10 +150,12 @@ def prepare(q, opposed=False):
     return pad(x), pad(y), pad(info), q["coord"][:, 0]
 
 
-def dataset(folder, clips=None, contests=None, initial=None):
+def dataset(folder, clips=None, contests=None, initial=None, renewal=None):
     files = sorted(folder.glob("ice-*/link-*.npz"))
     if contests is not None:
         files += sorted(contests.glob("ice-*/link-*.npz"))
+    if renewal:
+        files += sorted(renewal.glob("ice-5-*/link-*.npz"))
     if clips is not None:
         files = [
             f
@@ -128,7 +169,7 @@ def dataset(folder, clips=None, contests=None, initial=None):
         with np.load(f, allow_pickle=False) as q:
             h.update(q["coord"].tobytes())
             h.update(q["ctrl"].tobytes())
-            data.append(prepare(q, contests is not None))
+            data.append(prepare(q, contests is not None, renewal is not None))
     x, y, a, g = map(np.concatenate, zip(*data, strict=True))
     valid = a[..., 0] > 0
     train = (g % 8 != 0) & (g >= 1) & (g <= 40)
@@ -158,7 +199,9 @@ def train(args):
         torch.backends.cuda.matmul.allow_tf32 = True
         torch.backends.cudnn.allow_tf32 = True
     torch.set_num_threads(2)
-    x, y, a, t, v, mu, sd, records = dataset(args.folder, args.clips, args.contests, args.initial)
+    x, y, a, t, v, mu, sd, records = dataset(
+        args.folder, args.clips, args.contests, args.initial, args.renewal
+    )
     if args.contests:
         args.correct = True
         if args.initial is None:
@@ -166,6 +209,8 @@ def train(args):
         base, prior_mu, prior_sd, notes = load(args.initial)
         records["initial"] = hashlib.sha256(args.initial.read_bytes()).hexdigest()
         records["opposed"] = True
+        if args.renewal:
+            records["renewal"] = 1
         if notes.get("kind") != "lesson2" or base.config["outputs"] != 31:
             raise ValueError("Need second lesson")
     print(records, flush=True)
@@ -175,7 +220,10 @@ def train(args):
 
     data = part(t)
     held = part(v)
-    model = Wrist(x.shape[-1], outputs=37 if args.contests else (31 if args.correct else 27)).to(device)
+    model = Wrist(
+        x.shape[-1],
+        outputs=(45 if args.renewal else 37) if args.contests else (31 if args.correct else 27),
+    ).to(device)
     if args.contests:
         with torch.no_grad():
             for param, prev in zip(model.parameters(), base.parameters(), strict=True):
@@ -209,7 +257,7 @@ def train(args):
             gate = F.binary_cross_entropy_with_logits(pred[..., 27], Y[..., 27], reduction="none")
             c = Y[..., 28].long()
             roll = F.cross_entropy(pred[..., 28:31].transpose(1, 2), c, reduction="none") * torch.where(
-                c == 1, 0.65, 3.7
+                c == 1, 0.64 if args.renewal else 0.65, 4.15 if args.renewal else 3.7
             )
             loss = (
                 0.10 * err[..., 0]
@@ -235,8 +283,15 @@ def train(args):
             action = pred[..., 1:3] + (Y[..., None, 29:32] * residual).sum(-1)
             teacher = F.smooth_l1_loss(action, Y[..., 1:3], beta=0.12, reduction="none").mean(-1)
             loss = (
-                loss + 0.8 * (teacher - err[..., 1:3].mean(-1)) + 0.06 * residual.square().sum((-2, -1))
+                loss
+                + (0.58 if args.renewal else 0.8) * (teacher - err[..., 1:3].mean(-1))
+                + 0.06 * residual.square().sum((-2, -1))
             )
+            if args.renewal:
+                recall = F.binary_cross_entropy_with_logits(
+                    pred[..., 37:45], Y[..., 32:40], reduction="none"
+                ).mean(-1)
+                loss = loss + 0.18 * recall
         loss = (W * loss).sum() / W.sum()
         opt.zero_grad(set_to_none=True)
         loss.backward()
@@ -302,7 +357,13 @@ def main():
         "--contests", type=Path, help="Add opposed demonstrations and condition on reception quality"
     )
     p.add_argument("--initial", type=Path)
-    train(p.parse_args())
+    p.add_argument(
+        "--renewal", type=Path, help="Night practice shard folder to train for sustained contacts"
+    )
+    a = p.parse_args()
+    if (a.renewal and not a.contests) or bool(a.contests) != bool(a.initial):
+        p.error("Use --contests and --initial together for opposed or renewal training")
+    train(a)
 
 
 if __name__ == "__main__":

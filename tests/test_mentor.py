@@ -74,6 +74,25 @@ class LinkStudent(unittest.TestCase):
         np.testing.assert_array_equal(x[:, :14], u[:, :14])
         self.assertFalse(np.array_equal(y[:, :14], v[:, :14]))
 
+    def test_renewal_labels_are_episode_local(self):
+        from research.mentor.fit import prepare
+
+        s = dict(
+            obs=np.tile(self.sample(), (90, 1)),
+            ctrl=np.zeros((180, 3, 8), "f"),
+            cuts=np.array([0, 90, 180]),
+            trace=np.zeros((600, 5)),
+            tcuts=np.array([0, 300, 600]),
+            coord=np.array([[21, 4000, 0], [21, 4000, 5]]),
+        )
+        x, y, *_ = prepare(s, True, True)
+        s["trace"][:300, :] = 1.0
+        u, v, *_ = prepare(s, True, True)
+        np.testing.assert_array_equal(x, u)
+        np.testing.assert_array_equal(y[1], v[1])
+        self.assertEqual(v[0, 5, 38], 1.0)
+        self.assertEqual(v[1, 0, 32], 0.0)
+
     def test_intervention_can_return_to_recorded_angles(self):
         from research.mentor.retake import bounded
         from research.mentor.student import LIMIT
@@ -122,6 +141,53 @@ class LinkStudent(unittest.TestCase):
         items["ctrl"][8:, :, 7] = 90.0
         z, *_ = prepare(items)
         np.testing.assert_array_equal(x[:, :8], z[:, :8])
+
+    def test_router_history_is_private_to_each_shift(self):
+        from research.mentor.route import Routed, lessons
+        from research.mentor.student import Wrist, Motor, save
+
+        items = dict(
+            obs=np.tile(self.sample(), (60, 1)),
+            ctrl=np.zeros((120, 3, 8), "f"),
+            cuts=np.array([0, 60, 120]),
+            trace=np.zeros((400, 5)),
+            tcuts=np.array([0, 200, 400]),
+            coord=np.array([[1, 1, 1], [2, 1, 1]]),
+        )
+        x, y, *_ = lessons(items)
+        items["trace"][:200] = 1
+        z, t, *_ = lessons(items)
+        np.testing.assert_array_equal(x, z)
+        np.testing.assert_array_equal(y[1], t[1])
+        self.assertTrue(t[0, 59, 0])
+        self.assertFalse(t[0, 0, 0])
+        self.assertFalse(t[1, 0, 0])
+        n = x.shape[-1]
+
+        def net(outputs):
+            return Wrist(n, width=20, memory=8, outputs=outputs).config
+
+        model = Routed(net(37), net(45), net(8))
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "selector.npz"
+            save(
+                p,
+                model,
+                np.zeros(n, "f"),
+                np.ones(n, "f"),
+                dict(kind="lesson2", opposed=True, router=True),
+            )
+            m = Motor(p)
+            a = self.sample()
+
+            def act():
+                return m.step(a, np.zeros((2, 5), "f"), np.zeros((2, 3), "f"))
+
+            first = act()
+            act()
+            m.reset()
+            np.testing.assert_array_equal(act(), first)
+            self.assertTrue(np.isfinite(first).all())
 
     def test_roundtrip_reset(self):
         from research.mentor.student import Wrist, Motor, save
@@ -189,3 +255,31 @@ class Handling(unittest.TestCase):
         self.assertNotIn("fixedAxis", result())
         self.assertNotIn("onIce", result())
         self.assertNotIn("combined", result())
+
+
+class Deflection(unittest.TestCase):
+    def test_crossed_inputs_and_equal_pose(self):
+        from research.mentor.deflect import verify
+
+        def branch(sign, cmd):
+            d = dict(
+                b=np.zeros((61, 10, 48)),
+                f=np.zeros((61, 12)),
+                spin=np.zeros((61, 7)),
+                extra=np.zeros((61, 10, 12)),
+                commands=np.zeros((60, 10, 12)),
+                ticks=np.zeros((200, 623)),
+            )
+            d["f"][0, 7] = 2.0 * sign
+            d["commands"][:, 0, 7] = cmd
+            return d
+
+        q = [branch(-1, -3), branch(1, 5), branch(-1, 5), branch(1, -3)]
+        self.assertEqual(verify(q)["yaw"], 8)
+        q[2]["commands"][0, 0, 7] = 5.01
+        with self.assertRaises(ValueError):
+            verify(q)
+        q[2]["commands"][0, 0, 7] = 5
+        q[3]["b"][0, 0, 1] = 1
+        with self.assertRaises(ValueError):
+            verify(q)

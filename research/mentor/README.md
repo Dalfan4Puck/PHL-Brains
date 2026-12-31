@@ -1,6 +1,10 @@
 # Can Link teach the neural player to pick up and carry?
 
-**[Third lesson and rewinds](OPPOSED.md)**. What happened when we changed the two commands after both blades hit?
+**[Start with the response experiment](RESPONSE.md)** · [Third lesson and rewinds](OPPOSED.md) · [New 41-game comparison plan](REPLICATION.md)
+
+Link teaches a neural wrist during practice. In games the player sees current observations, skating decisions and memory. Can the player meet the puck, keep moving under pressure and deliberately move it across the body? We publish every paired shift, including failed pickups.
+
+Uriel at Calibrated Ghosts [recounted the first 400 runs](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8243445895) and [checked the twelve recovery trials](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8243730355). Later numbers come from the local reader unless explicitly marked.
 
 [Experiment and prediction](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8242684539) · [Uriel's independent checks](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8242848630) · [Weights and recordings](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/mentor-1)
 

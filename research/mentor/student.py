@@ -184,7 +184,12 @@ def load(path):
         info = json.loads(f["settings"].tobytes())
         if info["format"] != "phl.link-student.v1":
             raise ValueError("Expected a Link student")
-        model = Wrist(**info["config"])
+        if info["notes"].get("router"):
+            from .route import Routed
+
+            model = Routed(**info["config"])
+        else:
+            model = Wrist(**info["config"])
         model.load_state_dict({k: torch.from_numpy(f[k]) for k in model.state_dict()})
         return model.eval(), f["mu"], f["sd"], info["notes"]
 
