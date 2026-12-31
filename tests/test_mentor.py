@@ -158,6 +158,70 @@ class LinkStudent(unittest.TestCase):
         z, *_ = prepare(items)
         np.testing.assert_array_equal(x[:, :8], z[:, :8])
 
+    def test_retouch_sees_only_played_history(self):
+        from research.mentor.retouch import labels
+        from research.mentor.student import Wrist, Motor
+
+        rng = np.random.default_rng(42)
+        obs = np.tile(self.sample(), (60, 1))
+        obs[:, [15, 16, 19, 20, 24, 25, 26, 29]] = rng.normal(size=(len(obs), 8))
+        items = dict(
+            obs=obs,
+            ctrl=np.zeros((120, 3, 8), "f"),
+            cuts=np.array([0, 60, 120]),
+            tcuts=np.array([0, 200, 400]),
+            trace=np.zeros((400, 5), bool),
+            coord=np.array([[1, 1, 1], [2, 1, 1]]),
+        )
+        x, y, *_ = labels(items)
+        items["trace"][:200, :3] = True
+        z, t, *_ = labels(items)
+        np.testing.assert_array_equal(x, z)
+        np.testing.assert_array_equal(y[1], t[1])
+        self.assertTrue(t[0, 5, 39])
+        self.assertFalse(t[0, 5, 37])
+        items["trace"][25:28, 1] = False
+        items["trace"][28, 3] = True
+        _, q, *_ = labels(items)
+        self.assertTrue(q[0, 5, 37])
+        # Same featurization online and in the trainer, including the past three.
+        n = x.shape[-1]
+        net = Wrist(n, width=12, memory=8, outputs=53)
+        with torch.no_grad():
+            for p in net.parameters():
+                p.zero_()
+        motor = Motor((net, np.zeros(n, "f"), np.ones(n, "f"), dict(approach=1, opposed=True)))
+        readback = []
+        net.eye[0].register_forward_pre_hook(lambda m, a: readback.append(a[0].numpy().copy()))
+        from research.mentor.student import reset_wrist
+
+        for j in [0, 60]:
+            motor.reset()
+            for i in range(j, j + 5):
+                if i > j:
+                    motor.old = np.zeros((1, 3), "f")
+                    motor.rate = -reset_wrist(obs[j : j + 1]) if i == j + 1 else np.zeros((1, 3), "f")
+                motor.step(obs[i : i + 1], np.zeros((1, 5), "f"))
+        np.testing.assert_allclose(
+            np.concatenate(readback).reshape(2, 5, n), x[:, :5].clip(-6, 6), atol=1e-5
+        )
+
+    def test_direct_edit_protects_reference_and_limits_spillover(self):
+        from research.mentor.weightedit import direction, local_key
+
+        rng = np.random.default_rng(72)
+        h = rng.normal(size=20)
+        guard = rng.normal(size=(3, 20))
+        cov = np.diag(np.arange(1, 21) ** 2)
+        plain = direction(h, guard)
+        reduced = local_key(h, guard, cov)
+        for key in (plain, reduced):
+            self.assertAlmostEqual(key @ h, 1.0)
+            np.testing.assert_allclose(guard @ key, 0, atol=1e-7)
+        self.assertLess(reduced @ cov @ reduced, plain @ cov @ plain)
+        with self.assertRaises(ValueError):
+            direction(h, np.vstack([guard, h]))
+
     def test_router_history_is_private_to_each_shift(self):
         from research.mentor.route import Routed, lessons
         from research.mentor.student import Wrist, Motor, save

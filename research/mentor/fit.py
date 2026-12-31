@@ -14,7 +14,7 @@ T = 60
 CLOCK = np.cumsum([0] + [timing(i) for i in range(90)])
 
 
-def prepare(q, opposed=False, renewal=False):
+def prepare(q, opposed=False, renewal=False, *, played_rate=False):
     o = q["obs"]
     old, command, actual = q["ctrl"].transpose(1, 0, 2)
     n = q["cuts"]
@@ -31,7 +31,9 @@ def prepare(q, opposed=False, renewal=False):
     prev = actual[r, 5:8] * hand
     prev[n0] = reset_wrist(o[n0])
     rate = prev - prev[r]
-    rate[ix - start < 2] = 0
+    # The live controller's second observation includes the change from its reset aim.
+    # Retain the older two-decision warmup to reproduce students 1 through 6.
+    rate[ix - start < (1 if played_rate else 2)] = 0
     x = features(o, o[r], prev, rate, actual[:, :5])
     wrist = command[:, 5:8] * hand
 

@@ -154,6 +154,59 @@ def pressure(o, last):
     ).astype("f")
 
 
+def approach(o, before):
+    """Optical motion over the last three decisions. No access to touch labels."""
+    hand = o[:, 10:11]
+    p = o[:, 15:17]
+    b = o[:, 24:26]
+    gap = p - b
+    old = before[:, 15:17] - before[:, 24:26]
+    v = o[:, 19:21] - o[:, 27:29]
+    side = flip(hand[:, 0])[:, :2]
+    h = o[:, 26] - o[:, 18]
+    z = before[:, 26] - before[:, 18]
+    dp = 10 * (gap - old)
+    df = (o[:, 29] - before[:, 29]) * 10.0
+
+    def flat(xy):
+        return np.linalg.norm(xy, axis=1)
+
+    # Estimate movement independently from sampled positions and velocities.
+    def dot(x, y):
+        return np.sum(x * y, axis=1)
+
+    def cross(x, y):
+        return (x[:, 0] * y[:, 1] - x[:, 1] * y[:, 0]) * hand[:, 0]
+
+    radial = gap / flat(gap)[:, None].clip(0.12)
+    k = np.column_stack(
+        [
+            df,
+            10 * (h - z),
+            h,
+            np.abs(h),
+            h + 0.06 * 10 * (h - z),
+            o[:, 29] + 0.09 * df,
+            flat(p) - flat(b),
+            10 * (flat(b) - flat(before[:, 24:26])),
+            10 * (flat(p) - flat(before[:, 15:17])),
+            gap * side,
+            dp * side,
+            (gap + 0.10 * dp) * side,
+            dot(radial, v),
+            cross(radial, v),
+            dot(radial, dp),
+            cross(radial, dp),
+            flat(dp - v),
+            np.abs(o[:, 26]),
+            o[:, 26] - before[:, 26],
+            o[:, 18] - before[:, 18],
+            (o[:, 29] - 0.38).clip(-0.45, 0.45),
+        ]
+    )
+    return k.clip(-8, 8).astype("f")
+
+
 class Wrist(nn.Module):
     def __init__(self, inputs, width=160, memory=96, outputs=27):
         super().__init__()
@@ -203,6 +256,7 @@ class Motor:
 
     def reset(self):
         self.last = self.old = self.rate = self.state = None
+        self.trail = []
 
     @torch.inference_mode()
     def step(self, obs, feet, proposal=None):
@@ -214,6 +268,9 @@ class Motor:
         x = features(obs, self.last, self.old, self.rate, feet)
         if self.notes.get("opposed"):
             x = np.column_stack([x, pressure(obs, self.last)])
+        if self.notes.get("approach"):
+            x = np.column_stack([x, approach(obs, self.trail[0] if self.trail else obs)])
+            self.trail = (self.trail + [obs.copy()])[-3:]
         y, self.state = self.model(
             torch.from_numpy(((x - self.mu) / self.sd).clip(-6, 6))[:, None], self.state
         )

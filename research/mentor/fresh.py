@@ -11,6 +11,7 @@ MIX = {"loose front": 3, "loose open": 8, "loose boards": 5, "loose corner": 5, 
 REPLICATION = tuple(range(59, 85)) + tuple(range(90, 105))
 CYCLE = ("open", "boards", "corner", "open", "behind", "boards", "front")
 GROUPS = {
+    "comparison": (REPLICATION, 69000, {"per game": len(REPLICATION)}),
     "replication": (REPLICATION, 52000, {"per game": len(REPLICATION)}),
     "fresh": (range(41, 49), 31042, MIX),
     "challenge": (range(49, 59), 41059, dict(zip(MIX, (6, 12, 9, 8, 5), strict=True))),
@@ -28,12 +29,15 @@ def check_games(pairs):
             raise ValueError("Too close to an existing start")
 
 
-def singles(folder, numbers, seed):
+def singles(folder, numbers, seed, *, previous=None):
     learn = openings.stored("learn")
     found = []
+    used = {} if previous is None else {int(q.id[5:8]): int(q.id[9:]) for q in previous}
     for i, n in enumerate(numbers):
         apart = [(n, int(t)) for t in learn["tick"][learn["game"] == n]]
-        kind = "loose " + CYCLE[i % len(CYCLE)]
+        if n in used:
+            apart.append((n, used[n]))
+        kind = "loose " + CYCLE[(i + (3 if n in used else 0)) % len(CYCLE)]
 
         def choose(kind, game=n, apart=apart):
             return openings.choose(
@@ -49,6 +53,8 @@ def singles(folder, numbers, seed):
         row = choose(kind)
         if row["kind"] != kind and row["kind"] != "loose open":
             row = choose("loose open")
+        if n in used and abs(int(row["tick"]) - used[n]) < openings.APART:
+            raise ValueError("Close to previous retrieval")
         found.append(row)
     check_games([(int(r["game"]), int(r["tick"])) for r in found])
     return found
@@ -61,7 +67,7 @@ def games(path=None, group="fresh"):
         d = {k: f[k] for k in f.files}
     if len(d["game"]) != n or not np.isin(d["game"], list(numbers)).all():
         raise ValueError("Wrong games")
-    if group == "replication":
+    if group in ("replication", "comparison"):
         check_games(list(zip(d["game"], d["tick"], strict=True)))
         if not set(d["kind"]).issubset(MIX):
             raise ValueError("Expected loose retrievals")
@@ -82,8 +88,10 @@ def draw(folder, arrays, dest, group="fresh"):
     replays.ARRAYS = arrays
     starts.build(folder, games=numbers, quiet=True)
     openings_ = (
-        singles(folder, numbers, seed)
-        if group == "replication"
+        singles(
+            folder, numbers, seed, previous=games(group="replication") if group == "comparison" else None
+        )
+        if group in ("replication", "comparison")
         else openings.choose(folder, split="learn", games=numbers, mix=mix, seed=seed, lines=["1v1"])
     )
     d = {k: np.stack([row[k] for row in openings_]) for k in openings_[0]}
@@ -102,7 +110,8 @@ if __name__ == "__main__":
     a = p.parse_args()
     series = GROUPS[a.group][0]
     draw(
-        a.index or FRESH.with_name(f"starts{series[0]}"),
+        a.index
+        or FRESH.with_name("comparison-index" if a.group == "comparison" else f"starts{series[0]}"),
         a.arrays,
         a.out or FRESH.with_name(a.group + ".npz"),
         a.group,

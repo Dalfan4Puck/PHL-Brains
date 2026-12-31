@@ -61,7 +61,7 @@ def describe(path):
 def planned(root, group):
     # The public packet is sufficient to recount without replay arrays or CTU.
     manifest = root / "manifest.json"
-    if group in ("fresh", "challenge", "replication") and manifest.exists():
+    if group in ("fresh", "challenge", "replication", "comparison") and manifest.exists():
         from .fresh import GROUPS
 
         numbers, seed, mix = GROUPS[group]
@@ -70,7 +70,7 @@ def planned(root, group):
         names = sorted({r["opening"] for r in rows})
         if len(rows) != 2 * size or len(names) != size:
             raise ValueError(f"Expected {size} paired starts")
-        if group == "replication":
+        if group in ("replication", "comparison"):
             from .fresh import check_games
 
             check_games([(int(x[5:8]), int(x[9:])) for x in names])
@@ -176,7 +176,7 @@ if __name__ == "__main__":
     a.add_argument(
         "--groups",
         nargs="+",
-        choices=["loose", "rush", "transfer", "fresh", "challenge", "replication"],
+        choices=["loose", "rush", "transfer", "fresh", "challenge", "replication", "comparison"],
         default=["loose", "rush"],
     )
     a.add_argument("--out", type=Path)
