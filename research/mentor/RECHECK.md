@@ -44,6 +44,16 @@ We exclude the full contact interval, including its beginning, when it exceeds o
 
 We kept the originals, then [replayed the shared prefix](prefix.py) twice, each in a new process. Both match student 5's full 133 samples byte for byte. [The four traces](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-5/prefix.npz) include all commands and wrist paths for this prefix. See [their hashes](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-5/prefix.json). Neither retry substitutes for a published result. Leaving out that one seat gives **26 vs 26** clear renewed contacts, five more strict crossings and 19.08 s more moving time for student 5 than student 3. The comparisons with Night remain intact.
 
+To check all three pairs at every seat directly in the released ZIP, use Python 3.10 or later. No extraction or packages are needed.
+
+```sh
+python -m research.mentor.input_pairs mentor-replication.zip --out pairs.json
+```
+
+The report lists 246 comparisons and flags one for investigation, G103-19102 red between the students. Omit `--out` to print the JSON. A named output must be new. Add `--strict` to exit with status 1 after writing a report with flagged pairs.
+
+Indices start at zero. The reader compares bytes for all ten slots. It converts the first changed command to a physics sample on the 3/4/3 clock and takes the earlier of that and the first changed wrist substep. A physics difference on that sample is allowed. An earlier difference, different initial states or unequal lengths with no changed input in the common portion get flagged. A null index means no difference in the shared portion. Keep the original recordings. The flag alone cannot tell us the cause.
+
 After rebuilding the openings below use `python -m research.mentor.prefix local/new local/repeated` with Puck and CTU to reproduce.
 
 ## Recount or play
