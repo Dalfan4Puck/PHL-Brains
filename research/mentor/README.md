@@ -1,5 +1,7 @@
 # Can Link teach the neural player to pick up and carry?
 
+**[Third lesson and rewinds](OPPOSED.md)**. What happened when we changed the two commands after both blades hit?
+
 [Experiment and prediction](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8242684539) · [Uriel's independent checks](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8242848630) · [Weights and recordings](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/mentor-1)
 
 ## Did the second lesson transfer?

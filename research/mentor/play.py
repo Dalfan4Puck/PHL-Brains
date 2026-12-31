@@ -10,12 +10,12 @@ NIGHT3 = "fb1832c3a18d1c218560aa6cde111050a6fa1ce806e726191f0e87ed96550989"
 
 
 def schedule(group):
-    if group == "fresh":
-        from .fresh import games
+    if group in ("fresh", "challenge"):
+        from .fresh import games, GROUPS
 
-        for j, p in enumerate(games()):
+        for j, p in enumerate(games(group=group)):
             for folder, i in [("focus", p.focus), ("other", 5 - p.focus)]:
-                yield p, 31042 + j, folder, i
+                yield p, GROUPS[group][1] + j, folder, i
         return
     early = loose()
     rush = rushes()
@@ -93,7 +93,10 @@ def main():
     mode.add_argument("--link", action="store_true")
     mode.add_argument("--student", type=Path)
     a.add_argument(
-        "--groups", nargs="+", choices=["loose", "rush", "transfer", "fresh"], default=["loose", "rush"]
+        "--groups",
+        nargs="+",
+        choices=["loose", "rush", "transfer", "fresh", "challenge"],
+        default=["loose", "rush"],
     )
     a.add_argument("--parts", type=int, default=1)
     a.add_argument("--shard", type=int, default=0)

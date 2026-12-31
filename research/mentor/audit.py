@@ -61,17 +61,18 @@ def describe(path):
 def planned(root, group):
     # The public packet is sufficient to recount without replay arrays or CTU.
     manifest = root / "manifest.json"
-    if group == "fresh" and manifest.exists():
+    if group in ("fresh", "challenge") and manifest.exists():
+        from .fresh import GROUPS
+
+        numbers, seed, mix = GROUPS[group]
+        size = sum(mix.values())
         rows = json.loads(manifest.read_bytes())["schedule"][group]
         names = sorted({r["opening"] for r in rows})
-        if len(rows) != 48 or len(names) != 24:
-            raise ValueError("Expected 24 paired starts")
+        if len(rows) != 2 * size or len(names) != size:
+            raise ValueError(f"Expected {size} paired starts")
         for j, name in enumerate(names):
             pair = [r for r in rows if r["opening"] == name]
-            if (
-                not name.startswith(tuple(f"1v1-G{i:03d}-" for i in range(41, 49)))
-                or not name[9:].isdigit()
-            ):
+            if not name.startswith(tuple(f"1v1-G{i:03d}-" for i in numbers)) or not name[9:].isdigit():
                 raise ValueError("Wrong fresh games")
             if (
                 len(pair) != 2
@@ -80,7 +81,7 @@ def planned(root, group):
             ):
                 raise ValueError("Expected both seats")
             for r in pair:
-                if r["seconds"] != 7 or r["seed"] != 31042 + j:
+                if r["seconds"] != 7 or r["seed"] != seed + j:
                     raise ValueError("Wrong schedule")
                 yield name, r["seed"], r["folder"], r["slot"]
         return
@@ -169,7 +170,10 @@ if __name__ == "__main__":
     a.add_argument("root", type=Path)
     a.add_argument("--players", nargs="+", required=True)
     a.add_argument(
-        "--groups", nargs="+", choices=["loose", "rush", "transfer", "fresh"], default=["loose", "rush"]
+        "--groups",
+        nargs="+",
+        choices=["loose", "rush", "transfer", "fresh", "challenge"],
+        default=["loose", "rush"],
     )
     a.add_argument("--out", type=Path)
     a.add_argument("--manifest", type=Path)

@@ -43,6 +43,50 @@ class LinkStudent(unittest.TestCase):
         x[:, 19] = 2
         return x
 
+    def test_pressure_follows_the_visible_opponent(self):
+        from research.mentor.student import pressure
+
+        o = self.sample()
+        o[:, 82] = 1.85
+        o[:, 86:88] = [0.9, 1.3]
+        q = o.copy()
+        q[:, 86] -= 0.2
+        self.assertGreater(np.linalg.norm(pressure(o, o) - pressure(q, o)), 0.1)
+        o[:, 82] = q[:, 82] = 120
+        np.testing.assert_array_equal(pressure(o, o), pressure(q, o))
+
+    def test_no_future_or_rollout_outcome_in_pressure_inputs(self):
+        from research.mentor.fit import prepare
+
+        s = dict(
+            obs=np.tile(self.sample(), (45, 1)),
+            ctrl=np.zeros((90, 3, 8), "f"),
+            cuts=np.array([0, 90]),
+            trace=np.zeros((300, 5)),
+            tcuts=np.array([0, 300]),
+            coord=np.array([[21, 4000, 0]]),
+        )
+        x, y, *_ = prepare(s, True)
+        s["trace"][45:, :] = 1.0
+        s["obs"][14:, 86:88] = 0.6
+        s["obs"][14:, 26] = 0.5
+        u, v, *_ = prepare(s, True)
+        np.testing.assert_array_equal(x[:, :14], u[:, :14])
+        self.assertFalse(np.array_equal(y[:, :14], v[:, :14]))
+
+    def test_intervention_can_return_to_recorded_angles(self):
+        from research.mentor.retake import bounded
+        from research.mentor.student import LIMIT
+
+        a = np.array([0.0, 30.0, 0.0])
+        b = np.array([-1.0, 31.0, -32.0])
+        q = np.array([4.0, 80.0, 87.0])
+        for n in [2, 1]:
+            step = bounded(q, a, b, n)
+            self.assertTrue(np.all(abs(a - step) <= LIMIT))
+            self.assertTrue(np.all(abs(b - step) <= n * LIMIT))
+            a = step
+
     def test_mirror_and_react(self):
         from research.mentor.student import features, reset_wrist
         from research.brain.net import mirror

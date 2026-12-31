@@ -111,6 +111,49 @@ def features(o, last, old, rate, feet):
     return x.astype("f", copy=False)
 
 
+def pressure(o, last):
+    """Approach speed and lane to the closest opponent. Rival sensors already lag by 100 ms."""
+    h = flip(o[:, 10])[:, :2]
+
+    def project(x, s):
+        return x[:, s : s + 2] * h
+
+    r = project(o, 80)
+    tip = project(o, 86)
+    vr = project(o, 84)
+    puck = project(o, 15)
+    us = project(o, 24)
+    # Changes of separation partly cancel skater translation in the moving frame.
+    old = project(last, 86) - project(last, 15)
+    to = tip - puck
+    trend = ((to - old) * 30.0).clip(-21, 21)
+    to_us = tip - us
+
+    def close(x):
+        return np.clip(x, -6.0, 6.0)
+
+    # Map absent players to the same far distance as out-of-play rivals.
+    mask = o[:, 82:83] < 12
+    contact = np.column_stack(
+        [r, tip, vr, to, to_us, r - puck, trend, to + 0.1 * trend, to + 0.20 * trend]
+    )
+    contact = np.where(mask, close(contact), 0.0)
+    return np.column_stack(
+        [
+            contact,
+            mask,
+            np.clip(o[:, [41, 42, 82, 88, 89]], 0, 8),
+            o[:, 26] - o[:, 18],
+            ((o[:, 26] - last[:, 26]) * 30).clip(-9, 9),
+            o[:, 26] - last[:, 26] - o[:, 18] + last[:, 18],
+            np.linalg.norm(to.clip(-6, 6), axis=-1).clip(0, 4) * mask[:, 0],
+            (o[:, 29] - last[:, 29]).clip(-2, 2),
+            np.clip(o[:, 36] - o[:, 39] * 0.35, -1, 6),
+            np.clip(puck[:, 0] * to[:, 1] - puck[:, 1] * to[:, 0], -6, 6) * mask[:, 0],
+        ]
+    ).astype("f")
+
+
 class Wrist(nn.Module):
     def __init__(self, inputs, width=160, memory=96, outputs=27):
         super().__init__()
@@ -164,6 +207,8 @@ class Motor:
             self.old = reset_wrist(obs)
             self.rate = np.zeros_like(self.old)
         x = features(obs, self.last, self.old, self.rate, feet)
+        if self.notes.get("opposed"):
+            x = np.column_stack([x, pressure(obs, self.last)])
         y, self.state = self.model(
             torch.from_numpy(((x - self.mu) / self.sd).clip(-6, 6))[:, None], self.state
         )

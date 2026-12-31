@@ -7,14 +7,14 @@ import numpy as np
 from time import perf_counter
 import torch
 from torch.nn import functional as F
-from .student import Wrist, features, flip, reset_wrist, SCALE, save
+from .student import Wrist, features, flip, reset_wrist, SCALE, save, pressure, load
 from phl_brains.ctu.protocol import timing
 
 T = 60
-CLOCK = np.cumsum([0] + [timing(i) for i in range(T)])
+CLOCK = np.cumsum([0] + [timing(i) for i in range(90)])
 
 
-def prepare(q):
+def prepare(q, opposed=False):
     o = q["obs"]
     old, command, actual = q["ctrl"].transpose(1, 0, 2)
     n = q["cuts"]
@@ -80,22 +80,41 @@ def prepare(q):
     # current correction. Later teacher actions assume the student's path.
     delta = np.rint(d[:, 0]).clip(-1, 1) + 1
     y = np.column_stack([d, *angles, *pos, quality, gate, delta]).astype("f").clip(-5.0, 5.0)
+    if opposed:
+        x = np.column_stack([x, pressure(o, o[r])])
+        # Express the recorded action as a correction to a successful-reception
+        # estimate. A separate nuisance head models how the labels change for
+        # a lifted blade, a puck getting away, or interrupted control.
+        future_low = o[future(3)]
+        height = np.clip((future_low[:, 26] - future_low[:, 18] - 0.04) / 0.25, 0.0, 1.0)
+        miss = np.clip((future_low[:, 29] - 0.42) / 0.65, 0.0, 1.0)
+        away = 1.0 - fraction(12, 46)[:, 0]
+        seen = np.clip((1.65 - soon_close) / 0.85, 0, 1) * (o[:, 18] < 0.24)
+        logged = np.isclose(command[:, 5:8], actual[:, 5:8], atol=0.0001).all(-1)
+        effect = np.stack([height, miss, away], 1) * (seen * logged)[:, None]
+        y = np.column_stack([y, effect]).astype("f")
+        # Greater emphasis on the approach to the catch and examples of a stable carry.
+        weight *= 1 + 0.9 * seen * (0.4 + 1.0 - away) + 0.55 * (o[:, 82] < 6)
     if not np.isfinite(x).all() or not np.isfinite(y).all():
         raise ValueError("Nonfinite data")
     info = np.column_stack(
         [np.where((o[:, 17] < 4.1) & (o[:, 18] < 0.4), weight, 0.45), o[:, 29]]
     ).astype("f")
 
+    length = 90 if opposed else T
+
     def pad(mat):
-        a = np.zeros((len(cuts), T, mat.shape[1]), "f")
-        a[np.arange(T) < cuts[:, None]] = mat
+        a = np.zeros((len(cuts), length, mat.shape[1]), "f")
+        a[np.arange(length) < cuts[:, None]] = mat
         return a
 
     return pad(x), pad(y), pad(info), q["coord"][:, 0]
 
 
-def dataset(folder, clips=None):
+def dataset(folder, clips=None, contests=None, initial=None):
     files = sorted(folder.glob("ice-*/link-*.npz"))
+    if contests is not None:
+        files += sorted(contests.glob("ice-*/link-*.npz"))
     if clips is not None:
         files = [
             f
@@ -109,7 +128,7 @@ def dataset(folder, clips=None):
         with np.load(f, allow_pickle=False) as q:
             h.update(q["coord"].tobytes())
             h.update(q["ctrl"].tobytes())
-            data.append(prepare(q))
+            data.append(prepare(q, contests is not None))
     x, y, a, g = map(np.concatenate, zip(*data, strict=True))
     valid = a[..., 0] > 0
     train = (g % 8 != 0) & (g >= 1) & (g <= 40)
@@ -125,6 +144,9 @@ def dataset(folder, clips=None):
         check=int(valid[check].sum()),
         data=h.hexdigest(),
     )
+    if initial:
+        _, prior_mu, prior_sd, _ = load(initial)
+        mu[: len(prior_mu)], sd[: len(prior_sd)] = prior_mu, prior_sd
     return ((x - mu) / sd).clip(-6, 6), y, a, train, check, mu, sd, records
 
 
@@ -136,7 +158,16 @@ def train(args):
         torch.backends.cuda.matmul.allow_tf32 = True
         torch.backends.cudnn.allow_tf32 = True
     torch.set_num_threads(2)
-    x, y, a, t, v, mu, sd, records = dataset(args.folder, args.clips)
+    x, y, a, t, v, mu, sd, records = dataset(args.folder, args.clips, args.contests, args.initial)
+    if args.contests:
+        args.correct = True
+        if args.initial is None:
+            raise ValueError("Initialize with second lesson")
+        base, prior_mu, prior_sd, notes = load(args.initial)
+        records["initial"] = hashlib.sha256(args.initial.read_bytes()).hexdigest()
+        records["opposed"] = True
+        if notes.get("kind") != "lesson2" or base.config["outputs"] != 31:
+            raise ValueError("Need second lesson")
     print(records, flush=True)
 
     def part(which):
@@ -144,10 +175,20 @@ def train(args):
 
     data = part(t)
     held = part(v)
-    model = Wrist(x.shape[-1], outputs=31 if args.correct else 27).to(device)
+    model = Wrist(x.shape[-1], outputs=37 if args.contests else (31 if args.correct else 27)).to(device)
+    if args.contests:
+        with torch.no_grad():
+            for param, prev in zip(model.parameters(), base.parameters(), strict=True):
+                param.zero_()
+                param[tuple(slice(0, extent) for extent in prev.shape)].copy_(prev)
     opt = torch.optim.AdamW(model.parameters(), lr=0.002, weight_decay=0.0015, fused=(device == "cuda"))
     lr = torch.optim.lr_scheduler.OneCycleLR(
-        opt, max_lr=0.0025, total_steps=args.steps, pct_start=0.06, div_factor=9.0, final_div_factor=12.0
+        opt,
+        max_lr=0.00125 if args.contests else 0.0025,
+        total_steps=args.steps,
+        pct_start=0.06,
+        div_factor=9.0,
+        final_div_factor=12.0,
     )
     begin = perf_counter()
     best = float("inf")
@@ -186,6 +227,15 @@ def train(args):
                 + 0.34 * err[..., 3:12].mean(-1)
                 + 0.10 * err[..., 12:20].mean(-1)
                 + 0.11 * future
+            )
+        if args.contests:
+            # Only the first, desired-action head runs the skater. The outcome
+            # features and this training loss never enter the GRU.
+            residual = pred[..., 31:37].reshape(*W.shape, 2, 3)
+            action = pred[..., 1:3] + (Y[..., None, 29:32] * residual).sum(-1)
+            teacher = F.smooth_l1_loss(action, Y[..., 1:3], beta=0.12, reduction="none").mean(-1)
+            loss = (
+                loss + 0.8 * (teacher - err[..., 1:3].mean(-1)) + 0.06 * residual.square().sum((-2, -1))
             )
         loss = (W * loss).sum() / W.sum()
         opt.zero_grad(set_to_none=True)
@@ -248,6 +298,10 @@ def main():
         action="store_true",
         help="Predict near-contact confidence and discrete roll corrections for the second lesson",
     )
+    p.add_argument(
+        "--contests", type=Path, help="Add opposed demonstrations and condition on reception quality"
+    )
+    p.add_argument("--initial", type=Path)
     train(p.parse_args())
 
 
