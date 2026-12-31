@@ -1,0 +1,99 @@
+"""Synthetic tests for the Link student. No CTU or downloaded weights needed."""
+
+import unittest
+import tempfile
+from pathlib import Path
+
+import numpy as np
+
+try:
+    import torch
+except ImportError:
+    torch = None
+
+
+class Plan(unittest.TestCase):
+    def test_paired_schedule(self):
+        from research.mentor.play import schedule
+
+        used = set()
+        for group, size in (("loose", 15), ("rush", 9), ("transfer", 16)):
+            rows = list(schedule(group))
+            self.assertEqual(len(rows), 2 * size)
+            for a, b in zip(rows[::2], rows[1::2], strict=True):
+                self.assertNotIn(a[0].id, used)
+                used.add(a[0].id)
+                self.assertEqual(a[0].id, b[0].id)
+                self.assertEqual(a[1], b[1])
+                self.assertEqual({a[3], b[3]}, {0, 5})
+        self.assertEqual(len(used), 40)
+        self.assertEqual(
+            [(p.id, s) for p, s, c, _ in schedule("loose") if c == "focus"][:2],
+            [("1v1-G063-13788", 950), ("1v1-G063-6445", 951)],
+        )
+
+
+@unittest.skipIf(torch is None, "Requires the optional training dependencies")
+class LinkStudent(unittest.TestCase):
+    def sample(self):
+        x = np.zeros((2, 152), "f")
+        x[:, 10] = 1
+        x[:, 14] = 1
+        x[:, [15, 16, 24, 25]] = [0.6, 1.3, -0.2, 2.0]
+        x[:, 19] = 2
+        return x
+
+    def test_mirror_and_react(self):
+        from research.mentor.student import features, reset_wrist
+        from research.brain.net import mirror
+
+        x = self.sample()
+
+        def feat(o):
+            return features(o, o, reset_wrist(o), np.zeros((2, 3), "f"), np.zeros((2, 5), "f"))
+
+        m, _ = mirror(torch.from_numpy(x), torch.zeros((2, 8)))
+        np.testing.assert_allclose(feat(m.numpy()), feat(x))
+        q = x.copy()
+        q[:, 19] *= -1
+        self.assertGreater(np.linalg.norm(feat(q) - feat(x)), 0.1)
+
+    def test_outcome_labels_cannot_enter_motor_inputs(self):
+        from research.mentor.fit import prepare
+
+        items = dict(
+            obs=np.tile(self.sample(), (30, 1)),
+            ctrl=np.zeros((60, 3, 8), "f"),
+            cuts=np.array([0, 60]),
+            trace=np.zeros((200, 5)),
+            tcuts=np.array([0, 200]),
+            coord=np.array([[1, 1, 1]]),
+        )
+        x, y, *_ = prepare(items)
+        items["trace"][:] = 1
+        u, v, *_ = prepare(items)
+        np.testing.assert_array_equal(x, u)
+        self.assertFalse(np.array_equal(y, v))
+        items["obs"][8:, 15] = 33.0
+        items["ctrl"][8:, :, 7] = 90.0
+        z, *_ = prepare(items)
+        np.testing.assert_array_equal(x[:, :8], z[:, :8])
+
+    def test_roundtrip_reset(self):
+        from research.mentor.student import Wrist, Motor, save
+
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "student.npz"
+            net = Wrist(91, width=32, memory=8)
+            save(path, net, np.zeros(91, "f"), np.ones(91, "f"), {})
+            m = Motor(path)
+            a = self.sample()
+
+            def u():
+                return m.step(a, np.zeros((2, 5), "f"))
+
+            first = u()
+            u()
+            m.reset()
+            np.testing.assert_array_equal(u(), first)
+            self.assertTrue(np.isfinite(first).all())

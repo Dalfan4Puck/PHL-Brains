@@ -1,0 +1,218 @@
+"""Sequence distillation. Labels see the next touches, policy features never do."""
+
+from pathlib import Path
+import argparse
+import hashlib
+import numpy as np
+from time import perf_counter
+import torch
+from torch.nn import functional as F
+from .student import Wrist, features, flip, reset_wrist, SCALE, save
+from phl_brains.ctu.protocol import timing
+
+T = 60
+CLOCK = np.cumsum([0] + [timing(i) for i in range(T)])
+
+
+def prepare(q):
+    o = q["obs"]
+    old, command, actual = q["ctrl"].transpose(1, 0, 2)
+    n = q["cuts"]
+    cuts = np.diff(n)
+    ix = np.arange(len(o))
+    start = np.repeat(n[:-1], cuts)
+    end = np.repeat(n[1:], cuts) - 1
+    r = np.maximum(start, ix - 1)
+    n0 = n[:-1]
+    tick = np.repeat(q["tcuts"][:-1], cuts) + CLOCK[ix - start]
+    last_tick = np.repeat(q["tcuts"][1:], cuts)
+    signal = q["trace"].astype("f")
+    hand = flip(o[:, 10])
+    prev = actual[r, 5:8] * hand
+    prev[n0] = reset_wrist(o[n0])
+    rate = prev - prev[r]
+    rate[ix - start < 2] = 0
+    x = features(o, o[r], prev, rate, actual[:, :5])
+    wrist = command[:, 5:8] * hand
+
+    def future(ahead):
+        return np.minimum(end, ix + ahead)
+
+    # Quality labels are causal only in the recording direction. Use these as
+    # auxiliary targets and weights, never feed the scorer into the policy.
+    def fraction(a, b):
+        i = np.minimum(tick + a, last_tick)
+        j = np.minimum(tick + b, last_tick)
+        return (total[j] - total[i]) / np.maximum(j - i, 1)[:, None]
+
+    held, tap, speed, back, fore = signal.T
+    totals = np.stack([held, held * tap, held * speed, held * back, held * fore], axis=1)
+    total = np.vstack([np.zeros(5), np.cumsum(totals, 0)])
+    soon = fraction(0, 12)
+    nexts = fraction(10, 32)
+    roll = fraction(0, 53)
+    quality = np.column_stack(
+        [
+            soon[:, 0],
+            soon[:, 1] > 0,
+            nexts[:, 0],
+            nexts[:, 1] > 0,
+            nexts[:, 2],
+            roll[:, 3] > 0,
+            roll[:, 4] > 0,
+        ]
+    )
+    # Extra credit for a sustained moving carry or both sides of the blade in use.
+    weight = (
+        0.65
+        + 0.55 * (o[:, 29] < 1.55)
+        + 0.85 * roll[:, 0]
+        + 0.45 * roll[:, 2]
+        + 0.85 * ((roll[:, 3] > 0) & (roll[:, 4] > 0))
+    )
+    d = (wrist - prev) / SCALE
+    angles = [(wrist[future(k)] - prev) / (SCALE * np.sqrt(k + 1)) for k in (2, 5, 9)]
+    pos = [o[future(k)][:, [15, 16, 24, 25]] * hand[:, [0, 1, 0, 1]] for k in (3, 8)]
+    y = np.column_stack([d, *angles, *pos, quality]).astype("f").clip(-5.0, 5.0)
+    if not np.isfinite(x).all() or not np.isfinite(y).all():
+        raise ValueError("Nonfinite data")
+    info = np.column_stack(
+        [np.where((o[:, 17] < 4.1) & (o[:, 18] < 0.4), weight, 0.45), o[:, 29]]
+    ).astype("f")
+
+    def pad(mat):
+        a = np.zeros((len(cuts), T, mat.shape[1]), "f")
+        a[np.arange(T) < cuts[:, None]] = mat
+        return a
+
+    return pad(x), pad(y), pad(info), q["coord"][:, 0]
+
+
+def dataset(folder, clips=None):
+    files = sorted(folder.glob("ice-*/link-*.npz"))
+    if clips is not None:
+        files = [
+            f for f in files if int(f.stem.split("-")[-1]) < clips[int(f.parent.name.split("-")[1])]
+        ]
+    data = []
+    h = hashlib.sha256()
+    for f in files:
+        with np.load(f, allow_pickle=False) as q:
+            h.update(q["coord"].tobytes())
+            h.update(q["ctrl"].tobytes())
+            data.append(prepare(q))
+    x, y, a, g = map(np.concatenate, zip(*data, strict=True))
+    valid = a[..., 0] > 0
+    train = (g % 8 != 0) & (g >= 1) & (g <= 40)
+    check = (g % 8 == 0) & (g >= 1) & (g <= 40)
+    if not (train | check).all() or not check.any():
+        raise ValueError("Use G001 to G040")
+    z = x[valid & train[:, None]]
+    mu, sd = z.mean(0, dtype="d").astype("f"), z.std(0, dtype="d").astype("f").clip(0.035)
+    records = dict(
+        games=len(np.unique(g)),
+        clips=len(x),
+        fit=len(z),
+        check=int(valid[check].sum()),
+        data=h.hexdigest(),
+    )
+    return ((x - mu) / sd).clip(-6, 6), y, a, train, check, mu, sd, records
+
+
+def train(args):
+    torch.manual_seed(args.seed)
+    device = args.device
+    if device == "cuda":
+        print(torch.cuda.get_device_name(), flush=True)
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
+    torch.set_num_threads(2)
+    x, y, a, t, v, mu, sd, records = dataset(args.folder, args.clips)
+    print(records, flush=True)
+
+    def part(which):
+        return [torch.from_numpy(z[which]).to(device) for z in (x, y, a)]
+
+    data = part(t)
+    held = part(v)
+    model = Wrist(x.shape[-1]).to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=0.002, weight_decay=0.0015, fused=(device == "cuda"))
+    lr = torch.optim.lr_scheduler.OneCycleLR(
+        opt, max_lr=0.0025, total_steps=args.steps, pct_start=0.06, div_factor=9.0, final_div_factor=12.0
+    )
+    begin = perf_counter()
+    best = float("inf")
+    args.out.mkdir(parents=True, exist_ok=False)
+    for i in range(args.steps):
+        model.train()
+        where = torch.randint(0, len(data[0]), (args.batch,), device=device)
+        X, Y, W = [z[where] for z in data]
+        W = W[:, :, 0]
+        # A controller will see small errors from applying its own last action.
+        X = X + torch.randn_like(X) * 0.007
+        pred, _ = model(X)
+        err = F.smooth_l1_loss(pred[..., :20], Y[..., :20], reduction="none", beta=0.12)
+        future = F.binary_cross_entropy_with_logits(pred[..., 20:], Y[..., 20:], reduction="none").mean(
+            -1
+        )
+        loss = (
+            0.18 * err[..., 0]
+            + err[..., 1:3].mean(-1)
+            + 0.34 * err[..., 3:12].mean(-1)
+            + 0.10 * err[..., 12:20].mean(-1)
+            + 0.11 * future
+        )
+        loss = (W * loss).sum() / W.sum()
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        opt.step()
+        lr.step()
+        if (i + 1) % args.every and i + 1 != args.steps:
+            continue
+        model.eval()
+        with torch.inference_mode():
+            X, Y, W = held
+            yhat = torch.cat([model(z)[0] for z in X.split(128)])
+            errors = (yhat[..., :3] - Y[..., :3]).abs()
+            ok = (W[..., 0] > 0) & (W[..., 1] < 1.5)
+            q = errors[ok].mean(0)
+            value = float(q[1:].mean() + 0.1 * q[0])
+            print(
+                i + 1,
+                round(perf_counter() - begin, 2),
+                round(float(loss.detach()), 4),
+                "held error",
+                np.round(q.cpu().numpy() * SCALE, 3),
+                flush=True,
+            )
+            if value < best:
+                best = value
+                save(
+                    args.out / f"wrist-{i + 1}.npz",
+                    model,
+                    mu,
+                    sd,
+                    dict(**records, seed=args.seed, steps=i + 1, scheduled=args.steps, validation=value),
+                )
+            if (args.out / "stop").exists():
+                break
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("folder", type=Path)
+    p.add_argument("out", type=Path)
+    p.add_argument("--batch", type=int, default=96)
+    p.add_argument("--steps", type=int, default=4600)
+    p.add_argument("--every", type=int, default=400)
+    p.add_argument("--seed", type=int, default=1222)
+    p.add_argument("--device", default="cuda")
+    p.add_argument(
+        "--clips", type=int, nargs="+", help="Clips per shard for each training pass, in multiples of 32"
+    )
+    train(p.parse_args())
+
+
+if __name__ == "__main__":
+    main()
