@@ -9,6 +9,49 @@ from phl_brains.ctu import geometry, score
 from research.mentor.audit import planned
 
 
+def stretches(mask, count):
+    """All samples in unbroken runs of at least count samples, including the start."""
+    edges = np.flatnonzero(np.diff(np.r_[0, mask, 0])).reshape(-1, 2)
+    out = np.zeros(len(mask), bool)
+    for a, b in edges:
+        if b - a >= count:
+            out[a:b] = True
+    return out
+
+
+def friction(held, contact, face, fast):
+    """Report long continuous contact separately. No new motion is implied by another sample."""
+    hits = held & contact
+    moving = held & fast
+    long = stretches(hits, 50)
+    unclear = stretches(hits & ~face, 50)
+    stats = Counter(
+        moving=int(moving.sum()),
+        constant=int(long.sum()),
+        unclassified=int(unclear.sum()),
+        constantMoving=int((moving & long).sum()),
+        unclassifiedMoving=int((moving & unclear).sum()),
+        constantShifts=int(long.any()),
+        unclassifiedShifts=int(unclear.any()),
+    )
+    for k in [25, 50, 100]:
+        x = stretches(hits, k)
+        stats[f"movingOutside{k}"] = int((moving & ~x).sum())
+    if hits.any():
+        a = int(np.flatnonzero(hits)[0])
+        if a + 50 <= len(hits) and held[a : a + 50].all():
+            pulse = hits[a : a + 50]
+            good = face[a : a + 50] & pulse
+            stats["faceHold"] += int(good.any())
+            stats["pinnedHold"] += int(pulse.all())
+            stats["noFaceHeld"] += int(not good.any())
+            # Is there a fresh impulse after at least 30 ms without one?
+            empty = stretches(~pulse, 3)
+            stats["retouch"] += int((pulse & np.maximum.accumulate(empty)).any())
+            stats["retouchClear"] += int((good & np.maximum.accumulate(empty)).any())
+    return stats
+
+
 def diagnose(path, slot):
     with np.load(path / "tape.npz", allow_pickle=False) as d:
         ts = d["ticks"]
@@ -46,6 +89,7 @@ def diagnose(path, slot):
         rollSteps=int(np.count_nonzero(np.diff(cmd[:, 5]))),
         ticks=int(len(ts)),
     )
+    stats.update(friction(us, impulse, back | fore, speed >= 4.0))
     if tap.any():
         f = np.flatnonzero(tap)[0]
         hold = int(np.argmax(np.r_[~us[f:], True]))

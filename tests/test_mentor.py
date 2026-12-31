@@ -13,6 +13,22 @@ except ImportError:
 
 
 class Plan(unittest.TestCase):
+    def test_pairs_keep_the_two_colours_together(self):
+        from research.mentor.paired import paired
+
+        a = {
+            "1v1-G060-500:" + side: dict(heldFromHitShift=x, combined=x, moving=20 * x)
+            for side, x in zip(("red", "blue"), (0, 1), strict=True)
+        }
+        b = dict(zip(a, reversed(list(a.values())), strict=True))
+        result = paired(a, b)
+        self.assertEqual(result["firstHoldMatrix"], [[0, 1], [1, 0]])
+        self.assertEqual(result["resampledHigh"], [0, 0, 0])
+        self.assertEqual(result["byGame"], {"G060": [0, 0, 0]})
+        a.pop("1v1-G060-500:red")
+        with self.assertRaises(ValueError):
+            paired(a, a)
+
     def test_paired_schedule(self):
         from research.mentor.play import schedule
 
@@ -227,6 +243,26 @@ class LinkStudent(unittest.TestCase):
 
 
 class Handling(unittest.TestCase):
+    def test_sustained_impulse_and_retouch_are_distinct(self):
+        from research.mentor.outcomes import friction
+
+        held = np.ones(50, bool)
+        tap = held.copy()
+        face = ~held
+        row = friction(held, tap, face, held)
+        self.assertEqual(row["moving"], 50)
+        self.assertEqual(row["movingOutside50"], 0)
+        self.assertEqual(row["pinnedHold"], 1)
+        self.assertEqual(row["noFaceHeld"], 1)
+        self.assertEqual(row["retouch"], 0)
+        tap[15:18] = False
+        face[18] = True
+        row = friction(held, tap, face, held)
+        self.assertEqual(row["pinnedHold"], 0)
+        self.assertEqual(row["retouchClear"], 1)
+        self.assertEqual(row["movingOutside50"], 50)
+        self.assertEqual(row["movingOutside25"], 18)
+
     def test_witness(self):
         from research.mentor.handling import crossings
 

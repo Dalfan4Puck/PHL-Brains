@@ -1,6 +1,6 @@
 # Can Link teach the neural player to pick up and carry?
 
-**[Start with the response experiment](RESPONSE.md)** · [Third lesson and rewinds](OPPOSED.md) · [New 41-game comparison plan](REPLICATION.md)
+**[41-game pickup and carry results](RECHECK.md)** · [The response experiment](RESPONSE.md) · [Third lesson and rewinds](OPPOSED.md)
 
 Link teaches a neural wrist during practice. In games the player sees current observations, skating decisions and memory. Can the player meet the puck, keep moving under pressure and deliberately move it across the body? We publish every paired shift, including failed pickups.
 
