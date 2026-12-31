@@ -127,12 +127,15 @@ def unpack(f, prefix, cfg):
     def pick(state, features):
         x = apply(torch.from_numpy(state), xm, xs)
         k = apply(torch.from_numpy(features), km, ks)
-        return choices(estimate(models, x, k), cfg["threshold"], cfg["penalty"])
+        scores = estimate(models, x, k)
+        if cfg.get("centered", False):
+            scores = scores - scores[:, :, :1]
+        return choices(scores, cfg["threshold"], cfg["penalty"])
 
     return pick
 
 
-def practice(path, fields, actions, *, total, expected, preview=False):
+def practice(path, fields, actions, *, total, expected, preview=False, extra=(), horizon=None):
     """Check every shard, reply pair and input partition before mixing any data."""
     from .pool import GROUPS
 
@@ -140,6 +143,8 @@ def practice(path, fields, actions, *, total, expected, preview=False):
     ids, keep = [], []
     for file in sorted(path.glob("practice-*/b-*.npz")):
         with np.load(file, allow_pickle=False) as f:
+            if horizon is not None and int(f["horizon"]) != horizon:
+                raise ValueError("Changed practice horizon")
             stamp = (tuple(f["models"]), int(f["seed"]))
             if ref is None:
                 ref = stamp
@@ -150,7 +155,7 @@ def practice(path, fields, actions, *, total, expected, preview=False):
             ids.extend(f["attempts"].tolist())
             if "x" not in f:
                 continue
-            data = {k: f[k] for k in ("x", "scores", "changes", "route", "drift")}
+            data = {k: f[k] for k in ("x", "scores", "changes", "route", "drift", *extra)}
             r = data["route"]
             if not np.isin(r[:, 0], GROUPS["learn"]).all() or not np.isin(r[:, -1], f["attempts"]).all():
                 raise ValueError("A game or source index escaped its partition")

@@ -1,10 +1,54 @@
 # Can a skater take the puck back?
 
+**Win the puck and keep playing.** A useful checker has to stop the
+carrier, get clear of the other stick and turn up ice. The opponent
+should be trying just as hard to get it back. Both skaters run their
+own player for the whole shift. Nobody tells them when to swap jobs.
+
+[Compare six skills and their scorecards](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-transitions/play-review.html) · [Watch four shifts](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-transitions/check-twice.html) · [Get the eight tapes](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-transitions/four-rushes.zip) · [Repeat the actions](REPEAT.md#repeat-a-check-and-the-reply) · [All files](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/mentor-transitions)
+
+Download the combined review and open it locally. The clips are
+selected examples. The totals above them cover every paired shift for
+the skater that changed, even if you follow the other player in the
+film. **Starts** narrows the totals only. **Blind review** hides the
+scores and names. Use the buttons above the film for first person or
+overhead.
+
+Open **Win it back** and pick **Two pokes to win it**. On the right Blue gets the puck on the backhand at 4.45 s,
+gives it back at 4.73 and gets it again on the forehand at 5.14.
+The second hold lasts 2.23 seconds. On the left Blue never controls
+the puck. Switch to the third example for a lost challenge. The two
+skaters see the other body and stick a tenth of a second late. The
+film also has the contact record they never receive.
+
+## What worked and what failed
+
+| Question | Result | Film and measurements |
+| --- | --- | --- |
+| Can human turns help a checker? | 34 to 37 clean takeaways in 246 shifts. The gain remains uncertain. Both versions finished 1–4. | [Skating choices](SEPARATION.md) · [Blade height](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-transitions/pitch-study.html) |
+| Does the carrier respond to a better checker? | Against Pursuit, escapes went from 57 to 68 and quick reversals fell from 348 to 294. The carrier scored six goals with no credited shot on target. | [Protect the puck](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-transitions/protect-the-puck.html) · [Both opponents](EARLY.md) |
+| Does it work right after a steal? | Only 14 of 40 clean takeaways lasted an uninterrupted second. The early turn is rarely available at that distance. | [After the steal](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-transitions/after-the-steal.html) · [Gaps](AFTER.md) · [First read](FIRST.md) |
+| Can a beaten player still intervene? | A late pull can win the rush or put the puck right back on the attacker's blade. These are alternative moves tried in practice. | [Four choices](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-transitions/reach-or-clear.html) · [Last reach](RELIEF.md) · [Return](SECOND.md) |
+| Can the defender shut down a shot? | Against the shooting opponent, shots on target fell from four to two and goals against from six to three in 152 slot starts. No goal reduction against Switch. | [Cover the net](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-transitions/defend-the-slot.html) · [Defence](SAFE.md) |
+| What does a shot cost? | A placed release scored at 27.07 m/s. In that draw the shooter gave up 25.72 s of moving control. | [Release or lose](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-transitions/release-or-lose.html) · [Shooting](RELEASE.md) |
+| Does the same skater change jobs fast enough? | Both skaters recognized all 32 matched takeaways within half a second. The early turn changed only three. Ten holds reached a second either way. | [Both ways](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-transitions/play-both-ways.html) · [Paired results](TOGETHER.md) |
+| Can it anticipate the other stick? | On 43,301 nearby observations the new network cut current position error from 34 to 15 cm versus moving the delayed blade at skating velocity. No actions changed in this check. | [See the stick](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-transitions/see-the-stick.html) · [Forecast](ANTICIPATE.md) |
+| Does more activity help? | A player that won four more clean recoveries in a short exercise conceded three extra goals. Another used more wrist motion and lost moving control. Neither qualified. | [Second check](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-transitions/second-check.html) · [Finish](FINISH.md) · [Hands](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-transitions/protect-or-spill.html) · [Impulse](IMPULSE.md) |
+
+Use [the paired schedules](TOGETHER.md) for a player that can work
+both ways. The [new turn](PEEL.md) is specific to a nearby blade.
+The films show selected gains and losses. Use the complete development
+schedules for rates. Short practice used fixed goalie inputs in some
+exercises. The nine-second exchanges and slot matches use both active
+house goalies. No house replacement or claim of a win against humans.
+
+## Earlier possession work
+
 **The defender can interrupt a carry and still lose the play.** In 246 matched 1v1 shifts a change of skating line took opposing carries off the stick in 122 shifts, up from 106. Clean takeaways rose from 33 to 36. The defender spent less time facing a breakaway but got fewer early holds. Changing how the carrier handles pressure increased controlled time in one test and cost it in another.
 
 [Watch six challenges at blade height](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-possessions/above-the-puck.html) · [Compare skating lines](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-possessions/pursuit.html) · [Check the lost plays](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-possessions/last-poke.html) · [Try both players’ replies](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-possessions/two-decisions.html)
 
-**Start here.** Download the first HTML. Freeze the opening rush at 1.82 s. Blue on the left is lined up with the puck in the overhead view. The blade centre is 83 cm high and the puck is at 10 cm. On the right Blue makes backhand contact, then takes the puck for almost two seconds. Change the camera and switch sides. A blade centre is a reference point. Only the game reports contact.
+**Compare the blades.** Download the blade-height HTML. Freeze the opening rush at 1.82 s. Blue on the left is lined up with the puck in the overhead view. The blade centre is 83 cm high and the puck is at 10 cm. On the right Blue makes backhand contact, then takes the puck for almost two seconds. Change the camera and switch sides. A blade centre is a reference point. Only the game reports contact.
 
 - [The new shifts](EXCHANGE.md) isolate a change of possession reader, a skating decision and a short stroke against the same partner. Includes all six sets, both roles and goals.
 - [The pressure lesson](APPROACH.md) starts the defender behind, in traffic and face to face. [The carrier](COUNTER.md) learns against that defender. [A late poke](LASTCHANCE.md) sometimes stops a rush and sometimes gives the puck right back.

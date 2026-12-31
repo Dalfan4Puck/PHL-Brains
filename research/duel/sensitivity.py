@@ -71,6 +71,7 @@ if __name__ == "__main__":
     group = p.add_mutually_exclusive_group()
     group.add_argument("--rematch", action="store_true", help="Use the four rematch series")
     group.add_argument("--approach", action="store_true", help="Use the short approach series")
+    group.add_argument("--slot", action="store_true", help="Use the goal defence series")
     group.add_argument("--exchange", action="store_true", help="Use the longer possession series")
     p.add_argument("--only", choices=[x[0] for x in recount.PAIRS])
     args = p.parse_args()
@@ -78,6 +79,8 @@ if __name__ == "__main__":
     series = recount.ANGLE if args.approach else recount.REMATCH if args.rematch else recount.LONG
     if args.exchange:
         series = recount.EXCHANGE
+    if args.slot:
+        series = recount.SLOT
     found = False
     for tag, left, right in recount.PAIRS:
         if args.only and args.only != tag:

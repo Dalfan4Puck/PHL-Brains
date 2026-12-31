@@ -54,11 +54,34 @@ main{padding:16px 0}.lead{margin:4px 0 11px;font-size:14px}.tools{margin:0 0 10p
 .clocks{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 16px 12px;font-size:12px;color:#344f68}
 .clocks>*{min-width:0}.clocks button,.clocks select{font-size:12px;padding:4px 8px;height:30px;line-height:1.1}
 .clocks button:disabled{background:#f1f5f9;color:#66778b;cursor:default;opacity:.7}
+.second{width:100%;display:flex;align-items:center;gap:10px;border-top:1px solid #e3eaf0;padding-top:8px;margin-top:3px;line-height:1.45}
+.second>div{flex:1;min-width:0}.second strong{color:#1a3753}
+.second nav{display:grid;gap:4px;font-variant-numeric:tabular-nums}
+.second nav button{text-align:left;white-space:nowrap}
+.secondLine{width:100%;height:9px;position:relative;border-radius:3px;background:repeating-linear-gradient(-45deg,#eef2f7 0 4px,#fbfdff 4px 8px);margin:6px 0 3px;cursor:pointer;display:flex}
+.bandBlue{background:#377ee0}.bandRed{background:#c62746}.bandLoose{background:#cdd9e7}.when{position:absolute;top:-3px;bottom:-3px;width:2px;background:#081c35;box-shadow:0 0 0 1px white}
 .clocks span{width:100%;font-variant-numeric:tabular-nums}
 @media(max-width:780px){.clocks{margin:0 10px 9px;gap:4px}.clocks button,.clocks select{font-size:11px;padding:3px 5px}}
 button[hidden]{display:none!important}
-.blind #deck,.blind #desc,.blind #note,.blind .sub,.blind .clocks,.blind .thought,.blind .mini,.blind #moment,.blind .key,.blind .tag{display:none}
+.release{padding:6px 15px;border-bottom:1px solid #e4ebf1;color:#465d71;font:600 12px system-ui;font-variant-numeric:tabular-nums;min-height:40px;display:grid;align-content:center;gap:4px}
+.release>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.release button{font-size:12px;min-height:27px;padding:4px 8px;color:#183754;border-color:#c4d6e4}
+.release button.on{color:#006141;background:#e6f8ef;border-color:#94d9bc}
+.release b.red{color:#b42f42}.release b.blue{color:#07589e}
+.release:empty,.blind .release,.blind #deck,.blind #desc,.blind #note,.blind .sub,.blind .clocks,.blind .thought,.blind .mini,.blind #moment,.blind .key,.blind .tag{display:none}
 #revealText{font-size:13px;color:#2a4765}#revealText:not(:empty){display:block;padding:9px 0}
+.odds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;background:#f4f8fb;padding:10px 12px 7px;font-variant-numeric:tabular-nums}
+.odds small{font-size:12px;color:#314656}
+.odds b{display:block;color:var(--team);font-size:18px}
+.odds i{display:block;background:linear-gradient(90deg,var(--team) var(--fill),#dfe7ee var(--fill));height:4px;border-radius:4px;margin-top:3px}
+.advantage{grid-column:1/-1;color:#394f60;font-size:12px}
+.filters label[hidden]{display:none}.blind .odds{display:none}
+@media(max-width:470px){.odds{gap:5px}.odds small{font-size:11px}}
+/* The speed toward the puck is the skater's own projected speed. */
+.numbers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.numbers .n strong{white-space:nowrap;font-size:clamp(14px,1.24vw,17px)}
+@media(max-width:1160px){.numbers{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:4px}.numbers .n{font-size:11px}.numbers .n strong{font-size:15px}}
+@media(max-width:340px){.numbers .n strong{font-size:13px}}
 </style></head><body>
 <header><div class="top"><div class="id"><span class="mark">PHL</span><span class="line"></span><span>PUCK BOT LEAGUE   /   DEVELOPMENT</span></div><span class="rec">RECORDED PLAY  /  FRAME REVIEW</span></div></header>
 <main>

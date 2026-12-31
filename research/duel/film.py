@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 import numpy as np
-from phl_brains.ctu import geometry as g, score, tracking
+from phl_brains.ctu import finish, geometry as g, score, tracking
 from phl_brains.ctu.protocol import timing
 from . import compare, review
 
@@ -60,7 +60,32 @@ def card(folder, entry):
                 if len(v) != len(u):
                     raise ValueError("Unaligned decisions")
                 # Chase adds three readouts, poise seven and sweep five.
-                if v.shape[1] not in (20, 22, 23, 28, 30, 35, 39, 45, 49, 53, 57, 61, 65, 69, 73, 77):
+                if v.shape[1] not in (
+                    20,
+                    22,
+                    23,
+                    28,
+                    30,
+                    35,
+                    39,
+                    45,
+                    49,
+                    53,
+                    57,
+                    61,
+                    65,
+                    69,
+                    73,
+                    77,
+                    81,
+                    85,
+                    89,
+                    93,
+                    97,
+                    101,
+                    105,
+                    109,
+                ):
                     raise ValueError("Unknown log width")
                 info = v[:, [0, 1, 2, 4, 12, 14, 15, 16, 18]]
                 if v.shape[1] == 22:
@@ -107,7 +132,8 @@ def card(folder, entry):
     lens = [timing(i) for i in range(len(u))]
     if sum(lens) != ticks:
         raise ValueError("Unaligned substeps")
-    return dict(track=delta(coords), rows=rows, lengths=lens, goal=int(f[-1, 11]))
+    shots = list(finish.attempts(t, poses, h))
+    return dict(track=delta(coords), rows=rows, lengths=lens, goal=int(f[-1, 11]), shots=shots)
 
 
 def stats(r, role):

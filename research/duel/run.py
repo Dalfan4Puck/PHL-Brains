@@ -59,10 +59,16 @@ def run(args):
     team = Team(args.brain, args.wrist)
     players = [args.carrier, args.defender]
     hashes = [x if x in ("six", "night") else digest(Path(x)) for x in players]
+    requested = getattr(args, "only", None)
+    pending = set(requested or [])
     start = perf_counter()
     for n, (d, i, a, key, seed) in enumerate(schedule(args.source, args.group, args.both)):
         if n % args.parts != args.shard or i >= args.count or i < args.start:
             continue
+        if requested:
+            if key not in pending:
+                continue
+            pending.remove(key)
         if (args.dest / "stop").exists():
             break
         out = args.dest / key
@@ -94,10 +100,12 @@ def run(args):
             if status is not None:
                 decisions[side].append(status.copy())
 
-        red, blue = [team.new(players[t ^ a], seed + (t ^ a)) for t in (0, 1)]
         # Multiple offline processes can race during startup on Windows.
         # Only retry an empty launch, before the first observation of either player.
         for attempt in range(3):
+            # The teamplay interface calls reset before starting the host.
+            # Reuse would advance both players' random streams on an empty launch.
+            red, blue = [team.new(players[t ^ a], seed + (t ^ a)) for t in (0, 1)]
             try:
                 result = leg(out, op, args.seconds, red, blue, record=collect)
                 break
@@ -131,6 +139,9 @@ def run(args):
             flush=True,
         )
 
+    if pending:
+        raise ValueError(f"Keys outside selected partition {sorted(pending)}")
+
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
@@ -142,6 +153,7 @@ if __name__ == "__main__":
     p.add_argument("--carrier", default="six")
     p.add_argument("--defender", default="six")
     p.add_argument("--both", action="store_true")
+    p.add_argument("--only", nargs="+", help="Cold repeats of the specified shift keys only")
     p.add_argument("--seconds", type=int, default=6)
     p.add_argument("--parts", type=int, default=1)
     p.add_argument("--shard", type=int, default=0)

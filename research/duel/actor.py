@@ -244,6 +244,12 @@ def load(path):
             if not sight or not sight[3].get("sticks") or transfer or rescue:
                 raise ValueError("Need an observer and one exclusive wrist")
             edge = tip.read(f, cfg["edge"])
+        if "impulse" in cfg:
+            from . import impulse
+
+            if edge or transfer or rescue or sight:
+                raise ValueError("Need the Switch wrist for this adjustment")
+            edge = impulse.read(f, cfg["impulse"])
         lane = None
         if "lane" in cfg:
             from . import contain
@@ -268,6 +274,82 @@ def load(path):
             if match or safe or edge or transfer or rescue:
                 raise ValueError("Need an exclusive pitch experiment")
             height = lowstick.read(f, cfg["pitch"])
+        steering = None
+        if "steering" in cfg:
+            from . import steering as turns
+
+            steering = turns.read(f, cfg["steering"])
+        movement = None
+        if "motionGuide" in cfg:
+            from . import flow
+
+            if match or safe or edge or transfer or rescue or height:
+                raise ValueError("Need a standalone movement guide")
+            movement = flow.read(f, cfg["motionGuide"])
+        intent = None
+        if "intent" in cfg:
+            from . import intent as anticipation
+
+            intent = anticipation.read(f, cfg["intent"])
+        pathskill = None
+        if "swing" in cfg:
+            from . import swing
+
+            pathskill = swing.read(f, cfg["swing"])
+        if "deny" in cfg:
+            from . import denial
+
+            if pathskill or movement:
+                raise ValueError("Use a single learned stroke")
+            pathskill = denial.read(f, cfg["deny"])
+        if "pull" in cfg:
+            from . import firstpull
+
+            if pathskill or movement:
+                raise ValueError("Use a single learned stroke")
+            pathskill = firstpull.read(f, cfg["pull"])
+        trained = None
+        if "spar" in cfg:
+            from . import spar
+
+            trained = spar.read(f, cfg["spar"])
+        regrip = None
+        if "reclaim" in cfg:
+            from . import regrip as next_touch
+
+            if trained or intent:
+                raise ValueError("Recovery is a separate experiment")
+            regrip = next_touch.read(f, cfg["reclaim"])
+        trust = None
+        if "trust" in cfg:
+            from . import opinion
+
+            if not sight or not sight[3].get("sticks") or any((intent, regrip, trained)):
+                raise ValueError("Need a separate second opinion")
+            trust = opinion.read(f, cfg["trust"])
+        shot = None
+        if "release" in cfg:
+            from . import shooter
+
+            shot = shooter.read(cfg["release"]["model"])
+        tempo = None
+        if "tempo" in cfg:
+            from . import decisiontime
+
+            tempo = decisiontime.read(f, cfg["tempo"]["model"])
+            if "exit" in cfg or tempo[0] != (shot is None):
+                raise ValueError("Incompatible timing and release models")
+        carry_turn = None
+        if "peel" in cfg:
+            from . import peelfit
+
+            if (
+                any(v is not None for v in (trained, regrip, shot, tempo))
+                or steering is None
+                or lane is None
+            ):
+                raise ValueError("Need the two-way parent without other stride changes")
+            carry_turn = peelfit.read(f, cfg["peel"])
         return (
             *learner,
             refinement,
@@ -294,6 +376,16 @@ def load(path):
             match,
             safe,
             height,
+            movement,
+            steering,
+            intent,
+            pathskill,
+            trained,
+            regrip,
+            trust,
+            shot,
+            tempo,
+            carry_turn,
         )
 
 
@@ -338,6 +430,16 @@ class Defender:
             from .observer import Tracker
 
             self.tracker = Tracker(learned[22])
+        self.shot = None
+        if len(learned) > 36 and learned[36] is not None:
+            from .shooter import Release
+
+            self.shot = Release(learned[36])
+        self.trust = None
+        if len(learned) > 35 and learned[35] is not None:
+            from .arbitrate import Trust
+
+            self.trust = Trust(learned[35])
         self.transfer = None
         if len(learned) > 23 and learned[23] is not None:
             from .settle import Settle
@@ -345,11 +447,49 @@ class Defender:
             self.transfer = Settle(learned[23])
         self.edge = None
         if len(learned) > 24 and learned[24] is not None:
-            from .tip import Grip
+            if learned[24][1].get("format") == "impulse-1":
+                from .impulse import Grip
+            else:
+                from .tip import Grip
 
             self.edge = Grip(learned[24])
         from . import clearance, duet
 
+        self.spar = None
+        if len(learned) > 33 and learned[33] is not None:
+            from . import spar
+
+            self.spar = spar.Player(*learned[33])
+        if len(learned) > 34 and learned[34] is not None:
+            from . import reclaim
+
+            self.spar = reclaim.Response(*learned[34])
+        if len(learned) > 38 and learned[38] is not None:
+            from .peel import Turn
+
+            self.spar = Turn(learned[38])
+        self.hands = None
+        if len(learned) > 32 and learned[32] is not None:
+            from .hands import Choose
+
+            stroke = learned[32]
+            factory = Choose if len(stroke) == 2 else stroke[2]
+            self.hands = factory(*stroke[:2])
+        self.intent = None
+        if len(learned) > 31 and learned[31] is not None:
+            from .intent import Read
+
+            self.intent = Read(learned[31])
+        self.steer = None
+        if len(learned) > 30 and learned[30] is not None:
+            from .escape import Options
+
+            self.steer = Options(*learned[30])
+        self.guide = None
+        if len(learned) > 29 and learned[29] is not None:
+            from .flow import Follow
+
+            self.guide = Follow(learned[29])
         self.height = None
         if len(learned) > 28 and learned[28] is not None:
             from . import lowstick
@@ -357,6 +497,14 @@ class Defender:
             self.height = lowstick.Check(learned[28])
         self.duet = duet.Contest(learned[26]) if len(learned) > 26 and learned[26] else None
         self.exit = clearance.Exit(learned[27]) if len(learned) > 27 and learned[27] else None
+        if len(learned) > 37 and learned[37] is not None:
+            defending, choose_time = learned[37]
+            if defending:
+                self.exit = clearance.Exit(choose_time, once=True)
+            else:
+                from .timing import Timing
+
+                self.shot = Timing(learned[36], choose_time, once=True)
         self.lane = None
         if len(learned) > 25 and learned[25] is not None:
             from .contain import Pursuit
@@ -384,18 +532,23 @@ class Defender:
             self.rescue.reset()
         if self.tracker is not None:
             self.tracker.reset()
-        if self.transfer is not None:
-            self.transfer.reset()
-        if self.edge is not None:
-            self.edge.reset()
-        if self.lane is not None:
-            self.lane.reset()
-        if self.duet is not None:
-            self.duet.reset()
-        if self.exit is not None:
-            self.exit.reset()
-        if self.height is not None:
-            self.height.reset()
+        for component in (
+            self.transfer,
+            self.edge,
+            self.lane,
+            self.duet,
+            self.exit,
+            self.height,
+            self.guide,
+            self.steer,
+            self.intent,
+            self.hands,
+            self.spar,
+            self.trust,
+            self.shot,
+        ):
+            if component is not None:
+                component.reset()
 
     @torch.inference_mode()
     def step(self, obs, roles):
@@ -413,7 +566,10 @@ class Defender:
         belief = self.belief.step(o)
         if self.tracker is not None:
             # Only update the three possession probabilities.
-            belief[:, :3] = self.tracker.step(o)
+            reading = self.tracker.step(o)
+            if self.trust is not None:
+                reading = self.trust.consult(o, one, three, belief, reading, self.pose)
+            belief[:, :3] = reading
         x = scene(o, one, three, belief, self.pose)
         foot, hand = self.net(torch.from_numpy(((x - self.mu) / self.sd).clip(-6, 6)))
         feet = foot[0].softmax(-1).numpy()
@@ -462,7 +618,9 @@ class Defender:
                 # intervene if the reader sees a last chance at the puck.
                 arrive = max(float(reach[0]), float(belief[0, 5]))
                 emergency = min(1.0, max(0.0, (arrive - 0.36) * 2.4)) * float(kind[1, 2])
-        guard = use_defense and p >= self.notes.get("threshold", 0.48)
+        limit = self.notes.get("threshold", 0.48)
+        pressure = self.intent.press(o, one, three, belief, p, limit) if self.intent else p
+        guard = use_defense and pressure >= limit
         if guard and self.notes.get("feet", True):
             request[0, :5] = take
         settled_read = None
@@ -517,6 +675,8 @@ class Defender:
                 use = ACTIONS[int(pick.argmax())].copy()
                 use[0] *= h[0, 0]
                 request[0, :5] = use
+        if self.intent is not None:
+            self.intent.note(pre, request)
         rush = 0.0
         if self.catcher is not None:
             m, mu, sd, tune = self.catcher
@@ -556,6 +716,10 @@ class Defender:
             self.approach.act(o, belief, x, request)
         if self.outlet is not None:
             self.outlet.act(o, belief, x, request)
+        if self.steer is not None:
+            self.steer.act(o, one, three, belief, request)
+        if self.spar is not None:
+            self.spar.skate(o, one, three, belief, self.pose, request)
         aim = self.motor.step(o, request[seats, :5], request[seats, 5:8]) * h
         delta = hand[0].numpy()
         mix = max(0.0, min(1.0, (p - 0.15) / 0.64)) * self.notes.get("amount", 1.0)
@@ -649,40 +813,32 @@ class Defender:
                     self.motor.rate = aim - old
             elif ranked is None:
                 ranked = [0.0] * 4
-        if self.transfer is not None:
-            chosen = self.transfer.act(o, self.pose, request[seats], belief, self.tracker)
-            if self.transfer.output[-1]:
-                request[seats] = chosen
-                aim = chosen[:, 5:8] * h
-                self.motor.old = aim
-                self.motor.rate = aim - old
-        if self.edge is not None:
-            chosen = self.edge.act(o, self.pose, request[seats], belief, self.tracker)
-            if self.edge.output[-1]:
-                request[seats] = chosen
-                aim = chosen[:, 5:8] * h
-                self.motor.old = aim
-                self.motor.rate = aim - old
-        if self.duet is not None:
-            chosen = self.duet.act(o, belief, x, self.pose, request[seats], self.tracker)
-            if self.duet.output[-1]:
-                request[seats] = chosen
-                aim = chosen[:, 5:8] * h
-                self.motor.old = aim
-                self.motor.rate = aim - old
-        if self.exit is not None:
-            chosen = self.exit.act(o, belief, x, self.pose, request[seats])
-            if self.exit.output[-1]:
-                request[seats] = chosen
-                aim = chosen[:, 5:8] * h
-                self.motor.old = aim
-                self.motor.rate = aim - old
-        if self.height is not None:
-            chosen = self.height.act(o, belief, self.pose, request[seats])
-            if self.height.output[-1]:
+
+        def commit(component, chosen):
+            if component.output[-1]:
                 request[seats] = chosen
                 self.motor.old = chosen[:, 5:8] * h
                 self.motor.rate = self.motor.old - old
+
+        for head in (self.transfer, self.edge):
+            if head is not None:
+                commit(head, head.act(o, self.pose, request[seats], belief, self.tracker))
+        if self.duet is not None:
+            commit(self.duet, self.duet.act(o, belief, x, self.pose, request[seats], self.tracker))
+        if self.exit is not None:
+            commit(self.exit, self.exit.act(o, belief, x, self.pose, request[seats]))
+        if self.height is not None:
+            commit(self.height, self.height.act(o, belief, self.pose, request[seats]))
+        if self.guide is not None:
+            commit(self.guide, self.guide.act(o, one, three, self.pose, request[seats]))
+        if self.hands is not None:
+            commit(self.hands, self.hands.act(o, one, three, belief, self.pose, request[seats]))
+        if self.spar is not None:
+            action, adjusted = self.spar.reach(o, self.pose, request[seats])
+            if adjusted:
+                commit(self.spar, action)
+        if self.shot is not None:
+            commit(self.shot, self.shot.act(o, one, self.pose, request[seats]))
         self.pose = request[seats].copy()
         j = self.base.brain.cells
         self.base.memory[0, seats, j : j + 4] = (encode(torch.from_numpy(request[seats])) + 1).to(
@@ -743,9 +899,18 @@ class Defender:
             (65, self.duet),
             (69, self.exit),
             (73, self.height),
+            (77, self.guide),
+            (81, self.steer),
+            (85, self.intent),
+            (89, self.hands),
+            (93, self.spar),
+            (97, self.trust),
+            (101, self.shot),
         ):
             if head is not None:
                 self.info = np.r_[self.info, np.zeros(offset - len(self.info), "f"), head.output].astype(
                     "f"
                 )
+        if self.shot is not None and hasattr(self.shot, "detail"):
+            self.info = np.r_[self.info, self.shot.detail].astype("f")
         return request

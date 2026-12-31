@@ -131,6 +131,8 @@ def fit(a):
         learn=int(learn.sum()),
         architecture=models[0].cfg,
     )
+    if info.get("recovery"):
+        spec["recovery"] = info["recovery"]
     with a.report.open("x") as f:
         json.dump(dict(spec=spec, held=summary), f, indent=2, allow_nan=False)
     if not (summary["mean"][0] > 0 and summary["better"] > summary["worse"]):

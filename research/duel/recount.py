@@ -65,7 +65,28 @@ ANGLE = {
 PURSUE = "a8beafe40d304b21abd2ffd66c08328f372575b5d4ff4c2c5dbe2c4ea23a7920"
 WRIST = "15104a39fc774945918dfa90848f1e13c9d92174c724a45a83dff07dae16b998"
 ANGLECUT = "aa7a565c03967def4f6e7710679c13e89113a3b749355c242a82b8babedcbf10"
+SALVAGE = "6509f4d509887263de458292e1c87a66a22f826c8c899205e1226bbb4e1e8b20"
+TWOWAY = "d792a15260d39b8ab97632a2eadf5a49f964054e53bdd1baa3a64f68c5e85858"
+WRISTPATH = "2280054a484768978887729f25b1e6e7f72af453bc39466cb3ca6aaad802cec3"
+DEEPER = "3a2efc8b5803c662d477c68b6a7075b175c661c194330522dc80114dae282c20"
+ANTICIPATE = "bf2b3164361f8a68847490675cf6176261b5a4cfe538df6004ee23102e8b8c52"
+URGENT = "85d03bc22cdddc32ffac30be05b0fd2d2d3658e45a915cec228678e38e8b4fbb"
+EVADE = "97e49a7392955a6196f20dfeb8af47622f8dcc07c38f404254f6b280b59ec21b"
+PAIRED = "67b948393d373f3e30553a3f23b0dff97124ec98efaa204bbb7499259acc4d6a"
+BOTH_WAYS = "c8d7b17770e3e5328cf81971d52b7d227d7a779d3159c7513be7e3686dffa158"
 EXCHANGE = {
+    "exchangeT": [EVADE, BOTH_WAYS],
+    "exchangeS": [EVADE, PAIRED],
+    "exchangeR": [SWITCH, EVADE],
+    "exchangeQ": [EVADE, ANGLECUT],
+    "exchangeP": [EVADE, SWITCH],
+    "exchangeO": [SWITCH, URGENT],
+    "exchangeN": [SWITCH, ANTICIPATE],
+    "exchangeJ": [SWITCH, DEEPER],
+    "exchangeM": [WRISTPATH, SWITCH],
+    "exchangeL": [SWITCH, WRISTPATH],
+    "exchangeH": [SWITCH, TWOWAY],
+    "exchangeK": [SWITCH, SALVAGE],
     "exchangeG": [SWITCH, ANGLECUT],
     "exchangeF": [WRIST, SWITCH],
     "exchangeE": [SWITCH, WRIST],
@@ -74,10 +95,34 @@ EXCHANGE = {
     "exchangeB": [SWITCH, TRACKER],
     "exchangeC": [TRACKER, SWITCH],
 }
-SLOT = {"slotA": [SWITCH, SWITCH]}
+SAFETY = "2d8a9f372015628c038598ebb73ba24fc5995bcc7baf52d1ce76280cbf587098"
+SHOOTING = "a7e10637c60471fd3b81ae79fc8f18e8f5086000bcf41d72c846998f2d826387"
+SLOT = {
+    "slotA": [SWITCH, SWITCH],
+    "slotB": [SWITCH, SAFETY],
+    "slotC": [SHOOTING, SWITCH],
+    "slotD": [SHOOTING, SAFETY],
+}
 TIGHT = {"tightA": [SWITCH, SWITCH]}
 PLAYERS = DRAW | SCREEN | LONG | REMATCH | ANGLE | EXCHANGE | SLOT | TIGHT
 PAIRS = [
+    ("covernet", "exchangeQ", "exchangeS"),
+    ("carryout", "exchangeS", "exchangeT"),
+    ("evadeback", "exchangeA", "exchangeR"),
+    ("evadepress", "exchangeG", "exchangeQ"),
+    ("evadebase", "exchangeA", "exchangeP"),
+    ("slotexit", "slotA", "slotB"),
+    ("shooting", "slotA", "slotC"),
+    ("shootsafe", "slotB", "slotD"),
+    ("defendshot", "slotC", "slotD"),
+    ("foresight", "exchangeA", "exchangeO"),
+    ("humancheck", "exchangeA", "exchangeN"),
+    ("pitch", "exchangeA", "exchangeJ"),
+    ("phlcarry", "exchangeA", "exchangeM"),
+    ("phlhands", "exchangeA", "exchangeL"),
+    ("opposed", "exchangeB", "exchangeH"),
+    ("recover", "exchangeA", "exchangeK"),
+    ("linevalue", "exchangeG", "exchangeK"),
     ("anglecut", "exchangeA", "exchangeG"),
     ("protect", "exchangeC", "exchangeF"),
     ("wrist", "exchangeB", "exchangeE"),

@@ -22,7 +22,7 @@ from research.teamplay.play import totals
 from . import film, pool, review, run, scrimmage, settle
 
 
-def cache(target, stage, key, seed, turn, index):
+def cache(target, stage, key, seed, turn, index, *, observations=None, duration=6):
     op = stage.op
     frames = stage.frames
     raw = np.concatenate(stage.raw)
@@ -35,7 +35,7 @@ def cache(target, stage, key, seed, turn, index):
         kind=str(op.name),
         seed=int(seed),
         carrier=int(op.focus),
-        seconds=6,
+        seconds=duration,
         opening=op.id,
         players=["practice", f"practice move {turn}"],
     )
@@ -57,7 +57,7 @@ def cache(target, stage, key, seed, turn, index):
         with (folder / "tape.npz").open("xb") as f:
             np.savez(f, **data)
         with (folder / "views.npz").open("xb") as f:
-            np.savez(f)
+            np.savez(f, **(observations or {}))
         payload = film.card(folder, row)
     compressed = gzip.compress(film.names(payload).encode(), compresslevel=4, mtime=0)
     meta["kind"] = "practice"
@@ -67,6 +67,7 @@ def cache(target, stage, key, seed, turn, index):
         f.write(base64.b64encode(compressed))
     with (target / "list.json").open("x", encoding="utf8") as f:
         json.dump(manifest, f)
+    return row
 
 
 @torch.inference_mode()

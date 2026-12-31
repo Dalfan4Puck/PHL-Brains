@@ -182,7 +182,14 @@ def snapshots(players):
 
     memo = {}
     for actor in players:
-        for obj in (actor, actor.motor, actor.base, actor.belief, actor.tracker):
+        for obj in (
+            actor,
+            actor.motor,
+            actor.base,
+            actor.belief,
+            actor.tracker,
+            getattr(actor, "hands", None),
+        ):
             if obj is None:
                 continue
             for value in vars(obj).values():

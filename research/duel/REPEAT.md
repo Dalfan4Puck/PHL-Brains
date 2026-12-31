@@ -2,7 +2,154 @@
 
 Start with a single question. Did the defender take the puck away, or collect it after it was already loose? The [first two plays](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-duels/two-plays.zip) include both orientations, both skaters, and the control. A contact in the sensor history can come too late to have caused a loss.
 
-## Reproduce the new possession studies
+## Repeat a check and the reply
+
+Use the files at [mentor-transitions](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/mentor-transitions)
+with the source at that tag. From the repository root, start with just
+the four examples in [Check twice](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-transitions/check-twice.html).
+The GitHub CLI can download the files, or use the links at the release.
+Use new output folders. Inspection requires Python and NumPy.
+
+```sh
+gh release download mentor-transitions -R Dalfan4Puck/PHL-Brains -p four-rushes.zip -D local/downloads
+python -m zipfile -e local/downloads/four-rushes.zip local/four
+python -m research.duel.prefix local/four/exchangeA local/four/exchangeN local/four/pairs.csv
+python -m research.duel.origin local/four/exchangeN local/four/origins.csv
+```
+
+All four pairs should match before the first new request. Use the
+original and the changed version of 0004-red to look at the recovery
+after the second poke. These four examples include both improved and
+worse play. Keep them separate from the full archives.
+
+**Replay the neural decisions.** Install PyTorch as well. This uses
+the observations each skater actually got, including the delayed rival.
+It can check that a model reproduces the actions. To play out a change,
+use the game below.
+
+```sh
+gh release download mentor-transitions -R Dalfan4Puck/PHL-Brains -p duel-skaters.zip -p duel-positions.zip -D local/downloads
+gh release download mentor-duels -R Dalfan4Puck/PHL-Brains -p skaters.zip -D local/downloads
+gh release download night-3 -R Dalfan4Puck/PHL-Brains -p night-3-brain.npz -D local/raw
+python -m zipfile -e local/downloads/skaters.zip local/raw
+python -m zipfile -e local/downloads/duel-skaters.zip local/raw
+python -m zipfile -e local/downloads/duel-positions.zip local/raw
+python -m research.duel.rehear local/raw/night-3-brain.npz local/raw/renewal-6.npz local/four/exchangeN local/raw/mark55.npz
+```
+
+Expected for that last command on the reference machine, four shifts
+and 982 requests reproduced. `renewal-6.npz` is Student 6 from
+`skaters.zip`. The last line tests the defender. Add `--carrier` and
+change the final file to `switch22.npz` for the other skater.
+
+**Play a new game.** Use the same Windows Puck B1692 and CTU 0.6a-b1127
+installation as the public sandbox. The runner uses the two active house
+goalies. Omit `--only 0004-red` for the whole development schedule in
+both colours. Use a different output directory for every new player.
+Puck and CTU must come from your own installation.
+
+```sh
+python -m research.duel.run local/raw/exchange.npz exchange local/raw/night-3-brain.npz local/raw/renewal-6.npz local/trialN --both --defender local/raw/mark55.npz --carrier local/raw/switch22.npz --seconds 9 --only 0004-red
+```
+
+### Compare complete schedules
+
+Download only the ZIPs you need. A file such as `exchangeN.zip`
+extracts to `local/raw/exchangeN` when unpacked under `local/raw`.
+Each entry contains the two players, a physical recording and both
+views. Rows below specify the **starting** roles. The player that wins
+possession immediately has to carry under pressure.
+
+| File stem | Carrier | Defender |
+| --- | --- | --- |
+| exchangeA | Switch | Switch |
+| exchangeG | Switch | Pursuit |
+| exchangeH | Switch | Two-way reply |
+| exchangeJ | Switch | Lower blade |
+| exchangeK | Switch | Recovery line |
+| exchangeL | Switch | Human wrist |
+| exchangeM | Human wrist | Switch |
+| exchangeN | Switch | Human turns |
+| exchangeO | Switch | Return forecast |
+| exchangeP | Evade | Switch |
+| exchangeQ | Evade | Pursuit |
+| exchangeR | Switch | Evade |
+| exchangeS | Evade | Pursuit + Safety |
+| exchangeT | Evade | Pursuit + Safety + Evade |
+| slotA / slotB | Switch | Switch / Safety |
+| slotC / slotD | Shooter | Switch / Safety |
+
+A–F of the exchange schedules are at [mentor-possessions](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/mentor-possessions).
+The remaining exchange sets, the slot sets, `duel-repeats.zip` and
+`duel-second-look.zip` belong to the newer release. The latter two
+archives hold fresh repeats used in the sensitivity checks. Each
+study says which subdirectory to use. An unresolved difference in
+physics before a legitimate change of input remains a flag.
+
+Here is a full example for the 246 shifts per skater in the turn study.
+Unpack `exchangeA.zip`, `exchangeN.zip` and `duel-second-look.zip`
+under `local/raw` first. Never mix substituted shifts into the primary
+records.
+
+```sh
+python -m research.duel.recount local/raw local/turn-audit --sets exchangeA exchangeN --records-only
+python -m research.duel.sensitivity local/raw local/turn-audit local/raw/coldhumancheck121 local/turn-pairs --exchange --only humancheck
+python -m research.duel.firstread local/raw local/turn-audit local/turn-reads.csv exchangeA exchangeN
+```
+
+For a check of the same takeover under different responses, unpack
+`exchangeA.zip` and `exchangeR.zip`. The transition analysis needs a
+pair table alongside its audits. Keep every start in that table.
+
+```sh
+python -m research.duel.recount local/raw local/recover-audit --sets exchangeA exchangeR --records-only
+python -m research.duel.prefix local/raw/exchangeA local/raw/exchangeR local/recover-audit/evadeback.csv
+python -m research.duel.transition local/raw local/recover-audit local/gains.json evadeback
+python -m research.duel.opportunities local/raw local/gains.json
+```
+
+The last command requires PyTorch. It checks the eligibility rules
+on the recorded observations, without making a new choice. To examine
+the end of the rush, follow the [slot comparisons](SAFE.md) and
+[shot tracking](RELEASE.md). For a new slot match use `slot41.npz`
+with group `angle`, six seconds, and the specified skaters.
+
+### Repeat the two-way player
+
+Download `exchangeQ.zip`, `exchangeS.zip`, `exchangeT.zip` and
+`duel-second-look.zip` from [the release](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/mentor-transitions).
+Extract each under `local/raw`. The third command checks whether the
+physical records agree before the first action change, including the
+fresh runs. The fourth writes a pair index for following the first
+handoff regardless of any later interruptions.
+
+```sh
+python -m research.duel.recount local/raw local/two-way --sets exchangeQ exchangeS exchangeT --records-only
+python -m research.duel.sensitivity local/raw local/two-way local/raw/coldcovernet121 local/net-repeat --exchange --only covernet
+python -m research.duel.sensitivity local/raw local/two-way local/raw/coldcarryout121 local/turn-repeat --exchange --only carryout
+python -m research.duel.prefix local/raw/exchangeS local/raw/exchangeT local/two-way/carryout.csv
+python -m research.duel.transition local/raw local/two-way local/two-way-holds.json carryout
+python -m research.duel.opportunities local/raw local/two-way-holds.json
+```
+
+### See the other stick
+
+For the [blade forecast](ANTICIPATE.md), extract `duel-forecast.zip`
+and `exchangeQ.zip` from that release into `local/raw`. Run these
+commands with PyTorch on CPU. They read the two skaters' recorded
+observations. Verification includes replaying the first approach one
+decision at a time, checking the three-decision delay and comparing
+the projections with physical stick positions in the selected clips.
+Open `local/see-the-stick.html` without a server.
+
+```sh
+python -m research.duel.recount local/raw local/forecast --sets exchangeQ --records-only
+python -m research.duel.tipcheck local/raw local/forecast local/raw/tip130.npz exchangeQ
+python -m research.duel.film cache local/raw/exchangeQ local/filmQ --partial
+python -m research.duel.tipfilm local/raw/exchangeQ local/filmQ local/raw/tip130.npz local/raw/tippicks132.json local/see-the-stick.html
+```
+
+## Reproduce the earlier possession studies
 
 For the [exchange](EXCHANGE.md) use the code and files at [mentor-possessions](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/mentor-possessions). These commands start in the repository root. NumPy suffices to inspect a match. The source files under `research/duel` must be on the Python path. Use fresh output directories. Try the backhand recovery and the goal against first.
 

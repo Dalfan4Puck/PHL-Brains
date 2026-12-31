@@ -230,7 +230,7 @@ def assess(state, scene, target):
 
 
 @torch.no_grad()
-def options(net, initial, base, scene, future):
+def options(net, initial, base, scene, future, grade=assess):
     a = torch.as_tensor(KEYS, device=initial.device)
     n = len(base)
     first = a[None].expand(n, -1, -1).clone()
@@ -240,7 +240,7 @@ def options(net, initial, base, scene, future):
         return coast.move(net, old, choices[..., None, :].expand(*choices.shape[:-1], 4, 5))
 
     next_state = advance(initial[:, None].expand(-1, len(a), -1), first)
-    start = assess(next_state, scene[:, None], future[:, None, 0])
+    start = grade(next_state, scene[:, None], future[:, None, 0])
     runner = a[FOLLOW]
     m = len(runner)
     h = next_state[:, :, None].expand(-1, -1, m, -1)
@@ -250,7 +250,7 @@ def options(net, initial, base, scene, future):
     total = start[:, :, None, :] * future[:, None, None, 0, -1:]
     for j in range(1, WINDOW):
         h = advance(h, run)
-        s = assess(h, scene[:, None, None], future[:, None, None, j])
+        s = grade(h, scene[:, None, None], future[:, None, None, j])
         w = future[:, None, None, j, -1:] * (0.97**j)
         total = total + s * w
     denom = sum(future[:, None, None, j, -1:] * (0.97**j) for j in range(WINDOW))
@@ -261,6 +261,12 @@ def options(net, initial, base, scene, future):
 
 def labels(args):
     model = stride.read(args.model, args.device)
+    grade = assess
+    recovery = getattr(args, "recovery", None)
+    if recovery is not None:
+        from . import future
+
+        grade = future.valuation(future.load(recovery, args.device))
     table = []
     for o, rival, d in coast.blocks(args.inputs):
         result = gather(o, rival, d)
@@ -276,7 +282,7 @@ def labels(args):
             torch.from_numpy(t[offset : offset + 768]).to(args.device)
             for t in (state, base, scene, trajectory)
         ]
-        m, w = options(model, *args0)
+        m, w = options(model, *args0, grade=grade)
         collected.append((m.cpu().numpy(), w.cpu().numpy()))
         if offset % (768 * 40) == 0:
             print(offset, flush=True)
@@ -293,6 +299,8 @@ def labels(args):
         "horizon": WINDOW,
         "dt": coast.DT,
     }
+    if recovery is not None:
+        info["recovery"] = run.digest(recovery)
     with args.dest.open("xb") as f:
         np.savez_compressed(
             f,
@@ -320,6 +328,7 @@ if __name__ == "__main__":
     p.add_argument("model", type=Path)
     p.add_argument("dest", type=Path)
     p.add_argument("inputs", nargs="+", type=Path)
+    p.add_argument("--recovery", type=Path)
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     torch.set_num_threads(1)
     labels(p.parse_args())
