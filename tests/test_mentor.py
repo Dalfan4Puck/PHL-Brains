@@ -97,3 +97,51 @@ class LinkStudent(unittest.TestCase):
             m.reset()
             np.testing.assert_array_equal(u(), first)
             self.assertTrue(np.isfinite(first).all())
+
+    def test_second_lesson_steers_both_directions(self):
+        from research.mentor.student import Wrist, Motor
+
+        m = Wrist(91, width=32, memory=8, outputs=31)
+        with torch.no_grad():
+            for p in m.parameters():
+                p.zero_()
+            m.motor[-1].bias[27] = 9.0
+            m.motor[-1].bias[30] = 5.0
+        motor = Motor((m.eval(), np.zeros(91, "f"), np.ones(91, "f"), {"kind": "lesson2"}))
+        a = self.sample()
+        a[:, 10] = [1, -1]
+        before = motor.step(a, np.zeros((2, 5), "f"), np.zeros((2, 3), "f"))
+        after = motor.step(a, np.zeros((2, 5), "f"), np.zeros((2, 3), "f"))
+        self.assertAlmostEqual(float(np.abs(after[:, 0] - before[:, 0]).sum()), 2.0)
+        self.assertAlmostEqual(float(np.sum(after[:, 0] - before[:, 0])), 0.0)
+
+
+class Handling(unittest.TestCase):
+    def test_witness(self):
+        from research.mentor.handling import crossings
+
+        n = 70
+        held = np.ones(n, bool)
+        fore = np.isin(np.arange(n), [8, 12])
+        back = np.isin(np.arange(n), [35, 39])
+        z = np.zeros((n, 2))
+        puck = z.copy()
+        puck[20:, 0] = 0.9
+        right = z.copy()
+        right[:, 0] = 1.0
+
+        def result():
+            return list(crossings(held, fore, back, z, puck, puck, right))[0]
+
+        self.assertEqual(result()["original"], (8, 35))
+        self.assertEqual(result()["combined"], (12, 35))
+        # Removing a supporting touch keeps the original but loses the repeat criterion.
+        back[39] = False
+        self.assertNotIn("combined", result())
+        back[39] = True
+        puck[:, 0] = 1.0
+        right[:20] = [0, 1]
+        self.assertIn("original", result())
+        self.assertNotIn("fixedAxis", result())
+        self.assertNotIn("onIce", result())
+        self.assertNotIn("combined", result())

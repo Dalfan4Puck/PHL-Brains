@@ -73,7 +73,13 @@ def prepare(q):
     d = (wrist - prev) / SCALE
     angles = [(wrist[future(k)] - prev) / (SCALE * np.sqrt(k + 1)) for k in (2, 5, 9)]
     pos = [o[future(k)][:, [15, 16, 24, 25]] * hand[:, [0, 1, 0, 1]] for k in (3, 8)]
-    y = np.column_stack([d, *angles, *pos, quality]).astype("f").clip(-5.0, 5.0)
+    soon_close = np.minimum.reduce([o[future(k), 29] for k in (0, 2, 4, 6, 9, 12)])
+    gate = np.clip((1.90 - soon_close) / 0.98, 0, 1)
+    gate = np.maximum(gate, np.clip((1.48 - o[:, 29]) / 0.42, 0, 1))
+    # Actions from an expert after the student's move matter. Match the
+    # current correction. Later teacher actions assume the student's path.
+    delta = np.rint(d[:, 0]).clip(-1, 1) + 1
+    y = np.column_stack([d, *angles, *pos, quality, gate, delta]).astype("f").clip(-5.0, 5.0)
     if not np.isfinite(x).all() or not np.isfinite(y).all():
         raise ValueError("Nonfinite data")
     info = np.column_stack(
@@ -92,7 +98,10 @@ def dataset(folder, clips=None):
     files = sorted(folder.glob("ice-*/link-*.npz"))
     if clips is not None:
         files = [
-            f for f in files if int(f.stem.split("-")[-1]) < clips[int(f.parent.name.split("-")[1])]
+            f
+            for f in files
+            if int(f.parent.name.split("-")[1]) < len(clips)
+            and int(f.stem.split("-")[-1]) < clips[int(f.parent.name.split("-")[1])]
         ]
     data = []
     h = hashlib.sha256()
@@ -135,7 +144,7 @@ def train(args):
 
     data = part(t)
     held = part(v)
-    model = Wrist(x.shape[-1]).to(device)
+    model = Wrist(x.shape[-1], outputs=31 if args.correct else 27).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=0.002, weight_decay=0.0015, fused=(device == "cuda"))
     lr = torch.optim.lr_scheduler.OneCycleLR(
         opt, max_lr=0.0025, total_steps=args.steps, pct_start=0.06, div_factor=9.0, final_div_factor=12.0
@@ -152,16 +161,32 @@ def train(args):
         X = X + torch.randn_like(X) * 0.007
         pred, _ = model(X)
         err = F.smooth_l1_loss(pred[..., :20], Y[..., :20], reduction="none", beta=0.12)
-        future = F.binary_cross_entropy_with_logits(pred[..., 20:], Y[..., 20:], reduction="none").mean(
-            -1
-        )
-        loss = (
-            0.18 * err[..., 0]
-            + err[..., 1:3].mean(-1)
-            + 0.34 * err[..., 3:12].mean(-1)
-            + 0.10 * err[..., 12:20].mean(-1)
-            + 0.11 * future
-        )
+        future = F.binary_cross_entropy_with_logits(
+            pred[..., 20:27], Y[..., 20:27], reduction="none"
+        ).mean(-1)
+        if args.correct:
+            gate = F.binary_cross_entropy_with_logits(pred[..., 27], Y[..., 27], reduction="none")
+            c = Y[..., 28].long()
+            roll = F.cross_entropy(pred[..., 28:31].transpose(1, 2), c, reduction="none") * torch.where(
+                c == 1, 0.65, 3.7
+            )
+            loss = (
+                0.10 * err[..., 0]
+                + err[..., 1:3].mean(-1)
+                + 0.205 * err[..., 3:12].mean(-1)
+                + 0.08 * err[..., 12:20].mean(-1)
+                + 0.09 * future
+                + 0.18 * gate
+                + 0.13 * roll
+            )
+        else:
+            loss = (
+                0.18 * err[..., 0]
+                + err[..., 1:3].mean(-1)
+                + 0.34 * err[..., 3:12].mean(-1)
+                + 0.10 * err[..., 12:20].mean(-1)
+                + 0.11 * future
+            )
         loss = (W * loss).sum() / W.sum()
         opt.zero_grad(set_to_none=True)
         loss.backward()
@@ -193,7 +218,14 @@ def train(args):
                     model,
                     mu,
                     sd,
-                    dict(**records, seed=args.seed, steps=i + 1, scheduled=args.steps, validation=value),
+                    dict(
+                        **records,
+                        **({"kind": "lesson2"} if args.correct else {}),
+                        seed=args.seed,
+                        steps=i + 1,
+                        scheduled=args.steps,
+                        validation=value,
+                    ),
                 )
             if (args.out / "stop").exists():
                 break
@@ -210,6 +242,11 @@ def main():
     p.add_argument("--device", default="cuda")
     p.add_argument(
         "--clips", type=int, nargs="+", help="Clips per shard for each training pass, in multiples of 32"
+    )
+    p.add_argument(
+        "--correct",
+        action="store_true",
+        help="Predict near-contact confidence and discrete roll corrections for the second lesson",
     )
     train(p.parse_args())
 

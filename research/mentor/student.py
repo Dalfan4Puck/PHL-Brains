@@ -157,7 +157,7 @@ class Motor:
         self.last = self.old = self.rate = self.state = None
 
     @torch.inference_mode()
-    def step(self, obs, feet):
+    def step(self, obs, feet, proposal=None):
         h = flip(obs[:, 10])
         if self.last is None:
             self.last = obs
@@ -169,6 +169,18 @@ class Motor:
         )
         change = y[:, 0, :3].numpy() * SCALE
         target = np.clip(self.old + np.clip(change, -LIMIT, LIMIT), LO, HI)
+        if self.notes.get("kind") == "lesson2":
+            # A roll change is a direction, not a continuous angle. Predict
+            # the discrete control in the same mirrored frame as pitch/yaw.
+            target[:, 0] = np.clip(self.old[:, 0] + y[:, 0, 28:31].argmax(-1).numpy() - 1, -4.0, 4.0)
+            if proposal is not None:
+                # Confidence of seeing a near puck in the next twelve observations.
+                # Both proposals are neural. Neither reads or queries the teacher.
+                p = y[:, 0, 27:28].sigmoid().numpy()
+                w = np.clip((p - 0.12) / 0.80, 0, 1)
+                prior = proposal * h
+                blend = w * target + (1.0 - w) * prior
+                target = np.clip(self.old + np.clip(blend - self.old, -LIMIT, LIMIT), LO, HI)
         target[:, 0] = np.rint(target[:, 0])
         self.rate = target - self.old
         self.old = target
@@ -193,7 +205,7 @@ class Student:
 
         u = self.base.step(obs, roles)
         seats = np.flatnonzero(roles)
-        u[seats, 5:8] = self.motor.step(obs[seats], u[seats, :5])
+        u[seats, 5:8] = self.motor.step(obs[seats], u[seats, :5], u[seats, 5:8])
         j = self.base.brain.cells
         self.base.memory[0, seats, j : j + 4] = (encode(torch.from_numpy(u[seats])) + 1).to(
             self.base.memory

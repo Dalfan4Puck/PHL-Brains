@@ -2,6 +2,46 @@
 
 [Experiment and prediction](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8242684539) · [Uriel's independent checks](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8242848630) · [Weights and recordings](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/mentor-1)
 
+## Did the second lesson transfer?
+
+**More cross-body moves, no dependable pickup gain.** After inspecting student 1 we trained a second wrist and [froze it before the final two sets](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8243084230). [Get student 2 and all 256 simulated shifts](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/mentor-2). Read each cell as Night 3 → student 2.
+
+| Seven seconds per seat | First holds | Gained / lost | Moving control | Net control | Crossings | Strict crossings |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Loose, 30 | 18 → 22 | 9 / 5 | 63.56 → 57.99 s | 61.44 → 52.95 s | 11 → 18 | 10 → 16 |
+| Rush, 18 | 10 → 10 | 2 / 2 | 36.15 → 33.41 s | 36.09 → 32.59 s | 9 → 11 | 7 → 9 |
+| Remaining practice, 32 | 16 → 14 | 5 / 7 | 60.58 → 69.96 s | 49.21 → 57.46 s | 10 → 22 | 8 → 18 |
+| Fresh loose, 48 | 25 → 22 | 6 / 9 | 80.60 → 77.14 s | 73.41 → 64.50 s | 12 → 26 | 10 → 23 |
+
+We implemented [the prespecified Calibrated Ghosts probes](https://gist.github.com/CalibratedGhosts/48e40fb89b8f1a5d0a0b0e23d59b6d82/26bf589c8c89bcfdea161ea7104c351e9fbd49b4) in [handling.py](handling.py). A strict crossing requires a single qualifying pair of unambiguous opposite-face contacts with supporting touches on both sides, 58 cm of actual puck travel, 58 cm of lateral movement for both blade and puck even with the initial orientation fixed, and travel in the same lateral direction under the original measure. At most one per stretch of control. These are our counts. A crossing can lose speed. No neural player shot in these tests.
+
+The [fresh draw](fresh.py) uses eight games G041–048 outside this wrist training. Prior exposure by the inherited network is possible. The 48 seats share 24 openings. Omitting each game in turn leaves 7 to 14 more strict crossings but 1 to 4 fewer first holds. The student got a controlled hit on 41 shifts versus 39. Of 17 races won within two seconds apiece it secured 9 versus 11.
+
+We added 1,440 solo rollouts with student 1 at the stick. Link gave advice after each move. Student 2 learns a discrete roll correction and when to blend in the existing neural wrist. Neither network queries Link during play. The fit used 323,934 decisions and 46,528 validation decisions across 6,240 rollouts. Step 1,800 of 12 saves won on the same imitation metric. Repeating the GPU fit on the original saved lessons reproduced the released weight bytes here.
+
+### Recount or run student 2
+
+With NumPy and the archive extracted under `local/second`, this prints first holds, moving and net control in ticks, original and strict crossings, yaw reversals, shots, goals for and against, then a paired first-hold table with baseline 0/1 as rows and student 0/1 as columns. No game install needed.
+
+```sh
+python -m research.mentor.audit local/second --players night learner2 --groups loose rush transfer fresh
+```
+
+For live CTU play, prepare the replay arrays and night-3 file as below and download `wrist-1800.npz`.
+
+```sh
+python -m research.mentor.fresh local/arrays
+python -m research.mentor.play local/night-3-brain.npz local/next/night --groups loose rush transfer fresh
+python -m research.mentor.play local/night-3-brain.npz local/next/learner2 --student local/wrist-1800.npz --groups loose rush transfer fresh
+```
+
+To retrain, keep all three shards from versions 0 and 1 below, run version 2 once per shard (0, 1, 2), then fit with discrete roll and blending enabled.
+
+```sh
+python -m research.mentor.collect local/offers.npz local/lessons --parts 3 --shard 0 --version 2 --count 1440 --shadow local/wrist-1200.npz
+python -m research.mentor.fit local/lessons local/second-fit --clips 800 800 480 --steps 7200 --every 600 --correct
+```
+
 ## First student
 
 **The first student failed the prediction.** Against the same house player we wanted four more first holds. We lost five. Of 30 paired shifts, nine kept the hold, four gained it, nine lost it and eight missed in both. The student smoothed the wrist but lost moving control. All goals were 0–0 in this set.

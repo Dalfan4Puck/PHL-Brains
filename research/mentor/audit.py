@@ -9,6 +9,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 import numpy as np
 
 from .play import schedule, NIGHT3
+from .handling import read, tally
 from research.response.compare import metrics
 from research.response.sight.evidence import paths, compare
 
@@ -21,6 +22,9 @@ def describe(path):
     if x["opening"] != key or meta[2] != (5 if x["side"] == "blue" else 0):
         raise ValueError("Bad seat")
     with np.load(path / "tape.npz", allow_pickle=False) as tape:
+        motion = tally(read(tape, meta[2]))
+        if m["faceChanges"] != motion.pop("original"):
+            raise ValueError("Original count mismatch")
         yaw = tape["commands"][:, meta[2], 7]
         diff = np.diff(yaw)
         d = diff[diff != 0]
@@ -47,26 +51,57 @@ def describe(path):
             "ga",
         )
     }
+    result.update(motion)
     result.update(
         reversals=int(reverse.sum()), largeReversals=int((reverse & large[1:] & large[:-1]).sum())
     )
     return result
 
 
+def planned(root, group):
+    # The public packet is sufficient to recount without replay arrays or CTU.
+    manifest = root / "manifest.json"
+    if group == "fresh" and manifest.exists():
+        rows = json.loads(manifest.read_bytes())["schedule"][group]
+        names = sorted({r["opening"] for r in rows})
+        if len(rows) != 48 or len(names) != 24:
+            raise ValueError("Expected 24 paired starts")
+        for j, name in enumerate(names):
+            pair = [r for r in rows if r["opening"] == name]
+            if (
+                not name.startswith(tuple(f"1v1-G{i:03d}-" for i in range(41, 49)))
+                or not name[9:].isdigit()
+            ):
+                raise ValueError("Wrong fresh games")
+            if (
+                len(pair) != 2
+                or {r["folder"] for r in pair} != {"focus", "other"}
+                or {r["slot"] for r in pair} != {0, 5}
+            ):
+                raise ValueError("Expected both seats")
+            for r in pair:
+                if r["seconds"] != 7 or r["seed"] != 31042 + j:
+                    raise ValueError("Wrong schedule")
+                yield name, r["seed"], r["folder"], r["slot"]
+        return
+    for p, seed, folder, slot in schedule(group):
+        yield p.id, seed, folder, slot
+
+
 def summary(root, variant, group):
     allrows = {}
     total = Counter()
-    for p, seed, seat, slot in schedule(group):
-        path = root / variant / group / seat / p.id
+    for opening, seed, seat, slot in planned(root, group):
+        path = root / variant / group / seat / opening
         x = json.loads((path / "response.json").read_bytes())
         if (x["seed"], x["seconds"], x["opening"], x["side"]) != (
             seed,
             7,
-            p.id,
+            opening,
             "blue" if slot else "red",
         ):
             raise ValueError("Unexpected start")
-        seatkey = p.id + ":" + x["side"]
+        seatkey = opening + ":" + x["side"]
         allrows[seatkey] = describe(path)
         total.update(allrows[seatkey])
     return dict(total=dict(total), bySeat=allrows)
@@ -93,6 +128,7 @@ def check(root, group, players):
             totals["moving"],
             totals["control"] - totals["their"],
             totals["faceChanges"],
+            totals["combined"],
             totals["reversals"],
             totals["shots"],
             totals["gf"],
@@ -133,7 +169,7 @@ if __name__ == "__main__":
     a.add_argument("root", type=Path)
     a.add_argument("--players", nargs="+", required=True)
     a.add_argument(
-        "--groups", nargs="+", choices=["loose", "rush", "transfer"], default=["loose", "rush"]
+        "--groups", nargs="+", choices=["loose", "rush", "transfer", "fresh"], default=["loose", "rush"]
     )
     a.add_argument("--out", type=Path)
     a.add_argument("--manifest", type=Path)
