@@ -12,6 +12,8 @@ GROUPS = {
     "return": tuple(range(41, 49)),
     "rematch": tuple(range(8, 41, 8)) + tuple(range(41, 49)),
     "screen": tuple(range(49, 59)),
+    "angle": tuple(range(8, 41, 8)) + tuple(range(41, 59)),
+    "exchange": tuple(range(59, 85)) + tuple(range(90, 105)),
     "draw": tuple(range(59, 85)) + tuple(range(90, 105)),
 }
 SEEDS = {
@@ -20,7 +22,9 @@ SEEDS = {
     "probe": 718300,
     "screen": 718400,
     "rematch": 721700,
+    "angle": 774400,
     "draw": 718500,
+    "exchange": 784500,
     "return": 719300,
 }
 KINDS = ("trailing", "close", "facing")
@@ -177,11 +181,14 @@ if __name__ == "__main__":
     d = lib.library(args.moments)
     entries = candidates(d, GROUPS[args.group])
     print("Candidates", np.bincount([x[-1] for x in entries]))
-    if args.group == "rematch":
+    if args.group in ("rematch", "angle", "exchange"):
         if args.exclude is None:
-            raise ValueError("Use a folder with check, probe and return openings")
-        earlier = [load(args.exclude / (name + ".npz"), name) for name in ("check", "probe", "return")]
-        used = {n: [] for n in GROUPS["rematch"]}
+            raise ValueError("Use the folder with the earlier opening pools")
+        reserved = ["draw"] if args.group == "exchange" else ["check", "probe", "return"]
+        if args.group == "angle":
+            reserved.extend(["rematch", "screen"])
+        earlier = [load(args.exclude / (name + ".npz"), name) for name in reserved]
+        used = {n: [] for n in GROUPS[args.group]}
         for q in earlier:
             for game, at in zip(q["game"], q["tick"]):
                 used[game].append(int(at))

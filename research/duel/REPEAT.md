@@ -2,7 +2,84 @@
 
 Start with a single question. Did the defender take the puck away, or collect it after it was already loose? The [first two plays](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-duels/two-plays.zip) include both orientations, both skaters, and the control. A contact in the sensor history can come too late to have caused a loss.
 
-## Download just what you need
+## Reproduce the new possession studies
+
+For the [exchange](EXCHANGE.md) use the code and files at [mentor-possessions](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/mentor-possessions). These commands start in the repository root. NumPy suffices to inspect a match. The source files under `research/duel` must be on the Python path. Use fresh output directories. Try the backhand recovery and the goal against first.
+
+```sh
+gh release download mentor-possessions -R Dalfan4Puck/PHL-Brains -p two-rushes.zip -D local/downloads
+python -m zipfile -e local/downloads/two-rushes.zip local/rush
+python -m research.duel.origin local/rush/exchangeD local/rush/origins.csv
+python -m research.duel.prefix local/rush/exchangeB local/rush/exchangeD local/rush/commands.csv
+```
+
+Each ZIP extracts to the same base. For the full examples below use `local/raw` and extract only the indicated groups. The two-rush sample contains four duplicate games from the full archives, so keep that example separate.
+
+| Aim | Files at mentor-possessions |
+|---|---|
+| Inspect the published numbers and cold restarts | `press-reports.zip`, `exchange-reports.zip` |
+| Six-second trials on 276 starts | `pressA.zip`, `pressB.zip`, `pressC.zip`, `pressE.zip` |
+| Nine-second trials on 246 starts | `exchangeA.zip` through `exchangeF.zip`, or just B and D for the skating pair |
+| Openings, player weights, development screens | `approach.zip`, `vision.zip`, `late.zip`, `chase-net.zip`, `close-contact.zip` |
+| Practice, training inputs and alternative outcomes | `contests.zip`, `chart23.zip`, `chart24.zip`, `chart25.zip`, `chart30.zip`, `paths.zip`, `wrists.zip` |
+
+To collect **fresh** counts, call the following commands. The first report audits the tape digest, duration, roster, both views, opening seed, player identity and control history. The second checks when the first physical change happened. B vs D should have 246 matched beginnings. The ordinary pair check rejects unresolved differences. Keep these original tapes separate from any reruns.
+
+```sh
+python -m research.duel.recount local/raw local/skating --sets exchangeB exchangeD
+python -m research.duel.danger local/raw local/skating local/skating/risk.json exchangeB exchangeD
+python -m research.duel.film cache local/raw/exchangeB local/filmB --partial
+python -m research.duel.film cache local/raw/exchangeD local/filmD --partial
+python -m research.duel.film build local/lines.html local/filmB local/filmD --partial --labels "Switch|Reader" "Switch|Reader + skating" --view height
+```
+
+Here `--partial` tells the viewer that the opening IDs are from a different schedule than the original draw. The strict `recount` above still requires every start. The controls and puck timeline show the measured play. The possession probabilities were recorded before acting.
+
+For the full release, first audit the ten individual sets with `--records-only`. The following commands separate pair analysis, score margins and extra launches. The two press comparisons and two wrist comparisons each have a different cold-restart folder in the reports. A repeat is supplemental. Do not replace the original.
+
+```sh
+python -m research.duel.recount local/raw local/new --sets pressA pressB pressC pressE exchangeA exchangeB exchangeC exchangeD exchangeE exchangeF --records-only
+python -m research.duel.sensitivity local/raw local/new local/raw/cold23 local/check23 --approach --only approach
+python -m research.duel.sensitivity local/raw local/new local/raw/cold24 local/check24 --approach --only counter
+python -m research.duel.sensitivity local/raw local/new local/raw/cold28 local/check28 --exchange --only protect
+python -m research.duel.sensitivity local/raw local/new local/raw/cold28 local/check29 --exchange --only wrist
+python -m research.duel.recount local/raw local/read --sets exchangeA exchangeB exchangeC
+python -m research.duel.advantage local/read local/margin.json
+python -m research.duel.switches local/raw local/new local/swaps.json --sets pressA pressB pressC pressE exchangeA exchangeB exchangeC exchangeD exchangeE exchangeF
+python -m research.duel.danger local/raw local/new local/risk.json exchangeA exchangeB exchangeC exchangeD exchangeE exchangeF
+```
+
+### Recreate the decisions
+
+Install PyTorch as well as NumPy. From the earlier [duels release](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/mentor-duels), unpack `skaters.zip` and `rematch.zip` into `local/raw`. From the new release unpack `approach.zip` and `chase-net.zip` there too. Retrieve Night 3 once. This next check uses only recorded observations and the neural weights.
+
+```sh
+gh release download night-3 -R Dalfan4Puck/PHL-Brains -p night-3-brain.npz -D local/raw
+python -m research.duel.rehear local/raw/night-3-brain.npz local/raw/renewal-6.npz local/rush/exchangeD local/raw/cut36.npz --only 0072-blue 0034-red
+```
+
+With your own [Puck and CTU setup](../../SANDBOX.md), play both orientations on the real engine. For exchangeB replace `cut36.npz` with `read28.npz` and change the output folder. Use the frozen model files to reproduce an exact player. A freshly refitted model can have different weights.
+
+```sh
+python -m research.duel.run local/raw/exchange.npz exchange local/raw/night-3-brain.npz local/raw/renewal-6.npz local/runD --both --defender local/raw/cut36.npz --carrier local/raw/switch22.npz --seconds 9
+```
+
+| Tape | Carrier | Defender |
+| --- | --- | --- |
+| pressA | carry20 | poised21 |
+| pressB | carry20 | learned23 |
+| pressC | learned24 | learned23 |
+| pressE | carry20 | learned25 |
+| exchangeA | switch22 | switch22 |
+| exchangeB | switch22 | read28 |
+| exchangeC | read28 | switch22 |
+| exchangeD | switch22 | cut36 |
+| exchangeE | switch22 | tip33 |
+| exchangeF | tip33 | switch22 |
+
+Append `.npz` to each filename. The press commands use `angle.npz angle`, six seconds, and both orientations. [Approach](APPROACH.md), [protection](COUNTER.md), [wrist](LASTCHANCE.md), [possession](OWNERSHIP.md), [skating](CONTAIN.md) and [contact](GESTURE.md) give the learning commands. Their examples omit the input path for readability. The earlier release has `paired.npz` in `practice.zip`, `contact20.npz` in `contact-teacher.zip`, and `close17.npz` in `lessons.zip`. The new release has `duals.npz` and `battles29.npz` in `contests.zip`.
+
+## Download the earlier draw
 
 Use the [mentor-duels release](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/mentor-duels) and the code at that tag. Start in the root of the repository. These commands work in PowerShell with GitHub CLI, Python and NumPy. The only input for the first example is the small archive. The other examples below assume you created `local/raw` separately.
 

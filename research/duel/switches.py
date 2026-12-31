@@ -79,9 +79,23 @@ def count(d, key, record, role):
     counts["farRoll"] = int((chasing & (cmd[1:, 5] != cmd[:-1, 5])).sum())
     if trace is None:
         return counts
-    if len(trace) != len(obs) or trace.shape[-1] not in (20, 22, 23, 28, 30, 35, 39, 45, 49):
+    if len(trace) != len(obs) or trace.shape[-1] not in (
+        20,
+        22,
+        23,
+        28,
+        30,
+        35,
+        39,
+        45,
+        49,
+        53,
+        57,
+        61,
+        65,
+    ):
         raise ValueError("Unknown reader")
-    if trace.shape[-1] in (22, 45, 49):
+    if trace.shape[-1] in (22, 45, 49, 53, 57, 61, 65):
         poised = trace[:, 21 if trace.shape[-1] == 22 else 40] > 0.15
         counts["ready"] = int(poised.sum())
         counts["readyRival"] = int((poised & (prior == 2)).sum())
@@ -106,10 +120,27 @@ def count(d, key, record, role):
             counts[label] = int(high.sum())
             counts[label + "Shifts"] = int(high.any())
             counts[label + "Correct"] = int((high & (prior == code + 1)).sum())
+    for col, name, expected in (
+        (45, "approach", 2),
+        (49, "outlet", 1),
+        (53, "newGrip", 1),
+        (57, "shortCarry", 1),
+        (57, "shortCheck", 2),
+        (61, "pursuit", 2),
+    ):
+        if trace.shape[1] < col + 4:
+            continue
+        changed = trace[:, col + 3] > 0
+        if col == 57:
+            changed &= (trace[:, col] > 0) if expected == 1 else (trace[:, col] < 0)
+        counts[name] = int(changed.sum())
+        counts[name + "Shifts"] = int(changed.any())
+        counts[name + "Correct"] = int((changed & (prior == expected)).sum())
+        counts[name + "WrongTeam"] = int((changed & (prior == 3 - expected)).sum())
     protected = trace[:, 14] > 0.5
     guard = trace[:, 4] > 0.5
     contest = sweep > 0.1
-    if trace.shape[-1] == 49:
+    if trace.shape[-1] >= 49:
         choice = trace[:, 45] > 0
         active = trace[:, 48] > 0
         counts["optionPlays"] = int(choice.any())
@@ -118,6 +149,27 @@ def count(d, key, record, role):
         counts["optionShifts"] = int(active.any())
         counts["optionOurs"] = int((active & (prior == 1)).sum())
         counts["optionTheirs"] = int((active & (prior == 2)).sum())
+    if trace.shape[-1] >= 53:
+        carrying = trace[:, 49] > 0
+        changed = trace[:, 52] > 0
+        counts["outletPlays"] = int(carrying.any())
+        counts["outletStarts"] = int((carrying & (trace[:, 51] == 1)).sum())
+        counts["outletActual"] = int(changed.sum())
+        counts["outletShifts"] = int(changed.any())
+        counts["outletOurs"] = int((changed & (prior == 1)).sum())
+        counts["outletTheirs"] = int((changed & (prior == 2)).sum())
+        counts["bothTurns"] = int(changed.any() and (trace[:, 48] > 0).any())
+        if ((trace[:, 48] > 0) & changed).any():
+            raise ValueError("Two active steering decisions")
+    if trace.shape[-1] >= 57:
+        active = trace[:, 56] > 0
+        decisions = trace[:, 55] == 1
+        counts["transferChances"] = int(decisions.sum())
+        counts["transferPicks"] = int((decisions & (trace[:, 53] > 0)).sum())
+        counts["transferInputs"] = int(active.sum())
+        counts["transferShifts"] = int(active.any())
+        counts["transferOurs"] = int((active & (prior == 1)).sum())
+        counts["transferTheirs"] = int((active & (prior == 2)).sum())
     counts["bothWays"] = int((guard | contest).any() and protected.any())
     if trace.shape[-1] >= 45:
         defense = guard | contest

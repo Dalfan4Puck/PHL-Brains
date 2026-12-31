@@ -68,9 +68,24 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for k in ("source", "records", "repeat", "dest"):
         p.add_argument(k, type=Path)
-    p.add_argument("--rematch", action="store_true", help="Use the four later six-second series")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--rematch", action="store_true", help="Use the four rematch series")
+    group.add_argument("--approach", action="store_true", help="Use the short approach series")
+    group.add_argument("--exchange", action="store_true", help="Use the longer possession series")
+    p.add_argument("--only", choices=[x[0] for x in recount.PAIRS])
     args = p.parse_args()
     args.dest.mkdir(exist_ok=False, parents=True)
+    series = recount.ANGLE if args.approach else recount.REMATCH if args.rematch else recount.LONG
+    if args.exchange:
+        series = recount.EXCHANGE
+    found = False
     for tag, left, right in recount.PAIRS:
-        if left in (recount.REMATCH if args.rematch else recount.LONG):
+        if args.only and args.only != tag:
+            continue
+        if left in series and all(
+            (args.records / (name + "All.json")).is_file() for name in (left, right)
+        ):
+            found = True
             report(args.source, args.records, args.repeat, args.dest, tag, left, right)
+    if not found:
+        raise ValueError("No complete pair of records for this group")

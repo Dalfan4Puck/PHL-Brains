@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reading the blade · PHL Brains</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081421;color:#eaf1fb;font:15px/1.42 system-ui,-apple-system,Segoe UI,sans-serif}main{margin:auto;max-width:1220px;padding:22px 28px 38px}
+header,.line,nav,.flex,.links{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+header{justify-content:space-between;margin-bottom:17px}.k{color:#85e6cf;text-transform:uppercase;font-size:11px;font-weight:760;letter-spacing:.16em}
+h1{font-size:clamp(26px,3vw,35px);line-height:1.15;letter-spacing:-.04em;margin:5px 0}p{margin:4px 0 12px;color:#b0c4d9}
+nav{gap:6px;margin-bottom:12px}button,select{font:inherit;font-size:14px;font-weight:600;color:#edf6ff;background:#182d42;border:1px solid #36516a;border-radius:7px;padding:8px 12px;cursor:pointer;min-height:37px}
+button:hover,select:hover{background:#24455e}button.on,#play{background:#80ecd1;color:#092421;border-color:transparent}
+select{max-width:100%}#play{min-width:80px}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffe086}
+.grid{display:grid;grid-template-columns:minmax(0,1.96fr) minmax(286px,1fr);gap:14px}
+.panel{background:#112235;border:1px solid #263f56;border-radius:13px;overflow:hidden}
+#ice{background:#eff5f8;width:100%;aspect-ratio:1.73;display:block}
+.side{padding:17px 18px}h2{margin:0 0 9px;font-size:17px;letter-spacing:-.02em}h3{margin:0;font-size:13px;font-weight:600;color:#b7ccdc}
+.line{justify-content:space-between;font-variant-numeric:tabular-nums}.read{padding:11px 0;border-bottom:1px solid #2e4558}.read strong{font-size:17px}.fresh{color:#7ae7cb}.prior{color:#ffbf70}.ok{color:#9ceacb}.off{color:#ffaf96}
+.small,small{font-size:12px;color:#afc3d7}.badge{background:#142a3d;border-radius:10px;padding:10px 15px;min-width:143px}
+.badge b{display:block;font-size:21px;font-weight:680;letter-spacing:-.03em;color:#ecf9ff}.badge b i{font-style:normal;color:#7fe9cc}
+.ctrl{padding:12px}input[type=range]{width:100%;display:block;margin:8px 0 10px;accent-color:#6bd4bc;cursor:pointer}#states{width:100%;height:14px;display:block}
+#time{font:600 14px ui-monospace,Consolas,monospace;white-space:nowrap}
+#guide{background:#0c1a2a;padding:12px 14px;border-radius:8px;margin:14px 0 8px;font-size:14px;color:#d0dfef;min-height:73px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding-top:12px;font-size:13px}.dot{display:inline-block;vertical-align:middle;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.check{display:flex;flex-wrap:wrap;gap:10px;margin-top:9px}input[type=checkbox]{accent-color:#76ebd1}
+#work{font-size:13px;color:#a9c1d5;margin:15px 0 0}.note{max-width:950px;font-size:13px;color:#a9c1d5}#bars{margin:8px 0 0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}#bars>div{border-radius:7px;background:#1c344c;padding:6px 8px}#bars b{display:block;font-size:17px}
+#mode{color:#81e5cf} .spacer{margin-left:auto}
+@media(max-width:890px){.grid{grid-template-columns:1fr}.side{padding:13px 15px}.badge{min-width:0}.badge b{font-size:17px}main{padding:14px 10px}button,select{padding:7px 9px}.flex{gap:6px}nav{margin-top:6px}.read{padding:8px 0}}
+</style></head>
+<body><main><header><div><div class=k>PHL Brains &nbsp; / &nbsp; 1v1 vision lab</div><h1>Reading the blade</h1>
+<div class=small id=summary></div></div>
+<div class=flex><div class=badge><small>Median error nearby</small><b id=median></b></div><div class=badge><small>Within 25 cm</small><b id=inside></b></div>
+<div class=badge><small>First read · defender</small><b id=first></b></div></div></header>
+<nav id=presets aria-label="Selected plays"></nav>
+<div class=grid><section class=panel aria-label="Rink and playback">
+<canvas id=ice aria-label="Actual players and predictions about the other player's blade"></canvas>
+<div class=ctrl>
+<div class=line><div class=flex><button id=play>Play</button><button id=prev aria-label="Previous decision">−1</button><button id=next aria-label="Next decision">+1</button>
+<button id=change>Next switch</button><select id=speed aria-label="Speed"><option value=".1">0.1×</option><option value=".25" selected>0.25×</option><option value=".5">0.5×</option><option value="1">1×</option></select></div>
+<span id=time></span></div>
+<input id=seek type=range min=0 max=1 value=0 step=1 aria-label="Scrub by decision">
+<canvas id=states aria-label="Recorded possession by decision"></canvas>
+<div class=legend><span><i class=dot style="background:#ed516b"></i>Red control</span><span><i class=dot style="background:#3997ed"></i>Blue control</span><span><i class=dot style="background:#8da2b9"></i>Loose</span><span class=spacer>Recorded possession</span></div>
+</div></section>
+<aside class="panel side"><div class=line><h2 id=mode>Defender</h2><span class=small id=situation></span></div>
+<div class=flex><select id=shift aria-label="Choose a start"></select><select id=seat aria-label="Whose read"><option value="0">First defender</option><option value="1">First carrier</option></select></div>
+<div class="read line"><h3>Recorded control</h3><strong id=actual></strong></div>
+<div class=read><div class=line><h3 class=fresh>Neural estimate</h3><strong class=fresh id=ne></strong></div><div class=line><span id=nr></span><small id=nm></small></div></div>
+<div class=read><div class=line><h3 class=prior>Glide estimate</h3><strong class=prior id=oe></strong></div><div class=line><span id=or></span><small id=om></small></div></div>
+<div id=bars></div><small>New reader’s probability of control</small>
+<div id=guide></div>
+<div class="check small"><label><input type=checkbox checked id=neural> Neural</label><label><input type=checkbox checked id=glide> Glide</label><label><input type=checkbox id=delay> 100 ms old</label><label><input type=checkbox checked id=trail> Trails</label></div>
+</aside></div>
+<p id=work>These are recorded CTU shifts. The physical paths stay fixed while the new network reads the same inputs. The solid tips come from the two players’ own views. The rings show where the observer thinks the opponent’s tip is. Distances are horizontal. The dotted lines show the errors.</p>
+<p class=note>Glide moves the delayed blade by 100 ms of skating velocity. The old possession read comes from the original player. Neural uses the new recurrent reader with a predicted stick position. Neither receives the actual opponent’s view or the control labels in play. The time strip samples the last completed physics tick before each decision. Use ← and → for one step or Space for playback.</p>
+</main>
+<script>
+const data=__PLAYS__;
+const $=id=>document.getElementById(id),C=['#667c92','#db3154','#0f75ca'],light=['#bcd0df','#ff8092','#67beff'],names=['Loose','Red','Blue'];
+const pct=(a,b)=>Math.round(1000*a/b)/10+'%',fmt=(a,b)=>a+' → <i>'+b+'</i>';
+const stats=data.accuracy, first=data.touch;
+$('median').innerHTML=fmt(...[stats.before,stats.after].map(x=>Math.round(x.median*100)+' cm'));
+$('inside').innerHTML=fmt(...[stats.before,stats.after].map(x=>pct(x.within25,x.n)));
+$('first').innerHTML=fmt(...[first.before,first.after].map(x=>pct(x.correct,x.n)));
+$('summary').textContent=data.games.length+' recorded shifts · '+stats.before.n.toLocaleString('en-US')+' close reads · 30 decisions/s';
+let presets=[
+ ['Read the recovery','0022-red',1,17,'Red recovers at 0.57 s. The old player still calls it loose. Step back and watch how far the glide estimate trails the moving blue blade.'],
+ ['Track the attack','0110-blue',0,152,'At 5.07 s the defender recognizes blue’s control. The recorded path stays the same. Does the next poke arrive in time?'],
+ ['Spot the spill','0081-red',1,95,'At 3.17 s red has lost possession. The earlier read still gives it to red. Use the arrows to follow the puck.'],
+ ['Miss the turnover','0006-red',0,45,'A mistake at 1.50 s. Blue thinks it is loose. The old reader recognizes red’s control correctly, even though the new estimate puts the blade closer.'],
+ ['False recovery','0075-red',0,93,'At 3.10 s the defender thinks it has the puck. The puck is loose and the new reader has placed the blade too far away.']
+].filter(x=>data.fixture==="pressB"&&data.games.some(g=>g.key===x[1]));
+let sel=0,who=0,frames=[],index=0,source,clock=0,last=0,on=false,choice=-1,colors=[];
+const coord=(f,i)=>[f[i],f[i+1]],dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),times=data.clock;
+for(const [i,x] of data.games.entries())$('shift').add(new Option(x.key,i));
+function pause(){cancelAnimationFrame(timer);on=false;$('play').textContent='Play'}
+function start(g,s,k=0,c=-1){
+ pause();sel=g;who=s;source=data.games[g];choice=c;$('seat').value=s;$('shift').value=g;
+ const z=Uint8Array.from(atob(source.b),ch=>ch.charCodeAt(0)),v=new DataView(z.buffer);
+ frames=Array.from({length:z.length/78},(_,j)=>Array.from({length:39},(_,i)=>v.getInt16(78*j+2*i,true)/256));
+ colors=source.red?[0,1,2]:[0,2,1];$('seek').max=frames.length-1;
+ $('mode').textContent=names[colors[1+s]]+' reads '+names[colors[2-s]].toLowerCase();
+ $('situation').textContent=source.kind;
+ $('guide').textContent=c>=0?presets[c][4]:'Follow the player with a white rim. Switch seats to see what the other player knew on this same play.';
+ [...$('presets').children].forEach((e,i)=>e.classList.toggle('on',i===c));move(k)
+}
+presets.forEach(([label,key,s,k],c)=>{let el=document.createElement('button');el.textContent=label;el.onclick=()=>start(data.games.findIndex(x=>x.key===key),s,k,c);$('presets').append(el)});
+const same=(i)=>who&&i?3-i:i,pp=(f,b)=>f.slice(b,b+3),colorAt=i=>colors[frames[i][38]];
+function move(k){index=Math.min(frames.length-1,Math.max(0,k));clock=times[index];paint()}
+function canvas(id){
+ const el=$(id),w=el.clientWidth,h=el.clientHeight,r=Math.min(window.devicePixelRatio||1,2);
+ if(el.width!==Math.round(w*r)||el.height!==Math.round(h*r)){el.width=Math.round(w*r);el.height=Math.round(h*r)}
+ const ctx=el.getContext('2d');ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,w,h);return [ctx,w,h]
+}
+function paint(){
+ const f=frames[index],off=who*18,truth=colorAt(index),sign=who?-1:1;
+ $('seek').value=index;$('time').textContent=(times[index]/100).toFixed(2)+' s · '+(index+1)+' / '+frames.length;
+ $('actual').textContent=names[truth];$('actual').style.color=light[truth];
+ const xy=(frame,j,side)=>coord(frame,18*side+j).map(x=>x*(side===who?1:-1)),p=f.slice(36,38).map(x=>sign*x),target=xy(f,2,1-who);
+ for(const [key,pos,read] of [['n',10,15],['o',8,12]]){
+  const err=dist(target,xy(f,pos,who)),q=pp(f,off+read),conf=Math.max(...q),t=colors[same(q.indexOf(conf))];
+  $(key+'e').textContent=Math.round(err*100)+' cm off';
+  $(key+'r').textContent=names[t]+' · '+Math.round(conf*100)+'%';$(key+'r').style.color=light[t];
+  $(key+'m').textContent=t===truth?'Correct':'Miss';$(key+'m').className=t===truth?'ok':'off'
+ }
+ $('bars').innerHTML=pp(f,off+15).map((pr,n)=>'<div><small>'+names[colors[same(n)]]+'</small><b>'+Math.round(pr*100)+'%</b></div>').join('');
+ const [sc,W,H]=canvas('states'),u=W/frames.length;
+ for(let i=0;i<frames.length;i++){sc.fillStyle=C[colorAt(i)];sc.fillRect(i*u,2,u+.45,H-4)}
+ sc.fillStyle='#fff';sc.fillRect(index*u,0,Math.max(2,u),H);
+ const [a,w,h]=canvas('ice'),me=xy(f,0,who),rival=xy(f,0,1-who),o=xy(f,8,who),n=xy(f,10,who),late=xy(f,6,who);
+ const pts=[me,rival,p,xy(f,2,who),target,o,n,late];
+ let mx=pts.map(x=>x[0]),mz=pts.map(x=>x[1]),x0=Math.min(...mx),x1=Math.max(...mx),z0=Math.min(...mz),z1=Math.max(...mz);
+ const scale=Math.min((w-42)/(x1-x0+2.1),(h-66)/(z1-z0+1.7),h/4.5),cx=(x0+x1)*.5,cz=(z0+z1)*.5,at=v=>[w/2+(v[0]-cx)*scale,h/2-(v[1]-cz)*scale];
+ const line=(x,y,col,t,pattern=[])=>{a.beginPath();a.moveTo(...at(x));a.lineTo(...at(y));a.setLineDash(pattern);a.lineWidth=t;a.strokeStyle=col;a.stroke();a.setLineDash([])};
+ const circle=(v,r,fill,border,t=2)=>{a.beginPath();a.arc(...at(v),r,0,Math.PI*2);if(fill){a.fillStyle=fill;a.fill()}if(border){a.strokeStyle=border;a.lineWidth=t;a.stroke()}};
+ a.fillStyle='#eaf3f7';a.fillRect(0,0,w,h);a.lineCap='round';a.lineJoin='round';
+ for(let j=0;j<2;j++){const span=(j?h:w)*.5/scale,mid=j?cz:cx;for(let d=Math.floor(mid-span);d<=Math.ceil(mid+span);d++)line(j?[cx-150,d]:[d,cz-150],j?[cx+150,d]:[d,cz+150],'#d9e5ec',1)}
+ if($('trail').checked)for(let i=Math.max(index-11,1);i<=index;i++){
+  a.globalAlpha=.15+.65*(1-(index-i)/12);
+  for(let b=0;b<=1;b++)line(xy(frames[i-1],2,b),xy(frames[i],2,b),C[colors[1+b]],2.5);
+  const puck=j=>coord(frames[j],36).map(q=>q*sign);line(puck(i-1),puck(i),'#263749',2)
+ }a.globalAlpha=1;
+ for(const b of [1-who,who]){
+  const color=C[colors[1+b]],body=xy(f,0,b),stick=xy(f,2,b),dir=xy(f,4,b),size=Math.max(8,scale*.265);
+  line(body,stick,'#314459',4);line(body,stick,color,2);
+  circle(body,size,color,b===who?'white':'#bfcede',b===who?3:1.5);
+  const [xx,yy]=at(body);a.save();a.translate(xx,yy);a.rotate(Math.atan2(-dir[0],dir[1]));a.fillStyle='white';a.beginPath();a.moveTo(0,-size*.82);a.lineTo(-size*.43,size*.27);a.lineTo(0,size*.04);a.lineTo(size*.43,size*.27);a.closePath();a.fill();a.restore();
+  circle(stick,Math.max(4,scale*.074),color,'white',1.4)
+ }
+ circle(p,Math.max(4.5,scale*.08),'#0c1c2c','white',1.5);
+ function mark(pt,color,r){line(pt,target,color,1.75,[3,4]);circle(pt,r,null,'#fff',4.8);circle(pt,r,null,color,2.6)}
+ if($('delay').checked)mark(late,'#715dac',13);
+ if($('glide').checked)mark(o,'#ce7200',10);
+ if($('neural').checked)mark(n,'#007e69',7);
+ a.font='600 12px system-ui';a.fillStyle='#203951';a.fillText('Attacking direction ↑',15,22);
+ a.fillStyle='rgba(234,243,247,.9)';a.fillRect(0,h-28,w,28);let dx=14;for(let [label,color,id] of [['Puck','#0c1c2c',''],['Neural','#007e69','neural'],['Glide','#b56100','glide'],['Delayed','#715dac','delay']]){
+  if(id&&!$(id).checked)continue;a.fillStyle=color;a.fillText((id?'○ ':'● ')+label,dx,h-14);dx+=a.measureText('○ '+label).width+14
+ }
+ a.strokeStyle='#445e73';a.lineWidth=2;a.beginPath();a.moveTo(w-14-scale,h-23);a.lineTo(w-14,h-23);a.stroke();a.textAlign='right';a.fillStyle='#314459';a.fillText('1 m',w-14,h-8);a.textAlign='left'
+}
+
+let timer;
+function tick(now){
+ if(!on)return;
+ clock+=Math.min(140,now-last)*.1*Number($('speed').value);last=now;
+ let k=index;while(k<frames.length-1&&times[k+1]<=clock)k++;
+ if(k!==index){index=k;paint()}
+ if(index>=frames.length-1){pause();return}timer=requestAnimationFrame(tick)
+}
+function play(){if(on)return pause();if(index===frames.length-1)move(0);last=performance.now();on=true;$('play').textContent='Pause';timer=requestAnimationFrame(tick)}
+$('play').onclick=play;
+const step=by=>{pause();move(index+by)};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('change').onclick=()=>{pause();let j=index+1;while(j<frames.length&&colorAt(j)===colorAt(index))j++;move(j===frames.length?0:j)};
+$('shift').onchange=()=>start(Number($('shift').value),who);
+$('seat').onchange=()=>start(sel,Number($('seat').value),index);
+$('seek').oninput=()=>{pause();move(Number($('seek').value))};
+for(const id of ['delay','glide','neural','trail'])$(id).onchange=paint;
+document.addEventListener('keydown',e=>{
+ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+ if(e.code==='Space'){e.preventDefault();play()}
+ if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();step(e.code==='ArrowLeft'?-1:1)}
+});
+window.addEventListener('resize',()=>paint());
+if(presets.length)$('presets').firstElementChild.click();else start(0,0);
+</script></body></html>

@@ -23,6 +23,10 @@ function camera(q,clip){
     const scale=H/31;
     return (X,Y,Z)=>[W*.5+(X-x)*sgn*scale,H*.59-((Z-z)*sgn+Y*.45)*scale,scale];
  }
+ if(view==='height'){
+    const k=clamp(304/Math.max(1.6,Math.hypot(q[0]-q[15],q[2]-q[17])),48,182);
+    return (X,Y,Z)=>[304+((X-q[0])*b-(Z-q[2])*a)*k,285-((X-q[0])*a+(Z-q[2])*b)*k,k];
+ }
  if(view==="hands"){
     const scale=H/6.95;
     return (X,Y,Z)=>[W*.5+((X-x)*b-(Z-z)*a)*scale,H*.765-((X-x)*a+(Z-z)*b+Y*.23)*scale,scale];
@@ -36,24 +40,74 @@ function camera(q,clip){
     return [W/2+u*scale,H*.475-y*scale,scale]
  };
 }
+// Both physical heights and the horizontal gap are measured at the
+// displayed instant. Traces stop at that instant. The dots are sensor
+// locations, not a proxy collision detector.
+function heightPlot(c,clip,i,q) {
+ const blade=16,flat=Math.hypot(q[0]-q[15],q[2]-q[17]);
+ const left=641,right=991,top=160,bottom=365;
+ const first=Math.max(0,i-Math.round(.4*clip.rate));
+ const track=clip.track;
+ const m=clip.heightRange||1.6;
+ const Y=v=>bottom-clamp(v/m,0,1)*(bottom-top);
+ const X=t=>right+(t-i)*(right-left)/(.4*clip.rate);
+ const cm=v=>Math.round(v*100)+' cm';
+ c.save();
+ c.fillStyle='#fbfdff';c.fillRect(612,0,412,H-63);
+ c.fillStyle='#d6e3ed';c.fillRect(611,0,2,H-63);
+ function label(t,x,y,sz,col='#1a3349',alignment='left'){
+   c.font='600 '+sz+'px system-ui';c.fillStyle=col;c.textAlign=alignment;c.fillText(t,x,y);
+ }
+ const teal='#007968',black='#102a40';
+ label('HEIGHT OVER ICE',left,48,21);
+ label('Blade  '+cm(q[blade]),left,103,25,teal);
+ label('Puck  '+cm(q[1]),right,103,25,black,'right');
+ for(let j=0;j<=4;j++){
+   c.fillStyle='#d7e4ee';c.fillRect(left,Y(m*j/4),right-left,j===0?3:1);
+ }
+ label(cm(m),left,149,19,'#50697f');
+ label('Ice',right,bottom+27,20,'#50697f','right');
+ label('−400 ms',left,bottom+27,20,'#50697f');
+ for(const [s,color] of [[1,black],[blade,teal]]){
+   c.strokeStyle=color;c.beginPath();
+   for(let t=first;t<=i;t++){
+     const y=Y(track[t][s]/1000);
+     if(t===first)c.moveTo(X(t),y);else c.lineTo(X(t),y);
+   }
+   c.lineWidth=s===blade?5:4;c.stroke();
+   c.fillStyle=color;c.beginPath();c.arc(right,Y(q[s]),8,0,2*Math.PI);c.fill();
+ }
+ label('From above',left,451,23);
+ label(cm(flat),right,451,26,black,'right');
+ label('Blade centre to puck centre',left,486,19,'#50697f');
+ c.restore();
+}
 function draw(card,clip){
  const i=clamp(Math.round(clip.offset+at*clip.rate),0,clip.track.length-1),q=clip.track[i].map(x=>x/1000),c=card.c,P=camera(q,clip);
  const pulse=clip.hits[i];
  const caption=pulse?(pulse===2?'Backhand':pulse===3?'Forehand':'Contact'):clip.hold[i]?'Control':'Loose';
  card.tag.textContent=clip.contacts[i]===3?'Both sticks':clip.spans.some(([a,b])=>i>=a&&i<=b)?'Full sweep':clip.opp[i]?'Rival control':caption;
  const panel=card.el.querySelector('.thought'),state=panel.querySelector('span'),status=panel.querySelector('.mode');
- status.className='mode';
+ status.className='mode';status.title='';state.title='';
  if(at*clip.rate>clip.track.length-.01){
     card.tag.textContent=clip.goal?'Goal':'End';state.textContent='Play stopped';status.textContent='Last frame';
  }else if(clip.log){
-    const [neutral,own,opp,press,rush,cover,mix,me,them,pursuit=0,reach=0,tweak=0,stance=0,rank=0,chosen=0,confidence=0,step=0,changed=0]=clip.log[i], ps=[neutral,own,opp], best=Math.max(...ps);
+    const [neutral,own,opp,press,rush,cover,mix,me,them,pursuit=0,reach=0,tweak=0,stance=0,rank=0,chosen=0,confidence=0,step=0,changed=0,out=0,quality=0,during=0,altered=0,grip=0,lift=0,age=0,activeGrip=0,gesture=0,edge=0,part=0,changedHand=0,route=0,lead=0,beat=0,turned=0,duel=0,merit=0,phase=0,acted=0,exit=0,safeGain=0,cycle=0,escaped=0,lower=0,diff=0,stepLow=0,alteredLow=0]=clip.log[i], ps=[neutral,own,opp], best=Math.max(...ps);
     const kind=ps.indexOf(best);
     state.textContent=['Loose','Ours','Rival’s'][kind]+' '+best+'%';
     state.title='Before the current action. Loose '+neutral+'%, ours '+own+'%, opponent '+opp+'%. Predicted touch within 150 ms, ours '+me+'%, opponent '+them+'%.';
     const late=rush>=15&&mix>0&&!press;
-    const play=['','Sprint turn','Sprint','Sprint turn','Ctrl turn','Ctrl slide','Ctrl turn','Brake'][chosen/100];
-    status.textContent=play?play+' · '+(step/100)+'/8':rank>0?'Shielding touch':rank<0?'Challenging stick':stance>=15?'Ready stance '+stance+'%':tweak>0?'Guarding puck':tweak<0?'Poke adjustment':reach?'Late sweep '+reach+'%':pursuit?'Backchecking':cover?'Protecting':press?'Pressing':late?'Last reach':mix?'Positioning stick':'Original control';
-    status.className+=' '+(cover||tweak>0||rank>0?'on':late||reach||tweak<0||rank<0?'late':press||pursuit?'press':'');
+    const play=['','Sprint turn','Sprint','Sprint turn','Ctrl turn','Ctrl slide','Ctrl turn','Brake'][(out||chosen)/100];
+    const settle=activeGrip&&['','Sprint cut','Sprint cut','Pivot','Pivot','Wrist turn','Wrist turn','Roll','Roll','Cut and reach','Cut and reach','Pitch','Pitch'][grip/100];
+    const touchName=['','Quiet blade','Short sweep','Short sweep','Wide sweep','Wide sweep','Pitch','Pitch','Roll','Roll','Rolled sweep','Rolled sweep','Diagonal','Diagonal','Diagonal','Diagonal'][Math.abs(gesture)/100];
+    const routeName=['','Sprint cut','Sprint','Sprint cut','Skate turn','Skate','Skate turn','Ctrl turn','Ctrl slide','Ctrl turn','Backwards turn','Backwards','Backwards turn','Brake'][route/100];
+    const moveName=['','Quick reach','Quick reach','Carve','Carve','Reach and carve','Reach and carve'][Math.abs(duel)/100];
+    const safetyName=['','Brake','Pivot','Pivot','Reverse','Reverse','Carve','Carve','Sweep','Sweep','Stop and sweep','Stop and sweep','Reverse and sweep','Reverse and sweep'][exit/100];
+    const decision=(value,used)=>'Estimated advantage '+(value/100).toFixed(2)+(used?' · changed input':' · ordinary input');
+    const degree=[0,24,27,30,33,36,40][lower/100];
+    status.title=lower?decision(diff,alteredLow):exit?decision(safeGain,escaped):duel?decision(merit,acted):route?'Expected route advantage '+(lead/100).toFixed(2)+(turned?' · changed feet':' · same feet'):gesture?'Expected advantage '+(edge/100).toFixed(2)+(changedHand?' · changed wrist':' · same wrist'):settle?'Expected recovery advantage '+(lift/100).toFixed(2):play?('Expected advantage '+((out?quality:confidence)/100).toFixed(2)+((out?altered:changed)?' · changed skating input':' · same skating input')):'';
+    status.textContent=lower?'Pitch · '+degree+'° '+stepLow/100+'/5':exit?'Net · '+safetyName+' '+cycle/100+'/8':duel?(duel>0?'Shield · ':'Strip · ')+moveName+' '+phase/100+'/6':gesture?(gesture>0?'Carry · ':'Check · ')+touchName+' '+part/100+'/2':settle?'Recover · '+settle+' '+(age/100)+'/5':play?(out?'Carry · ':'Check · ')+play+' '+((out?during:step)/100)+'/8':route?'Cut off · '+routeName+' '+beat/100+'/5':rank>0?'Shielding touch':rank<0?'Challenging stick':stance>=15?'Ready stance '+stance+'%':tweak>0?'Guarding puck':tweak<0?'Poke adjustment':reach?'Late sweep '+reach+'%':pursuit?'Backchecking':cover?'Protecting':press?'Pressing':late?'Last reach':mix?'Positioning stick':'Original control';
+    status.className+=' '+(lower?'press':exit?'late':duel>0?'on':duel<0?'press':gesture>0?'on':gesture<0?'late':out||cover||tweak>0||rank>0?'on':late||reach||tweak<0||rank<0?'late':press||pursuit||route?'press':'');
  }else{
     state.textContent='No possession estimate';status.textContent='Original control';
  }
@@ -136,13 +190,14 @@ function draw(card,clip){
    if(pulse)disk(puck,size+9,'#f29a2440','#ef8d19',4);
    disk(puck,size,'#101b27','white',2);
  }
+ if(view==='height')heightPlot(c,clip,i,q);
  function badge(x,y,txt,w=null,fill='#15324cec'){
    c.font='600 20px system-ui';const width=w||c.measureText(txt).width+26;
    c.fillStyle=fill;c.beginPath();c.roundRect(x,y,width,35,6);c.fill();
    c.fillStyle='#fff';c.textAlign='center';c.fillText(txt,x+width/2,y+24)
  }
  badge(19,18,clip.rate+' Hz   ·   '+clip.source+'   ·   '+(i+clip.frame-clip.offset));
- if(at<(-clip.offset)/clip.rate-.001||at>(clip.track.length-1-clip.offset)/clip.rate+.0099)badge(W-171,18,'Play stopped',151);
+ if(at<(-clip.offset)/clip.rate-.001||at>(clip.track.length-1-clip.offset)/clip.rate+.0099)badge(view==='height'?438:W-171,18,'Play stopped',151);
  if(clip.ctrl){
    const [u,v,s,p,b,r]=clip.ctrl[i];let x=19;
    const [pitch,yaw]=clip.aim[i];badge(638,H-52,'Pitch '+(pitch/100).toFixed(1)+'°    Yaw '+(yaw/100).toFixed(1)+'°',352,'#15324cd9');
@@ -158,7 +213,7 @@ function move(time){
  if(!clips.length||pending)return;
  at=clamp(time,from,to);
  $('seek').value=at.toString();$('time').textContent=(at>0?'+':'')+at.toFixed(2)+' s';
- active().forEach((clip,i)=>{draw(cards[i],clip);cards[i].cursor.style.left=100*at/6+'%'});
+ active().forEach((clip,i)=>{draw(cards[i],clip);cards[i].cursor.style.left=100*at/(to+.01)+'%'});
 }
 function start(v){
  if(v&&(pending||!clips.length))return;
@@ -172,7 +227,7 @@ function strip(row,values,color) {
    let x=k;
    while(k<values.length&&values[k]===values[x])k++;
    const bar=document.createElement('span');bar.className='block '+color[values[x]];
-   bar.style.left=x/6+'%';bar.style.width=(k-x)/6+'%';
+   bar.style.left=x/(to+.01)+'%';bar.style.width=(k-x)/(to+.01)+'%';
    bar.title=(x/100).toFixed(2)+' to '+(k/100).toFixed(2)+' s';row.append(bar);
  }
 }
@@ -186,7 +241,7 @@ function timeline(card,c) {
    const row=document.createElement('div');row.className='track';strip(row,values,colors);lanes.append(row);
  }
  card.cursor=document.createElement('span');card.cursor.className='cursor';lanes.append(card.cursor);
- lanes.onclick=e=>{const r=lanes.getBoundingClientRect();start(false);move(6*(e.clientX-r.left)/r.width)};
+ lanes.onclick=e=>{const r=lanes.getBoundingClientRect();start(false);move((to+.01)*(e.clientX-r.left)/r.width)};
 }
 // Each shift is an independent gzip member. Only decompress the visible pair.
 const choices = [[0,1,'Defending']];
@@ -295,7 +350,7 @@ async function choose(n,run=false,keepTime=false) {
  pos=(n+visible.length)%visible.length;
  selection=visible[pos];index=selection.n;
  const section=D.panels[index],role=selection.role;
- const [a,b]=choices[selection.series];
+ const [a,b]=D.replies?replyTable(section,role):choices[selection.series];
  const seat=section.carrier^(role==='defending'?1:0);
  start(false);pending=true;
  $('series').value=selection.series;
@@ -307,6 +362,11 @@ async function choose(n,run=false,keepTime=false) {
    const videos=await Promise.all([tape(index,a),tape(index,b)]);
    if(version!==ticket)return;
    clips=videos.map((v,i)=>perspective(section,[a,b][i],v,seat));
+   // Keep both charts on a single vertical scale for the whole play.
+   let peak=1000;
+   for(const v of clips)for(const sample of v.track)peak=Math.max(peak,sample[16],sample[1]);
+   for(const v of clips)v.heightRange=Math.ceil(peak/250)*.25;
+   from=0;to=(Math.max(...clips.map(c=>c.track.length))-1)/100;
    const stats=[section.data[a][role],section.data[b][role]];
    const plural=(v,name)=>v+' '+name+(v===1?'':'s');
    clips.forEach((c,i)=>{
@@ -316,14 +376,16 @@ async function choose(n,run=false,keepTime=false) {
      card.el.querySelector('.sub').textContent=line.join('   ·   ');
      card.el.querySelector('.sub').title='Skating outside sustained pushes '+(s.skating/100).toFixed(2)+' s, pushing '+(s.pushing/100).toFixed(2)+' s.';
      timeline(card,c);
+     clocks(card,videos[i],section,[a,b][i]);
    });
-   from=0;to=(Math.max(...clips.map(c=>c.track.length))-1)/100;
    startAt=clamp(selection.jump||0,0,to);
    $('seek').min=0;$('seek').max=to;$('seek').step=.01;
    $('tick').style.left=(startAt*100/to)+'%';
    $('now').textContent=section.title+'   ·   '+(seat?'Blue':'Red')+' '+roleName[role]+'   ·   '+kindName[section.kind];
    $('counter').textContent=(pos+1)+' / '+visible.length;
    $('note').textContent=selection.note||describe(stats[0],stats[1],role);
+   cards.forEach(({el})=>{delete el.querySelector('h2').dataset.policy});
+   blind(true);
    $('grid').style.visibility='visible';
    pending=false;
    move(keepTime?moment:startAt);
@@ -339,13 +401,43 @@ async function choose(n,run=false,keepTime=false) {
    if(ticket===version)$('grid').classList.remove('busy');
  }
 }
+function blind(reshuffle){
+ const on=$('blind').checked;
+ if(on&&reshuffle)cards[0].el.dataset.swap=Math.random()<.5?'1':'0';
+ const swap=on&&cards[0].el.dataset.swap==='1';
+ document.body.classList.toggle('blind',on);
+ cards.forEach(({el},i)=>{
+   el.style.order=String(swap?1-i:i);
+   if(on){
+     el.querySelector('h2').dataset.policy=el.querySelector('h2').textContent;
+     el.querySelector('h2').textContent='Skater '+((swap?1-i:i)?'B':'A');
+   }else if(el.querySelector('h2').dataset.policy){
+     el.querySelector('h2').textContent=el.querySelector('h2').dataset.policy;
+     delete el.querySelector('h2').dataset.policy;
+   }
+ });
+ $('reveal').hidden=!on;
+ if(on)$('revealText').textContent='Compare pursuit, stick control and the next touch before revealing the two players.';
+ else if(reshuffle)$('revealText').textContent='';
+}
 function initialize(u) {
+ $('blind').checked=u.searchParams.get('blind')==='1';
+ $('blind').onchange=()=>{if(!$('blind').checked)$('reveal').click();else blind(true)};
+ $('reveal').onclick=()=>{
+    start(false);
+    const flipped=cards[0].el.dataset.swap==='1';
+    const name=i=>cards[i].el.querySelector('h2').dataset.policy;
+    $('revealText').textContent='A was '+name(+flipped)+'. B was '+name(+!flipped)+'. '+(flipped?'Panels are now back in their original order.':'Panel order is unchanged.');
+    $('blind').checked=false;
+    blind(false);
+ };
  for(const c of cards){
    const lanes=document.createElement('div');lanes.className='mini';
    const eye=document.createElement('div');eye.className='thought';
    eye.innerHTML='<b>Read</b><span></span><div class="mode"></div>';
    c.el.querySelector('canvas').after(eye);
-   c.el.append(lanes);
+   const controls=document.createElement('div');controls.className='clocks';
+   c.el.append(lanes,controls);
  }
  choices.forEach(([a,b,name],i)=>$('series').add(new Option(name,i)));
  $('filter').querySelector('[value="reel"]').disabled=!D.highlights.length;
@@ -394,5 +486,5 @@ document.addEventListener("keydown",e=>{
 });
 const u=new URL(location.href);
 initialize(u);
-setView(['eyes','hands','ice'].includes(u.searchParams.get('view'))?u.searchParams.get('view'):'hands');
+setView(['eyes','hands','ice','height'].includes(u.searchParams.get('view'))?u.searchParams.get('view'):(D.view||'hands'));
 requestAnimationFrame(update);

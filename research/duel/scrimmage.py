@@ -1,9 +1,9 @@
-"""Train a defender against a reacting opponent on native practice ice.
+"""Train one of two reacting opponents on native practice ice.
 
 Play to the first close reading of an opposing carry. Repeat the opening and
 every earlier input, including those of both skaters. On each alternative
 give both players their own recurrent memories back. The only intervention
-is up to eight skating commands on the challenger. Re-evaluate both skaters
+is up to eight skating commands or a single wrist request from the chosen skater. Re-evaluate both skaters
 on every new frame, including through any change of possession. Keep two
 independent passes without an intervention to measure variation.
 """
@@ -18,7 +18,7 @@ import torch
 from phl_brains import FIELDS
 from phl_brains.ctu import geometry as g, protocol, score, skater
 from research.brain import openings
-from . import entry, pool, run, review
+from . import entry, pool, run, review, outlet, rescue, settle
 
 FIELDS_OUT = (
     "held clean direct emergency separate simultaneous got own them lastOwn lastThem "
@@ -26,7 +26,6 @@ FIELDS_OUT = (
     "clock wasBehind lateHit lateClear pace posture minimum reach wall crowded exit openingSpeed"
 ).split()
 HORIZON = 36
-AGAIN = len(entry.STEPS)
 ROLES = np.array([1, 0, 0, 0])
 
 
@@ -126,8 +125,9 @@ def outcome(frames, raw, start, side):
 class Ice:
     """Replay the prefix exactly. The goalie inputs are held in these lessons only."""
 
-    def __init__(self, ice, op):
+    def __init__(self, ice, op, duration=90):
         self.ice, self.op = ice, op
+        self.duration = duration
         self.lag = deque(op.b[-skater.LAG - 1 : -1], maxlen=skater.LAG)
         self.frames = [op.reset(ice)]
         self.raw = []
@@ -140,7 +140,7 @@ class Ice:
             u = pose.hold().copy()
             for slot in (0, 5):
                 view = skater.view(
-                    pose.b, self.lag[0], pose.f[4:10], self.op.roles, slot, u[slot, :8], n, 90
+                    pose.b, self.lag[0], pose.f[4:10], self.op.roles, slot, u[slot, :8], n, self.duration
                 )
                 obs = np.zeros((4, 152), "f")
                 obs[0] = [view[k] for k in FIELDS[:152]]
@@ -158,11 +158,11 @@ class Ice:
         return bool(new.f[11])
 
 
-def prefix(ice, op, pair, defender):
-    scout = Ice(ice, op)
-    for _ in range(49):
+def prefix(ice, op, pair, decision, duration, length):
+    scout = Ice(ice, op, duration)
+    for _ in range(length):
         ended = scout.step(pair)
-        if defender.approach.first is not None:
+        if decision.first is not None:
             return scout
         if ended:
             break
@@ -182,7 +182,9 @@ def snapshots(players):
 
     memo = {}
     for actor in players:
-        for obj in (actor, actor.motor, actor.base, actor.belief):
+        for obj in (actor, actor.motor, actor.base, actor.belief, actor.tracker):
+            if obj is None:
+                continue
             for value in vars(obj).values():
                 hold(value)
 
@@ -192,19 +194,31 @@ def snapshots(players):
     return clone
 
 
-def teach(ice, op, team, models, seed):
-    side = 5 - op.focus
+def teach(ice, op, team, models, seed, carrying=False, last=False, transfer=False):
+    again = len(settle.STEPS if transfer else rescue.ACTIONS if last else entry.STEPS)
+    side = op.focus if carrying else 5 - op.focus
+    duration = 180 if carrying or last or transfer else 90
+    attribute = "rescue" if last else "outlet" if carrying else "approach"
+    label = outlet.outcome if carrying else outcome
+    if transfer:
+        attribute, label = "transfer", settle.outcome
 
     def pair():
         members = [team.new(models[t ^ (op.focus // 5)], seed + t) for t in (0, 1)]
-        defender = members[side // 5]
-        defender.approach = entry.Attempt(lambda x: (0, 0.0))
+        decision = (
+            rescue.Reach(lambda x: (0, 0.0))
+            if last
+            else entry.Attempt(lambda x: (0, 0.0), carrying=carrying)
+        )
+        if transfer:
+            decision = settle.Settle(lambda x: (0, 0.0))
+        setattr(members[side // 5], attribute, decision)
         for member in members:
             member.reset()
-        return members, defender
+        return members, decision
 
-    players, defender = pair()
-    path = prefix(ice, op, players, defender)
+    players, decision = pair()
+    path = prefix(ice, op, players, decision, duration, 76 if transfer else 32 if last else 49)
     if path is None:
         return None
     start = len(path.commands) - 1
@@ -216,7 +230,7 @@ def teach(ice, op, team, models, seed):
         pose = path.frames[n]
         for slot in (0, 5):
             view = skater.view(
-                pose.b, lag[0], pose.f[4:10], op.roles, slot, pose.hold()[slot, :8], n, 90
+                pose.b, lag[0], pose.f[4:10], op.roles, slot, pose.hold()[slot, :8], n, duration
             )
             obs = np.zeros((4, 152), "f")
             obs[0] = [view[k] for k in FIELDS[:152]]
@@ -225,15 +239,17 @@ def teach(ice, op, team, models, seed):
                 return None
         lag.append(pose.b.copy())
     clone = snapshots(players)
-    first = defender.approach.first
+    first = decision.first
     original = path.frames[start]
     point = sum(map(len, path.raw[:start]))
     truth = np.concatenate(path.raw[:start]) if start else None
-    samples = np.zeros((AGAIN + 1, len(FIELDS_OUT)), "f")
-    changes = np.zeros(AGAIN + 1, "i1")
-    mismatches = np.zeros((AGAIN + 1, 4), "f")
-    for a in np.random.default_rng(seed + 8291).permutation(AGAIN + 1):
-        stage = Ice(ice, op)
+    samples = np.zeros(
+        (again + 1, len(settle.FIELDS if transfer else outlet.FIELDS if carrying else FIELDS_OUT)), "f"
+    )
+    changes = np.zeros(again + 1, "i1")
+    mismatches = np.zeros((again + 1, 4), "f")
+    for a in np.random.default_rng(seed + 8291).permutation(again + 1):
+        stage = Ice(ice, op, duration)
         for u in path.commands[:start]:
             if stage.step(None, u):
                 return None
@@ -254,15 +270,15 @@ def teach(ice, op, team, models, seed):
         elif np.max(abs(stage.frames[-1].b - original.b)) > 0.003:
             return None
         members = clone()
-        move = members[side // 5].approach
-        move.select = lambda x, decision=int(a) % AGAIN: (decision, 0.0)
-        for _ in range(HORIZON):
+        move = getattr(members[side // 5], attribute)
+        move.select = lambda x, decision=int(a) % again: (decision, 0.0)
+        for _ in range(settle.HORIZON if transfer else rescue.HORIZON if last else HORIZON):
             if stage.step(members):
                 break
         if move.first is None or np.max(abs(first - move.first)) > 0.20:
             return None
         mismatches[a, 3] = np.max(abs(first - move.first))
-        samples[a] = outcome(stage.frames, np.concatenate(stage.raw), point, side)
+        samples[a] = label(stage.frames, np.concatenate(stage.raw), point, side)
         changes[a] = move.changes
     return dict(x=first, scores=samples, changes=changes, drift=mismatches, tick=np.int32(start))
 
@@ -303,7 +319,9 @@ def collect(a):
                 i, k = source[j]
                 op = openings.built(pools[i], k)
                 try:
-                    row = teach(ice, op, team, models, a.seed + 2 * int(j))
+                    row = teach(
+                        ice, op, team, models, a.seed + 2 * int(j), a.carrying, a.last, a.transfer
+                    )
                 except FloatingPointError:
                     stack.close()
                     ice = fresh()
@@ -318,7 +336,10 @@ def collect(a):
                     scores = row["scores"]
                     counter["distinct"] += int(np.ptp(scores[:, 7]) > 0.08)
                     counter["same"] += int(abs(scores[0, 7] - scores[-1, 7]) > 0.08)
-                    counter["clean"] += int(scores[:, 1].max() > 0)
+                    counter["escape" if a.carrying else "clean"] += int(scores[:, 1].max() > 0)
+                    if a.last:
+                        counter["behind"] += int(scores[:, 24].max() > 0)
+                        counter["clear"] += int(scores[:, 25].max() > 0)
                     trials.append(row)
             data = {k: np.stack([v[k] for v in trials]) for k in trials[0]} if trials else {}
             with target.with_suffix(".part").open("xb") as f:
@@ -328,8 +349,8 @@ def collect(a):
                     attempts=todo[z : z + a.batch],
                     models=ids,
                     seed=a.seed,
-                    actions=entry.STEPS,
-                    fields=FIELDS_OUT,
+                    actions=settle.STEPS if a.transfer else rescue.ACTIONS if a.last else entry.STEPS,
+                    fields=settle.FIELDS if a.transfer else outlet.FIELDS if a.carrying else FIELDS_OUT,
                 )
             target.with_suffix(".part").rename(target)
             print(z, dict(counter), round(monotonic() - began, 2), flush=True)
@@ -349,5 +370,11 @@ if __name__ == "__main__":
         ("batch", 6),
     ):
         a.add_argument("--" + name, type=int, default=default)
+    choice = a.add_mutually_exclusive_group()
+    choice.add_argument("--last", action="store_true", help="One defensive wrist input while beaten")
+    choice.add_argument(
+        "--carrying", action="store_true", help="Vary the carrier while the defender responds"
+    )
+    choice.add_argument("--transfer", action="store_true", help="React to taking control from a rival")
     a.add_argument("--resume", action="store_true")
     collect(a.parse_args())

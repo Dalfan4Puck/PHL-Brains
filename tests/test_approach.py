@@ -166,3 +166,100 @@ class Decisions(unittest.TestCase):
         self.assertGreater(z[4], z[1])
         self.assertGreater(z[2], z[0])
         self.assertGreater(z[0], z[3])
+
+    def test_carry_cancels_on_turnover_and_has_no_access_to_an_event_sensor(self):
+        from research.duel import entry, actor
+
+        o = self.scene()
+        b = np.zeros((1, 21), "f")
+        c = np.zeros((4, 8), "f")
+        hand = np.array([1.0, -3.0, -10.0])
+        c[0, 5:] = hand
+        challenge = entry.Attempt(lambda k: (1, 1))
+        player = entry.Attempt(lambda k: (3, 1), carrying=True)
+        b[0, 1] = 0.88
+
+        def decide():
+            frame = actor.scene(o, o, o, b, c[:1])
+            c[0, :5] = 0
+            for r in (challenge, player):
+                r.act(o, b, frame, c)
+            np.testing.assert_array_equal(hand, c[0, 5:])
+
+        decide()
+        self.assertEqual(player.output[0], 3)
+        self.assertIsNone(challenge.first)
+        b[0, 1:3] = [0, 0.89]
+        decide()
+        self.assertEqual(player.active, 0)
+        self.assertEqual(challenge.output[0], 1)
+        challenge.reset()
+        player.reset()
+        b[0, 1:3] = [0.91, 0]
+        o[0, 81:83] = 12
+        decide()
+        self.assertIsNone(player.first)
+        self.assertFalse(c[0, :5].any())
+
+    def test_escape_requires_unbroken_possession_and_actual_separation(self):
+        from research.duel import outlet
+
+        keep, fast = [np.ones(75, bool) for _ in range(2)]
+        tight = np.arange(75) < 50
+        pin = np.zeros_like(keep)
+
+        def report():
+            return outlet.labels(keep, tight, fast, pin)
+
+        self.assertEqual(report(), (75, True))
+        fast[-1] = False
+        self.assertFalse(report()[1])
+        fast[-1] = True
+        pin[-5] = True
+        self.assertFalse(report()[1])
+        pin[:] = False
+        keep[49] = False
+        self.assertEqual(report(), (49, False))
+        keep[:] = True
+        tight[:] = False
+        self.assertFalse(report()[1])
+
+    def test_opponent_blade_changes_the_carriers_estimate(self):
+        from research.duel import angle, entry, actor, stride, outlet
+
+        o = self.scene()
+        b = np.zeros((1, 21), "f")
+        b[0, 1] = 1
+        c = np.zeros((4, 8), "f")
+        model = stride.Stride().eval()
+
+        @torch.inference_mode()
+        def estimate(early):
+            x = entry.features(o, b, actor.scene(o, o, early, b, c[:1]), c)
+            t = torch.from_numpy(x[None])
+            q = angle.project(t, model)
+            z = outlet.geometry(t, q)
+            self.assertTrue(torch.isfinite(z).all())
+            self.assertEqual(z.shape[:2], (1, len(entry.STEPS)))
+            return z[:, :, q.shape[-1] :]
+
+        o[0, 86:88] = [0.6, 3.5]
+        a = estimate(o)
+        old = o.copy()
+        old[0, 86] += 0.35
+        self.assertFalse(torch.equal(a, estimate(old)))
+        o[0, 86] -= 0.7
+        self.assertFalse(torch.equal(a, estimate(o)))
+
+    def test_carrier_labels_reject_scattering_and_scrums(self):
+        from research.duel import outlet, angle, entry
+
+        y = np.zeros((4, len(entry.STEPS) + 1, len(outlet.FIELDS)), "f")
+        for i, name in enumerate(("escape", "lost", "kept", "taken")):
+            y[i, -1, outlet.FIELDS.index(name)] = 1
+        self.assertFalse(angle.reliable(y).any())
+        gain = outlet.utility(y)
+        self.assertGreater(gain[0, -1], 0)
+        self.assertLess(gain[1, -1], 0)
+        self.assertGreater(gain[2, -1], 0)
+        self.assertLess(gain[3, -1], 0)

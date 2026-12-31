@@ -143,7 +143,7 @@ def simulate(ice, q, j, orders):
     return frames, np.concatenate(obs)
 
 
-def outcomes(frames, t, slot, who):
+def outcomes(frames, t, slot, who, detail=None):
     # Use only native events and compare with the unchanged action.
     b, h = score.samples(frames, t)
     rival = 5 - slot
@@ -209,12 +209,17 @@ def outcomes(frames, t, slot, who):
         t[-1, 11] * (1 if slot == 0 else -1),
         len(me),
     ]
+    if detail is not None:
+        result.extend(
+            detail(me, them, hit, touch, fail, barrier, speed, velocity, depth, gap, closer, disk)
+        )
     return np.array(result, "f")
 
 
-def trials(a):
+def trials(a, options=ACTIONS, propose=commands, metrics=MEASURES, assess=outcomes):
     from research.flight.local import open_ice
 
+    duplicate = len(options)
     if not 0 <= a.shard < a.parts:
         raise ValueError("Bad shard")
     with np.load(a.source, allow_pickle=False) as z:
@@ -242,26 +247,26 @@ def trials(a):
             rows = []
             lost = []
             for j in indices[pos : pos + 16]:
-                moves = commands(q, j)
-                values = np.zeros((CLONE + 1, len(MEASURES)), "f")
+                moves = propose(q, j)
+                values = np.zeros((duplicate + 1, len(metrics)), "f")
                 drift = 0.0
                 start = None
                 miss = np.zeros((2, 4), "f")
                 try:
                     # Use both null trials and shuffle all choices to avoid
                     # learning any effect of order on reused training ice.
-                    for index in np.random.default_rng(a.seed + int(j)).permutation(CLONE + 1):
-                        frames, raw = simulate(ice, q, j, moves[index % CLONE])
+                    for index in np.random.default_rng(a.seed + int(j)).permutation(duplicate + 1):
+                        frames, raw = simulate(ice, q, j, moves[index % duplicate])
                         f = frames[0]
                         init = np.concatenate([f.f[4:10], f.b[:, :46].ravel(), f.aim.ravel(), f.spin])
                         if start is None:
                             start = init
                         drift = max(drift, abs(init - start).max())
-                        values[index] = outcomes(frames, raw, int(q["seat"][j]) * 5, q["who"][j])
-                        if index in (0, CLONE):
+                        values[index] = assess(frames, raw, int(q["seat"][j]) * 5, q["who"][j])
+                        if index in (0, duplicate):
                             p = np.stack([f.f[4:7] for f in frames[1:]])
                             err = g.length(p - q["truthX"][j, : len(p)])
-                            miss[index // CLONE] = err[np.minimum(np.arange(2, 12, 3), len(err) - 1)]
+                            miss[index // duplicate] = err[np.minimum(np.arange(2, 12, 3), len(err) - 1)]
                     rows.append((j, values, drift, miss))
                 except FloatingPointError:
                     lost.append(j)
@@ -273,7 +278,7 @@ def trials(a):
                 tally["kept"] += len(rows)
                 tally["offset"] += int((drift > 1e-5).sum())
                 tally["spread"] += int((np.ptp(scores[:, :, 0], axis=1) > 0.1).sum())
-                tally["control"] += int((abs(scores[:, 0, 0] - scores[:, CLONE, 0]) > 0.1).sum())
+                tally["control"] += int((abs(scores[:, 0, 0] - scores[:, duplicate, 0]) > 0.1).sum())
             else:
                 raise ValueError("Unstable batch")
             with path.with_suffix(".part").open("xb") as f:
@@ -284,8 +289,8 @@ def trials(a):
                     scores=scores,
                     miss=miss,
                     lost=np.asarray(lost, dtype="i4"),
-                    options=ACTIONS,
-                    fields=np.asarray(MEASURES),
+                    options=options,
+                    fields=np.asarray(metrics),
                     route=q["route"][ids],
                     tick=q["tick"][ids],
                 )

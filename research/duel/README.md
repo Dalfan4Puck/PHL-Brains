@@ -1,6 +1,17 @@
 # Can a skater take the puck back?
 
-**Still open.** Against the same puck carrier on the first 246 shifts, the new defender interrupted 95 carries versus 82. It controlled the puck for half a second on 86 starts versus 84. Creating a loose puck is easier than winning it.
+**The defender can interrupt a carry and still lose the play.** In 246 matched 1v1 shifts a change of skating line took opposing carries off the stick in 122 shifts, up from 106. Clean takeaways rose from 33 to 36. The defender spent less time facing a breakaway but got fewer early holds. Changing how the carrier handles pressure increased controlled time in one test and cost it in another.
+
+[Watch six challenges at blade height](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-possessions/above-the-puck.html) · [Compare skating lines](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-possessions/pursuit.html) · [Check the lost plays](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-possessions/last-poke.html) · [Try both players’ replies](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-possessions/two-decisions.html)
+
+**Start here.** Download the first HTML. Freeze the opening rush at 1.82 s. Blue on the left is lined up with the puck in the overhead view. The blade centre is 83 cm high and the puck is at 10 cm. On the right Blue makes backhand contact, then takes the puck for almost two seconds. Change the camera and switch sides. A blade centre is a reference point. Only the game reports contact.
+
+- [The new shifts](EXCHANGE.md) isolate a change of possession reader, a skating decision and a short stroke against the same partner. Includes all six sets, both roles and goals.
+- [The pressure lesson](APPROACH.md) starts the defender behind, in traffic and face to face. [The carrier](COUNTER.md) learns against that defender. [A late poke](LASTCHANCE.md) sometimes stops a rush and sometimes gives the puck right back.
+- [The next question](TIGHT.md) is whether a check that wins against one response still works when the rival can choose a different one. The interactive comparison of replies is a practice illustration. Goalie commands stay fixed only in that exercise.
+- [Match records and weights](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/mentor-possessions) · [Repeat them locally](REPEAT.md) · [Compare measured contact with the read](OWNERSHIP.md) · [Follow the blade](PITCH.md)
+
+## Earlier work
 
 [Watch the first draw](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-duels/duels-reel.html) · [Watch the backcheck](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-duels/backcheck-reel.html) · [Files and weights](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/mentor-duels) · [Run it yourself](REPEAT.md)
 
@@ -110,7 +121,7 @@ The first five numerical columns through emergency plays count starts for the **
 
 The chase looks quieter. The mean blade height on the starting defender fell from 73 to 35 cm from A to B, versus 30 cm in the speed and distance matched human reference. The roll changed on 10.73% of frames in A, 1.54% in B, versus 3.85% in the comparison to B. The blade moved at 2.28 m/s relative to the body in B versus 3.09 in the matched games. Watch `0000-blue` in D as well. Red takes the puck and looks successful in the possession column, but still spends 4.34 s moving in long pushes.
 
-## Next lesson
+## Before learning the approach
 
 [Compare a Ctrl turn with a sprint](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-duels/choices.html) · [Plan](APPROACH.md)
 

@@ -10,7 +10,7 @@ h1,h2,p{margin:0}h1{font-size:clamp(24px,2.1vw,35px);line-height:1.16;letter-spa
 button,select,.btn{font:inherit;font-weight:625;color:#1b3b57;cursor:pointer;border-radius:7px;background:#fff;border:1px solid #c8d4df;padding:9px 14px;line-height:1.3}button:hover,select:hover{border-color:#356384;color:#1e4c8f}
 select{padding:9px 28px 9px 12px;max-width:90vw}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #dd9422;outline-offset:2px}
-button.active{color:white;background:#1953a1;border-color:#1953a1}.cameras{gap:5px}.cameras button{padding:9px 12px;font-size:14px}
+button.active{color:white;background:#1953a1;border-color:#1953a1}.cameras{gap:5px;flex-wrap:wrap}.cameras button{padding:9px 12px;font-size:14px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.sheet,.player{border:1px solid #ced9e5;box-shadow:0px 2px 6px #28406009;background:#fff;border-radius:10px;overflow:hidden}.sheet .row{padding:11px 16px 12px}
 h2{font-size:18px;letter-spacing:-.015em}.sub,.hint{font-size:13px;color:#5c7286}.tag{padding:5px 10px;background:#f0f4f9;letter-spacing:.02em;border-radius:6px;font-size:12px;font-weight:680;white-space:nowrap}.tag.good{background:#d6f6e8;color:#06533f}.tag.touch{background:#fff1cf;color:#854300}
 canvas{display:block;max-width:100%;width:100%;height:auto;background:#edf6fa;border-block:1px solid #d4e0e8}.numbers{padding:11px 16px 12px;gap:8px}.n{flex:1;min-width:0;color:#576c82;font-size:12px}.n strong{display:block;font-size:18px;letter-spacing:-.015em;color:#122e48;font-weight:680;font-variant-numeric:tabular-nums}.player{margin-top:16px;padding:15px 18px}.controls{gap:12px}.controls button{font-size:14px;padding:9px 13px}.controls .primary{background:#184e95;color:white;border-color:#184e95;min-width:82px}.controls select{font-size:14px;padding-right:12px}
@@ -51,6 +51,14 @@ main{padding:16px 0}.lead{margin:4px 0 11px;font-size:14px}.tools{margin:0 0 10p
 .legend{margin-top:10px}.player{margin-top:11px;padding:10px 14px}.remark{margin-top:7px;min-height:20px}
 .sense{color:#265870;background:#edfaf5;display:block;border:1px solid #c3e2d8;border-radius:4px;padding:7px 12px}
 @media(max-width:920px){#keyLine .key{margin-left:0}.filters{gap:8px}.filters label,.filters select{max-width:100%}.group{width:100%}.group label{min-width:0;flex:1}#moment{width:100%;min-width:0;max-width:100%}.cameras{margin:auto}.tools{gap:7px}.sheet .row{padding-inline:9px}.key{gap:10px}.filters label{font-size:11px}.filters select{min-width:0;max-width:100%}.filters button,.filters select{font-size:12px}.filters{gap:5px}#keyLine{gap:3px}.player{padding:8px}.thought{padding-inline:9px}h2{font-size:15px}.n strong{font-size:15px}.legend{font-size:11px}.top{min-height:36px}.id{font-size:10px;gap:8px}}
+.clocks{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 16px 12px;font-size:12px;color:#344f68}
+.clocks>*{min-width:0}.clocks button,.clocks select{font-size:12px;padding:4px 8px;height:30px;line-height:1.1}
+.clocks button:disabled{background:#f1f5f9;color:#66778b;cursor:default;opacity:.7}
+.clocks span{width:100%;font-variant-numeric:tabular-nums}
+@media(max-width:780px){.clocks{margin:0 10px 9px;gap:4px}.clocks button,.clocks select{font-size:11px;padding:3px 5px}}
+button[hidden]{display:none!important}
+.blind #deck,.blind #desc,.blind #note,.blind .sub,.blind .clocks,.blind .thought,.blind .mini,.blind #moment,.blind .key,.blind .tag{display:none}
+#revealText{font-size:13px;color:#2a4765}#revealText:not(:empty){display:block;padding:9px 0}
 </style></head><body>
 <header><div class="top"><div class="id"><span class="mark">PHL</span><span class="line"></span><span>PUCK BOT LEAGUE   /   DEVELOPMENT</span></div><span class="rec">RECORDED PLAY  /  FRAME REVIEW</span></div></header>
 <main>
@@ -62,11 +70,12 @@ main{padding:16px 0}.lead{margin:4px 0 11px;font-size:14px}.tools{margin:0 0 10p
 <option value="reel">Coach picks</option><option value="all">All plays</option><option value="takeaway">Direct first recovery</option><option value="delayed">Delayed recovery</option><option value="strip">Clean takeaway</option><option value="urgent">Emergency play</option><option value="escape">Skated out of pressure</option><option value="moves">Verified stickhandle</option><option value="gain">Gained the hold</option><option value="loss">Lost the hold</option><option value="fail">No recovery</option><option value="trailing">Start behind</option><option value="shot">Shots</option><option value="goal">Goals</option>
 </select></label>
 <label><input id="loop" type="checkbox"> Auto-advance</label>
+<label><input id="blind" type="checkbox"> Blind review</label><button hidden id="reveal">Reveal</button>
 </div>
 <div id="keyLine"><span id="now"></span><div class="key"><span><i class="si own"></i>Control</span><span><i class="si rival"></i>Rival control</span><span><i class="si solo"></i>Blade contact</span><span><i class="si duel"></i>Both sticks</span><span><i class="si verified"></i>Full move</span></div></div>
 <div class="tools"><div class="group"><button id="prev" aria-label="Previous play">‹</button><label><select id="moment" aria-label="Play to review"></select></label><button id="next" aria-label="Next play">›</button><span class="hint" id="counter"></span></div>
-<div class="cameras"><button data-view="hands" class="active">Hands</button><button data-view="eyes">First person</button><button data-view="ice">Overhead</button></div></div>
-<div class="grid" id="grid"></div>
+<div class="cameras"><button data-view="hands" class="active">Hands</button><button data-view="eyes">First person</button><button data-view="ice">Overhead</button><button data-view="height" title="Zoom in on the puck and plot blade and puck height">Height</button></div></div>
+<div id="revealText" aria-live="polite"></div><div class="grid" id="grid"></div>
 <div class="player"><div class="controls">
 <button id="toggle" class="primary">Play</button><button id="zero">Key moment</button>
 <button id="begin">Start</button><div class="scrub"><div class="tick" id="tick"></div><input type="range" id="seek" min="0" step=".001" aria-label="Playback position"></div>

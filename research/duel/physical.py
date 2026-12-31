@@ -19,7 +19,7 @@ STEPS = native.ACTIONS
 fields = native.MEASURES
 
 
-def features(o, prior, order, belief):
+def features(o, prior, order, belief, steps=STEPS):
     """No current contact, true ownership, stored coordinates or opponent order."""
     h = o[:, 10]
     flip = student.flip(h)
@@ -77,7 +77,7 @@ def features(o, prior, order, belief):
             (belief[:, 11:15].reshape(-1, 2, 2) * local[:, None]).reshape(len(h), 4),
         ]
     )
-    acts = ask[:, None, :] + STEPS[None]
+    acts = ask[:, None, :] + (steps[None] if steps.ndim == 2 else steps)
     aim = np.clip(
         old[:, None] + np.clip(acts - old[:, None], -student.LIMIT, student.LIMIT),
         student.LO,
@@ -94,7 +94,7 @@ def features(o, prior, order, belief):
 
     components = [
         np.broadcast_to(common[:, None], (*aim.shape[:2], common.shape[1])),
-        np.broadcast_to(STEPS, aim.shape),
+        np.broadcast_to(steps, aim.shape),
         aim,
         aim - ask[:, None],
         aim - old[:, None],

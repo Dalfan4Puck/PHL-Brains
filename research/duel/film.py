@@ -60,7 +60,7 @@ def card(folder, entry):
                 if len(v) != len(u):
                     raise ValueError("Unaligned decisions")
                 # Chase adds three readouts, poise seven and sweep five.
-                if v.shape[1] not in (20, 22, 23, 28, 30, 35, 39, 45, 49):
+                if v.shape[1] not in (20, 22, 23, 28, 30, 35, 39, 45, 49, 53, 57, 61, 65, 69, 73, 77):
                     raise ValueError("Unknown log width")
                 info = v[:, [0, 1, 2, 4, 12, 14, 15, 16, 18]]
                 if v.shape[1] == 22:
@@ -79,8 +79,8 @@ def card(folder, entry):
                     if v.shape[1] >= 45:
                         sign = np.where(v[:, 41] == 1, 1, -1)
                         info = np.column_stack([info, v[:, 40], v[:, 44] * sign])
-                if v.shape[1] == 49:
-                    info = np.column_stack([info, v[:, 45:49]])
+                if v.shape[1] >= 49:
+                    info = np.column_stack([info, v[:, 45:]])
                 read = np.rint(100 * info).astype(int).tolist()
             role = "carrier" if slot == entry["meta"]["carrier"] else "defender"
             a = entry["events"][role]
@@ -200,8 +200,8 @@ def assemble(a):
     panels = []
     for k in keys:
         m = packs[0][k]["meta"]
-        if m["seconds"] not in (3, 6, 12):
-            raise ValueError("Expected three, six or twelve second shifts")
+        if m["seconds"] not in (3, 6, 9, 12):
+            raise ValueError("Expected three, six, nine or twelve second shifts")
         panels.append(
             dict(
                 key=k,
@@ -214,6 +214,7 @@ def assemble(a):
     obj = dict(
         headline=a.title,
         title=a.intro,
+        view=getattr(a, "view", "hands"),
         description=a.note,
         net=g.NET,
         half=tracking.HALF,
@@ -225,6 +226,7 @@ def assemble(a):
     )
     template = (HERE / "film.html").read_text(encoding="utf8")
     js = (HERE / "film.js").read_text(encoding="utf8")
+    js += "\n" + (HERE / "clocks.js").read_text(encoding="utf8")
     template = template.replace("/* PLAYER */", js).replace("__PAYLOAD__", names(obj))
     first, last = template.split("<!-- SHIFTS -->")
     with a.dest.open("x", encoding="utf8", newline="\n") as f:
@@ -251,6 +253,7 @@ if __name__ == "__main__":
     q.add_argument("--pair", nargs=3, action="append", metavar=("LEFT", "RIGHT", "LABEL"))
     q.add_argument("--labels", nargs="+", required=True)
     q.add_argument("--partial", action="store_true")
+    q.add_argument("--view", choices=("hands", "eyes", "ice", "height"), default="hands")
     q.add_argument("--highlights", type=Path)
     q.add_argument("--reel", action="store_true")
     q.add_argument("--title", default="Who wins the puck?")

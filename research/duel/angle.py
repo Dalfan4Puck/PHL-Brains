@@ -12,7 +12,7 @@ import numpy as np
 import torch
 from torch import nn
 from torch.nn import functional as F
-from . import entry, mind, stride, scrimmage
+from . import entry, mind, stride, scrimmage, outlet
 
 
 def project(x, skate):
@@ -120,7 +120,11 @@ def utility(y):
     return result
 
 
-def rows(root, complete=True):
+def rows(root, complete=True, carrying=False, transfer=False):
+    from . import settle
+
+    fields = settle.FIELDS if transfer else outlet.FIELDS if carrying else scrimmage.FIELDS_OUT
+    options = settle.STEPS if transfer else entry.STEPS
     groups = []
     ids = set()
     stamp = None
@@ -131,8 +135,8 @@ def rows(root, complete=True):
                 stamp = key
             if (
                 key != stamp
-                or f["fields"].tolist() != scrimmage.FIELDS_OUT
-                or not np.array_equal(f["actions"], entry.STEPS)
+                or f["fields"].tolist() != fields
+                or not np.array_equal(f["actions"], options)
             ):
                 raise ValueError("Mixed experiments")
             trial = f["attempts"].tolist()
@@ -157,7 +161,7 @@ def rows(root, complete=True):
         raise ValueError("Practice pool only")
     if any(not np.isfinite(v).all() for v in book.values()):
         raise ValueError("Nonfinite example")
-    if book["scores"].shape[1:] != (len(entry.STEPS) + 1, len(scrimmage.FIELDS_OUT)):
+    if book["scores"].shape[1:] != (len(options) + 1, len(fields)):
         raise ValueError("Need a duplicate control")
     return book, len(ids), stamp
 
@@ -232,18 +236,27 @@ def train(x, q, y, aux, eligible, game, steps, count, seed):
 
 
 def evaluate(args):
-    book, n, stamp = rows(args.trials, not args.preview)
+    carrying = args.carrying
+    fields = outlet.FIELDS if carrying else scrimmage.FIELDS_OUT
+    headline = (
+        ("escape", "lost", "held", "skating", "own", "them")
+        if carrying
+        else ("clean", "direct", "held", "lateClear", "own", "them")
+    )
+    book, n, stamp = rows(args.trials, not args.preview, carrying)
     y = book["scores"]
     usable = reliable(y)
     fresh = y[:, :-1].copy()
     fresh[:, 0] = 0.5 * (y[:, 0] + y[:, -1])
-    signal = utility(fresh)
-    target = fresh[:, :, [0, 1, 2, 7, 8, 9, 13, 18]]
+    signal = outlet.utility(fresh) if carrying else utility(fresh)
+    target = fresh[:, :, [0, 1, 2, 7, 8, 9, 12 if carrying else 13, 18]]
     device = args.device
     skating = stride.read(args.stride, device)
     obs = torch.as_tensor(book["x"], device=device)
     with torch.no_grad():
         projection = project(obs, skating)
+        if carrying:
+            projection = outlet.geometry(obs, projection)
     games = torch.as_tensor(book["route"][:, 0], device=device)
     eligible = torch.as_tensor(usable, device=device)
     trainable = eligible & (games % 7 != 0)
@@ -291,7 +304,7 @@ def evaluate(args):
     reports = {}
     for name, t in (
         ("all", present),
-        ("behind", present & late),
+        ("ahead" if carrying else "behind", present & late),
         ("natural", present & (book["route"][:, 3] == 0)),
     ):
         j = np.flatnonzero(t)
@@ -310,8 +323,7 @@ def evaluate(args):
             lost=int((u < -0.15).sum()),
         )
         rec["metrics"] = {
-            k: [round(float(a[:, i].sum()), 4) for a in (before, after)]
-            for i, k in enumerate(scrimmage.FIELDS_OUT)
+            k: [round(float(a[:, i].sum()), 4) for a in (before, after)] for i, k in enumerate(fields)
         }
         reports[name] = rec
         print(
@@ -323,7 +335,7 @@ def evaluate(args):
             "won/lost",
             rec["won"],
             rec["lost"],
-            *[rec["metrics"][k] for k in ("clean", "direct", "held", "lateClear", "own", "them")],
+            *[rec["metrics"][k] for k in headline],
             flush=True,
         )
     if args.preview:
@@ -344,6 +356,8 @@ def evaluate(args):
         skate=skating.cfg,
         architecture=networks[0].cfg,
     )
+    if carrying:
+        spec["carrying"] = True
     package = dict(amu=mu, asd=sd, aqmu=qmu, aqsd=qsd, **mind.arrays(skating, "entry.motion."))
     for i, net in enumerate(networks):
         package.update(mind.arrays(net, f"entry.{i}."))
@@ -356,7 +370,14 @@ def evaluate(args):
             json.dump(dict(info=spec, checks=reports), f, indent=2, allow_nan=False)
 
 
-def load(f, spec):
+def load(f, spec, carrying=False):
+    if bool(spec.get("carrying")) != carrying:
+        raise ValueError("Wrong role for skating choices")
+    if spec.get("architecture") == "pressure":
+        from . import guardplay
+
+        return guardplay.read(f, spec)
+
     def read(m, prefix):
         m.load_state_dict({k: torch.from_numpy(f[prefix + k]) for k in m.state_dict()})
         return m.eval()
@@ -369,6 +390,8 @@ def load(f, spec):
     def choose(key):
         raw = torch.from_numpy(key[None])
         q = project(raw, base)
+        if carrying:
+            q = outlet.geometry(raw, q)
         scores = predict(ensemble, ((raw - mu) / sd).clamp(-5, 5), ((q - qmu) / qsd).clamp(-5, 5))[0]
         advantage, index = scores.max(0)
         return (int(index) if float(advantage) > spec["threshold"] else 0), float(advantage)
@@ -382,17 +405,20 @@ def equip(args):
     with np.load(args.parent, allow_pickle=False) as f:
         state = dict(f)
     settings = json.loads(state["settings"].tobytes())
-    if "entry" in settings or settings["format"] != "duel-press-1":
+    if settings["format"] != "duel-press-1":
         raise ValueError("Expected earlier player")
     with np.load(args.value, allow_pickle=False) as f:
         spec = json.loads(f["entrycfg"].tobytes())
         keys = [k for k in f if k.startswith("entry.") or k in ("amu", "asd", "aqmu", "aqsd")]
-        if set(keys) & state.keys():
+        carrying = bool(spec.get("carrying"))
+        role = "outlet" if carrying else "entry"
+        prefix = "outlet." if carrying else ""
+        if role in settings or {prefix + k for k in keys} & state.keys():
             raise ValueError("Conflicting weights")
-        state.update({k: f[k] for k in keys})
-    if run.digest(args.parent) != spec["reference"]:
-        raise ValueError("Expected the original defending player")
-    settings["entry"] = spec
+        state.update({prefix + k: f[k] for k in keys})
+    if run.digest(args.parent) != spec["attacker" if carrying else "reference"]:
+        raise ValueError("Expected the original player in this role")
+    settings[role] = spec
     state["settings"] = np.frombuffer(json.dumps(settings, sort_keys=True).encode(), "u1")
     with args.dest.open("xb") as f:
         np.savez_compressed(f, **state)
@@ -407,6 +433,9 @@ if __name__ == "__main__":
     a.add_argument("trials", type=Path)
     a.add_argument("stride", type=Path)
     a.add_argument("dest", type=Path, nargs="?")
+    a.add_argument(
+        "--carrying", action="store_true", help="Train on the carriers instead of the defenders"
+    )
     a.add_argument("--preview", action="store_true")
     a.add_argument("--report", type=Path)
     a.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")

@@ -52,8 +52,41 @@ REMATCH = {
     "roundC": [CARRY, POISED],
     "roundD": [SWITCH, SWITCH],
 }
-PLAYERS = DRAW | SCREEN | LONG | REMATCH
+APPROACH = "7965ed395d1a417e825ab23c83a5ffcb6ca28594e58195ba2d8d8fd5a00969cc"
+TRACKER = "2b2d8a9beb350c74c2cce958b1bcae77f39d695a469134c09cef634c1c702e53"
+OUTLET = "bb8b80eed679e3f4efa42d9c75f2f892b1e5128ce6f1da49e3018a748b72a0f8"
+RESCUE = "6c9c0049a251e065fa10106c7990902ee514ce8d36b630c6cd61704ea2a401a7"
+ANGLE = {
+    "pressE": [CARRY, RESCUE],
+    "pressC": [OUTLET, APPROACH],
+    "pressA": [CARRY, POISED],
+    "pressB": [CARRY, APPROACH],
+}
+PURSUE = "a8beafe40d304b21abd2ffd66c08328f372575b5d4ff4c2c5dbe2c4ea23a7920"
+WRIST = "15104a39fc774945918dfa90848f1e13c9d92174c724a45a83dff07dae16b998"
+ANGLECUT = "aa7a565c03967def4f6e7710679c13e89113a3b749355c242a82b8babedcbf10"
+EXCHANGE = {
+    "exchangeG": [SWITCH, ANGLECUT],
+    "exchangeF": [WRIST, SWITCH],
+    "exchangeE": [SWITCH, WRIST],
+    "exchangeD": [SWITCH, PURSUE],
+    "exchangeA": [SWITCH, SWITCH],
+    "exchangeB": [SWITCH, TRACKER],
+    "exchangeC": [TRACKER, SWITCH],
+}
+SLOT = {"slotA": [SWITCH, SWITCH]}
+TIGHT = {"tightA": [SWITCH, SWITCH]}
+PLAYERS = DRAW | SCREEN | LONG | REMATCH | ANGLE | EXCHANGE | SLOT | TIGHT
 PAIRS = [
+    ("anglecut", "exchangeA", "exchangeG"),
+    ("protect", "exchangeC", "exchangeF"),
+    ("wrist", "exchangeB", "exchangeE"),
+    ("pursue", "exchangeB", "exchangeD"),
+    ("emergency", "pressA", "pressE"),
+    ("counter", "pressB", "pressC"),
+    ("react", "exchangeA", "exchangeB"),
+    ("read", "exchangeA", "exchangeC"),
+    ("approach", "pressA", "pressB"),
     ("readiness", "roundA", "roundB"),
     ("hands", "roundB", "roundC"),
     ("bothways", "roundA", "roundD"),
@@ -102,10 +135,9 @@ def audit(folder):
             raise ValueError("Invalid recorded view")
 
 
-def check_rematch(rows, keys):
+def check_positions(rows, keys, games, per_game, mix):
     from collections import Counter
 
-    games = set(range(8, 41, 8)) | set(range(41, 49))
     positions = {g: set() for g in games}
     kind = Counter()
     for key in keys:
@@ -116,17 +148,54 @@ def check_rematch(rows, keys):
             raise ValueError("Wrong development game")
         positions[number].add(int(tick))
         kind[m["kind"]] += 1
-    if kind != {"close": 78, "facing": 82, "trailing": 74} or any(
-        len(t) != 9 or np.any(np.diff(sorted(t)) < 285) for t in positions.values()
+    if kind != mix or any(
+        len(t) != per_game or np.any(np.diff(sorted(t)) < 285) for t in positions.values()
     ):
-        raise ValueError("Wrong rematch mix or clearance")
+        raise ValueError("Wrong position mix or clearance")
+
+
+def check_schedule(rows, expected):
+    """Bind the game, source frame, seat, seed and situation of every start."""
+    fields = ("seed", "carrier", "opening", "kind")
+    manifest = sorted(tuple(r["meta"][k] for k in fields) for r in rows.values())
+    enc = json.dumps(manifest, separators=(",", ":")).encode("ascii")
+    if hashlib.sha256(enc).hexdigest() != expected:
+        raise ValueError("Wrong fixture list")
 
 
 def check_set(rows, tag):
     """Hold each seat and seed to one fixture, even without a second archive."""
     keys, _ = compare.pairs(rows, rows, tag in DRAW)
-    if tag in REMATCH:
-        check_rematch(rows, keys)
+    if tag in ANGLE:
+        check_positions(
+            rows,
+            keys,
+            set(range(8, 41, 8)) | set(range(41, 59)),
+            6,
+            {"close": 90, "facing": 118, "trailing": 68},
+        )
+        check_schedule(rows, "f6ef61d0e627ccc809508a7050adbed36b6b3a1c428e1454a4849ccbe26bab17")
+    elif tag in EXCHANGE:
+        check_positions(
+            rows,
+            keys,
+            set(range(59, 85)) | set(range(90, 105)),
+            3,
+            {"trailing": 82, "facing": 82, "close": 82},
+        )
+        check_schedule(rows, "583a57e05ddfc415d1803e9fa7d3fe54d01296b81dc0d47f2aeef966b79d4297")
+    elif tag in SLOT:
+        check_schedule(rows, "d17aab24bc528bb28890c58d87b4199083912f293f2a843cd88c8d3c7e0ecf6e")
+    elif tag in TIGHT:
+        check_schedule(rows, "fe2eea11387d2deea25478d4a585e939873f705e55fe5e8314b2ad64a66bdccb")
+    elif tag in REMATCH:
+        check_positions(
+            rows,
+            keys,
+            set(range(8, 41, 8)) | set(range(41, 49)),
+            9,
+            {"close": 78, "facing": 82, "trailing": 74},
+        )
     elif tag not in DRAW:
         if tag not in (SCREEN | LONG) or len(keys) != (96 if tag in LONG else 240):
             raise ValueError("Unknown schedule")
@@ -146,6 +215,14 @@ def check_set(rows, tag):
         n, base = 48, 719300
     if tag in REMATCH:
         n, base = 117, 721700
+    if tag in ANGLE:
+        n, base = 138, 774400
+    if tag in EXCHANGE:
+        n, base = 123, 784500
+    if tag in SLOT:
+        n, base = 76, 774400
+    if tag in TIGHT:
+        n, base = 183, 774400
     seen = {}
     for k in keys:
         m = rows[k]["meta"]
@@ -155,7 +232,7 @@ def check_set(rows, tag):
         if not 0 <= i < n or k != f"{i:04d}-" + ("red" if m["carrier"] == 0 else "blue"):
             raise ValueError("Wrong seat")
         if (
-            m["seconds"] != (12 if tag in LONG else 6)
+            m["seconds"] != (12 if tag in LONG else 9 if tag in EXCHANGE else 6)
             or m["carrier"] not in (0, 5)
             or m["seed"] - base - i * 4 not in (0, 2)
         ):
@@ -268,7 +345,13 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--sets", nargs="+", default=list(DRAW))
-    parser.add_argument("--pair", nargs=3, action="append", metavar=("NAME", "LEFT", "RIGHT"))
+    pair = parser.add_mutually_exclusive_group()
+    pair.add_argument("--pair", nargs=3, action="append", metavar=("NAME", "LEFT", "RIGHT"))
+    pair.add_argument(
+        "--records-only",
+        action="store_true",
+        help="Validate each set and write records only. Use sensitivity to inspect pairs with divergent physics.",
+    )
     parser.add_argument("--repeat", type=Path, help="Audit a separate repeat for every flagged pair")
     options = parser.parse_args()
     comparisons = options.pair or [
@@ -277,6 +360,10 @@ if __name__ == "__main__":
         ("switch", "drawC", "drawD"),
         ("joint", "drawA", "drawD"),
     ]
-    if not options.pair:
+    if options.records_only:
+        if options.repeat:
+            parser.error("--repeat needs a comparison")
+        comparisons = []
+    elif not options.pair:
         comparisons.extend(PAIRS)
     recount(options.source, options.out, options.sets, comparisons, options.repeat)
