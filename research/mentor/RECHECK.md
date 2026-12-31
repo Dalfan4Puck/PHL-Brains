@@ -38,6 +38,14 @@ We added these checks after seeing G062-16032 blue. Both players hold the pickup
 
 We exclude the full contact interval, including its beginning, when it exceeds or equals the selected duration. A clear impulse requires a single flagged blade face. Student 5 keeps an 11.91 s moving advantage after excluding half-second runs. Fewer distinct follow-up touches at pickup remain a concern. Across the earlier 208 seats the same follow-up counts went the other way, 74 to 96. Neither extra check changes the original score.
 
+## A difference before the input changed
+
+[Calibrated Ghosts verified the 5,412 seat fields](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8244475189) and caught a discrepancy on G103-19102 red. Comparing each student only with Night misses it. The two students give identical commands in every seat through decision 39. The first changed command starts at sample 133, but their puck positions differ by 2.39 mm at sample 131. Their physics agree byte for byte through 130. We cannot attribute that difference to the policy.
+
+We kept the originals, then [replayed the shared prefix](prefix.py) twice, each in a new process. Both match student 5's full 133 samples byte for byte. [The four traces](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-5/prefix.npz) include all commands and wrist paths for this prefix. See [their hashes](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-5/prefix.json). Neither retry substitutes for a published result. Leaving out that one seat gives **26 vs 26** clear renewed contacts, five more strict crossings and 19.08 s more moving time for student 5 than student 3. The comparisons with Night remain intact.
+
+After rebuilding the openings below use `python -m research.mentor.prefix local/new local/repeated` with Puck and CTU to reproduce.
+
 ## Recount or play
 
 Extract `mentor-replication.zip` under `local/new`. The first command checks the scores, inputs and physical traces on both sides against Night, and the second reports the additional contact checks. The third simply clusters the released counts by source game. No GPU or Puck install is required for those commands.
