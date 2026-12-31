@@ -49,6 +49,10 @@ def friction(held, contact, face, fast):
             empty = stretches(~pulse, 3)
             stats["retouch"] += int((pulse & np.maximum.accumulate(empty)).any())
             stats["retouchClear"] += int((good & np.maximum.accumulate(empty)).any())
+            # Uriel's stricter post-hoc questions about the actual return frame.
+            returns = np.flatnonzero(pulse & np.r_[False, empty[:-1]])
+            stats["anyReturnClear"] += int(good[returns].any())
+            stats["firstReturnClear"] += int(bool(len(returns)) and good[returns[0]])
     return stats
 
 

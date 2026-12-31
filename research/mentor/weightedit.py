@@ -153,7 +153,8 @@ def edit(root, initial, dest, practice=None):
                 event="G051-13874 red 332",
                 protect="G051-13874 red 322 and G049-14390 red decisions 13 through 20",
                 changed=count,
-                practiceMoment=bool(practice),
+                # Preserve the metadata on the pre-localization artifact.
+                **({"practiceMoment": True} if practice else {}),
             ),
         ),
     )
