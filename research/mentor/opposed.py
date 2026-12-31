@@ -1,5 +1,6 @@
 """Practice two-sided pickups against Link. The two goalies hold their starting requests."""
 
+from contextlib import nullcontext
 from pathlib import Path
 from argparse import ArgumentParser
 from collections import deque
@@ -113,7 +114,14 @@ def generate(args):
     path.mkdir(parents=True, exist_ok=True)
     teachers = [Guest("link"), Guest("link")]
     start = time.monotonic()
-    with open_ice(path / f"session-{len(list(path.glob('session-*')))}") as ice:
+    fresh = getattr(args, "fresh", False)
+    marker = path / "fresh"
+    if marker.exists() != fresh and any(path.glob("link-*.npz")):
+        raise ValueError("Use a separate folder for fresh launches")
+    if fresh:
+        marker.touch()
+    session = path / f"session-{len(list(path.glob('session-*')))}"
+    with nullcontext() if fresh else open_ice(session) as shared:
         for j in range(0, len(todo), 12):
             if (args.dest / "stop").exists():
                 return
@@ -130,7 +138,9 @@ def generate(args):
                         if args.both or (o.focus // 5 == team) != args.reverse:
                             actors[team] = skates(brain, wrist, args.seed + 2 * t + team)
                 try:
-                    clips += play(ice, o, teachers, tags, actors, args.seconds)
+                    # A reset on a reused host can differ at the first observation.
+                    with open_ice(session / str(t)) if fresh else nullcontext(shared) as ice:
+                        clips += play(ice, o, teachers, tags, actors, args.seconds)
                 except FloatingPointError as err:
                     print(str(err), flush=True)
                     raise
@@ -162,6 +172,7 @@ if __name__ == "__main__":
     p.add_argument("--wrist", type=Path)
     p.add_argument("--validation", action="store_true")
     p.add_argument("--include", action="store_true")
+    p.add_argument("--fresh", action="store_true", help="Launch a new CTU process on every opening")
     p.add_argument("--reverse", action="store_true")
     p.add_argument("--both", action="store_true")
     generate(p.parse_args())

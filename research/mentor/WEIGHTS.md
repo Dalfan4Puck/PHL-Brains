@@ -2,7 +2,7 @@
 
 **The direct change missed the pickup target. The two Link-trained wrists met the development criteria.** We saw the clearest improvement in moving the puck from one side of the body to the other. There is still substantial uncertainty about first pickups and almost no evidence on finishing. No new player is in production.
 
-[All shifts, all five players and the new weights](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/mentor-6) · [Decision fixed before the draw](COMPARISON.md) · [Previous draw](RECHECK.md) · [Repeat this work](#check-the-work)
+[Follow-up with human replays and the first-touch viewer](MOTION.md) · [All shifts, all five players and the new weights](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/mentor-6) · [Decision fixed before the draw](COMPARISON.md) · [Previous draw](RECHECK.md) · [Repeat this work](#check-the-work)
 
 ## A new set of 41 games
 
@@ -34,7 +34,7 @@ The wrist students have a built-in limit on command size. Zero large yaw steps f
 - **Student 6 versus Night.** Nineteen new holds, eleven losses. First holds +8 (−2 to +18), strict moves +28 (+15 to +41) and moving control +31.38 s (+5.65 to +57.49). Even removing contact runs of only 0.25 s or longer gives 121.89 s versus 87.24 s. Against student 3 there were 11 gains and 7 losses, 14 more strict moves and 23.48 s more moving control.
 - **Student 7 versus Night.** Nineteen new holds, fourteen losses. First holds +5 (−5 to +15), strict moves +26 (+14 to +38), moving control +27.04 s (−3.77 to +58.20). Both trained wrists met the thresholds, including clear retouches and moving time outside sustained contact. The difference between them is small and uncertain.
 
-We checked 820 paired starts across all ten comparisons. No recorded state or earlier input diverged before a changed guest command. This local [reader](results.py) checks all ten slots, substep commands, initial and intervening decision frames and individual physics samples. It also finds [the earlier G103 difference](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8244475189) at sample 131, two samples before a changed command could affect the state. The counts above are from our local reads.
+We checked 820 paired starts across all ten comparisons. No recorded state or earlier input diverged before a changed guest command. This local [reader](results.py) checks all ten slots, substep commands, initial and intervening decision frames and individual physics samples. It also finds [the earlier G103 difference](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8244475189) at sample 131, two samples before a changed command could affect the state. The counts above are from our local reads. [Uriel independently confirmed all five players](https://github.com/Dalfan4Puck/PHL-Brains/issues/18#issuecomment-8245104793).
 
 I also ran [Uriel’s reader from PR 42](https://github.com/Dalfan4Puck/PHL-Brains/pull/42) at commit `41fbe8f` against the two new ZIPs. It flagged zero of 820 pairs in the new draw and zero of 82 in the older Night vs student 6 comparison. This was a local run of their code.
 

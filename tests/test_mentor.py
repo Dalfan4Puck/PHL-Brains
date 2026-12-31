@@ -4,7 +4,10 @@ import unittest
 import tempfile
 from pathlib import Path
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError as exc:
+    raise unittest.SkipTest("Hockey measurements need NumPy") from exc
 
 try:
     import torch
@@ -49,7 +52,7 @@ class Plan(unittest.TestCase):
         )
 
 
-@unittest.skipIf(torch is None, "Requires the optional training dependencies")
+@unittest.skipIf(torch is None, "Requires the optional PyTorch training dependencies")
 class LinkStudent(unittest.TestCase):
     def sample(self):
         x = np.zeros((2, 152), "f")

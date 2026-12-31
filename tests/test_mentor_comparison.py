@@ -1,7 +1,11 @@
 """Paired input checks for the fixed five-player comparison."""
 
 import unittest
-import numpy as np
+
+try:
+    import numpy as np
+except ImportError as exc:
+    raise unittest.SkipTest("Hockey measurements need NumPy") from exc
 
 from research.mentor.results import first, prefix, passes, contrast
 
