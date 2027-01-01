@@ -308,6 +308,31 @@ def load(path):
             if pathskill or movement:
                 raise ValueError("Use a single learned stroke")
             pathskill = firstpull.read(f, cfg["pull"])
+        if "travel" in cfg:
+            from . import strikepath
+
+            if pathskill or movement or "spar" in cfg or "release" in cfg:
+                raise ValueError("Use a single learned stroke")
+            pathskill = strikepath.read(f, cfg["travel"])
+        if "retention" in cfg:
+            from . import keepclose
+
+            if (
+                pathskill
+                or movement
+                or any(
+                    k in cfg
+                    for k in ("spar", "release", "calm", "reclaim", "encounter", "peel", "shoulder")
+                )
+            ):
+                raise ValueError("Use an exclusive learned wrist")
+            pathskill = keepclose.read(f, cfg["retention"])
+        if "encounter" in cfg:
+            from . import wristduel
+
+            if pathskill or movement or any(k in cfg for k in ("spar", "release", "calm", "reclaim")):
+                raise ValueError("Expected an exclusive wrist for the two-player lesson")
+            pathskill = wristduel.read(f, cfg["encounter"])
         trained = None
         if "spar" in cfg:
             from . import spar
@@ -350,6 +375,82 @@ def load(path):
             ):
                 raise ValueError("Need the two-way parent without other stride changes")
             carry_turn = peelfit.read(f, cfg["peel"])
+        window = None
+        if "calm" in cfg:
+            from . import calm
+
+            window = calm.read(f, cfg["calm"])
+        address = None
+        if "address" in cfg:
+            from .address import read as approach_read
+
+            if window is None:
+                raise ValueError("Need the reach window")
+            address = approach_read(f, cfg["address"])
+        selection = None
+        if "angles" in cfg:
+            from . import anglefit
+
+            if steering is not None or lane is not None:
+                raise ValueError("Cannot use two approach controllers")
+            selection = anglefit.read(f, cfg["angles"])
+        protect = None
+        if "shoulder" in cfg:
+            from . import shoulderfit
+
+            if steering is None or any(
+                x is not None
+                for x in (trained, regrip, carry_turn, pathskill, selection, trust, tempo, shot)
+            ):
+                raise ValueError("Use the evasive carrier without other wrist or stride changes")
+            protect = shoulderfit.read(f, cfg["shoulder"])
+        stability = None
+        combined = "combination" in cfg
+        if combined:
+            from . import longshift, recount
+
+            if (
+                cfg["combination"] != longshift.METHOD
+                or "balance" not in cfg
+                or shot is None
+                or cfg["release"]["parent"] != recount.SWITCH
+                or not cfg.get("steering", {}).get("inside")
+                or cfg["steering"]["base"] != recount.SWITCH
+            ):
+                raise ValueError("Expected the integrated Two-way player")
+        if "balance" in cfg:
+            from . import balance
+
+            if (
+                steering is None
+                or any(q is None for q in steering)
+                or any(
+                    q is not None
+                    for q in (
+                        trained,
+                        regrip,
+                        carry_turn,
+                        pathskill,
+                        selection,
+                        trust,
+                        tempo,
+                        None if combined else shot,
+                        protect,
+                        movement,
+                        window,
+                        address,
+                    )
+                )
+            ):
+                raise ValueError("Expect the two-way skater without other interventions")
+            stability = balance.read(f, cfg["balance"])
+        additional = ()
+        if "composure" in cfg:
+            from . import composure
+
+            if not combined or any(x is not None for x in (window, address, safe)):
+                raise ValueError("Use the Two-way parent alone")
+            additional = (composure.load(f, cfg["composure"]),)
         return (
             *learner,
             refinement,
@@ -386,6 +487,12 @@ def load(path):
             shot,
             tempo,
             carry_turn,
+            window,
+            address,
+            selection,
+            protect,
+            stability,
+            *additional,
         )
 
 
@@ -430,6 +537,19 @@ class Defender:
             from .observer import Tracker
 
             self.tracker = Tracker(learned[22])
+        self.quiet = None
+        if len(learned) > 44 and learned[44] is not None:
+            from .composure import Composure
+
+            self.quiet = Composure(learned[44])
+        elif len(learned) > 40 and learned[40] is not None:
+            from .address import Grip
+
+            self.quiet = Grip(learned[39], learned[40])
+        elif len(learned) > 39 and learned[39] is not None:
+            from .calm import Quiet
+
+            self.quiet = Quiet(learned[39])
         self.shot = None
         if len(learned) > 36 and learned[36] is not None:
             from .shooter import Release
@@ -468,6 +588,10 @@ class Defender:
             from .peel import Turn
 
             self.spar = Turn(learned[38])
+        if len(learned) > 42 and learned[42] is not None:
+            from .shoulder import Protect
+
+            self.spar = Protect(*learned[42])
         self.hands = None
         if len(learned) > 32 and learned[32] is not None:
             from .hands import Choose
@@ -480,11 +604,21 @@ class Defender:
             from .intent import Read
 
             self.intent = Read(learned[31])
+        self.balance = None
         self.steer = None
         if len(learned) > 30 and learned[30] is not None:
             from .escape import Options
 
-            self.steer = Options(*learned[30])
+            # A mirror can share the cached weights but never the turn history.
+            from copy import copy
+
+            carry, check = learned[30]
+            if len(learned) > 43 and learned[43] is not None:
+                from .balance import Balance
+
+                self.balance = Balance(learned[43], carry)
+                carry = self.balance
+            self.steer = Options(carry, copy(check) if check is not None else None)
         self.guide = None
         if len(learned) > 29 and learned[29] is not None:
             from .flow import Follow
@@ -510,6 +644,12 @@ class Defender:
             from .contain import Pursuit
 
             self.lane = Pursuit(learned[25])
+        if len(learned) > 41 and learned[41] is not None:
+            from copy import copy
+            from .angles import Decide
+
+            mark, pursuit, choose_approach = learned[41]
+            self.steer = Decide(copy(mark), pursuit, choose_approach)
 
     def reset(self):
         self.base.reset()
@@ -541,11 +681,13 @@ class Defender:
             self.height,
             self.guide,
             self.steer,
+            self.balance,
             self.intent,
             self.hands,
             self.spar,
             self.trust,
             self.shot,
+            self.quiet,
         ):
             if component is not None:
                 component.reset()
@@ -839,6 +981,10 @@ class Defender:
                 commit(self.spar, action)
         if self.shot is not None:
             commit(self.shot, self.shot.act(o, one, self.pose, request[seats]))
+        if self.quiet is not None:
+            commit(self.quiet, self.quiet.act(o, one, three, belief, self.pose, request[seats]))
+        if self.balance is not None:
+            self.balance.observe(o, one, self.pose, request[seats])
         self.pose = request[seats].copy()
         j = self.base.brain.cells
         self.base.memory[0, seats, j : j + 4] = (encode(torch.from_numpy(request[seats])) + 1).to(
@@ -902,7 +1048,7 @@ class Defender:
             (77, self.guide),
             (81, self.steer),
             (85, self.intent),
-            (89, self.hands),
+            (89, self.hands if self.balance is None else self.balance),
             (93, self.spar),
             (97, self.trust),
             (101, self.shot),
@@ -913,4 +1059,8 @@ class Defender:
                 )
         if self.shot is not None and hasattr(self.shot, "detail"):
             self.info = np.r_[self.info, self.shot.detail].astype("f")
+        if self.quiet is not None:
+            self.info = np.r_[self.info, np.zeros(110 - len(self.info), "f"), self.quiet.output].astype(
+                "f"
+            )
         return request

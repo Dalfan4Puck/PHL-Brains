@@ -74,7 +74,30 @@ URGENT = "85d03bc22cdddc32ffac30be05b0fd2d2d3658e45a915cec228678e38e8b4fbb"
 EVADE = "97e49a7392955a6196f20dfeb8af47622f8dcc07c38f404254f6b280b59ec21b"
 PAIRED = "67b948393d373f3e30553a3f23b0dff97124ec98efaa204bbb7499259acc4d6a"
 BOTH_WAYS = "c8d7b17770e3e5328cf81971d52b7d227d7a779d3159c7513be7e3686dffa158"
+LINE = "1e48438fd7a4fd429712d958341bae7f62f258209a89548c1778141abb308e5c"
+RETURNING = "47931da0c65c04973cf7ca49e76223ed197478f90b2f2471fc6da93a02610e8e"
+WINDOW = "9edf3562c57f9b945d1353161df9d2adda4a3a3b18334f2d6af5c2d59e778622"
+STRIDE = "f76d09439ed0760218172500edd446799aef053a5ee707e3a5484c8884ae70d7"
+ADDRESS = "a06c091fd8e0bdaf6511a1b372fcf09dce8a965c04b4086cba935f65779e4c49"
+INSIDE = "261d102bdfdd61cbb758011083c6c3eb2db83fc1ae5d773e64d9253a2170cb25"
+SEIZE = "c17b355cfb2b462d1e717d6b8e6f2f43cd3052481c3257daa5a26bc52626c8d2"
+BALANCE = "a4b07e3c459b634db292e1631f4a99c47c4561cfa791a2808e20dda98bf230b0"
 EXCHANGE = {
+    "exchangeAK": [SWITCH, BALANCE],
+    "exchangeAL": [BALANCE, SWITCH],
+    "exchangeAJ": [EVADE, SEIZE],
+    "exchangeAH": [EVADE, INSIDE],
+    "exchangeAI": [SWITCH, INSIDE],
+    "exchangeAG": [STRIDE, WINDOW],
+    "exchangeAF": [SWITCH, ADDRESS],
+    "exchangeAE": [SWITCH, STRIDE],
+    "exchangeAD": [STRIDE, SWITCH],
+    "exchangeAC": [SWITCH, WINDOW],
+    "exchangeZ": [SWITCH, RETURNING],
+    "exchangeY": [RETURNING, SWITCH],
+    "exchangeV": [LINE, SWITCH],
+    "exchangeW": [SWITCH, LINE],
+    "exchangeU": [EVADE, ANTICIPATE],
     "exchangeT": [EVADE, BOTH_WAYS],
     "exchangeS": [EVADE, PAIRED],
     "exchangeR": [SWITCH, EVADE],
@@ -97,15 +120,71 @@ EXCHANGE = {
 }
 SAFETY = "2d8a9f372015628c038598ebb73ba24fc5995bcc7baf52d1ce76280cbf587098"
 SHOOTING = "a7e10637c60471fd3b81ae79fc8f18e8f5086000bcf41d72c846998f2d826387"
+BOTH_ENDS = "f7e203c2a392c5a00e5ce311be762173dfbb8d2c3aaee7b306553ec06717e6a0"
+COVER = "7827c7ec3a25c73bf0b2b0923de01ecf7a5499ffa7dfb62968254e47af9e855a"
 SLOT = {
     "slotA": [SWITCH, SWITCH],
     "slotB": [SWITCH, SAFETY],
     "slotC": [SHOOTING, SWITCH],
     "slotD": [SHOOTING, SAFETY],
+    "slotE": [SWITCH, INSIDE],
+    "slotF": [SHOOTING, INSIDE],
+    "slotG": [BOTH_ENDS, BOTH_ENDS],
+    "slotH": [BOTH_ENDS, COVER],
 }
 TIGHT = {"tightA": [SWITCH, SWITCH]}
-PLAYERS = DRAW | SCREEN | LONG | REMATCH | ANGLE | EXCHANGE | SLOT | TIGHT
+LONG_MANIFEST = "ec20112b4ce2caea4e0a473125f8d445914a04ce1ab4c7086ceba782a2f6d14c"
+LONG_SHIFT = {
+    "longA": [SHOOTING, SHOOTING],
+    "longB": [SHOOTING, BOTH_ENDS],
+    "longC": [BOTH_ENDS, SHOOTING],
+    "longD": [BOTH_ENDS, BOTH_ENDS],
+}
+COMPOSURE = "3bb81a799fe5efe0e55d2ab7cc677e33f35d88b169fd63ab246bef94ab71d2c5"
+LONG_ALL = LONG_SHIFT | {
+    "longE": [SHOOTING, COMPOSURE],
+    "longF": [COMPOSURE, SHOOTING],
+}
+PLAYERS = DRAW | SCREEN | LONG | REMATCH | ANGLE | EXCHANGE | SLOT | TIGHT | LONG_ALL
 PAIRS = [
+    ("wristcheck", "longB", "longE"),
+    ("wristcarry", "longC", "longF"),
+    ("plaincheck", "longA", "longE"),
+    ("plaincarry", "longA", "longF"),
+    ("steadycheck", "longA", "longB"),
+    ("steadycarry", "longA", "longC"),
+    ("twincheck", "longC", "longD"),
+    ("twincarry", "longB", "longD"),
+    ("gripreturn", "exchangeW", "exchangeAK"),
+    ("gripcarry", "exchangeV", "exchangeAL"),
+    ("gripescape", "exchangeP", "exchangeAL"),
+    ("griplead", "exchangeA", "exchangeAL"),
+    ("gripcheck", "exchangeN", "exchangeAK"),
+    ("gripbase", "exchangeA", "exchangeAK"),
+    ("seize", "exchangeQ", "exchangeAJ"),
+    ("seizebase", "exchangeP", "exchangeAJ"),
+    ("coverevade", "exchangeP", "exchangeAH"),
+    ("coverbase", "exchangeA", "exchangeAI"),
+    ("stopturn", "exchangeU", "exchangeAH"),
+    ("stopchase", "exchangeN", "exchangeAI"),
+    ("insidepress", "exchangeAI", "exchangeAH"),
+    ("guardstride", "exchangeAD", "exchangeAG"),
+    ("outpace", "exchangeAC", "exchangeAG"),
+    ("pickupstance", "exchangeA", "exchangeAF"),
+    ("approachgrip", "exchangeAC", "exchangeAF"),
+    ("chaseout", "exchangeA", "exchangeAE"),
+    ("instride", "exchangeA", "exchangeAD"),
+    ("quiet", "exchangeA", "exchangeAC"),
+    ("offcheck", "exchangeA", "exchangeZ"),
+    ("fullswing", "exchangeA", "exchangeY"),
+    ("lead", "exchangeA", "exchangeV"),
+    ("trail", "exchangeA", "exchangeW"),
+    ("hurryback", "exchangeP", "exchangeV"),
+    ("carryaway", "exchangeN", "exchangeW"),
+    ("readturn", "exchangeP", "exchangeU"),
+    ("turnpress", "exchangeN", "exchangeU"),
+    ("turnchoice", "exchangeQ", "exchangeU"),
+    ("pursuitpress", "exchangeP", "exchangeQ"),
     ("covernet", "exchangeQ", "exchangeS"),
     ("carryout", "exchangeS", "exchangeT"),
     ("evadeback", "exchangeA", "exchangeR"),
@@ -115,6 +194,12 @@ PAIRS = [
     ("shooting", "slotA", "slotC"),
     ("shootsafe", "slotB", "slotD"),
     ("defendshot", "slotC", "slotD"),
+    ("insidecarry", "slotA", "slotE"),
+    ("insidesafety", "slotB", "slotE"),
+    ("insidefire", "slotC", "slotF"),
+    ("insidelane", "slotD", "slotF"),
+    ("insideshoot", "slotE", "slotF"),
+    ("netcover", "slotG", "slotH"),
     ("foresight", "exchangeA", "exchangeO"),
     ("humancheck", "exchangeA", "exchangeN"),
     ("pitch", "exchangeA", "exchangeJ"),
@@ -231,6 +316,15 @@ def check_set(rows, tag):
         check_schedule(rows, "583a57e05ddfc415d1803e9fa7d3fe54d01296b81dc0d47f2aeef966b79d4297")
     elif tag in SLOT:
         check_schedule(rows, "d17aab24bc528bb28890c58d87b4199083912f293f2a843cd88c8d3c7e0ecf6e")
+    elif tag in LONG_ALL:
+        check_positions(
+            rows,
+            keys,
+            set(range(59, 85)) | set(range(90, 105)),
+            1,
+            {"close": 28, "facing": 26, "trailing": 28},
+        )
+        check_schedule(rows, LONG_MANIFEST)
     elif tag in TIGHT:
         check_schedule(rows, "fe2eea11387d2deea25478d4a585e939873f705e55fe5e8314b2ad64a66bdccb")
     elif tag in REMATCH:
@@ -268,6 +362,9 @@ def check_set(rows, tag):
         n, base = 76, 774400
     if tag in TIGHT:
         n, base = 183, 774400
+    if tag in LONG_ALL:
+        n, base = 41, 784500
+    duration = 24 if tag in LONG_ALL else 12 if tag in LONG else 9 if tag in EXCHANGE else 6
     seen = {}
     for k in keys:
         m = rows[k]["meta"]
@@ -277,7 +374,7 @@ def check_set(rows, tag):
         if not 0 <= i < n or k != f"{i:04d}-" + ("red" if m["carrier"] == 0 else "blue"):
             raise ValueError("Wrong seat")
         if (
-            m["seconds"] != (12 if tag in LONG else 9 if tag in EXCHANGE else 6)
+            m["seconds"] != duration
             or m["carrier"] not in (0, 5)
             or m["seed"] - base - i * 4 not in (0, 2)
         ):

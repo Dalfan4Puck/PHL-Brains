@@ -124,7 +124,7 @@ def matrix(ice, op, team, model, seed, capture=None):
     return dict(x=x, scores=y, changes=changed, trigger=info, drift=np.float32(dx)), "used"
 
 
-def collect(a):
+def collect(a, lesson=None):
     from research.flight.local import open_ice
 
     if not 0 <= a.shard < a.parts or a.batch <= 0 or a.count <= 0 or a.start < 0:
@@ -133,6 +133,11 @@ def collect(a):
     team = run.Team(a.brain, a.wrist)
     q = pool.load(a.source, "learn")
     spec = [run.digest(k) for k in (a.brain, a.wrist, a.player, a.source)]
+    if lesson is None:
+        actions, fields, game = duet.ACTIONS, scrimmage.FIELDS_OUT, matrix
+    else:
+        lesson.validate(q, spec)
+        actions, fields, game = lesson.ACTIONS, lesson.FIELDS, lesson.matrix
     todo = np.random.default_rng(a.seed).permutation(len(q["game"]))[a.start : a.start + a.count][
         a.shard :: a.parts
     ]
@@ -157,7 +162,8 @@ def collect(a):
                         np.array_equal(old["attempts"], part)
                         and old["seed"] == a.seed
                         and np.array_equal(old["models"], spec)
-                        and np.array_equal(old["actions"], duet.ACTIONS)
+                        and np.array_equal(old["actions"], actions)
+                        and list(old["fields"]) == fields
                     ):
                         raise ValueError("Changed conditions")
                 continue
@@ -168,7 +174,7 @@ def collect(a):
                 op = openings.built(q, j)
                 tally["attempted"] += 1
                 try:
-                    r, why = matrix(ice, op, team, str(a.player), a.seed + int(j) * 2)
+                    r, why = game(ice, op, team, str(a.player), a.seed + int(j) * 2)
                 except FloatingPointError:
                     stack.close()
                     ice = fresh()
@@ -179,6 +185,9 @@ def collect(a):
                     r["route"] = np.array([q["game"][j], q["tick"][j], op.focus, int(j)], "i8")
                     trials.append(r)
                     v = r["scores"]
+                    if lesson is not None:
+                        lesson.count(tally, v)
+                        continue
                     tally["repeat"] += int(np.max(abs(v[0, :, 7] - v[-1, :, 7])) > 0.08)
                     tally["choice"] += int(np.ptp(v[:, 0, 7] - v[:, 1, 7]) > 0.18)
                     tally["take"] += int(v[:, :, 1].any())
@@ -192,8 +201,8 @@ def collect(a):
                     attempts=part,
                     models=spec,
                     seed=a.seed,
-                    actions=duet.ACTIONS,
-                    fields=scrimmage.FIELDS_OUT,
+                    actions=actions,
+                    fields=fields,
                 )
             f.with_suffix(".part").rename(f)
             print(z, dict(tally), round(monotonic() - began, 2), flush=True)

@@ -99,3 +99,22 @@ python -m research.duel.transition local/raw local/recount local/recoveries.json
 python -m research.duel.opportunities local/raw local/recoveries.json
 python -m research.duel.sensitivity local/raw local/recount local/raw/coldevadeback121 local/back-repeats --exchange --only evadeback
 ```
+
+## What did the defender pay for the extra checks?
+
+Compare Q against P to hold Evade fixed in the other role. Pursuit
+raised shifts with a clean takeaway from 28 to 40, and last-resort
+interventions from 17 to 27. It spent 35.49 s less in control and
+let the carrier have 18.22 s more. The defender scored zero both
+ways. It allowed six goals compared with three. Of the 53.71 s
+lost in margin, 47.12 s were on the 82 starts from behind. The
+mean on those shifts was −57.46 ticks, with a 95% paired interval of
+[−97.43, −20.24] ticks resampling source games.
+
+Four pairs differ in physics before a changed request can act.
+On a new run of both players for those four, 0020-red and 0071-red
+still differed. Omitting all four changed the result to −52.53 s
+and 11 extra shifts with a win. Substituting both fresh runs gave
+−53.20 s and 12 additional shifts with a win. Each way, three more
+goals conceded. We keep the original 246. A high count of checks
+alone would select the wrong defender here.

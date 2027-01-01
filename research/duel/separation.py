@@ -120,7 +120,7 @@ def keys(game, t, i):
     return flags[..., [4, 5, 0, 1, 2]]
 
 
-def play(game):
+def play(game, *, paths=False):
     b, p = game.body, game.puck
     flag = game.flag
     frame = np.arange(len(b))
@@ -204,6 +204,9 @@ def play(game):
         d0 = k[:, 80:82] + 0.1 * k[:, 84:86]
         arriving = battles.length(d0 + 0.32 * rel) + 0.45 < battles.length(d0)
         role = np.where(fresh, 1, 2)
+        if paths:
+            yield t, i, a, role, opponents[t]
+            continue
         yield dict(
             x=x,
             role=role.astype("i1"),

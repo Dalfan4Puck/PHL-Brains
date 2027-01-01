@@ -124,7 +124,7 @@ def commands(q, j):
     return actions
 
 
-def simulate(ice, q, j, orders):
+def simulate(ice, q, j, orders, *, offset=0):
     team = int(q["seat"][j])
     focus = 5 * team
     pose = ice.begin(q["disk"][j], q["rig"][j], SPIN, aim=q["aim"][j], focus=focus)
@@ -135,7 +135,7 @@ def simulate(ice, q, j, orders):
         u[[0, 5], :8] = q["keys"][j, k]
         u[[0, 5], 8:] = 0
         u[focus, 5:8] = orders[k]
-        pose, r = ice.interval(timing(k), u, {})
+        pose, r = ice.interval(timing(k + offset), u, {})
         obs.append(r)
         frames.append(pose)
         if pose.f[11]:
@@ -146,11 +146,15 @@ def simulate(ice, q, j, orders):
 def outcomes(frames, t, slot, who, detail=None):
     # Use only native events and compare with the unchanged action.
     b, h = score.samples(frames, t)
+    return measured(t, b, h, score.custody(t[:, 4:10], b, h), slot, who, detail)
+
+
+def measured(t, b, h, owner, slot, who, detail=None, *, restored=False):
+    """Summarize the interval. Restored labels already include the preceding touch."""
     rival = 5 - slot
     disk = t[:, 4:10]
     if abs(disk).max() > 150 or abs(b[:, :, :17]).max() > 250:
         raise FloatingPointError("Unstable trial")
-    owner = score.custody(disk, b, h)
     me = owner == slot
     them = owner == rival
     pulse = (h[..., 0] > 0.5) & (h[..., 1] > 0.003)
@@ -160,7 +164,7 @@ def outcomes(frames, t, slot, who, detail=None):
     # The parent supplies ownership only for this training label at reset.
     # Once any contact occurs, the scored measurements replace that prior.
     first = np.cumsum(pulse.any(1) | barrier)
-    theirs = them | ((first == 0) & (who == 2))
+    theirs = them if restored else them | ((first == 0) & (who == 2))
     last = np.r_[who == 2, theirs[:-1]]
     fail = (~theirs) & last & hit & ~barrier
     speed = g.length(g.flat(b[:, slot, 11:14]))
@@ -216,7 +220,7 @@ def outcomes(frames, t, slot, who, detail=None):
     return np.array(result, "f")
 
 
-def trials(a, options=ACTIONS, propose=commands, metrics=MEASURES, assess=outcomes):
+def trials(a, options=ACTIONS, propose=commands, metrics=MEASURES, assess=outcomes, *, resumed=None):
     from research.flight.local import open_ice
 
     duplicate = len(options)
@@ -256,13 +260,18 @@ def trials(a, options=ACTIONS, propose=commands, metrics=MEASURES, assess=outcom
                     # Use both null trials and shuffle all choices to avoid
                     # learning any effect of order on reused training ice.
                     for index in np.random.default_rng(a.seed + int(j)).permutation(duplicate + 1):
-                        frames, raw = simulate(ice, q, j, moves[index % duplicate])
+                        orders = moves[index % duplicate]
+                        if resumed is not None:
+                            frames, raw, result = resumed(ice, q, j, orders)
+                        else:
+                            frames, raw = simulate(ice, q, j, orders)
+                            result = assess(frames, raw, int(q["seat"][j]) * 5, q["who"][j])
                         f = frames[0]
                         init = np.concatenate([f.f[4:10], f.b[:, :46].ravel(), f.aim.ravel(), f.spin])
                         if start is None:
                             start = init
                         drift = max(drift, abs(init - start).max())
-                        values[index] = assess(frames, raw, int(q["seat"][j]) * 5, q["who"][j])
+                        values[index] = result
                         if index in (0, duplicate):
                             p = np.stack([f.f[4:7] for f in frames[1:]])
                             err = g.length(p - q["truthX"][j, : len(p)])

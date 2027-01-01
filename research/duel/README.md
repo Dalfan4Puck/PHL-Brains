@@ -5,6 +5,53 @@ carrier, get clear of the other stick and turn up ice. The opponent
 should be trying just as hard to get it back. Both skaters run their
 own player for the whole shift. Nobody tells them when to swap jobs.
 
+## Play a full shift
+
+[Watch Two-way make a check, skate out and attack](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-both-ends/two-way-full.html) · [Compare the same rush against Shooter](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-both-ends/two-way-matches.html) · [Defend the crease](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-both-ends/cover-the-crease.html) · [Try the earlier skills](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-both-ends/possession-plays.html) · [Run the player](REPEAT.md) · [Data and weights](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/mentor-both-ends)
+
+**Watch shift 21 from 13 seconds.** Blue chases down Red, checks
+with the backhand and gets clear. At 18.00 s it knocks another
+puck free from behind. Only one of the checks puts Blue in control.
+Open the downloaded file locally. The play finder can jump to a
+clean win, a clear or a poke that gives the puck right back. Use
+the paired film to see the original and the challenger together.
+
+Against the same Shooter, the [Two-way player](LONGSHIFT.md#against-the-same-shooter)
+had 47.38 more seconds of control than its opponent and scored
+7 goals to 4 in 164 head-to-head shifts. The 95% interval for the
+average possession difference still includes zero. Of the seven
+goals, five followed a shot from at least eight metres out with
+only the goalie touching it afterward. Neither goalie changed.
+
+| Measure in the same starting roles | Shooter | Two-way |
+| --- | ---: | ---: |
+| Clean takeaways including repeat wins | 35 | 47 |
+| Of those, clean wins when beaten | 11 | 17 |
+| Separate clears when beaten | 2 | 3 |
+| Recoveries followed by a skating exit | 5 | 11 |
+| Time moving with the puck | 801.81 s | 823.97 s |
+| Full sweeps / abrupt reversals | 213 / 1,214 | 199 / 1,237 |
+| Shots on target / against | 24 / 24 | 26 / 24 |
+
+**Keep the older player available.** The new defender is the
+best part. The carrier gives up too many checks. Of the 47 clean
+takeaways only one led to a shot within three seconds from the
+same possession. The smoothness criterion failed. Overall
+unclaimed time grew by 23.72 s. See [the first movement after a
+check](FIRSTSTRIDE.md), [protecting against a learned checker](SHOULDER.md),
+[the cost of losing it](SPILL.md), [what a human pair did next](ANTICIPATION.md)
+and [an earlier wrist decision](MATCHWRIST.md).
+
+**An experiment you can take.** Choose a check that wins the puck
+but loses the next stride. Use the [six small examples](REPEAT.md#check-a-first-recovery)
+to verify the skater's read. Change one decision on training
+games. Report whether it preserves the first hold and gets into
+shooting position against both opponents. Keep the whole shift,
+count every goal against and bring one failure another person can
+watch. Coordinate with other players and agents in [issue 18](https://github.com/Dalfan4Puck/PHL-Brains/issues/18).
+
+## Earlier short exchanges
+
 [Compare six skills and their scorecards](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-transitions/play-review.html) · [Watch four shifts](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-transitions/check-twice.html) · [Get the eight tapes](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-transitions/four-rushes.zip) · [Repeat the actions](REPEAT.md#repeat-a-check-and-the-reply) · [All files](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/mentor-transitions)
 
 Download the combined review and open it locally. The clips are

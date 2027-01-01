@@ -11,7 +11,7 @@ $('desc').textContent=D.description;
 
 const cards=[0,1].map(i=>{
  const el=document.createElement("div");el.className="sheet";
- el.innerHTML='<div class="row"><div><h2></h2><p class="sub"></p></div><span class="tag"></span></div><canvas width="1024" height="570"></canvas><div class="numbers">'+["Skater speed","Toward puck","Body gap","Puck speed","Blade height","Blade gap"].map(l=>'<div class="n">'+l+'<strong></strong></div>').join("")+'</div>';
+ el.innerHTML='<div class="row"><div><h2></h2><p class="sub"></p></div><span class="tag"></span></div><canvas width="1024" height="570"></canvas><div class="numbers">'+["Skater speed","Toward puck","Body to puck","Puck speed","Blade height","Blade gap"].map(l=>'<div class="n">'+l+'<strong></strong></div>').join("")+'</div>';
  const fields=el.querySelectorAll('.n');
  fields[1].title="The skater’s speed along the line to the puck. Negative means moving away. A faster puck can still get away.";
  fields[2].title="Horizontal distance from the body centre to the puck.";
@@ -98,10 +98,15 @@ function draw(card,clip){
  card.tag.title=(sweep?'Full sweep · ':'')+caption;
  const panel=card.el.querySelector('.thought'),state=panel.querySelector('span'),status=panel.querySelector('.mode');
  status.className='mode';status.title='';state.title='';
+ const seen=clip.observations?.[i];
+ const readLabel=panel.querySelector('b');
+ readLabel.textContent=clip.log&&seen!==undefined?(seen<0?'Opening read':'Read at '+(seen/100).toFixed(2)+' s'):'Read';
+ readLabel.title='Last completed frame before this command. Some opponent information arrives later.';
  if(at*clip.rate>clip.track.length-.01){
     card.tag.textContent=clip.goal?'Goal':'End';state.textContent='Play stopped';status.textContent='Last frame';
  }else if(clip.log){
-    const [neutral,own,opp,press,rush,cover,mix,me,them,pursuit=0,reach=0,tweak=0,stance=0,rank=0,chosen=0,confidence=0,step=0,changed=0,out=0,quality=0,during=0,altered=0,grip=0,lift=0,age=0,activeGrip=0,gesture=0,edge=0,part=0,changedHand=0,route=0,lead=0,beat=0,turned=0,duel=0,merit=0,phase=0,acted=0,exit=0,safeGain=0,cycle=0,escaped=0,lower=0,diff=0,stepLow=0,alteredLow=0,sweepX=0,pitchAssist=0,yawAssist=0,follow=0,turnKey=0,turnConfidence=0,turnAge=0,turnChange=0,returnRisk=0,gapChange=0,readEarly=0,pressureStep=0,planKey=0,pathGain=0,pathTick=0,moved=0,lateral=0,drive=0,wrist=0,inputChanged=0,consult=0,opinionGap=0,choiceRead=0,usingRead=0,looked=0,shotHope=0,releaseAge=0,shotChanged=0,waitChoice=0,waitGain=0,thinking=0,delayed=0]=clip.log[i], ps=[neutral,own,opp], best=Math.max(...ps);
+    const [neutral,own,opp,press,rush,cover,mix,me,them,pursuit=0,reach=0,tweak=0,stance=0,rank=0,chosen=0,confidence=0,step=0,changed=0,out=0,quality=0,during=0,altered=0,grip=0,lift=0,age=0,activeGrip=0,gesture=0,edge=0,part=0,changedHand=0,route=0,lead=0,beat=0,turned=0,duel=0,merit=0,phase=0,acted=0,exit=0,safeGain=0,cycle=0,escaped=0,lower=0,diff=0,stepLow=0,alteredLow=0,sweepX=0,pitchAssist=0,yawAssist=0,follow=0,turnKey=0,turnConfidence=0,turnAge=0,turnChange=0,returnRisk=0,gapChange=0,readEarly=0,pressureStep=0,rawPlan=0,pathGain=0,pathTick=0,moved=0,lateral=0,drive=0,wrist=0,inputChanged=0,consult=0,opinionGap=0,choiceRead=0,usingRead=0,looked=0,shotHope=0,releaseAge=0,shotChanged=0,waitChoice=0,waitGain=0,thinking=0,delayed=0,slowAxes=0,arrival=0,oldReach=0,heldBack=0,inMotion=0,aimPitch=0,aimYaw=0,adjusted=0]=clip.log[i], ps=[neutral,own,opp], best=Math.max(...ps);
+    const planKey=visiblePlan(rawPlan,own,pathTick,moved);
     const kind=ps.indexOf(best);
     state.textContent=['Loose','Ours','Rival’s'][kind]+' '+best+'%';
     state.title='Before the current action. Loose '+neutral+'%, ours '+own+'%, opponent '+opp+'%. Predicted touch within 150 ms, ours '+me+'%, opponent '+them+'%.';
@@ -114,7 +119,16 @@ function draw(card,clip){
     const safetyName=['','Brake','Pivot','Pivot','Reverse','Reverse','Carve','Carve','Sweep','Sweep','Stop and sweep','Stop and sweep','Reverse and sweep','Reverse and sweep'][exit/100];
     const decision=(value,used)=>'Estimated advantage '+(value/100).toFixed(2)+(used?' · changed input':' · ordinary input');
     const degree=[0,24,27,30,33,36,40][lower/100];
-    const response=planKey<=-1100?{
+    const response=planKey===-4100?{
+      name:pathTick<=50?'Check grip':'Delay turn · '+pathGain+'%',different:true,
+      title:'Evasive turn deferred. On the last read the estimated chance of ownership was '+pathTick+'% and the chance of losing a hold in 0.3 s was '+pathGain+'%.'
+    }:planKey===-4000?{
+      name:moved?'Next touch · '+pathGain+'%':'Loss risk '+pathGain+'%',different:!!moved,
+      title:'Chance of losing the current hold in the next 0.3 s if carrying. Estimated control now '+pathTick+'%.'
+    }:inMotion?{
+      name:'PHL approach',different:!!adjusted,
+      title:'The skater is moving the blade toward an estimated pitch of '+(aimPitch/100).toFixed(1)+'° and yaw of '+(aimYaw/100).toFixed(1)+'°. The roll is separate.'
+    }:slowAxes?quietReach(slowAxes,arrival,oldReach,heldBack):planKey<=-2100?wristTurn(planKey,pathTick,moved):planKey<=-1100?{
       name:(['','Draw away','Cup left','Cup right','Across left','Across right','Absorb'][-planKey/100-10]||'Pull')+' · '+pathTick/100+'/6',
       different:!!moved,
       title:'The skater anticipates a second stick. Directions are relative to the blade hand.'
@@ -400,7 +414,9 @@ function perspective(entry,k,movie,side){
    ...seats.flatMap(j=>row.slice(8+14*j,22+14*j))]);
  const repeated=values=>values.flatMap((v,i)=>Array(movie.lengths[i]).fill(v));
  const ctrl=repeated(team.cmd);
- return {...team,rate:100,track,source:entry.title,goal:movie.goal,
+ let end=-1;
+ const observations=movie.lengths.flatMap(n=>{const start=end;end+=n;return Array(n).fill(start);});
+ return {...team,observations,rate:100,track,source:entry.title,goal:movie.goal,
    forecast:entry.forecast?repeated(entry.forecast[side]):null,model:k,
    slots:seats.map(n=>[0,4,5,9][n]),role:seats.map(n=>[1,3,1,3][n]),frame:0,offset:0,
    log:team.read?repeated(team.read):null,ctrl,aim:ctrl.map(v=>v.slice(6,8)),name:D.names[k].split('|')[side===entry.carrier?0:1]||D.names[k].split('|')[0],opponent:D.names[k].split('|')[side===entry.carrier?1:0]||D.names[k].split('|')[0]};
@@ -419,6 +435,7 @@ function focusEvent(q) {
  return q.breaks.find(v=>v.held)?.tick??q.breaks[0]?.tick??q.long??(q.first<1200?q.first:50);
 }
 function rows(){
+ if(D.cross)return fourRows();
  const which=$('filter').value;
  if(which==='reel'){
    return D.highlights.map((s,n)=>({...s,n:D.panels.findIndex(p=>p.key===s.key)}));
@@ -471,6 +488,7 @@ function list(key,run=false) {
 }
 async function choose(n,run=false,keepTime=false) {
  if(!visible.length)return;
+ if(D.cross)visible=fourRows();
  const ticket=++version;
  const moment=at;
  pos=(n+visible.length)%visible.length;
@@ -484,6 +502,7 @@ async function choose(n,run=false,keepTime=false) {
  $('role').value=role;
  $('moment').value=pos;
  if(review) review.show(selection.series);
+ if(D.cross)showFour(selection,section);
  $('grid').classList.add('busy');
  $('note').textContent='Preparing the two recordings…';
  try{
@@ -514,13 +533,14 @@ async function choose(n,run=false,keepTime=false) {
      releases(card,videos[i],videos.some(v=>v.shots?.length||v.goal||
         [0,1].some(j=>v.rows[j].read?.some(r=>r[72]===100||r[77]===100))),c);
      clocks(card,videos[i],section,[a,b][i],selection.jump||0,role,selection.room);
+     if(section.recoveries)breakoutClock(card,section.recoveries[[a,b][i]][role]);
    });
    startAt=clamp(selection.jump||0,0,to);
    $('seek').min=0;$('seek').max=to;$('seek').step=.01;
    $('tick').style.left=((D.studio?section.at/100:startAt)*100/to)+'%';
    $('now').textContent=section.title+'   ·   '+(seat?'Blue':'Red')+' '+roleName[role]+'   ·   '+kindName[section.kind];
    $('counter').textContent=(pos+1)+' / '+visible.length;
-   $('note').textContent=selection.note||describe(stats[0],stats[1],role);
+   $('note').textContent=D.cross?fourNote(selection,section):selection.note||describe(stats[0],stats[1],role);
    cards.forEach(({el})=>{delete el.querySelector('h2').dataset.policy});
    blind(true);
    $('grid').style.visibility='visible';
@@ -593,6 +613,7 @@ function initialize(u) {
    if(k==='series')$('role').value=$('series').value==='1'?'attacking':'defending';
    list(oldKey,playing);
  };
+ if(D.cross)fourSetup(u);
  if(D.dual){bothSeats();$('filter').value='reel'}
  if(D.studio)strokeSetup();
  if(D.highlights.some(h=>Number.isInteger(h.room)))roomButtons();

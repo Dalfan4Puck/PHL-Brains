@@ -342,6 +342,10 @@ def train(a):
 
 
 def read(f, cfg):
+    if cfg.get("method") == "curve-reach-1":
+        from . import arcgrade
+
+        return arcgrade.read(f, cfg)
     if (
         not cfg["passed"]
         or cfg["practice"]["partial"]
@@ -354,7 +358,12 @@ def read(f, cfg):
     ):
         raise ValueError("Need a qualifying follow-through trial")
     forward = motion.read(f, cfg["response"])
-    choose = rating.unpack(f, "deny", cfg)
+    if "method" in cfg:
+        from . import takeback
+
+        choose = takeback.read(f, cfg)
+    else:
+        choose = rating.unpack(f, "deny", cfg)
 
     def move(state, keys):
         idx, value = choose(state[None], keys[None])

@@ -45,8 +45,35 @@ def situations(p, b, fall, roles):
     return t, j, dist[t, j], speed, chase
 
 
-def measure(p, b, fall, roll, roles, slot=None):
-    t, j, d, speed, ok = situations(p, b, fall, roles)
+def pickup(p, b, fall, roles):
+    """Closest skater on either team to a low, visibly separated puck.
+
+    The replay has no touch labels. A pass or a shot can also pass this screen.
+    """
+    slots = np.asarray(roles)
+    distance = geometry.length(b[..., :2] - p[:, None, [0, 2]])
+    eligible = np.isin(slots, [1, 2])
+    j = np.where(eligible, distance, np.inf).argmin(1)
+    t = np.arange(len(j))
+    d = distance[t, j]
+    v = b[t, j, 2:4]
+    speed = geometry.length(v)
+    closing = ((p[:, [0, 2]] - b[t, j, :2]) * v).sum(1) / d.clip(0.1)
+    nearest = geometry.length(b[..., 7:10] - p[:, None, :3])[:, slots != 0].min(1)
+    ok = (
+        (nearest > 1.6)
+        & (p[:, 1] < 0.5)
+        & (fall[t, j] < 0.5)
+        & (speed > 3)
+        & (speed <= 13.5)
+        & (closing > 2)
+    )
+    return t, j, d, speed, ok
+
+
+def measure(p, b, fall, roll, roles, slot=None, *, loose=False):
+    select = pickup if loose else situations
+    t, j, d, speed, ok = select(p, b, fall, roles)
     k = ok & (d >= 4) & (d < 12) & (t >= 2)
     if slot is not None:
         k &= j == slot
@@ -62,16 +89,16 @@ def measure(p, b, fall, roll, roles, slot=None):
     return np.column_stack([d[k], speed[k], mag, mag > 7.5, reverse, change, flip, b[t, j, 8]])
 
 
-def human(game):
+def human(game, *, loose=False):
     vals = [
-        measure(game.puck[q], game.body[q], game.flag[q, :, 3], game.flag[q, :, 6], HUMAN)
+        measure(game.puck[q], game.body[q], game.flag[q, :, 3], game.flag[q, :, 6], HUMAN, loose=loose)
         for q in game.stretches()
         if q.stop - q.start >= 3
     ]
     return np.concatenate(vals)
 
 
-def bot(tape, seat="both"):
+def bot(tape, seat="both", *, loose=False):
     slot = None
     if seat != "both":
         if seat not in ("carrier", "defender"):
@@ -87,7 +114,13 @@ def bot(tape, seat="both"):
     people[:, :, 4:6] = geometry.body_axes(b)[1]
     people[:, :, 7:10] = geometry.blade(b)[0]
     return measure(
-        np.rint(p * 1000) / 1000, np.rint(people * 1000) / 1000, b[:, :, 3], b[:, :, 35], DUEL, slot
+        np.rint(p * 1000) / 1000,
+        np.rint(people * 1000) / 1000,
+        b[:, :, 3],
+        b[:, :, 35],
+        DUEL,
+        slot,
+        loose=loose,
     )
 
 
@@ -125,6 +158,7 @@ if __name__ == "__main__":
     p.add_argument("output", type=Path)
     p.add_argument("folders", type=Path, nargs="+")
     p.add_argument("--current", action="store_true")
+    p.add_argument("--loose", action="store_true", help="Closest chaser of a visually separated puck")
     p.add_argument("--seat", choices=["carrier", "defender", "both"], default="both")
     a = p.parse_args()
     replays.ARRAYS = a.arrays
@@ -139,14 +173,20 @@ if __name__ == "__main__":
         game = replays.load(name)
         if str(game.build) != ("1692" if a.current else "1572"):
             raise ValueError("Unexpected build")
-        pile.append(human(game))
+        pile.append(human(game, loose=a.loose))
     people = np.concatenate(pile)
     report = dict(source=score(people), games=numbers)
+    if a.loose:
+        report["mode"] = "separated"
     if a.seat != "both":
         report["seat"] = a.seat
     for folder in a.folders:
-        collection = np.concatenate([bot(f, a.seat) for f in sorted(folder.glob("*/tape.npz"))])
+        collection = np.concatenate(
+            [bot(f, a.seat, loose=a.loose) for f in sorted(folder.glob("*/tape.npz"))]
+        )
         r = compare(people, collection)
+        if not r["matched"]:
+            raise ValueError("No matching chases")
         print(
             folder.name,
             r["matched"],

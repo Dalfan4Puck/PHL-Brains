@@ -85,6 +85,8 @@ def card(folder, entry):
                     101,
                     105,
                     109,
+                    114,
+                    118,
                 ):
                     raise ValueError("Unknown log width")
                 info = v[:, [0, 1, 2, 4, 12, 14, 15, 16, 18]]
@@ -104,7 +106,9 @@ def card(folder, entry):
                     if v.shape[1] >= 45:
                         sign = np.where(v[:, 41] == 1, 1, -1)
                         info = np.column_stack([info, v[:, 40], v[:, 44] * sign])
-                if v.shape[1] >= 49:
+                if v.shape[1] in (114, 118):
+                    info = np.column_stack([info, v[:, 45:109], v[:, 110:]])
+                elif v.shape[1] >= 49:
                     info = np.column_stack([info, v[:, 45:]])
                 read = np.rint(100 * info).astype(int).tolist()
             role = "carrier" if slot == entry["meta"]["carrier"] else "defender"
@@ -204,13 +208,13 @@ def assemble(a):
     keys, _ = compare.pairs(packs[0], packs[1], not a.partial)
     for b in packs[2:]:
         compare.pairs(packs[0], b, not a.partial)
-    selections = []
+    selections = getattr(a, "clips", [])
     if a.highlights:
         selections = json.loads(a.highlights.read_text(encoding="utf8"))
-        if not selections or any(s["key"] not in keys for s in selections):
-            raise ValueError("Unknown play")
+    if (a.highlights and not selections) or any(s["key"] not in keys for s in selections):
+        raise ValueError("Unknown play")
     if a.reel:
-        if not a.highlights:
+        if not selections:
             raise ValueError("Provide the highlights first")
         keys = list(dict.fromkeys(v["key"] for v in selections))
     pairs = []
@@ -226,8 +230,8 @@ def assemble(a):
     panels = []
     for k in keys:
         m = packs[0][k]["meta"]
-        if m["seconds"] not in (3, 6, 9, 12):
-            raise ValueError("Expected three, six, nine or twelve second shifts")
+        if m["seconds"] not in (3, 6, 9, 12, 24):
+            raise ValueError("Expected a recorded shift of 3, 6, 9, 12 or 24 seconds")
         panels.append(
             dict(
                 key=k,
@@ -237,6 +241,9 @@ def assemble(a):
                 data=[v[k]["summary"] for v in packs],
             )
         )
+    if getattr(a, "recoveries", None):
+        for panel in panels:
+            panel["recoveries"] = a.recoveries[panel["key"]]
     obj = dict(
         headline=a.title,
         title=a.intro,
@@ -253,6 +260,11 @@ def assemble(a):
     template = (HERE / "film.html").read_text(encoding="utf8")
     js = (HERE / "film.js").read_text(encoding="utf8")
     js += "\n" + (HERE / "clocks.js").read_text(encoding="utf8")
+    if getattr(a, "cross", None):
+        obj["cross"] = a.cross
+        js += "\n" + (HERE / "crossfilm.js").read_text(encoding="utf8")
+        style = (HERE / "crossfilm.css").read_text(encoding="utf8")
+        template = template.replace("</style>", style + "\n</style>")
     template = template.replace("/* PLAYER */", js).replace("__PAYLOAD__", names(obj))
     first, last = template.split("<!-- SHIFTS -->")
     with a.dest.open("x", encoding="utf8", newline="\n") as f:

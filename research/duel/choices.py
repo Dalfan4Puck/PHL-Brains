@@ -13,7 +13,7 @@ from research.mentor import student
 from .adjust import OPTIONS, features
 
 
-def load_batch(path, reader, device, horizon, skate=False, previous=False):
+def load_batch(path, reader, device, horizon, skate=False, previous=False, *, open_ice=False):
     with np.load(path, allow_pickle=False) as z:
         q = data.collate(z)
         b, f, aim = z["rig"], z["disk"], z["aim"]
@@ -47,6 +47,9 @@ def load_batch(path, reader, device, horizon, skate=False, previous=False):
             & (o[:, :, 82] < 12)
             & ((q["owner"] > 0) | (pred[..., 1:3].max(-1) > 0.72))
         )
+    if open_ice:
+        # Keep skating carries after opening up a gap to the other blade.
+        ready = o[:, :, 17] < 3.4
     ready &= np.arange(o.shape[1]) + horizon < q["valid"].sum(1)[:, None]
     rows, t = np.nonzero(ready)
     seat = rows % 2

@@ -87,6 +87,24 @@ def pack(folder):
     )
 
 
+def emit(dest, sources, obj, order):
+    """Keep panel coordinates distinct from each exercise's storage order."""
+    js = "\n".join(
+        (film.HERE / f).read_text(encoding="utf8") for f in ["replies.js", "film.js", "clocks.js"]
+    )
+    template = (film.HERE / "film.html").read_text(encoding="utf8")
+    template = template.replace("/* PLAYER */", js).replace("__PAYLOAD__", film.names(obj))
+    first, last = template.split("<!-- SHIFTS -->")
+    with dest.open("x", encoding="utf8", newline="\n") as f:
+        f.write(first)
+        for i, (p, d) in enumerate(zip(obj["panels"], sources, strict=True)):
+            for k, index in enumerate(order):
+                b = (d / str(index) / (p["key"] + ".txt")).read_text(encoding="ascii")
+                base64.b64decode(b, validate=True)
+                f.write(f'<script id="track-{i}-{k}" type="application/octet-stream">{b}</script>\n')
+        f.write(last)
+
+
 def build(a):
     panels = [pack(p) for p in a.sources]
     if len(set(p["key"] for p in panels)) != len(panels):
@@ -112,20 +130,7 @@ def build(a):
         replies=LABEL,
         highlights=[],
     )
-    js = "\n".join(
-        (film.HERE / f).read_text(encoding="utf8") for f in ["replies.js", "film.js", "clocks.js"]
-    )
-    template = (film.HERE / "film.html").read_text(encoding="utf8")
-    template = template.replace("/* PLAYER */", js).replace("__PAYLOAD__", film.names(obj))
-    first, last = template.split("<!-- SHIFTS -->")
-    with a.dest.open("x", encoding="utf8", newline="\n") as f:
-        f.write(first)
-        for i, (p, d) in enumerate(zip(panels, a.sources, strict=True)):
-            for k in range(N * N):
-                b = (d / str(k) / (p["key"] + ".txt")).read_text(encoding="ascii")
-                base64.b64decode(b, validate=True)
-                f.write(f'<script id="track-{i}-{k}" type="application/octet-stream">{b}</script>\n')
-        f.write(last)
+    emit(a.dest, a.sources, obj, range(N * N))
     print("Wrote", len(panels), "x 49 plays", a.dest.stat().st_size)
     for p in panels:
         i, j = p["example"]

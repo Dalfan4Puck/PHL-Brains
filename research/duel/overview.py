@@ -78,12 +78,12 @@ def check_film(reports, panels, sides):
                         raise ValueError(f"Film result disagrees on {role} {field}")
 
 
-def table(path, name, role, panels, sides):
-    old, new = BOOKS[name]
+def table(path, name, role, panels, sides, pair=None):
+    old, new = BOOKS[name] if pair is None else pair
     source = read(path / (name + ".json"))
     reports = [read(path / (k + "All.json"))["byStart"] for k in (old, new)]
     other = "carrier" if role == "defender" else "defender"
-    expected = 246 if old.startswith("exchange") else 152
+    expected = 246 if old.startswith("exchange") else 82 if old.startswith("long") else 152
     if len(reports[0]) != expected or reports[0].keys() != reports[1].keys():
         raise ValueError("Incomplete pairing")
     for key in reports[0]:
@@ -156,6 +156,10 @@ def build(a):
             f'<script type="application/octet-stream" id="track-{j}-{i}-{k}">{s}</script>'
             for i, k, s in clips
         )
+    write(a.dest, trials, tracks)
+
+
+def write(dest, trials, tracks):
     template = (HERE / "film.html").read_text(encoding="utf8")
     hub = (HERE / "overview.html").read_text(encoding="utf8")
     style, nav = hub.split("<!-- PANEL -->")
@@ -171,7 +175,7 @@ def build(a):
     template = template.replace("/* PLAYER */", script).replace(
         "__PAYLOAD__", film.names(dict(studies=trials))
     )
-    with a.dest.open("x", encoding="utf8", newline="\n") as f:
+    with dest.open("x", encoding="utf8", newline="\n") as f:
         f.write(template)
     print(len(trials), "comparisons", len(tracks), "recordings")
 

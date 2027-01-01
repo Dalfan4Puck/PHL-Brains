@@ -78,3 +78,27 @@ the recorded version. A folder mixing the two durations is rejected.
 python -m research.duel.continuation NIGHT3.npz renewal-6.npz switch22.npz read28.npz instant124 tight38.npz close17.npz learn.npz wide55.npz --opinion route41.npz --seed 187865 --record 1 --instant --parts 40 --shard 0
 python -m research.duel.opinion train instant124 read124.npz read124.json --device cuda
 ```
+
+## The second reader cost clean recoveries
+
+Of the 3,400 attempts, 1,596 reached a recorded choice. The repeat
+and drift checks removed 467. Of the 1,129 stable choices, 275
+could change the hands or feet. The CUDA fit used 979 choices
+and left 150 for comparison, including plays where neither
+movement changed. The selector took the other reading 40 times.
+
+| Reserved practice | Margin | Moving | Clean | Emergency | In danger | Sharp reversals |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ordinary | +21.66 s | 63.68 s | 7 | 3 | 7.01 s | 41 |
+| Repeat | +20.92 s | 62.92 s | 9 | 5 | 6.98 s | 39 |
+| Always consult | +24.57 s | 64.79 s | 7 | 2 | 7.73 s | 47 |
+| Learned choice | +21.96 s | 63.13 s | 5 | 2 | 6.64 s | 42 |
+
+Every row was scoreless. The learned choice reduced danger and
+gained 0.30 s of margin over the first copy. That is smaller than
+the gap between the copies. The gain came on plays where the
+skater already had the puck when consulted. On 41 opposing holds
+the margin fell from −6.83 to −7.83 s. Only one clean win remained
+in the 71 defensive starts. Always consulting the other reader
+kept more control time but cost danger and abrupt reversals.
+The selector failed its checks. No new player was exported.

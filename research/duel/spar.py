@@ -299,6 +299,18 @@ def read(f, cfg):
         from . import stay
 
         net = stay.restore(cfg)
+    elif cfg.get("algorithm") == "catch-up-1":
+        from . import catchup
+
+        net = catchup.restore(cfg)
+    elif cfg.get("algorithm") == "approach-line-1":
+        from . import arrivalpath
+
+        net = arrivalpath.restore(cfg)
+    elif cfg.get("algorithm") == "stride-response-1":
+        from . import stridevalue
+
+        net = stridevalue.restore(cfg)
     elif "algorithm" in cfg:
         raise ValueError("Unrecognized sparring method")
     else:

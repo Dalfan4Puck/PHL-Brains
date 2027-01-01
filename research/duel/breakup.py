@@ -82,7 +82,9 @@ def restore(cfg):
     return Line(cfg["voters"], cfg["threshold"])
 
 
-def extract(root, begin, stop, *, selector=active, grade=None):
+def extract(root, begin, stop, *, selector=active, grade=None, trajectory=None):
+    if trajectory is not None and grade is not None:
+        raise ValueError("Choose a single measurement")
     z, spec, misses = contrast.records(root, begin, stop)
     # Range matching is by the random start seed and full source tuple. A
     # worker runs one shot for each setting, with both seats on shared shifts.
@@ -95,7 +97,7 @@ def extract(root, begin, stop, *, selector=active, grade=None):
         refs[key] = slice(left, end + 1)
         left = end + 1
     keep = np.zeros(len(z["x"]), bool)
-    y = np.zeros_like(z["y"])
+    y = np.zeros((len(keep), trajectory.width), "f") if trajectory is not None else np.zeros_like(z["y"])
     used = set()
     tally = Counter(missing=misses)
     for path in sorted(root.glob("worker-*/samples/*.npz")):
@@ -137,7 +139,11 @@ def extract(root, begin, stop, *, selector=active, grade=None):
                 if not np.array_equal(acts, z["act"][loc]):
                     raise ValueError("Decision differs from recorded input")
                 positions = step[decision]
-                if grade is None:
+                if trajectory is not None:
+                    y[loc] = trajectory.measure(
+                        stage, b, h, puck, owner, k, positions, decision, z["x"][loc], int(raw[-1, 11])
+                    )
+                elif grade is None:
                     cost = exposed(b, puck, owner, k)
                     y[loc] = outcomes(cost, delta * (1 - 2 * k), positions)
                 else:

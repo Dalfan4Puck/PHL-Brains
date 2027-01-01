@@ -65,3 +65,38 @@ and fallback are unchanged. The weight file exists only if this
 course passed. Use the same equip command as the short study with
 the new weight file. The four illustrations agree on every early
 flag for all 20 plays when read through this longer recorder.
+
+## Playing the second race
+
+The long host completed all 1,143 starts. In 1,099 there was a
+decision. After removing the illustration and checking both
+ordinary runs at both clocks, **471 fitting and 72 check examples**
+remained. The active skater changed 56 of those 72 checks.
+There were only four unshifted arrangements in the check group.
+The other 68 positioned the skaters for a chase.
+
+| Check examples, four seconds | Ordinary | Learned |
+| --- | ---: | ---: |
+| Direct interruptions | 14 | 14 |
+| Stops from behind lasting a second | 1 | 3 |
+| With the puck won or safely cleared | 0 | 0 |
+| Clean takeaways over the whole play | 0 | 2 |
+| Early check followed by a half-second hold within three seconds | 0 | 3 |
+| Time with the puck in first 1.4 s | 7.30 s | 11.94 s |
+| Time with the puck after 1.4 s | 13.86 s | 17.73 s |
+| Moving control over the whole play | 20.00 s | 27.92 s |
+| Rival control over the whole play | 118.68 s | 93.68 s |
+| Dangerous time after 1.4 s | 39.85 s | 32.83 s |
+| Abrupt wrist reversals | 2 | 13 |
+| Goals for / against | 0 / 2 | 0 / 1 |
+
+One of three recoveries came after the opposing carrier got back
+in first. The two extra one-second stops both bought time only.
+On the 18 approaches already in danger at the decision, each
+wrist achieved one full stop and the new wrist conceded a goal
+where the old one conceded none. The four unchanged arrangements
+gained 0.32 s out of 33.51 s in total control margin.
+
+The 11 extra sharp reversals exceed the allowance of 5.6. No
+player was exported. Try [protecting an existing recovery](RECOVER.md)
+and measure the [rate of reversal](SMOOTH.md) separately.

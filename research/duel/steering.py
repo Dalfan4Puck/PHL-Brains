@@ -12,8 +12,9 @@ from . import separation, cuts, run
 class Challenge:
     """Forecast a human turn, then measure how much the rival influenced it."""
 
-    def __init__(self, models):
+    def __init__(self, models, inside=False):
         self.models = models
+        self.inside = inside
         self.reset()
 
     def reset(self):
@@ -57,6 +58,12 @@ class Challenge:
         # Change only a lateral key, and only if the opposing skater
         # made this choice more likely relative to the existing line.
         enabled = self.age >= 2 and diff > 0.055 and seen[turn] - seen[old] > 0.13 and seen[turn] > 0.48
+        # Decide whether a lateral intervention still applies. The existing
+        # neural chase and wrist keep control through a failed approach.
+        if enabled and self.inside:
+            from .goalstep import depth
+
+            enabled = depth(o[0]) <= 0.65
         if enabled:
             order[0, 0] = hand * (turn - 1)
         return [-float(turn + 1), diff, float(self.age), float(enabled)]
@@ -64,11 +71,16 @@ class Challenge:
 
 def read(f, config):
     defender = carrier = None
+    if "inside" in config and (config["inside"] is not True or "check" not in config):
+        raise ValueError("Inside coverage requires a learned turn")
     if "check" in config:
         settings = config["check"]
         if not settings or not all(model["passed"]["defender"] for model in settings):
             raise ValueError("Unqualified human forecast")
-        defender = Challenge([cuts.read(f, model, f"mark{i}.") for i, model in enumerate(settings)])
+        defender = Challenge(
+            [cuts.read(f, model, f"mark{i}.") for i, model in enumerate(settings)],
+            inside=config.get("inside", False),
+        )
     if "rush" in config:
         if defender is not None:
             raise ValueError("Only one defensive approach")
@@ -94,6 +106,10 @@ def equip(a):
     if "steering" in info:
         raise ValueError("Already present")
     config = dict(base=run.digest(a.base))
+    if getattr(a, "inside", False):
+        if not a.check:
+            raise ValueError("Inside coverage requires a learned turn")
+        config["inside"] = True
     if a.check:
         human = []
         for i, name in enumerate(a.check):
@@ -142,6 +158,7 @@ if __name__ == "__main__":
     p.add_argument("base", type=Path)
     p.add_argument("dest", type=Path)
     p.add_argument("--check", type=Path, nargs="+")
+    p.add_argument("--inside", action="store_true", help="Keep the usual neural chase once beaten")
     p.add_argument("--carry", type=Path)
     p.add_argument("--rush", type=Path)
     torch.set_num_threads(1)

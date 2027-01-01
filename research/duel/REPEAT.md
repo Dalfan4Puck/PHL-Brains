@@ -1,5 +1,106 @@
 # Repeat a 1v1
 
+## Start with both ends of the ice
+
+Use the [mentor-both-ends files](https://github.com/Dalfan4Puck/PHL-Brains/releases/tag/mentor-both-ends)
+and the source at that tag. The [complete series](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-both-ends/two-way-full.html)
+is 82 recorded 1v1 shifts. Download it once and open the file in a
+current browser. The menu below the skaters jumps to a type of play
+across all shifts. Change the camera to see what happened to either
+stick. Auto-next plays the shifts in order. For the earlier players,
+[put two attempts side by side](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-both-ends/possession-plays.html).
+
+Want both skaters on screen in the same opening? Download the
+[paired film](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-both-ends/two-way-matches.html).
+The first two tabs show Two-way against Shooter in each starting
+role. The last two repeat the comparison against Two-way. To
+recreate the review and the full report together, extract longA
+through longD and use the [one-command rebuild](LONGSHIFT.md#rebuild-the-paired-review).
+
+### Check a first recovery
+
+Can you still get to the puck once someone is trying to take it
+back? The small archive contains the first three situations in
+both colours. You need Python, NumPy and PyTorch to rebuild the
+film and reproduce decisions. The comparisons use the two
+skaters' legal observations. They never see the event markings.
+
+From the project root, start with empty output folders. Use the
+GitHub CLI or download the same files individually.
+
+```sh
+gh release download mentor-both-ends -R Dalfan4Puck/PHL-Brains -p first-six.zip -p two-way-skaters.zip -D local/downloads
+python -m zipfile -e local/downloads/first-six.zip local/sample
+python -m zipfile -e local/downloads/two-way-skaters.zip local/models
+python -m research.duel.shiftfilm local/models/long263.npz local/sample local/first-six.html --keys 0001-blue 0001-red 0002-blue 0002-red 0000-red 0000-blue
+```
+
+In shift two, Blue takes the puck from behind at 1.49 s, then
+Red gets it back at 4.35 and shoots wide. Inspect Red's blade just
+before the first loss. Red starts with the puck. The commands below
+check 720 decisions in each seat including the reads in the film.
+The check runs on CPU without the game. To see how a different
+command changes the play, run the practice below.
+
+```sh
+gh release download night-3 -R Dalfan4Puck/PHL-Brains -p night-3-brain.npz -D local/models
+python -m research.duel.rehear local/models/night-3-brain.npz local/models/renewal-6.npz local/sample/longD local/models/twoway263.npz --only 0001-red
+python -m research.duel.rehear local/models/night-3-brain.npz local/models/renewal-6.npz local/sample/longD local/models/twoway263.npz --only 0001-red --carrier
+```
+
+### Play out a different choice
+
+Use your own Puck and CTU installations on Windows. Follow
+[the setup](../../SANDBOX.md). Try the same 24-second practice from
+both sides. Changes in a reaction can end the game earlier.
+Compare against the same attacking player and keep both goalies.
+
+```sh
+python -m research.duel.run local/models/long263.npz exchange local/models/night-3-brain.npz local/models/renewal-6.npz local/base --both --defender local/models/twoway263.npz --carrier local/models/twoway263.npz --seconds 24 --only 0001-blue 0001-red
+python -m research.duel.run local/models/long263.npz exchange local/models/night-3-brain.npz local/models/renewal-6.npz local/try --both --defender local/models/shot99.npz --carrier local/models/twoway263.npz --seconds 24 --only 0001-blue 0001-red
+python -m research.duel.prefix local/base local/try local/early.csv
+```
+
+Inspect the first changed command and any earlier divergence.
+For your own compatible defender change only the second command's
+`--defender` value and choose fresh outputs. Keep your changes on
+training games until the model is fixed. These starts are for
+development. The public score tools check the original player hashes.
+Do not give your challenger a published player's name.
+
+### Get a full comparison
+
+The archives contain numeric simulation records with both views.
+Use `python -m zipfile -e local/downloads/longD.zip local/raw` and so on
+for each full archive. Keep the six-play sample elsewhere.
+The [two-way comparison](LONGSHIFT.md#repeat-the-shifts)
+recomputes the earlier changes, control durations, uncertainty and
+replies to a turnover using all four long sets.
+
+| Archives in this release | Starting carrier | Starting defender |
+| --- | --- | --- |
+| longA / longB | Shooter | Shooter / Two-way |
+| longC / longD | Two-way | Shooter / Two-way |
+| exchangeU / exchangeAH / exchangeAJ | Evade | Human turns / Inside / Seize |
+| exchangeAI | Switch | Inside |
+| exchangeV / exchangeAL | Line / Balance | Switch |
+| exchangeW / exchangeAK | Switch | Line / Balance |
+| slotE / slotF | Switch / Shooter | Inside |
+| slotG / slotH | Two-way | Two-way / Cover |
+
+`two-way-skaters.zip` includes the above players except Cover,
+the common wrist, the forecast in Balance and the long starts.
+`cover.zip` adds the [net defender](COVER.md), slot and exchange
+positions. The frozen base brain is a separate download as above.
+`crease-repeats.zip` contains extra plays from fresh hosts for the
+early differences in front of goal. The other schedules below
+come from earlier releases. Check `SHA256SUMS.txt` before using
+the archives. [Share a result or a specific question](https://github.com/Dalfan4Puck/PHL-Brains/issues/18)
+with the source commit, players, starts, both scores and at least one
+failure someone else can replay.
+
+## Check an earlier turnover
+
 Start with a single question. Did the defender take the puck away, or collect it after it was already loose? The [first two plays](https://github.com/Dalfan4Puck/PHL-Brains/releases/download/mentor-duels/two-plays.zip) include both orientations, both skaters, and the control. A contact in the sensor history can come too late to have caused a loss.
 
 ## Repeat a check and the reply

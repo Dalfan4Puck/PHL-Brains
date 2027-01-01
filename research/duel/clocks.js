@@ -256,4 +256,60 @@ function reliefMark(clip,index,P,path,c,badge) {
  c.save();c.setLineDash([8,6]);path([blade,puck],'#8841ac',4);c.restore();
 }
 
-if (typeof module !== 'undefined') module.exports={checkEvents,nextSecond,sparring,separation,pursuitMeter,reliefMeter};
+// Three proposed requests and at most nine more easing back into the live wrist.
+// Commands are intentions. Contact badges use measured hits on the actual blade.
+function wristTurn(key,tick,changed) {
+ const which=-key/100-20,i=tick/100;
+ if(!Number.isInteger(which)||which<1||which>15||!Number.isInteger(i)||i<1||i>12)return null;
+ const names=['','Hold','Short sweep','Short sweep','Wide sweep','Wide sweep',
+    'Roll and sweep','Roll and sweep','Roll and sweep','Roll and sweep',
+    'Diagonal','Diagonal','Diagonal','Diagonal','Pitch','Pitch'];
+ const name=i<=3?names[which]+' · '+i+'/3':'Follow · '+(i-3)+'/9';
+ const detail=i<=3?'The skater chose a three-step touch.':'Easing back toward the current wrist request.';
+ return {name,different:!!changed,title:detail+(changed?' Input changed.':' The ordinary input matched.')};
+}
+
+function quietReach(code,risk,reader,applied) {
+ const bits=code/100;
+ if (!Number.isInteger(bits)||bits<1||bits>7) return null;
+ const axes=['roll','pitch','yaw'].filter((_,i)=>bits&(1<<i)).join(' + ');
+ const detail=applied?'The skater slowed an immediate reversal.':'The wrist was free to react.';
+ return {name:(applied?'Settle ':'Free ')+axes,different:!!applied,
+   title:detail+' Reach or close approach '+risk+'%. Original touch estimate '+reader+'%. Actual contacts are marked on the timeline.'};
+}
+
+function visiblePlan(key,own,grip,moved){
+ // The loss model is conditional on having the puck. A high value on
+ // a chase says nothing about the likelihood of taking possession.
+ if(key===-4000&&!moved&&(own<=54||grip<=50))return 0;
+ return key;
+}
+if (typeof module !== 'undefined') module.exports={visiblePlan,checkEvents,nextSecond,sparring,separation,pursuitMeter,reliefMeter,wristTurn,quietReach};
+
+function breakoutClock(card,events){
+ let bar=card.el.querySelector('.breakout-steps');
+ if(!bar){
+   bar=document.createElement('div');bar.className='breakout-steps';
+   card.el.querySelector('.mini').after(bar);
+ }
+ bar.replaceChildren();
+ const label=document.createElement('small');
+ label.textContent=events.length?'Jump to':'No direct interruption';
+ bar.append(label);
+ for(const row of events){
+   const step=(name,t,won=false)=>{
+     if(!Number.isInteger(t))return;
+     const b=document.createElement('button');b.type='button';
+     b.textContent=name+' '+(t/100).toFixed(2);
+     if(won)b.className='won';
+     b.onclick=()=>{start(false);move(t/100)};
+     bar.append(b);
+   };
+   step('Poke',row.tick);
+   step('Hold starts',row.start);
+   step('In space',row.stride);
+   step('Up ice',row.breakoutAt,true);
+   if(row.clear)step('Denied 1 s',row.tick+99,true);
+   step('Rival back',row.regained);
+ }
+}

@@ -10,14 +10,17 @@ function studyPage(studies) {
  };
  const options = $('scope');
  const labels = {
+   share: 'Control %', loose: 'Unclaimed', sustained: 'Shifts held 1 s', breakout: 'Shifts with 2 m exit',
+   lateWonFull: 'Late win shifts', lateClearFull: 'Late clear shifts',
    control: 'Possession', attackingTime: 'Rival possession', moving: 'Moving with puck',
-   skating: 'Free carry', pushing: 'Pinned carry', escape: 'Escapes', moves: 'Full sweeps',
-   flicks: 'Sharp reversals', direct: 'Disruptions', strip: 'Takeaways',
-   lostClean: 'Lost to a check', lastResort: 'Stops from behind', danger: 'Time beaten in danger',
+   skating: 'Free carry', pushing: 'Pinned carry', escape: 'Shifts with escape', moves: 'Full sweeps',
+   flicks: 'Sharp reversals', denials: 'Disruptions', wins: 'Clean takeaways',
+   direct: 'Shifts disrupted', strip: 'Shifts with a steal',
+   lostClean: 'Shifts losing to a check', lastResort: 'Shifts stopped from behind', danger: 'Time beaten in danger',
    wall: 'At the boards', shots: 'Shots', targets: 'On target', theirTargets: 'Against on target',
    result: 'Goals for – against',
  };
- const time = new Set(['control','attackingTime','moving','skating','pushing','danger','wall']);
+ const time = new Set(['loose','control','attackingTime','moving','skating','pushing','danger','wall']);
  for (const [k, trial] of studies.entries()) {
    const a = make('a', trial.name);
    a.href = '?study='+k;
@@ -41,9 +44,11 @@ function studyPage(studies) {
    const fmt = (field, j, brief = false) => {
      if (field === 'result') return g.score.gf[j]+'–'+g.score.ga[j];
      const value = g.score[field][j];
+     if (field === 'share') return value.toFixed(brief ? 1 : 2)+'%';
      if (!time.has(field)) return String(value);
      return value.toFixed(brief ? 0 : 2)+'s';
    };
+   if ($('scopeHelp')) $('scopeHelp').hidden = !g.score.share;
    $('fixture').textContent = 'Starting '+item.role+' · '+names.join(' → ');
    $('sample').textContent = g.n+' paired shifts · '+g.games+' source games';
    $('quick').replaceChildren();
@@ -60,7 +65,7 @@ function studyPage(studies) {
      return tr;
    };
    $('headerStats').replaceChildren(row('th',['Starting '+item.role,...names]));
-   $('rowsStats').replaceChildren(...Object.keys(labels).map(f=>row('td',[labels[f],fmt(f,0),fmt(f,1)])));
+   $('rowsStats').replaceChildren(...Object.keys(labels).filter(f=>f==='result'||g.score[f]).map(f=>row('td',[labels[f],fmt(f,0),fmt(f,1)])));
  }
  options.addEventListener('change',()=>show());
  $('details').addEventListener('click',()=>{

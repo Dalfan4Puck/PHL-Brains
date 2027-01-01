@@ -82,6 +82,13 @@ button[hidden]{display:none!important}
 .numbers .n strong{white-space:nowrap;font-size:clamp(14px,1.24vw,17px)}
 @media(max-width:1160px){.numbers{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:4px}.numbers .n{font-size:11px}.numbers .n strong{font-size:15px}}
 @media(max-width:340px){.numbers .n strong{font-size:13px}}
+.breakout-steps{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:0 16px 9px}
+@media(max-width:780px){.breakout-steps{margin:0 10px 9px}}
+.breakout-steps small{font-size:12px;color:#586879}
+.breakout-steps button{background:#f1f5fb;color:#163960;border:1px solid #d6e1f1;padding:4px 7px;min-height:28px;font-size:12px}
+.breakout-steps button.won{background:#e4f6ee;color:#155236;border-color:#b1e0cb}
+.breakout-steps button:hover,.breakout-steps button:focus-visible{background:#163960;color:#fff}
+.blind .breakout-steps{display:none}
 </style></head><body>
 <header><div class="top"><div class="id"><span class="mark">PHL</span><span class="line"></span><span>PUCK BOT LEAGUE   /   DEVELOPMENT</span></div><span class="rec">RECORDED PLAY  /  FRAME REVIEW</span></div></header>
 <main>

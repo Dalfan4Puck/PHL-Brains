@@ -33,7 +33,8 @@ different goals avoided and three new ones conceded.
 | --- | ---: | ---: |
 | Disrupted a carry | 107 | 108 |
 | Held after a check | 34 | 37 |
-| Emergency recoveries or clears | 23 | 22 |
+| Emergency interventions | 23 | 22 |
+| Recovered from behind / cleared without recovery | 14 / 2 | 14 / 0 |
 | Fast rush time conceded near goal | 270.69 s | 270.29 s |
 | Own control | 447.77 s | 463.63 s |
 | Opposing control | 850.35 s | 845.18 s |
@@ -64,4 +65,74 @@ python -m research.duel.cuts sides53.npz redirect54.npz redirect54.json --device
 python -m research.duel.steering switch22.npz mark55.npz --check redirect53.npz redirect54.npz
 python -m research.duel.run exchange.npz exchange NIGHT3.npz renewal-6.npz exchangeN --both --defender mark55.npz --carrier switch22.npz --seconds 9
 python -m research.duel.sensitivity local/raw local/recount local/raw/coldhumancheck121 local/turn-repeats --exchange --only humancheck
+```
+
+## Does the human turn survive a better carrier?
+
+**Before the crossover.** A and N faced Switch. P and Q use the
+more evasive first carrier, Evade. Finish the missing corner of the
+comparison by playing the same human-turn defender against Evade
+on every exchange start, both colours. Call it U. P is its reference.
+U versus Q is a secondary comparison with the active Pursuit approach.
+
+Predict that U gains time with control minus time allowed to Evade
+relative to P. Require at least as many clean takeaways, no extra goals
+against and no more sharp wrist reversals. Check moving control,
+attacker escapes, interventions when behind, time allowing a fast
+threat, full moves and score both ways. Compare the difference U−P
+with N−A by resampling the same games together. This checks transfer
+to an opponent who learned to escape. It is a development comparison,
+with the same active goalies, clocks and skaters that played before.
+
+```sh
+python -m research.duel.run exchange.npz exchange NIGHT3.npz renewal-6.npz exchangeU --both --defender mark55.npz --carrier evade56.npz --seconds 9
+```
+
+## Better at getting back, worse at keeping the puck out
+
+Over all 246 shifts against Evade, the checker using a forecast
+of human turns gained 19.03 seconds and the carrier lost 25.11.
+The average gain of 0.179 s per start has a 95% paired interval
+of −0.158 to +0.513 s, resampling games. Against the other carrier
+it had gained 0.085 s per start. The difference of +0.094 s has
+an interval of −0.287 to +0.459 s. There is no clear difference
+in how the two carriers responded to the new defence.
+
+| Starting defender vs Evade | P · original | U · human turns |
+| --- | ---: | ---: |
+| Control | 433.95 s | 452.98 s |
+| Opposing control | 849.15 s | 824.04 s |
+| Moving control outside long pushes | 303.00 s | 311.15 s |
+| Direct interruptions | 99 | 104 |
+| Clean takeaways | 28 | 28 |
+| Emergency interventions | 17 | 24 |
+| Recovered from behind / cleared without recovery | 9 / 1 | 12 / 0 |
+| Fast opposing rushes near net | 267.21 s | 254.55 s |
+| Escapes by the incoming carrier | 74 | 71 |
+| Full moves / rapid reversals | 88 / 715 | 91 / 680 |
+| Shots on target | 0 | 0 |
+| Goals for / against | 0 / 3 | 0 / 7 |
+
+The [Pursuit checker](EARLY.md) on Q made 40 clean takeaways,
+but controlled the puck for only 398.46 s and lost 0–6. Neither
+challenger meets the goals requirement. Two pairs in P and U
+differed early, 0016-blue and 0065-blue. Neither changed the
+goal count. Removing every early disagreement in the four comparisons
+leaves 241 shifts and a gain of 52.87 s in control margin. See
+[the first turn and the four goals](INSIDE.md) before choosing a player.
+
+```sh
+python -m research.duel.crossover local/recount anticipation.json --mode anticipation
+```
+
+## Repeating both early mismatches
+
+The two early differences between P and U disappeared on fresh
+runs of those four shifts. Omitting the two pairs or substituting
+both fresh plays left the 44.14 second gain in control margin,
+the unchanged count of clean takeaways and the four extra goals
+against intact. Keep the original runs in the headline.
+
+```sh
+python -m research.duel.sensitivity local/raw local/recount local/raw/coldreadturn185 local/turn-checks --exchange --only readturn
 ```

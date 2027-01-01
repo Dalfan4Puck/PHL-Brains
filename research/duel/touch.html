@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>What a touch changes · PHL</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f1f4f7;color:#152c44;margin:0;font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#0f2741;color:white;border-bottom:3px solid #3fd4b7}
+.wrap{max-width:1160px;margin:auto;padding:20px 26px}
+header .wrap,.control,.legend,.pair h2,.details{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+header .wrap{padding-block:14px}
+header b{font-size:14px;letter-spacing:1.8px}
+header b span{font-style:italic;color:#72ead4;font-size:17px}
+header .small{color:#b8ccdc;text-align:right}
+h1{font-size:clamp(24px,4vw,36px);line-height:1.1;letter-spacing:-1px;margin:0}
+h2{font-size:18px;margin:0 0 10px;font-weight:660}
+p{margin:8px 0}
+.lead{max-width:86ch;margin:8px 0 18px;color:#436079}
+.control{align-items:end}
+.control label{display:grid;gap:4px;flex:1;min-width:210px}
+label span,.small,footer{font-size:13px;color:#4c667e}
+select,button{font:inherit;color:#173550;background:white;border:1px solid #b7c7d4;border-radius:7px;padding:9px 12px;cursor:pointer;min-height:43px;max-width:100%;min-width:0}
+button:hover,select:hover{border-color:#17756e}
+:focus-visible{outline:3px solid #ee951c;outline-offset:3px}
+#restore{color:white;background:#0f6764;border-color:#0f6764}
+.legend{justify-content:flex-start;gap:17px;margin:17px 0 12px;font-size:13px}
+.legend i{display:inline-block;vertical-align:middle;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.legend span:last-child{margin-left:auto}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+article{border:1px solid #d4e0e8;border-radius:14px;padding:15px;background:white;min-width:0;overflow:hidden}
+article h2 span{font-size:13px;color:#596f81;font-weight:480}
+.plot{display:block;width:100%;background:#f7fafc;border-radius:7px}
+.figures{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:13px}
+.figures b{font-size:21px;display:block;color:#142e46;font-weight:660;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.figures span{font-size:12px;color:#4f677d}
+.details{margin-top:8px;border-top:1px solid #dae3ec;padding:10px 0 0;font-size:14px}
+.bar{padding:11px 0;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+.bar button{padding:6px 10px;min-height:38px}
+#marks{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+#marks button{font-size:14px;font-variant-numeric:tabular-nums}
+#marks button[aria-pressed="true"]{background:#193d5a;color:white;border-color:#193d5a}
+#distance{font-size:17px;font-weight:640;margin:0;padding:11px 15px;border-radius:9px;background:#dff2ec;color:#14524b}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:600}
+table{border-collapse:collapse;width:100%;margin:8px 0;background:#fff;font-variant-numeric:tabular-nums;font-size:13px}
+td,th{border-bottom:1px solid #d4e0e8;text-align:right;padding:7px 11px}
+th:first-child{text-align:left}
+footer{margin-top:12px}
+@media(max-width:740px){.wrap{padding:15px 12px}.control{gap:9px}.control label{min-width:100%}.pair{grid-template-columns:1fr}article{padding:10px}.legend{gap:10px}.legend span:last-child{margin-left:0}.bar{gap:6px}.bar button,#marks button{font-size:12px;padding:4px 2px}#marks{gap:1px}.figures b{font-size:19px}#restore{width:100%}td,th{padding:6px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><b><span>PHL</span> &nbsp; / &nbsp; 1v1 PRACTICE</b><div id="origin" class="small"></div></div></header>
+<main class="wrap">
+<h1>What a touch changes</h1>
+<p class="lead">Change one wrist movement and follow the puck for 0.40 seconds. Both runs start from the same play. The two skaters receive identical skating inputs and the rival repeats the same stick inputs.</p>
+<div class="control">
+<label><span>Practice situation</span><select id="case"></select></label>
+<label><span>Wrist movement on the right</span><select id="choice"></select></label>
+<button id="restore">Show suggested comparison</button>
+</div>
+<div class="legend"><span><i style="background:#10263f"></i>Puck</span><span><i style="background:#008675"></i>Our blade</span><span><i style="background:#d04436"></i>Rival blade</span><span>Grid every 0.5 m · Attacking up ↑</span></div>
+<div class="pair">
+<article><h2>Original<span id="tag0"></span></h2><div id="track0"></div><div id="stats0"></div></article>
+<article><h2 id="heading">Wrist change<span id="tag1"></span></h2><div id="track1"></div><div id="stats1"></div></article>
+</div>
+<div class="bar"><button id="prev" aria-label="Previous sample">◀</button><div id="marks" role="group" aria-label="Measured seconds"></div><button id="next" aria-label="Next sample">▶</button></div>
+<p id="distance" aria-live="polite"></p>
+<details><summary>See the actual wrist commands</summary><p class="small">Each value is the change from the last command before the test. Pitch and yaw are in degrees. The first three decisions take 0.10 s. Afterward the wrist returns toward the original commands within its speed limits.</p><div id="commands"></div></details>
+<footer>Selected Puck + CTU practice. These movements were tested deliberately. Neither skater replans after the change. Dots show sampled horizontal positions of the puck and blade centres. The dashed circle marks the puck start. Lines connect samples. An impact can happen between them. Use <b>Repeat original</b> to inspect reset differences. Control totals cover the full 0.40 s. The score can credit up to 0.30 s after an uncontested touch if the puck stays within 88 cm of the blade, below 0.50 m and under 8 m/s of relative horizontal speed. That need not mean continuous contact. A check here requires 0.15 s without a return. A clean half-second takeaway cannot be established in this window.</footer>
+</main>
+<script>/* script */</script>
+</body>
+</html>

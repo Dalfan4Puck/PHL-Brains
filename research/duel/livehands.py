@@ -285,7 +285,8 @@ def collect(a, lesson=None):
                     example = len(list(folder.glob("case-*"))) < a.record
                     frames = {}
                     capture = (lambda k, s: frames.update({k: s})) if example else None
-                    r, reason = table(
+                    simulate = getattr(lesson, "paired", table)
+                    r, reason = simulate(
                         ice,
                         op,
                         team,

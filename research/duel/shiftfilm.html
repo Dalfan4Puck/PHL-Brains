@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Both ends of the ice · PHL</title>
+<style>
+:root{--ink:#10253c;--muted:#5c6e7c;--red:#c13047;--blue:#0869be;--line:#d6e0e5;--mint:#016960;--teal:#a7ebe2}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f6;color:var(--ink);font:15px/1.36 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1350px;padding:0 clamp(12px,3vw,44px) 20px;margin:auto}
+header,.line,.tools,.headline,.seek,.control,.stepper,.label{display:flex;align-items:center;gap:12px}
+header,.headline,.seek,.label{justify-content:space-between}
+header{margin:20px 0}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,3vw,35px);font-weight:780;letter-spacing:-.045em;line-height:1.16}
+h2{font-size:16px;letter-spacing:-.02em}
+.brand{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:var(--mint);margin:0 0 5px}
+.small,footer,summary{color:var(--muted);font-size:13px}
+.mini{font-size:12px}
+button,select{font:inherit;color:inherit;font-size:14px;background:white;border:1px solid #b7c6ce;border-radius:7px;padding:8px 11px;cursor:pointer;max-width:100%}
+button:hover,select:hover{background:#e9f4f4}
+button:disabled{opacity:.44;cursor:default}
+:focus-visible{outline:3px solid #16948c;outline-offset:2px}
+#play{background:var(--mint);border-color:var(--mint);color:white;min-width:73px}
+#play:hover{background:#024a45}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) clamp(255px,24vw,322px);gap:16px;align-items:start}
+.viewer,aside{background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 2px 3px #22405b06}
+.headline,.tools{padding:10px 14px}
+.headline{min-height:54px}
+#owner{font-weight:750;letter-spacing:-.02em}
+#pSpeed{white-space:nowrap}
+.line,.stepper,.control{gap:7px}
+.control{flex-wrap:wrap}
+#ice{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#e5f1f7}
+#state{padding:12px}
+#state[hidden]{display:none}
+#band{width:100%;height:15px;display:block;border-radius:4px}
+.scrub{position:relative;margin:16px 16px 6px}
+input{display:block;width:calc(100% + 12px);cursor:ew-resize;background:none;height:26px;position:absolute;left:-6px;top:-6px;margin:0;appearance:none}
+input::-webkit-slider-thumb{appearance:none;background:var(--ink);border:2px solid white;border-radius:3px;width:11px;height:24px;box-shadow:0 1px 4px #12263a44}
+input::-moz-range-thumb{background:var(--ink);border:2px solid white;border-radius:3px;width:9px;height:22px}
+.tools{justify-content:space-between;flex-wrap:wrap;padding-top:8px}
+#time{white-space:nowrap;font:600 14px ui-monospace,monospace}
+.metrics{border-top:1px solid var(--line);padding:10px 15px 13px}
+.row{display:grid;grid-template-columns:1fr .8fr .9fr .8fr 1.35fr;gap:6px;align-items:center}
+.row+.row{margin-top:6px}
+.row.head{color:var(--muted);font-size:12px}
+.row b{font-weight:680}
+.red{color:var(--red)}.blue{color:var(--blue)}
+.ball{display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-right:5px}
+aside{display:flex;flex-direction:column}
+.sum{padding:15px;border-bottom:1px solid var(--line)}
+.total{display:flex;gap:2px;height:6px;border-radius:6px;overflow:hidden;margin:12px 0 9px}
+.total div{background:var(--red)}.total div+div{background:#becdd7}.total div:last-child{background:var(--blue)}
+.values{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0}
+#stats .label{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:1px;text-align:center}#stats .label b:first-child{text-align:left}#stats .label b:last-child{text-align:right}.values b{font-size:19px;font-weight:710}
+.values b span{font-weight:500;font-size:14px}
+#events{max-height:clamp(260px,40vh,580px);overflow:auto;margin:0 6px 8px}
+#events button{display:grid;width:100%;grid-template-columns:44px 1fr;text-align:left;border:none;border-radius:7px;padding:9px 8px;gap:9px;align-items:start;background:none}
+#events button[aria-current="true"]{background:#e4f2f2}
+#events button:hover{background:#eff4fa}
+#events button b{display:block}
+#events button span{display:block;color:var(--muted);font-size:12px}
+#events button time{font-size:13px;padding-top:2px}
+#events p{padding:12px}
+footer{padding:14px 0}
+summary{cursor:pointer;font-weight:630}
+footer p{max-width:85ch;margin-top:7px}
+#state{color:#7c2031;font-weight:650}
+@media(max-width:930px){header{flex-wrap:wrap;gap:9px;margin:13px 0}.cols{grid-template-columns:1fr}.stepper{max-width:100%}aside{display:grid;grid-template-columns:1fr 1.35fr;align-items:start}.sum{border:0}#events{max-height:215px}.row{font-size:14px}}
+@media(max-width:610px){aside{display:block}.stepper{width:100%}.stepper select{flex:1;min-width:0}header{margin-top:12px}.headline,.tools,.metrics{padding:9px 10px}.tools{gap:8px}.line{flex-wrap:wrap;gap:3px}.headline{gap:6px}.headline select{padding:7px 5px;max-width:50%}.row{grid-template-columns:.96fr .9fr .95fr .83fr 1.25fr;font-size:12px;gap:4px}.row.head{font-size:11px}button,select{padding:7px 9px}#time{font-size:12px}#events{max-height:290px}.ball{width:7px;height:7px;margin-right:3px}#owner,#pSpeed{font-size:13px}}
+#reel{display:flex;gap:8px;align-items:center;background:#f4f9fa;padding:10px 14px;border-top:1px solid var(--line);flex-wrap:wrap}
+#reel select{max-width:100%;flex:1 0 auto}
+#cue{padding:0 14px 9px;color:var(--mint);font-weight:650;background:#f4f9fa}
+#advance[aria-pressed=true]{background:var(--mint);color:white}
+#jump{font-weight:650;color:var(--mint)}
+@media(max-width:610px){#reel{padding:9px 10px;gap:6px}#reel select{width:100%}#advance{margin-left:auto}#cue{padding:0 10px 9px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><p class="brand">PHL &nbsp; / &nbsp; CTU &nbsp; · &nbsp; Recorded 1v1</p><h1>Both ends of the ice</h1></div>
+<div class="stepper"><button id="prev" title="Previous shift" aria-label="Previous shift">←</button>
+<select aria-label="Shift" id="shift"></select><button id="next" title="Next shift" aria-label="Next shift">→</button></div>
+</header>
+<div class="cols">
+<section class="viewer" aria-label="Playback">
+<div class="headline"><div class="line"><span id="owner">Reading shift…</span><span class="small" id="pSpeed"></span></div>
+<select id="camera" aria-label="Camera">
+<option value="follow">Follow play</option><option value="full">Full ice</option><option value="hands">Stick battle</option>
+<option value="red">Behind Red</option><option value="blue">Behind Blue</option>
+</select></div>
+<p id="state" role="alert" hidden></p>
+<canvas id="ice" width="1536" height="864" aria-label="Reconstruction from CTU physics ticks, Red attacks right in full rink view"></canvas>
+<div class="scrub"><canvas width="2400" height="16" id="band" aria-label="Possession by team in time order"></canvas><input type="range" min="0" max="2399" step="1" value="0" aria-label="Shift position" id="seek"></div>
+<div class="tools">
+<div class="control"><button id="play">Play</button><button id="back" title="Previous tick" aria-label="Previous tick">−.01</button><button id="fwd" title="Next tick" aria-label="Next tick">+.01</button>
+<select aria-label="Speed" id="speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="1.5">1½×</option></select></div>
+<span id="time">00.00 / 24.00</span>
+</div>
+<div class="metrics">
+<div class="row head"><span>Skater</span><span>Speed</span><span>Blade gap</span><span>Touch</span><span id="seen" title="Last completed frame before the skaters made these estimates. Some opponent data arrives later.">Read</span></div>
+<div class="row" id="rr"><b class="red"><i class="ball"></i>Red</b><span></span><span></span><span></span><b></b></div>
+<div class="row" id="bb"><b class="blue"><i class="ball"></i>Blue</b><span></span><span></span><span></span><b></b></div>
+</div>
+<div id="reel">
+<select id="skill" aria-label="Find a play across all shifts"></select>
+<button id="earlier" aria-label="Previous matching play">←</button><button id="jump">Next play →</button>
+<button id="advance" aria-pressed="false" title="Automatically start the next shift when this one ends">Auto-next off</button>
+</div>
+<p id="cue" class="small" aria-live="polite" hidden></p>
+</section>
+<aside>
+<div class="sum">
+<div class="label"><h2>Whole shift</h2><span class="small" id="source"></span></div>
+<div class="values"><b class="red" id="rt"></b><span class="small" id="loose"></span><b class="blue" id="bt"></b></div>
+<div class="total" id="bars"><div></div><div></div><div></div></div>
+<div id="stats"></div>
+</div>
+<div>
+<div class="headline"><h2>Jump to a play</h2><span class="small" id="count"></span></div>
+<div id="events"></div>
+</div>
+</aside>
+</div>
+<footer>
+<p id="caption" style="margin:0 0 6px"></p>
+<details><summary>Reading the replay &nbsp; · &nbsp; Keyboard controls</summary>
+<p>Red attacks right and Blue attacks left in the rink views. Stick shapes, jersey letters and the dark puck marker help you see the measured positions. The coloured line under the ice shows control every 10 ms. Grey means neither skater had control, including shots in flight. A touch alone earns no possession time.</p>
+<p>Each skater sees a delayed view. “Read” shows its most likely possession estimate. The ownership label above the ice uses the independent replay measurement. Blade gap is the 3D distance between the centre of the blade and the puck. Speeds are metres per second. The event list marks holds of 0.50 s or more and follows disrupted possessions through the next second. A clear means a beaten skater knocks the puck away for a full second without either an opposing recovery or a clean win. A recovery needs a 0.50 s hold inside the next second before the opponent gets it back.</p>
+<p>Space plays and pauses. The arrow keys step 10 ms when the timeline has focus or when no menu has focus. Shift with an arrow skips one second. Select a play to see the lead-up. The menu under the skaters searches all shifts in order. Each jump starts up to 1.25 seconds before its marker, then plays the rest of the shift. A return after a poke means the opponent recovered within one second without the checker securing a hold. “From behind” includes all marked checks while beaten. Auto-next advances through complete shifts. All tracking data is local. The display reconstructs the simulation with simplified shapes and enlarged markers.</p>
+</details>
+</footer>
+</main>
+<script type="application/json" id="payload">__DATA__</script>
+<!-- TAPES -->
+<script>/* CODE */</script>
+</body>
+</html>

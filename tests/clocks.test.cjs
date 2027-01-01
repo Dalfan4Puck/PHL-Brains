@@ -1,7 +1,32 @@
 // Run with node --test tests/clocks.test.cjs
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {checkEvents,sparring,separation,pursuitMeter,reliefMeter}=require('../research/duel/clocks.js');
+const {visiblePlan,checkEvents,sparring,separation,pursuitMeter,reliefMeter,wristTurn,quietReach}=require('../research/duel/clocks.js');
+test('risk is only meaningful when both estimates support a hold',()=>{
+  assert.equal(visiblePlan(-4000,28,99,0),0);
+  assert.equal(visiblePlan(-4000,96,43,0),0);
+  assert.equal(visiblePlan(-4000,55,51,0),-4000);
+  assert.equal(visiblePlan(-4000,54,50,100),-4000);
+  assert.equal(visiblePlan(-4100,50,0,300),-4100);
+  assert.equal(visiblePlan(-200,10,20,0),-200);
+});
+test('off-puck corrections distinguish a free reach and a slowed wrist',()=>{
+  assert.equal(quietReach(0,0,0,0),null);
+  assert.equal(quietReach(800,0,0,0),null);
+  const a=quietReach(500,1,3,100);
+  assert.equal(a.name,'Settle roll + yaw');
+  assert.equal(a.different,true);
+  assert.equal(quietReach(200,80,12,0).name,'Free pitch');
+  assert.equal(quietReach(200,80,12,0).different,false);
+});
+test('a three-move wrist and its follow-through have different clocks from a pull',()=>{
+ assert.equal(wristTurn(-1100,100,100),null);
+ assert.equal(wristTurn(-3100,100,100).name,'Diagonal · 1/3');
+ assert.equal(wristTurn(-2500,300,100).name,'Wide sweep · 3/3');
+ assert.equal(wristTurn(-2500,400,0).name,'Follow · 1/9');
+ assert.equal(wristTurn(-3500,1200,0).different,false);
+ assert.equal(wristTurn(-2500,1300,100),null);
+});
 test('clearance uses the rival blade, its height, and the correct net for both colours',()=>{
  const a=Array(63).fill(0);
  a[43]=300;a[44]=400;a[45]=35000;a[2]=35000;

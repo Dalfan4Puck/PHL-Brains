@@ -214,3 +214,38 @@ practice starts.
 There is no universal choice. In the second play both of the options
 shown win the first second. In the last, the early test prefers the
 move that eventually loses. This motivates a [longer lesson](SECOND.md).
+
+## The first learned follow-through
+
+**The extra stops were mostly delays.** Starting with 1,143 approaches,
+1,102 returned a choice. After excluding the inspected example and
+the failed repeats, the network learned from 818 approaches and was
+checked on 119 from other games. It changed 83 of those 119. These
+are the wrist outcomes in the short exercise against a reacting
+opponent, including unchanged attempts.
+
+| Last chance | Leave the wrist alone | Let the network choose |
+| --- | ---: | ---: |
+| Direct interruptions | 22 | 29 |
+| Attacker off it for one second after the early check | 4 | 10 |
+| Of those, controlled recovery | 2 | 1 |
+| Of those, loose safe clear | 1 | 1 |
+| Of those, delay only | 1 | 8 |
+| Original carrier returned after the early check | 11 | 7 |
+| All clean recoveries | 3 | 3 |
+| Defender control | 19.97 s | 17.65 s |
+| Attacker control | 85.90 s | 60.79 s |
+| Moving control by defender | 19.56 s | 15.33 s |
+| Time facing a fast rush | 33.12 s | 23.17 s |
+| Rapid wrist reversals | 11 | 27 |
+| Goals for and against | 0–0 | 0–1 |
+
+Seven new full stops and one lost stop improved the count. Credit for
+keeping it loose hid a regression in actually winning the puck. The
+control margin rose by 22.79 s and the defender's own time still fell.
+There were only eight unchanged starting arrangements among the 119.
+On those, one full stop became two, the controlled win stayed at one
+and both players finished scoreless. The rest used the translated
+approach. The extra goal and all 16 extra reversals came from those
+arrangements. Do not equip this player. Compare [smoother choices](SMOOTH.md)
+and [playing out the second battle](SECOND.md).
